@@ -8101,3 +8101,16 @@ Decided 21 Nov 2026 in step 4k, from the owner's instruction: "GitHub's end-to-e
 - **Next time:** when a ready run's part goes over 70 minutes, the split into four is one line in `.github/workflows/end-to-end.yml` (`part: [1, 2, 3, 4]`, `--shard=${{ matrix.part }}/4`, twice), with a fourth machine's minutes, which cost nothing for a public repository (D452, D600).
 
 Why: the owner's instruction, measured rather than guessed.
+
+### D653. Fix 4: the end-to-end tests run in four parts
+
+Decided 21 Nov 2026 in step 4k, from GitHub's second run of its pull request. Replaces D652's "the tests stay in three parts".
+
+- **The second run**, on the commit with D652 (Check, run 347), took 52, 70 and 46 minutes: part 2 ran for 70 minutes 18 seconds, over the owner's 70, though every test passed. The ready run before it took 51, 64 and 41. So a part can go over 70 on the same code, and the owner's rule applies.
+- **Now four parts** (`.github/workflows/end-to-end.yml`: `part: [1, 2, 3, 4]`, `--shard=${{ matrix.part }}/4` for both kinds of test, "part 1 of 4" to "part 4 of 4"), about 400 of the 1,666 runs each (400, 435, 398 and 433), every test in exactly one part, checked with Playwright's own list. Each part still has 80 minutes (D600), and still runs one test at a time with its own local Supabase.
+- **Cost:** a fourth machine for each run, free for a public repository (D452, D600). The whole run should finish sooner, as the longest part is shorter.
+- **If GitHub has been told which checks a merge needs** ("part 1 of 3" to "part 3 of 3"), they're now "part 1 of 4" to "part 4 of 4". No such setting is written in this repository's documents, so there's likely nothing to change.
+
+Test: `scripts/workflows.test.ts` passes; this pull request's next run is the first with four parts.
+
+Why: the owner's instruction: "If any part now goes over 70 minutes, split the tests into four parts."

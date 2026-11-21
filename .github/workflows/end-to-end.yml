@@ -1,8 +1,8 @@
 name: End-to-end tests
 
 # The app built and used in a real browser at 320px and 360px wide, in light
-# and dark, as a phone would (brief 7.1, D37), in three parts side by side.
-# Each part also runs a third of the tests that sign in against a local
+# and dark, as a phone would (brief 7.1, D37), in four parts side by side
+# since step 4k (D653). Each part also runs a quarter of the tests that sign in against a local
 # Supabase on GitHub's machine, with its test inbox catching the emails
 # (steps 3b to 3e; only part 3 did until step 3e, D389). Each machine runs one test at a time: two at a
 # time made each test about twice as slow and saved no minutes that could be
@@ -19,19 +19,21 @@ permissions:
 
 jobs:
   part:
-    name: Build and end-to-end tests (part ${{ matrix.part }} of 3)
+    name: Build and end-to-end tests (part ${{ matrix.part }} of 4)
     runs-on: ubuntu-latest
     # Each part took 21 to 34 minutes on step 3e's pull request, once the
     # sign-in tests were shared between them (D389). Step 3i adds about 28
     # minutes across the three (the security test alone is about 8), so each
     # had 60 minutes (D499). On step 4h's pull request, with the second build
     # and the updating, "?" and tour tests, they took 47, 52 and 58 minutes,
-    # so each has 80, which leaves room for a slow day again (D600).
+    # so each has 80, which leaves room for a slow day again (D600). On step
+    # 4k's pull request, part 2 took 64 minutes, then 70 minutes 18 seconds,
+    # over the owner's 70, so there are four parts since (D653).
     timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3]
+        part: [1, 2, 3, 4]
     steps:
       - name: Check out the code
         uses: actions/checkout@v5
@@ -52,7 +54,7 @@ jobs:
         # (mailpit), and from step 3c the Data API (postgrest) and the live
         # nudges (realtime). Started first, while the app is installed and
         # built, and waited for before any test (D506). Since step 3e, in every part: the sign-in tests
-        # are shared between the three, as the others are, so no part runs
+        # are shared between the parts, as the others are, so no part runs
         # past its time (D389). Since step 3e hardening, with Supabase's
         # function runner too (edge-runtime), for the get-back-in function.
         run: |
@@ -129,11 +131,11 @@ jobs:
       - name: End-to-end tests at 320px and 360px
         # These never contact Supabase, so they still run if it couldn't start.
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: pnpm --filter @prepenny/web exec playwright test --project=phone-320 --project=phone-360 --shard=${{ matrix.part }}/3 --workers=1
+        run: pnpm --filter @prepenny/web exec playwright test --project=phone-320 --project=phone-360 --shard=${{ matrix.part }}/4 --workers=1
 
       - name: Sign-in and plan-on-the-server tests at 320px and 360px, against the local Supabase
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: pnpm --filter @prepenny/web exec playwright test --project=sign-in-320 --project=sign-in-360 --shard=${{ matrix.part }}/3 --workers=1
+        run: pnpm --filter @prepenny/web exec playwright test --project=sign-in-320 --project=sign-in-360 --shard=${{ matrix.part }}/4 --workers=1
 
       - name: Keep the test report when something fails
         if: failure()
