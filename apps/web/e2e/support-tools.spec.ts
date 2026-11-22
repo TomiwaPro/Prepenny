@@ -61,6 +61,15 @@ const SUPPORT = 'prepenny-support@example.com';
 
 const test = base;
 
+/**
+ * A minute on, for the status function: the answers it keeps for 60 seconds
+ * (step 4l, D663) are older than that, so the next look checks afresh.
+ */
+function aMinuteLater() {
+  sql(`update app.status_answers set checked_at = checked_at - interval '61 seconds',
+    started_at = started_at - interval '61 seconds'`);
+}
+
 // ---------------------------------------------------------------------------
 // Support's account.
 
@@ -928,6 +937,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         const site = await standInSite();
         const takeAway = remindersJobRanJustNow();
         try {
+          aMinuteLater();
           await checkAgain.click();
           await expect(parts).toHaveText(
             words({ app: true, 'sign-in': true, saving: true, reminders: true }),
@@ -944,8 +954,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
           await expect(statusPageLink).toHaveAttribute('target', '_blank');
           await checkView(page, 'support-status', STEP_4K_SHOTS);
 
-          // The app's site stops answering: only the app isn't working.
+          // The app's site stops answering. Each answer is kept 60 seconds
+          // (step 4l, D663), so straight away it still says working...
           site.working = false;
+          await checkAgain.click();
+          await expect(status).toContainText(/Checked at \d{1,2}:\d{2}(am|pm)\./);
+          await expect(parts).toHaveText(
+            words({ app: true, 'sign-in': true, saving: true, reminders: true }),
+          );
+          // ...and a minute later, only the app isn't working.
+          aMinuteLater();
           await checkAgain.click();
           await expect(parts).toHaveText(
             words({ app: false, 'sign-in': true, saving: true, reminders: true }),
@@ -956,7 +974,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
           takeAway();
           await site.close();
         }
-        // The reminders job stopped: reminders aren't working either.
+        // The reminders job stopped: a minute later, reminders aren't working either.
+        aMinuteLater();
         await checkAgain.click();
         await expect(parts).toHaveText(
           words({ app: false, 'sign-in': true, saving: true, reminders: false }),

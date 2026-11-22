@@ -619,7 +619,13 @@ export function SignInScreen() {
               </p>
             )}
             <button type="submit" className={formStyles.main} aria-disabled={busy !== null}>
-              {keep === 'bring' ? t.shared.bringIn : t.keepThisPlan}
+              {shared === null
+                ? t.keepThisPlan
+                : keep === 'bring'
+                  ? t.shared.bringIn
+                  : keep === 'saved'
+                    ? t.shared.keepSharedButton
+                    : t.shared.carryOn}
             </button>
           </form>
         ) : step === 'second-step' ? (

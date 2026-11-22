@@ -2490,6 +2490,9 @@ export const strings = {
       keepSharedHint: 'The plan on this phone will be removed.',
       chooseFirst: "Choose what to do with this phone's plan.",
       bringIn: 'Bring it in',
+      keepSharedButton: 'Keep the shared plan',
+      /** The button before either is chosen. */
+      carryOn: 'Continue',
       title: "Bring this phone's plan in?",
       intro:
         "Its accounts and everything on them move into the shared plan, private to you, and nothing has to be typed again. It won't be a plan of its own on this phone any more.",
