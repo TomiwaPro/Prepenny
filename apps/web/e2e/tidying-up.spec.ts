@@ -271,8 +271,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
         });
       }).toPass({ timeout: 30_000 });
 
-      // Every day's balance a year ahead, before sharing, on each phone.
+      // Every day's balance a year ahead, before sharing, on each phone. "From
+      // Jess" was on Tom's phone before the tick, so his phone is read once
+      // the tick has reached it too: the shared account is the same on both.
       const jessBefore = await phoneDays(page, TODAY, YEAR_ON);
+      await expect
+        .poll(async () => (await phoneDays(tom.page, TODAY, YEAR_ON))['Current account'], {
+          timeout: 20_000,
+        })
+        .toEqual(jessBefore['Current account']);
       const tomBefore = await phoneDays(tom.page, TODAY, YEAR_ON);
       expect(Object.keys(tomBefore)).toEqual(['Current account']);
 
