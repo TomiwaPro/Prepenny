@@ -4,13 +4,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  checkedAtOf,
   everyPart,
   functionAnswers,
   HEADERS,
   isVersion,
   onePart,
   partAsked,
-  readDatabaseAnswer,
+  readLook,
 } from '../supabase/functions/status/checks.ts';
 
 test('each part is asked for by its name, and no name means every part', () => {
@@ -43,27 +44,45 @@ test('every part at once answers 200, with a word for each, for the support dash
   });
 });
 
-test("the database's answer is read with care: anything unexpected counts as no answer", () => {
+test("the database's first look is read with care: anything unexpected counts as no answer (step 4l)", () => {
+  // An answer kept from the last 60 seconds.
   assert.deepEqual(
-    readDatabaseAnswer({ saving: true, reminders_job: false, site: 'https://prepenny.co.uk' }),
-    { saving: true, remindersJob: false, site: 'https://prepenny.co.uk' },
+    readLook({ part: 'saving', working: true, checked_at: '2026-11-22T14:05:00Z', check: false }),
+    { check: false, working: true, checkedAt: '2026-11-22T14:05:00Z' },
+  );
+  // A check under way elsewhere, with nothing kept yet.
+  assert.deepEqual(
+    readLook({ part: 'reminders', working: false, checked_at: null, check: false }),
+    {
+      check: false,
+      working: false,
+      checkedAt: null,
+    },
+  );
+  // This request checks, with what only the database knows.
+  assert.deepEqual(
+    readLook({ part: 'app', check: true, reminders_job: true, site: 'https://prepenny.co.uk' }),
+    { check: true, remindersJob: true, site: 'https://prepenny.co.uk' },
   );
   assert.deepEqual(
-    readDatabaseAnswer({
-      saving: true,
-      reminders_job: true,
-      site: 'http://host.docker.internal:4189',
-    }),
-    { saving: true, remindersJob: true, site: 'http://host.docker.internal:4189' },
+    readLook({ part: 'app', check: true, reminders_job: false, site: 'https://example.com/x' }),
+    { check: true, remindersJob: false, site: null },
   );
-  // A site with a path, or anything that isn't a site, isn't asked.
+  assert.equal(readLook({ check: true }), null);
+  assert.equal(readLook({ check: false, working: 'yes' }), null);
+  assert.equal(readLook({ working: true }), null);
+  assert.equal(readLook(null), null);
+  assert.equal(readLook('saving'), null);
+});
+
+test('the dashboard\'s "Checked at" is the oldest of the four checks, or now', () => {
+  const now = '2026-11-22T14:06:00.000Z';
   assert.equal(
-    readDatabaseAnswer({ saving: true, reminders_job: true, site: 'https://example.com/x' })?.site,
-    null,
+    checkedAtOf(['2026-11-22T14:05:30Z', null, '2026-11-22T14:05:10Z', now], now),
+    '2026-11-22T14:05:10Z',
   );
-  assert.equal(readDatabaseAnswer({ saving: 'yes', reminders_job: true }), null);
-  assert.equal(readDatabaseAnswer(null), null);
-  assert.equal(readDatabaseAnswer('saving'), null);
+  assert.equal(checkedAtOf([null, null, null, null], now), now);
+  assert.equal(checkedAtOf(['not a time', now], now), now);
 });
 
 test('the app is working when its /version.json says which version it is', () => {

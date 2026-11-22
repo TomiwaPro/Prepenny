@@ -7,22 +7,28 @@
 //
 // Anyone can ask, with no sign-in, as the status page is for everyone: the
 // answer is four words' worth, working or not, and nothing it checks uses
-// anyone's account or data. Saving changes is checked by saving the time of
-// the check, in a row of its own (supabase/migrations,
-// 20261125200000_service_status.sql). Nothing is written to the log.
+// anyone's account or data. Nothing is written to the log.
+//
+// Since step 4l (D663), cheap to ask however often: each part's answer is
+// kept in the database for 60 seconds, and only one request a minute for
+// each part checks it afresh (public.status_look). So the reminders function
+// is started for it at most once a minute, and the database saves a check at
+// most once a minute. Saving changes is checked by that save itself
+// (supabase/migrations, 20261126100000_shared_plans_tidying_up.sql).
 //
 // The rules are in ./checks.ts, tested with Node (scripts/status-function.test.ts).
 
 import {
-  type DatabaseAnswer,
+  checkedAtOf,
   everyPart,
   functionAnswers,
   HEADERS,
   isVersion,
+  type Look,
   onePart,
   type Part,
   partAsked,
-  readDatabaseAnswer,
+  readLook,
   type Working,
 } from './checks.ts';
 
@@ -93,50 +99,74 @@ Deno.serve(async (request) => {
     apikey: key,
     ...(key.startsWith('sb_') ? {} : { Authorization: `Bearer ${key}` }),
   };
-  const wanted = (one: Part) => part === null || part === one;
+  const rpc = (name: string, body: unknown) =>
+    ask(`${url}/rest/v1/rpc/${name}`, {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
 
-  // The database's own answer, needed for saving, reminders and the app's address.
-  const database: Promise<DatabaseAnswer | null> =
-    wanted('saving') || wanted('reminders') || wanted('app')
-      ? ask(`${url}/rest/v1/rpc/service_status`, {
-          method: 'POST',
-          headers: { ...headers, 'Content-Type': 'application/json' },
-          body: '{}',
-        })
-          .then(readJson)
-          .then(readDatabaseAnswer)
-      : Promise.resolve(null);
+  const signInHealthy = async () => {
+    const health = await ask(`${url}/auth/v1/health`, { headers });
+    await health?.body?.cancel();
+    return health?.ok === true;
+  };
 
-  const checks: Record<Part, () => Promise<boolean>> = {
-    'sign-in': async () => {
-      const health = await ask(`${url}/auth/v1/health`, { headers });
-      await health?.body?.cancel();
-      return health?.ok === true;
+  /** A fresh check of a part, for the one request a minute the database lets check it. */
+  const checks: Record<
+    Exclude<Part, 'saving'>,
+    (look: Extract<Look, { check: true }>) => Promise<boolean>
+  > = {
+    'sign-in': () => signInHealthy(),
+    reminders: async (look) => {
+      const answered = await ask(`${url}/functions/v1/reminders`);
+      await answered?.body?.cancel();
+      return look.remindersJob && functionAnswers(answered?.status ?? null);
     },
-    saving: async () => (await database)?.saving === true,
-    reminders: async () => {
-      const [db, look] = await Promise.all([database, ask(`${url}/functions/v1/reminders`)]);
-      await look?.body?.cancel();
-      return db?.remindersJob === true && functionAnswers(look?.status ?? null);
-    },
-    app: async () => {
-      const site = (await database)?.site ?? null;
-      if (site === null) return false;
-      return isVersion(await readJson(await ask(`${site}/version.json`, { cache: 'no-store' })));
+    app: async (look) => {
+      if (look.site === null) return false;
+      return isVersion(
+        await readJson(await ask(`${look.site}/version.json`, { cache: 'no-store' })),
+      );
     },
   };
 
+  /** One part: the answer kept from the last 60 seconds, or a fresh check, kept for the next 60. */
+  async function answerFor(one: Part): Promise<{ working: boolean; checkedAt: string | null }> {
+    const look = readLook(await readJson(await rpc('status_look', { part: one })));
+    if (look === null) {
+      // The database didn't answer: saving and reminders can't be working,
+      // nor can the app's address be read. Signing in is asked on its own.
+      return { working: one === 'sign-in' ? await signInHealthy() : false, checkedAt: null };
+    }
+    if (!look.check) return { working: look.working, checkedAt: look.checkedAt };
+    if (one === 'saving') return { working: false, checkedAt: null };
+    const working = await checks[one](look);
+    const kept = await rpc('status_answer', { part: one, working });
+    await kept?.body?.cancel();
+    return { working, checkedAt: new Date().toISOString() };
+  }
+
   if (part !== null) {
-    const done = onePart(part, await checks[part]());
+    const done = onePart(part, (await answerFor(part)).working);
     return answer(done.status, request.method === 'HEAD' ? undefined : done.body);
   }
   const [app, signIn, saving, reminders] = await Promise.all([
-    checks.app(),
-    checks['sign-in'](),
-    checks.saving(),
-    checks.reminders(),
+    answerFor('app'),
+    answerFor('sign-in'),
+    answerFor('saving'),
+    answerFor('reminders'),
   ]);
-  const working: Working = { app, 'sign-in': signIn, saving, reminders };
-  const done = everyPart(working, new Date().toISOString());
+  const working: Working = {
+    app: app.working,
+    'sign-in': signIn.working,
+    saving: saving.working,
+    reminders: reminders.working,
+  };
+  const checkedAt = checkedAtOf(
+    [app.checkedAt, signIn.checkedAt, saving.checkedAt, reminders.checkedAt],
+    new Date().toISOString(),
+  );
+  const done = everyPart(working, checkedAt);
   return answer(done.status, request.method === 'HEAD' ? undefined : done.body);
 });
