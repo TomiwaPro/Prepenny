@@ -408,7 +408,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await context.setOffline(false);
       const sheet = await clashSheet(page);
       expect(words(await sheet.getByTestId('clash-message').textContent())).toBe(
-        "Your other phone removed Rent on Sun 1 Nov, so your change to it can't be made. Make it again if you still want it.",
+        // The owner's words since step 4l (question 15, D655).
+        'Your other phone removed Rent on Sun 1 Nov after this one changed it to £640. You can bring it back from Activity.',
       );
       await expect(sheet.getByRole('button', { name: c.putBack })).toHaveCount(0);
       await noAxeProblems(page);

@@ -117,12 +117,25 @@ export function clashWords(clash: ClashToShow, today: string): ClashWords {
   }
   const first = sentence(clash, facts, today);
   if (clash.kind === 'cant' && facts.theirs.kind === 'removed') {
+    // Step 4l, question 15: who removed it can bring it back with "Undo this
+    // change" in their Activity (D457). Someone no longer in the plan can't,
+    // so for them the words say to make it again, as before.
     const name = facts.name === '' ? t.unnamed : facts.name;
     const what = facts.on === null ? name : t.refusedOn(name, formatDay(facts.on, today));
+    const here = clash.who.kind === 'other-phone';
+    const removed = t.cantRemoved(
+      who,
+      what,
+      ourAction(facts.ours, today),
+      facts.theirsFirst === true,
+      here,
+    );
+    const canBringBack = clash.who.kind === 'other-phone' || clash.who.stillIn;
+    const next = !canBringBack ? t.makeAgain : t.bringBack(here ? t.you : who);
     return {
       title: t.title,
       purpose: t.purpose,
-      message: t.cantRemoved(who, what),
+      message: `${removed} ${next}`,
       putBack: null,
       keep: t.gotIt,
     };

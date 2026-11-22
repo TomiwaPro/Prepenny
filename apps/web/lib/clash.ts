@@ -186,6 +186,12 @@ export interface ClashFacts {
   readonly on: string | null;
   readonly theirs: Action;
   readonly ours: Action;
+  /**
+   * For a payment the other phone removed (step 4l, question 15): true when
+   * the removal was made before this change, so the words say "before"
+   * rather than "after". Missing on clashes kept before step 4l.
+   */
+  readonly theirsFirst?: boolean;
 }
 
 function paymentAction(before: PaymentFacts | null, after: PaymentFacts | null): Action {
@@ -347,7 +353,15 @@ export function settleChange(ask: SettleAsk): Settled {
     if (removedNow(at.before, at.after) && (change.commands?.length ?? 1) <= 1) {
       return { kind: 'done' };
     }
-    return { kind: 'cant', facts: factsFor(server, change, othersOnPayment(at), [], at) };
+    const removers = othersOnPayment(at);
+    // Whichever came first, the change can't be made (D365); the words say
+    // which, by each change's time corrected against the server's.
+    const theirsAt = Math.max(...removers.map((row) => timeOf(row.editMadeAt)));
+    const theirsFirst = Number.isFinite(theirsAt) && theirsAt < timeOf(change.madeAt);
+    return {
+      kind: 'cant',
+      facts: { ...factsFor(server, change, removers, [], at), theirsFirst },
+    };
   }
 
   // 2. Made again on the newest records.

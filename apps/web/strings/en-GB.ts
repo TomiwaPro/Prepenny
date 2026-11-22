@@ -2352,9 +2352,19 @@ export const strings = {
       `${who} ${theirs} after you ${ours}${here ? ' on this phone' : ''}.`,
     kept: (whose: string) => `${whose} change is kept.`,
     cant: "Yours can't be made on the plan as it is now, so it wasn't saved.",
-    /** The other phone removed the payment: it can't be changed, whichever came first. */
-    cantRemoved: (who: string, what: string) =>
-      `${who} removed ${what}, so your change to it can't be made. Make it again if you still want it.`,
+    /**
+     * The other phone removed the payment: it can't be changed, whichever came
+     * first (D365). The owner's words (step 4l, question 15): "Jess removed
+     * Rent on Tue 1 Dec after you changed it to £640. Jess can bring it back
+     * from Activity." On the person's own two phones: "Your other phone
+     * removed Rent on Tue 1 Dec after this one changed it to £640. You can
+     * bring it back from Activity." "before" when the removal came first.
+     */
+    cantRemoved: (who: string, what: string, ours: string, first: boolean, here: boolean) =>
+      `${who} removed ${what} ${first ? 'before' : 'after'} ${here ? 'this one' : 'you'} ${ours}.`,
+    /** Who can undo the removal from Activity: "Jess", or "You" on the person's own phones. */
+    bringBack: (who: string) => `${who} can bring it back from Activity.`,
+    you: 'You',
     /**
      * A change made on another of the person's devices, told on this one once
      * that device has signed out (step 3e, PLAN.md item 39): "Tom changed Rent
@@ -2463,6 +2473,36 @@ export const strings = {
     today: 'today',
     keepThisPlan: 'Keep this plan',
     chooseFirst: 'Choose a plan to keep.',
+    /**
+     * The account's plan is shared, so this phone's plan can come into it
+     * (step 4l, PLAN.md item 57, D656). `partner` is the other person's name,
+     * or '' when they gave none.
+     */
+    shared: {
+      heading: "Bring this phone's plan in",
+      purpose: (partner: string) =>
+        `Your account is in a plan you share with ${partner === '' ? 'your partner' : partner}, and this phone has a plan of its own. You can bring this phone's plan into the shared plan, or keep the shared plan only.`,
+      legend: "What do you want to do with this phone's plan?",
+      bring: 'Bring it into the shared plan',
+      bringHint: (partner: string) =>
+        `Its accounts and everything on them move in, private to you. ${partner === '' ? 'Your partner' : partner} sees none of it until you choose to share an account.`,
+      keepShared: (changed: string) => `Keep the shared plan only, last changed ${changed}`,
+      keepSharedHint: 'The plan on this phone will be removed.',
+      chooseFirst: "Choose what to do with this phone's plan.",
+      bringIn: 'Bring it in',
+      title: "Bring this phone's plan in?",
+      intro:
+        "Its accounts and everything on them move into the shared plan, private to you, and nothing has to be typed again. It won't be a plan of its own on this phone any more.",
+      /** When the two plans use different bank holidays: "England and Wales", "Scotland" or "Northern Ireland". */
+      holidays: (shared: string, phone: string) =>
+        `Bank holidays: the shared plan uses ${shared}, and this phone's plan uses ${phone}. Once it's in, a payment set to move for a bank holiday follows ${shared}, so it may move to a different day.`,
+      yes: 'Yes, bring it in',
+      bringing: "Bringing this phone's plan in.",
+      nationChanged:
+        "The shared plan's bank holidays have just changed. Read what they are now, then bring your plan in.",
+      couldNotMove:
+        "This phone's plan couldn't be brought in, so nothing has changed. Write to hello@prepenny.co.uk and we'll look into it.",
+    },
     keepSavedTitle: 'Keep your saved plan',
     keepSavedIntro: "The plan on this phone will be removed. This can't be undone.",
     keepPhoneTitle: 'Keep the plan on this phone',
@@ -2750,6 +2790,15 @@ export const strings = {
     sharedDone: (names: string) => `Shared: ${names}.`,
     shareTogether: (names: string) =>
       `Money moves between these and ${names}, which you're keeping private. Tick ${names} too, or leave them all private.`,
+    /**
+     * Money kept as the person's own in a shared account, which sharing their
+     * account makes one move (step 4l, PLAN.md item 52, D654): said before
+     * they share.
+     */
+    oneMove: (name: string, from: string, to: string, half: string, partner: string) =>
+      `${name} becomes one move from ${from} to ${to}, in place of ${half}. ${partner} will see its name and note.`,
+    manyMoves: (names: string, halves: string, partner: string) =>
+      `${names} each become one move between your account and the shared one, in place of ${halves}. ${partner} will see their names and notes.`,
     shareHalves: (names: string) =>
       `${names} is kept as money from you in a shared account. Remove it first, share this account, then add it again.`,
     viewOnly: "You can view this plan only, so you can't share accounts in it.",
