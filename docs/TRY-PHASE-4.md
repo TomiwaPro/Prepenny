@@ -354,6 +354,49 @@ If you have 5 minutes, try README.md's "If support's authenticator app is lost",
 
 If something looks different, note the step number and what you saw. The last section deletes the test accounts, Jess's included.
 
+## Step 4l: shared plans, tidying up (20 minutes)
+
+The new words when a payment you were changing was removed, on two people's phones and on one person's two; "From Jess" becoming one move; bringing a phone's own plan in; and an undo from the bar marked in Activity. Device A is your phone, signed in as `yourname+jess4@gmail.com`, in Tom's plan since step 4f. Device B is the private window signed in as `yourname+tom4@gmail.com` since step 4j. Device C is a computer, for a private window of its own. Gym, £25 from **Joint account**, was added by Tom in step 4f.
+
+The other person removed it, after your change:
+
+1. On device A, turn on flight mode. Tap **Coming up**, **Switch account**, **Joint account**, then the next **Gym**. Type `30` as its amount, keep **Just this one**, and tap **Save**.
+2. On device B, tap **Coming up**, then the same **Gym**, then **Skip this one**.
+3. On device A, turn flight mode off. Within a minute, "Changed on two phones" opens by itself: "Tom removed Gym on [its date] after you changed it to £30. Tom can bring it back from Activity.", with only **Got it**. Tap it.
+4. On device B, tap **More**, **Activity**, then **Undo this change** under "You removed Gym on [its date].": "Change undone." On device A, within a minute, that Gym is back at −£25.00.
+
+Your own other phone removed it, before your change:
+
+5. On device C, open a private window, go to https://prepenny.co.uk/app/, tap **More**, then **Sign up or sign in**, and sign in with `yourname+jess4@gmail.com`.
+6. On device A, turn on flight mode. On device C, tap **Coming up**, **Switch account**, **Joint account**, the next **Gym**, then **Skip this one**.
+7. On device A, still in flight mode, open that **Gym**, type `30`, keep **Just this one**, and tap **Save**. Turn flight mode off. Within a minute: "Your other phone removed Gym on [its date] before this one changed it to £30. You can bring it back from Activity." Tap **Got it**.
+8. On device A, tap **More**, **Activity**, then **Undo this change** under "You removed Gym on [its date].". Gym is back on device A, and on device C within a minute. Close device C's private window.
+
+An undo from the bar, marked in Activity:
+
+9. On device A, open the next **Gym**, type `26`, keep **Just this one**, tap **Save**, then **Undo** on the bar at the bottom.
+10. On device A, **More**, **Activity**: "You changed Gym on [its date] from £25.00 to £26.00." says **Undone**, with no **Undo this change**, and above it "You undid a change to Gym." has **Undo this change**. On device B, **More**, **Activity**: "Jess changed Gym on [its date] from £25.00 to £26.00." says **Undone** too.
+
+"From Jess" becomes one move:
+
+11. On device A, tap **Add a payment**: choose **Between accounts**, name `Bills money`, amount `50`, **From** **Jess current account**, **To** **Joint account**, **Next payment** the 1st of next month, **Every month, or every few months**, then **Add payment**.
+12. On device B, **Coming up**, **Joint account**: on the 1st, "From Jess" +£50.00. Note the **Lowest point ahead** at the top of Coming up.
+13. On device A, tap **More**, **Share with my partner**, **Choose shared accounts**, tick **Jess current account**, and tap **Share these accounts**. The sheet says, under what it said before: "Bills money becomes one move from Jess current account to Joint account, in place of From Jess. Tom will see its name and note." Tap **Yes, share**.
+14. On device B, within a minute, **Coming up**, **Joint account**: "Bills money" on the 1st, and no "From Jess". The lowest point ahead is the same as in step 12. **Switch account** lists **Jess current account** now, as it's shared.
+
+Bringing a phone's own plan in:
+
+15. On device C, open a new private window, go to https://prepenny.co.uk/app/, and tap **Make my plan**. Name the account `Tom cash`, with `80`, and tap **Next**, then **Skip this step** on each screen, then **Go to my plan**. Tap **Add a payment**: `Secret gift`, `43.21`, a day next week, **Add payment**.
+16. On device C, tap **More**, then **Sign up or sign in**, and sign in with `yourname+tom4@gmail.com`, with the code from the email and your authenticator app's code for Tom (from step 4j).
+17. The page says "Bring this phone's plan in" and "Your account is in a plan you share with Jess, and this phone has a plan of its own. ..." Choose **Bring it into the shared plan**, tap **Bring it in**, then **Yes, bring it in**. Home opens: the shared plan.
+18. On device C, **More**, **Accounts**: **Tom cash** is there. On device B, within a minute, the same. On device A, **More**, **Accounts**: no **Tom cash**; and **Activity** says nothing about it. Close device C's private window.
+
+The status page, asked often:
+
+19. On device C, open the status page's address and reload it a few times: the four parts stay **Up**. In the support dashboard, tap **Check again** twice within a minute: "Checked at" stays the same, as each answer is kept for 60 seconds.
+
+If something looks different, note the step number and what you saw. The last section deletes both test accounts, with everything in them, Tom cash included.
+
 ## Last: delete the test accounts (2 minutes)
 
 1. On device B, tap **More**, then **Delete my account and all my data**, then **Send me a code**. Type the code from the email to `yourname+tom4@gmail.com`, type `delete` in **Type delete to confirm**, and tap **Delete my account and all my data**. It says the account and all its data have been deleted, and an email says it's done.

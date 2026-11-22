@@ -1,5 +1,5 @@
 -- Step 4l: shared plans, tidying up (PLAN.md items 52, 57, 62 and 64, D654
--- to D662), and the status function made cheap to ask (D663).
+-- to D664), and the status function made cheap to ask (D663).
 --
 -- 1. "From Jess" becomes one move between two shared accounts when Jess
 --    shares her own account (item 52): sharing no longer refuses it.

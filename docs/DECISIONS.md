@@ -8114,3 +8114,143 @@ Decided 21 Nov 2026 in step 4k, from GitHub's second run of its pull request. Re
 Test: `scripts/workflows.test.ts` passes; this pull request's next run is the first with four parts.
 
 Why: the owner's instruction: "If any part now goes over 70 minutes, split the tests into four parts."
+
+## Step 4l: shared plans, tidying up
+
+D654 to D664 come from the owner's instructions for step 4l on 22 Nov 2026 and what was decided while building it the same day: the owner's answers to questions 15 and 16 (D655, D659), PLAN.md items 38, 52, 57, 62, 63 and 64, and the status function made cheap to ask, from step 4k's review (D663). D664 was found by this step's own tests.
+
+### D654. Item 52: "From Jess" becomes one move when Jess shares her own account
+
+Decided 22 Nov 2026 in step 4l, from the owner's plan for it (PLAN.md item 52). Replaces D413's and D425's refusal ("share-has-halves").
+
+- **What happens.** Money between Jess's own account and a shared one is two halves (D16): her half, private, with the name and note she typed, and "From Jess" arriving in (or "To Jess" leaving) the shared account, locked to her. When she shares her own account, both accounts are shared, so in the server's own sharing step (`share_accounts`) the two become one move between them: her half becomes the move, from the account the money leaves to the one it arrives in, keeping its id, name, note and every one-off change and tick it has; the shared half, kept in step with it (D94), is removed with its own copies. All in the same step as the sharing, or nothing.
+- **Every amount, date and balance stays the same.** The move keeps the money and timing both halves had. A tick is kept on her half, which the engine always writes the same as the shared half's (D94), so every account's balance on every day comes out the same: the end-to-end test checks every day's balance a year ahead, before and after, on both phones.
+- **Goals.** The move keeps the shared goal the shared half was kept towards (D464), or her own goal, kept privately as before (D291). A move holds one goal, so a pair kept towards two goals at once is still refused, naming it, with the words from before: "Bills money is kept as money from you in a shared account. Remove it first, share this account, then add it again."
+- **Told first.** The sheet that asks before sharing says, under what it said before: "Bills money becomes one move from Jess savings to Current account, in place of From Jess. Tom will see its name and note." With more than one: "Bills money and Pocket money each become one move between your account and the shared one, in place of From Jess and To Jess. Tom will see their names and notes."
+- **What Tom gets.** The move, as he gets every payment in a shared account, and "Jess shared Jess savings." in Activity. Nothing of her half from while it was hers alone: not its earlier name or note, nor its changes, nor even its id in the change that made "From Jess" (D664).
+- **Afterwards.** Making her account private again is refused while the move is there, naming the other account, as for any money between two shared accounts (D462): "Money moves between Jess savings and Current account, which stays shared. Remove those payments first, or keep Jess savings shared." A shared goal's **What each of you has put in** (D465) counts the move as "From Jess savings", money from a shared account, rather than "Jess"; the total is the same.
+
+Test: `supabase/tests/database/44-from-jess-one-move.test.sql` (31 checks), `24-sharing-accounts.test.sql` (now at its end: sharing her savings makes "Top up" one move), `e2e/tidying-up.spec.ts` test 3, `e2e/security.spec.ts` "step 4l", `test/unit/sharing.test.ts`. Screenshots: `docs/screens/4l/share-from-jess-one-move-360-light.png`, `one-move-on-toms-phone-360-light.png`.
+
+Why: PLAN.md item 52, planned in step 4l (D500).
+
+### D655. Question 15: the words when a payment you were changing was removed
+
+The owner's answer to question 15, 22 Nov 2026 (PLAN.md items 38 and 63). Replaces D368's "Tom removed Rent on Tue 1 Dec, so your change to it can't be made. Make it again if you still want it."
+
+- **The owner's words**, with **Got it**: "Jess removed Rent on Tue 1 Dec after you changed it to £640. Jess can bring it back from Activity." On a person's own two phones: "Your other phone removed Rent on Tue 1 Dec after this one changed it to £640. You can bring it back from Activity."
+- Decided in step 4l:
+  - **"before" when the removal came first.** Whichever came first, the change can't be made (D365), and with no signal the removal can come first: Jess removes Rent at 9am, and Tom, offline since 8am, changes it at 10am. "after" would then be untrue, so the words say "before": "Jess removed Rent on Tue 1 Dec before you changed it to £640. Jess can bring it back from Activity." Which came first is by each change's time corrected against the server's (D366).
+  - **What the person's change did**, in the same words as every clash (D368): "after you moved it to Wed 2 Dec", "after you marked it as paid"; on their own phones, "after this one moved it to Wed 2 Dec".
+  - **Someone no longer in the plan** can't undo it from Activity, so then the words end as before: "Jess removed Rent on Tue 1 Dec after you changed it to £640. Make it again if you still want it."
+  - Jess can bring it back with **Undo this change** in her Activity while nothing it changed has been changed since (D457), which is so here, as Tom's change wasn't saved.
+
+Test: `apps/web/test/unit/clash-words.test.ts`, `clash.test.ts`, `e2e/tidying-up.spec.ts` tests 1 and 2 (two people, "after"; a person's own two phones, "before"; each brought back from Activity), `e2e/clashes.spec.ts` test 2 (own two phones, "after"). Screenshots: `docs/screens/4l/removed-by-jess-360-light.png`, `removed-by-other-phone-360-light.png`.
+
+Why: the owner's answer; the two smaller choices keep every sentence true.
+
+### D656. Item 57: a phone's own plan comes into the shared plan on signing in
+
+Decided 22 Nov 2026 in step 4l, from the owner's plan for it (PLAN.md item 57). Replaces D437's "the choice comes back until the saved plan is kept".
+
+- **When.** A phone with a plan of its own, never kept in an account, signs in to an account that's in a plan with someone else. That account can't keep a second plan (D427), so "Choose which plan to keep" couldn't keep the phone's.
+- **The words.** Heading "Bring this phone's plan in", then "Your account is in a plan you share with Jess, and this phone has a plan of its own. You can bring this phone's plan into the shared plan, or keep the shared plan only." "What do you want to do with this phone's plan?", with **Bring it into the shared plan** ("Its accounts and everything on them move in, private to you. Jess sees none of it until you choose to share an account.") and **Keep the shared plan only, last changed today** ("The plan on this phone will be removed."). The button follows the choice: **Bring it in**, **Keep the shared plan**, or **Continue** before either is chosen, which says "Choose what to do with this phone's plan." Then a sheet, "Bring this phone's plan in?": "Its accounts and everything on them move into the shared plan, private to you, and nothing has to be typed again. It won't be a plan of its own on this phone any more.", with **Yes, bring it in** and **No, go back**. With other bank holidays, as joining says (D426): "Bank holidays: the shared plan uses England and Wales, and this phone's plan uses Scotland. Once it's in, a payment set to move for a bank holiday follows England and Wales, so it may move to a different day." While it works: "Bringing this phone's plan in." If the shared plan's bank holidays changed meanwhile: "The shared plan's bank holidays have just changed. Read what they are now, then bring your plan in." If it couldn't move: "This phone's plan couldn't be brought in, so nothing has changed. Write to hello@prepenny.co.uk and we'll look into it."
+- **How** (`public.bring_phone_plan`, in one transaction): as the person, the phone's plan is made for the step only, as a plan of their own (a mark only this step sets lets them have it beside the shared one), and sent up as its first copy through `save_edit`, so every privacy rule and check applies to every record as to any first copy; then it moves into the shared plan exactly as joining with a plan moves one (`app.move_plan`, D426, D489): every record saved again there, private to the person, and the plan made for the step removed. One change of theirs, private to them, of the kind joining with a plan makes, so it's in nobody's Activity and can't be undone from it (D457). Sent twice, nothing more changes. Nobody is in two plans after it.
+- **Settings.** The person's settings in the shared plan stay theirs; their main pay comes from the phone's plan only when they had none there.
+- **Not for a plan of one's own alone** ("alone"): there the phone keeps one plan or the other, as before (D324).
+- **Refused, with nothing changed:** someone not in the plan, someone signed out, a plan the account already has, a record naming anything that isn't the phone's own (such as the partner's account), and bank holidays other than the ones the person was shown ("nation-changed").
+
+Test: `supabase/tests/database/45-bring-phone-plan.test.sql` (26 checks), `e2e/tidying-up.spec.ts` test 4 (with Scotland in dark mode), `e2e/security.spec.ts` "step 4l". Screenshot: `docs/screens/4l/bring-this-phones-plan-in-360-light.png`.
+
+Why: PLAN.md item 57, planned in step 4l (D500).
+
+### D657. Item 62: an undo from the undo bar marks the change it undid
+
+The owner's answer to question 16 put it in step 4l (D659). Decided 22 Nov 2026 in step 4l.
+
+- **What changes.** Undoing with the undo bar (D186) now marks the change it undid **Undone** in Activity, as Activity's own **Undo this change** does (D457), on both phones in a shared plan, with "You undid a change to Rent." and its own **Undo this change** under it, which puts the change back (D87).
+- **How.** The undo bar's undo is made on the phone, with or without a signal, and waits in the queue like any change (D365). It now keeps the id of the change it undoes and is sent with it (`public.save_undo`, which saves it through `save_edit` as before). The server marks the change only when it's sure: the person's own, not undone already, and the undo put every record that change saved back exactly as it was before it, with nothing changed in between. Otherwise the undo is saved, unmarked, as before. Nobody can mark anyone else's change, and a partner's Activity shows nothing of a private change or its undo.
+
+Test: `supabase/tests/database/46-undo-bar-marked.test.sql` (19 checks), `e2e/tidying-up.spec.ts` test 5 (with no signal). Screenshot: `docs/screens/4l/undo-bar-marked-undone-360-light.png`.
+
+Why: PLAN.md item 62.
+
+### D658. Item 64: a private link's id names its person
+
+The owner's answer to question 16 put it in step 4l (D659). Decided 22 Nov 2026 in step 4l. Replaces D467's "Putting the person into those ids is PLAN.md item 64".
+
+- **What changes.** A link kept apart from a shared payment (D291), to someone's own debt, goal, job or debt update, has an id worked out from its plan, its kind, what it's for and, since this step, whose it is, the same on the phone (`linkId` in `lib/sync-rows.ts`) and the server (`app.link_id`). So Jess and Tom can each link the same shared payment to a debt or goal of their own, where the second couldn't be saved; and making her debt or goal private is no longer refused because his link held the id.
+- **The links already saved** move to their new ids with the database change: each is saved again with its new id and the old one marked removed, so every phone hears of both as it brings changes down, and no phone has to send anything (`app.give_links_their_person()`, which the database's administrator can run again; it moves only links that still have an old id). Phones on an older version can't save anything meanwhile (D386).
+- **Today no screen links a payment already made to a debt or goal**: a link is made when a payment is added, or by sharing and making things private. So the end-to-end test writes each link as that person's phone would.
+
+Test: `supabase/tests/database/47-link-ids.test.sql` (14 checks), `27-living-together-review.test.sql` (making her card private now works while Tom has his own link), `24-sharing-accounts.test.sql` and `28-leaving.test.sql` (the new ids), `test/unit/sharing.test.ts` (the phone's id is the server's), `e2e/tidying-up.spec.ts` test 6. Screenshot: `docs/screens/4l/rent-towards-toms-own-loan-360-light.png`.
+
+Why: PLAN.md item 64.
+
+### D659. Question 16: five older items, each with a phase
+
+The owner's answer to question 16, 22 Nov 2026, as recommended.
+
+- Items 62 (an undo from the undo bar isn't marked "Undone") and 64 (two people's links on one payment) in step 4l: D657, D658.
+- Item 23 (Jess's What if test checks the joint account too) in step 4q.
+- Items 7 (the card comparison in a rare short month) and 58 ("From Sam" made into two payments after bringing his plan) stay for later.
+
+Why: the owner's answer.
+
+### D660. How step 4l is tested
+
+Decided 22 Nov 2026 in step 4l.
+
+- **Database:** five new files, 44 to 48 (31, 26, 19, 14 and 22 checks), each new rule broken on purpose to see its checks fail: with step 4k's Activity and History rule put back, 2 of 44's fail (D664); without the person in the link id, 27's new check and 47's fail. Files 24, 27 and 28 follow the owner's decisions for items 52 and 64: their old expectations were the old rules, which the owner chose to change.
+- **End to end:** `e2e/tidying-up.spec.ts`, six tests, each with two people on two phones or a person's own two phones, at 320px and 360px in light and dark, with axe, nothing wider than the phone and 200% text, against the local Supabase; `e2e/security.spec.ts` "step 4l": every table, bringing the plan down, Activity and every payment's History, for Tom after item 52 and for Jess after item 57, with every id and word still private to the other, and Tom's try to bring in a record on Jess's ISA. With step 4k's Activity rule put back, it fails.
+- **Unit:** `test/unit/clash-words.test.ts`, `clash.test.ts`, `sharing.test.ts`, `scripts/status-function.test.ts`.
+
+Why: the owner's list of what the tests must prove.
+
+### D661. Smaller choices in step 4l
+
+Decided 22 Nov 2026 in step 4l.
+
+- `e2e/clashes.spec.ts` test 2 (step 3d) takes the owner's new words (D655), and leaves step 3d's own screenshot as its record (D374); this step's are in `docs/screens/4l`.
+- The bring-in step's words are in `strings.signIn.shared`, the share sheet's in `strings.share.oneMove` and `manyMoves`, and the clash words in `strings.clash.cantRemoved` and `bringBack`.
+
+Why: each follows from the owner's instructions where they didn't say exactly.
+
+### D662. What the owner sets up for step 4l: nothing
+
+Checked 22 Nov 2026:
+
+- **GitHub:** no new secret or variable, and no workflow changed. The Database workflow sends the new database change after merging, and puts the status function online again with the key it has (step 4k).
+- **Supabase:** nothing by hand. The database change moves the private links already saved to their new ids by itself (D658).
+- **UptimeRobot:** nothing. The status page's four checks keep their addresses.
+- **Cloudflare, Resend, Google, Apple:** nothing.
+
+Why: the owner asked to be told plainly.
+
+### D663. The status function, cheap to ask
+
+The owner's instruction for step 4l, from step 4k's review (PLAN.md item 104, D644): anyone can ask the status function, and each request also started the reminders function and saved a row, so many requests would use Supabase's free allowance faster. Make repeated requests cheap, without making the status page wrong for longer than that.
+
+- **Each answer is kept 60 seconds**, in the database (`app.status_answers`, one row for each of the four parts, which only the database reads or changes). A request for a part answered in the last 60 seconds gets that answer, with when it was checked: one database read, nothing saved and nothing else started.
+- **One check a minute for each part.** Otherwise the first request to get there starts the check (`public.status_look`, which claims it in one step, so requests at the same moment can't both); the others meanwhile get the answer before it, which is at most 60 seconds old plus the second or two a check takes. Saving changes is checked by that claim's own save. The answer is kept for the next 60 seconds (`public.status_answer`). So however often anyone asks, the reminders function is started for the status page at most once a minute, and the database saves a check at most once a minute.
+- **Measured on the building computer,** with the real function on the local Supabase: 200 requests for reminders, 20 at a time, started the reminders function once; 200 for saving made one save. A database test makes 1,000 looks at once start one check.
+- **The support dashboard** gets the same kept answers; its "Checked at" is the oldest of the four checks. **Check again** within a minute shows the same answers, with the time they were checked.
+- **Function starts a month,** read against Supabase's 500,000 free a month (https://supabase.com/docs/guides/functions/pricing, as in D644):
+  - **As it's used:** UptimeRobot asks the three server parts every 5 minutes: 864 starts of the status function a day. Each reminders check is over 60 seconds after the last, so it still starts the reminders function: 288 a day. 1,152 a day, about 35,700 in a 31-day month, about 7% of the free starts, as before.
+  - **The worst case:** each request still starts the status function once; Supabase starts it before PrePenny's code can say anything. But nothing else: the reminders function at most once a minute (at most 44,640 a month, however many requests), and the database saves at most twice a minute for each part. Someone asking 10,000 times uses 10,000 starts, 2% of the month's free starts, where it was 20,000 starts and 10,000 saves. To use up the rest of the 500,000 alone, someone would have to ask about 10 times a minute, day and night, for a whole month.
+- **Accepted:** what's left of item 104. A flood can still use the free starts up; the paid plan, which PrePenny moves to before launch (D19), includes more, and UptimeRobot would show the status function as down.
+
+Test: `supabase/tests/database/48-status-answers.test.sql` (22 checks), `scripts/status-function.test.ts`, `e2e/support-tools.spec.ts` test 6 (straight after the app's site stops answering, the dashboard still says it's working; a minute later, not).
+
+Why: the owner's instruction.
+
+### D664. Activity and History never name a record made while it was private
+
+Found 22 Nov 2026 by step 4l's own database test. Adds to D458.
+
+- **What was wrong.** Activity and a payment's History give a person only the copies of records they could read when each change was made and can still read now (D458). A record a change made had no copy before it, and that empty copy counted as readable by anyone. So a change that made a private record and a shared one at once, as adding "From Jess" does, would name the private one, by its id with nothing in it, to the other person once they could read that record later. Before step 4l that never happened, as her half could never become shared; item 52 makes it happen.
+- **Now** an empty copy counts for nobody: a change names a record to someone only through a copy they could read then. Tom's Activity and History show nothing of her half from before she shared it, not even its id.
+
+Test: `44-from-jess-one-move.test.sql` (with the old rule, 2 of its checks fail), `e2e/security.spec.ts` "step 4l" (with the old rule, it fails).
+
+Why: D458's rule, which this restores.

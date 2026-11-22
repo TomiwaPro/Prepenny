@@ -14,7 +14,7 @@ select plan(14);
 
 select tests.make_jess_and_tom('editor');
 
--- The same sum as the phone's (apps/web/test/unit/sync-ids.test.ts).
+-- The same sum as the phone's (apps/web/test/unit/sharing.test.ts).
 select is(app.link_id('0190a3d0-0000-7000-8000-000000000001', 'family-debt', '0190a3d0-0000-7000-8000-0000000000aa',
     '0190a3d0-0000-7000-8000-0000000000bb'),
   app.derived_id('0190a3d0-0000-7000-8000-000000000001', 'family-debt', '0190a3d0-0000-7000-8000-0000000000aa',
@@ -22,7 +22,7 @@ select is(app.link_id('0190a3d0-0000-7000-8000-000000000001', 'family-debt', '01
   'A link''s id is its plan, its kind, what it''s for and whose it is');
 select is(app.link_id('0190a3d0-0000-7000-8000-000000000001', 'family-debt', '0190a3d0-0000-7000-8000-0000000000aa',
     '0190a3d0-0000-7000-8000-0000000000bb'), '6edba2d9-2684-82d8-afaa-89931306246a'::uuid,
-  'which the phone works out the same (apps/web/test/unit/sync-ids.test.ts)');
+  'which the phone works out the same (apps/web/test/unit/sharing.test.ts)');
 
 -- Tom's own loan. Jess's card is private to her (the fixture).
 select tests.in_an_edit('tom');
