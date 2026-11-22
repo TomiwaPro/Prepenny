@@ -28,41 +28,47 @@ $$;
 -- both as it brings changes down, and no phone has to send anything. Run
 -- once, below; the database's administrator can run it again, and it moves
 -- only links that still have an old id. Gives how many it moved.
+-- A saved link's id as it is now worked out, with its person.
+create function app.new_link_id(l public.private_links) returns uuid
+language sql immutable set search_path = '' as $$
+  select app.link_id(l.plan_id,
+    case
+      when l.family_id is not null and l.debt_id is not null then 'family-debt'
+      when l.family_id is not null and l.goal_id is not null then 'family-goal'
+      when l.series_id is not null then 'series-job'
+      else 'tick-debt'
+    end,
+    coalesce(l.family_id, l.series_id, l.tick_id), l.private_to)
+$$;
+
 create function app.give_links_their_person() returns integer
 language plpgsql volatile security definer set search_path = '' as $$
 declare
-  moved integer;
+  moving jsonb;
 begin
-  create temporary table moving_links on commit drop as
-  select l.*, app.link_id(l.plan_id,
-      case
-        when l.family_id is not null and l.debt_id is not null then 'family-debt'
-        when l.family_id is not null and l.goal_id is not null then 'family-goal'
-        when l.series_id is not null then 'series-job'
-        else 'tick-debt'
-      end,
-      coalesce(l.family_id, l.series_id, l.tick_id), l.private_to) as new_id
-  from public.private_links l
-  where not l.deleted and l.private_to is not null;
-  delete from pg_temp.moving_links m where m.new_id = m.id;
-  select count(*) into moved from pg_temp.moving_links;
+  select coalesce(jsonb_agg(to_jsonb(l) || jsonb_build_object('new_id', app.new_link_id(l))), '[]'::jsonb)
+    into moving
+    from public.private_links l
+    where not l.deleted and l.private_to is not null and l.id <> app.new_link_id(l);
   -- The old one goes first: a series has one pay link at a time.
   update public.private_links l set deleted = true
-    from pg_temp.moving_links m where l.id = m.id;
+    where l.id in (select (x ->> 'id')::uuid from jsonb_array_elements(moving) x);
   insert into public.private_links (id, plan_id, private_to, list_order, family_id, debt_id, goal_id,
       tick_id, in_debt_update, series_id, pay_profile_id, cycle_pay_weeks)
   select m.new_id, m.plan_id, m.private_to, m.list_order, m.family_id, m.debt_id, m.goal_id,
       m.tick_id, m.in_debt_update, m.series_id, m.pay_profile_id, m.cycle_pay_weeks
-    from pg_temp.moving_links m
+    from jsonb_to_recordset(moving) as m(new_id uuid, plan_id uuid, private_to uuid, list_order bigint,
+      family_id uuid, debt_id uuid, goal_id uuid, tick_id uuid, in_debt_update uuid, series_id uuid,
+      pay_profile_id uuid, cycle_pay_weeks uuid[])
   on conflict (id) do update set deleted = false, debt_id = excluded.debt_id, goal_id = excluded.goal_id,
       in_debt_update = excluded.in_debt_update, pay_profile_id = excluded.pay_profile_id,
       cycle_pay_weeks = excluded.cycle_pay_weeks
     where public.private_links.private_to is not distinct from excluded.private_to;
-  drop table pg_temp.moving_links;
-  return moved;
+  return jsonb_array_length(moving);
 end;
 $$;
-revoke execute on function app.give_links_their_person() from public, anon, authenticated, service_role;
+revoke execute on function app.give_links_their_person(), app.new_link_id(public.private_links)
+  from public, anon, authenticated, service_role;
 select app.give_links_their_person();
 
 -- The opposite of putting links back (step 3g), as before, with the person's
