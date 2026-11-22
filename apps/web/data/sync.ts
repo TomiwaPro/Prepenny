@@ -29,7 +29,12 @@
 //   sent (D182). Nothing here writes an amount, a name, a note or an email
 //   address to the console or anywhere else (CLAUDE.md).
 
-import { isNewerBankHolidayVersion, type PlanRecords, type RecordWrite } from '@prepenny/engine';
+import {
+  isNewerBankHolidayVersion,
+  type Nation,
+  type PlanRecords,
+  type RecordWrite,
+} from '@prepenny/engine';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useSyncExternalStore } from 'react';
 import {
@@ -818,16 +823,19 @@ async function saveOnServer(
   writes: readonly DbWrite[],
   /** The edits a clash's newest change replaces, whose people are told (step 3d). */
   overrides: readonly string[] = [],
+  /** For the undo bar's undo: the change it undoes, which Activity then marks (step 4l). */
+  undoes?: string,
 ): Promise<true | Failure> {
   if (writes.length === 0) return true;
+  const bar = kind === 'undo' && undoes !== undefined;
   const answer = await rpc<{ saved?: string; rows: Parameters<typeof savedRows>[1] }>(
     client,
-    'save_edit',
+    bar ? 'save_undo' : 'save_edit',
     {
       plan: link.planId,
       edit: editId,
       made_at: madeAt,
-      kind,
+      ...(bar ? { undoes } : { kind }),
       writes,
       ...(overrides.length === 0 ? {} : { overrides }),
     },
@@ -926,6 +934,7 @@ async function sendOne(
         next.kind,
         before.writes,
         before.overrides,
+        next.undoes,
       );
       if (again === true) {
         await db.unsent.delete([next.planId, next.n]);
@@ -1007,6 +1016,7 @@ async function sendOne(
       change.kind,
       settled.writes,
       settled.overrides,
+      change.undoes,
     );
     if (result === true) {
       await db.unsent.delete([change.planId, change.n]);
@@ -1092,9 +1102,24 @@ export type Connection =
       readonly phoneStartedAt: string | null;
       /** The plan on this phone has been set up to the end, not left part-way. */
       readonly phoneSetUp: boolean;
+      /**
+       * The account's plan is shared with someone else, so this phone's plan
+       * can come into it (step 4l, PLAN.md item 57), with the other person's
+       * name and both plans' bank holidays. Null for a plan of one's own.
+       */
+      readonly shared: SharedChoice | null;
     }
   /** The server can't be reached now, or isn't ready for it: the plan stays on the phone and is tried again. */
   | { readonly kind: 'not-now' };
+
+/** The shared plan a phone's own plan can come into (step 4l, PLAN.md item 57). */
+export interface SharedChoice {
+  /** The other person in it, by the name they gave, or '' when they gave none. */
+  readonly partner: string;
+  /** Its bank holidays, and this phone's plan's. */
+  readonly nation: Nation;
+  readonly phoneNation: Nation;
+}
 
 const KEPT: Connection = { kind: 'kept' };
 const NOTHING_YET: Connection = { kind: 'nothing-yet' };
@@ -1265,12 +1290,108 @@ async function askToChoose(
     .filter((time) => time !== '')
     .sort()
     .at(-1);
+  const records = await loadRecords(db, own.id);
+  // Someone else in the account's plan: this phone's plan, never kept in the
+  // account (D427), can come into it (step 4l, PLAN.md item 57).
+  const person = (await db.links.get(own.id)) === undefined ? await personOf(client) : null;
+  const partner = (answer.data.members ?? []).find((one) => one.person !== person);
+  const nation = answer.data.plan.nation;
+  const shared: SharedChoice | null =
+    person !== null && partner !== undefined && isNation(nation)
+      ? {
+          partner: partner.nickname ?? '',
+          nation,
+          phoneNation: records.settings?.nation ?? 'england-and-wales',
+        }
+      : null;
   return {
     kind: 'choose',
     savedChangedAt: changed ?? new Date().toISOString(),
-    phoneStartedAt: startedAt(await loadRecords(db, own.id)),
+    phoneStartedAt: startedAt(records),
     phoneSetUp: setupDone(own.setup),
+    shared,
   };
+}
+
+const NATIONS: readonly string[] = ['england-and-wales', 'scotland', 'northern-ireland'];
+const isNation = (value: unknown): value is Nation =>
+  typeof value === 'string' && NATIONS.includes(value);
+
+/** Why this phone's plan couldn't come into the shared plan, as a code the screen turns into words. */
+export type BringProblem =
+  /** The shared plan's bank holidays changed since the person was shown them: show them again. */
+  | 'nation-changed'
+  /** Something in it couldn't be moved, so nothing was. */
+  | 'could-not-move'
+  /** PrePenny's server couldn't be reached, or isn't ready: nothing changed. */
+  | 'server';
+
+/**
+ * "Bring this phone's plan in" (step 4l, PLAN.md item 57, D656): the plan on
+ * this phone, which the account has never had, comes into the shared plan
+ * the account is in, private to the person, in the server's own step
+ * (`bring_phone_plan`), as joining with a plan brings one (D426). It's sent
+ * as a first copy, so the database decides every record's privacy, then
+ * moved. Then the shared plan comes down in its place, with it in it.
+ * Nothing changes when it's refused. `nation` is the shared plan's bank
+ * holidays as the person was shown them.
+ */
+export function bringPhonePlan(
+  nation: Nation,
+): Promise<{ readonly ok: true } | { readonly ok: false; readonly problem: BringProblem }> {
+  return inTurn(async () => {
+    const client = await signedInClient();
+    const choice = waitingChoice;
+    const person = client === null ? null : await personOf(client);
+    if (client === null || choice === null || person === null) {
+      return { ok: false, problem: 'server' } as const;
+    }
+    return withDb(async (db) => {
+      const own = await ownPlanOnPhone(db);
+      if (own === undefined || (await db.links.get(own.id)) !== undefined) {
+        return { ok: false, problem: 'server' } as const;
+      }
+      const records = await loadRecords(db, own.id);
+      const writes = await syncWritesInBackground({
+        plan: { planId: own.id, personId: person },
+        rows: [],
+        records,
+        ...(own.setup === undefined ? {} : { setup: own.setup }),
+      });
+      const brought = await rpc(
+        client,
+        'bring_phone_plan',
+        {
+          target: choice.planId,
+          phone_plan: own.id,
+          nation,
+          phone_nation: records.settings?.nation ?? 'england-and-wales',
+          edit: newId(),
+          made_at: correctedTime(Date.now(), await clockOn(db)),
+          parts: chunksOf(writes).map((chunk) => ({ edit: newId(), writes: chunk })),
+        },
+        db,
+      );
+      if (!brought.ok) {
+        const { failure } = brought;
+        if (refusedWith(failure, 'nation-changed'))
+          return { ok: false, problem: 'nation-changed' } as const;
+        return {
+          ok: false,
+          problem: failure.kind === 'refused' ? 'could-not-move' : 'server',
+        } as const;
+      }
+      const swapped = await bringDownInstead(client, db, choice.planId, person, null, {
+        id: own.id,
+        onlyIfEmpty: false,
+      });
+      if (swapped !== 'done') return { ok: false, problem: 'server' } as const;
+      waitingChoice = null;
+      // Looked at again on the next screen.
+      accountLooked = false;
+      return { ok: true } as const;
+    });
+  });
 }
 
 /**

@@ -27,7 +27,13 @@ import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { openDb, ownPlanOnPhone } from '../data/db.ts';
 import { forgetEverything, planSafelyKept } from '../data/forget.ts';
 import { supportAccountHere } from '../data/support-account.ts';
-import { type Connection, connectPlan, keepPhonePlan, keepSavedPlan } from '../data/sync.ts';
+import {
+  bringPhonePlan,
+  type Connection,
+  connectPlan,
+  keepPhonePlan,
+  keepSavedPlan,
+} from '../data/sync.ts';
 import {
   CODE_LASTS_MS,
   checkCode,
@@ -68,6 +74,7 @@ type Busy =
   | 'link'
   | 'saving'
   | 'keeping'
+  | 'bringing'
   | 'second-step'
   | null;
 
@@ -79,10 +86,15 @@ const BUSY_WORDS: Record<Exclude<Busy, null>, string> = {
   google: t.openingGoogle,
   saving: t.saving,
   keeping: t.keeping,
+  bringing: t.shared.bringing,
   'second-step': strings.secondStep.checking,
 };
 
 type Choice = Extract<Connection, { kind: 'choose' }>;
+
+/** Bank holidays in words: "England and Wales", "Scotland" or "Northern Ireland". */
+const nationWords = (nation: string) =>
+  (strings.setup.account.nations as Record<string, string>)[nation] ?? nation;
 
 /** A moment as a day on this phone: "today", or "Tue 3 Nov" (VOICE.md). */
 function dayOf(time: string | null): string {
@@ -172,7 +184,9 @@ export function SignInScreen() {
   const [appCodeError, setAppCodeError] = useState<string | undefined>();
   const [gotBackIn, setGotBackIn] = useState(false);
   const [choice, setChoice] = useState<Choice | null>(null);
-  const [keep, setKeep] = useState<'saved' | 'phone' | ''>('');
+  /** The shared plan this phone's plan can come into, when the account's plan is shared (step 4l). */
+  const shared = choice?.shared ?? null;
+  const [keep, setKeep] = useState<'saved' | 'phone' | 'bring' | ''>('');
   const [confirming, setConfirming] = useState(false);
   const [keepError, setKeepError] = useState<string | undefined>();
   const [otherPlan, setOtherPlan] = useState<'saved' | 'not-saved' | null>(null);
@@ -342,7 +356,7 @@ export function SignInScreen() {
     event.preventDefault();
     if (busy !== null) return;
     if (keep === '') {
-      setKeepError(t.chooseFirst);
+      setKeepError(shared !== null ? t.shared.chooseFirst : t.chooseFirst);
       return;
     }
     setKeepError(undefined);
@@ -509,7 +523,9 @@ export function SignInScreen() {
           ) : null}
           <h1 ref={heading} tabIndex={-1} className={screenStyles.heading}>
             {step === 'choose'
-              ? t.chooseHeading
+              ? shared !== null
+                ? t.shared.heading
+                : t.chooseHeading
               : step === 'second-step'
                 ? strings.secondStep.heading
                 : step === 'code'
@@ -522,7 +538,9 @@ export function SignInScreen() {
           </h1>
           <p className={screenStyles.purpose}>
             {step === 'choose'
-              ? t.choosePurpose
+              ? shared !== null
+                ? t.shared.purpose(shared.partner)
+                : t.choosePurpose
               : step === 'second-step'
                 ? strings.secondStep.purpose
                 : step === 'code'
@@ -554,25 +572,42 @@ export function SignInScreen() {
             noValidate
             data-testid="choose-plan"
           >
-            <ChoiceList<'saved' | 'phone' | ''>
-              legend={t.chooseLegend}
+            <ChoiceList<'saved' | 'phone' | 'bring' | ''>
+              legend={shared !== null ? t.shared.legend : t.chooseLegend}
               name={`${id}-keep`}
               value={keep}
               invalid={keepError !== undefined}
               {...(keepError === undefined ? {} : { describedBy: `${id}-keep-error` })}
               hintsUnder
-              options={[
-                {
-                  value: 'saved',
-                  label: t.savedPlan(dayOf(choice.savedChangedAt)),
-                  hint: t.savedPlanHint,
-                },
-                {
-                  value: 'phone',
-                  label: t.phonePlan(dayOf(choice.phoneStartedAt)),
-                  hint: choice.phoneSetUp ? t.phonePlanHint : t.phonePlanUnfinishedHint,
-                },
-              ]}
+              options={
+                shared !== null
+                  ? [
+                      // Step 4l, PLAN.md item 57 (D656): the account's plan is
+                      // shared, so this phone's plan can come into it.
+                      {
+                        value: 'bring',
+                        label: t.shared.bring,
+                        hint: t.shared.bringHint(shared.partner),
+                      },
+                      {
+                        value: 'saved',
+                        label: t.shared.keepShared(dayOf(choice.savedChangedAt)),
+                        hint: t.shared.keepSharedHint,
+                      },
+                    ]
+                  : [
+                      {
+                        value: 'saved',
+                        label: t.savedPlan(dayOf(choice.savedChangedAt)),
+                        hint: t.savedPlanHint,
+                      },
+                      {
+                        value: 'phone',
+                        label: t.phonePlan(dayOf(choice.phoneStartedAt)),
+                        hint: choice.phoneSetUp ? t.phonePlanHint : t.phonePlanUnfinishedHint,
+                      },
+                    ]
+              }
               onChange={(value) => {
                 setKeep(value);
                 setKeepError(undefined);
@@ -584,7 +619,7 @@ export function SignInScreen() {
               </p>
             )}
             <button type="submit" className={formStyles.main} aria-disabled={busy !== null}>
-              {t.keepThisPlan}
+              {keep === 'bring' ? t.shared.bringIn : t.keepThisPlan}
             </button>
           </form>
         ) : step === 'second-step' ? (
@@ -731,7 +766,40 @@ export function SignInScreen() {
         {(step === 'choose' && choice !== null) || step === 'second-step' ? <SignedInLine /> : null}
       </main>
       <ConfirmSheet
-        open={confirming}
+        open={confirming && keep === 'bring'}
+        title={t.shared.title}
+        intro={
+          shared === null || shared.nation === shared.phoneNation
+            ? t.shared.intro
+            : `${t.shared.intro} ${t.shared.holidays(nationWords(shared.nation), nationWords(shared.phoneNation))}`
+        }
+        confirm={t.shared.yes}
+        keep={t.goBack}
+        onConfirm={async () => {
+          if (shared === null) return { ok: false, code: 'not-ready' };
+          setBusy('bringing');
+          const brought = await bringPhonePlan(shared.nation);
+          setBusy(null);
+          if (brought.ok) return { ok: true, version: 0 };
+          if (brought.problem === 'nation-changed') {
+            // Shown again with the bank holidays as they are now.
+            const again = await connectPlan();
+            if (again.kind === 'choose') setChoice(again);
+            setProblem(t.shared.nationChanged);
+          } else {
+            setProblem(
+              brought.problem === 'could-not-move' ? t.shared.couldNotMove : t.couldNotKeep,
+            );
+          }
+          return { ok: false, code: 'not-ready' };
+        }}
+        onClose={(changed) => {
+          setConfirming(false);
+          if (changed) router.replace(afterSignIn(from));
+        }}
+      />
+      <ConfirmSheet
+        open={confirming && keep !== 'bring'}
         title={keep === 'phone' ? t.keepPhoneTitle : t.keepSavedTitle}
         intro={keep === 'phone' ? t.keepPhoneIntro : t.keepSavedIntro}
         confirm={t.removeIt}

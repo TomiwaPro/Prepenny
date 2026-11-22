@@ -5,7 +5,7 @@
 // Jess" leaving) the shared account, which is all their partner sees of it.
 // Pure: the screens give it what the phone knows of the plan's sharing.
 
-import type { EditCommand, NewSeries } from '@prepenny/engine';
+import type { EditCommand, NewSeries, PlanRecords } from '@prepenny/engine';
 import { strings } from '../strings/en-GB.ts';
 
 export interface SharingNow {
@@ -58,4 +58,43 @@ export function addPaymentCommand(
       ...(halfGoal ? { goalId } : {}),
     },
   };
+}
+
+/** Money kept as the person's own in a shared account, that sharing their account makes one move (step 4l). */
+export interface MoveOnSharing {
+  /** The name they gave it, which their partner will see. */
+  readonly name: string;
+  /** The account the money leaves, and the one it arrives in. */
+  readonly from: string;
+  readonly to: string;
+  /** What their partner sees now: "From Jess" or "To Jess". */
+  readonly half: string;
+}
+
+/**
+ * The money kept as the person's own ("From Jess", D16) that sharing these
+ * accounts makes one move between two shared accounts (PLAN.md item 52,
+ * D654), as the server does it: their half becomes the move, and the shared
+ * half goes. A move kept towards two goals can't be one, so the server
+ * refuses it, and it isn't listed.
+ */
+export function movesOnSharing(
+  records: Pick<PlanRecords, 'series' | 'accounts'>,
+  chosen: readonly string[],
+): MoveOnSharing[] {
+  const accountName = (id: string) => records.accounts.find((one) => one.id === id)?.name ?? '';
+  return records.series.flatMap((mine) => {
+    if (!chosen.includes(mine.accountId)) return [];
+    const half = records.series.find((one) => one.mirrorOf === mine.id);
+    if (half === undefined || (mine.goalId !== undefined && half.goalId !== undefined)) return [];
+    const out = mine.direction === 'out';
+    return [
+      {
+        name: mine.name,
+        from: accountName(out ? mine.accountId : half.accountId),
+        to: accountName(out ? half.accountId : mine.accountId),
+        half: half.name,
+      },
+    ];
+  });
 }

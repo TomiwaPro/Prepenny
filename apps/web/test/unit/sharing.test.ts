@@ -7,7 +7,7 @@
 import type { NewSeries } from '@prepenny/engine';
 import { describe, expect, it } from 'vitest';
 import { namesList } from '../../components/ShareScreen.tsx';
-import { addPaymentCommand } from '../../lib/private-transfer.ts';
+import { addPaymentCommand, movesOnSharing } from '../../lib/private-transfer.ts';
 import {
   finishJoiningLink,
   inviteIdFrom,
@@ -20,6 +20,7 @@ import {
 } from '../../lib/sharing.ts';
 import { LIVE_SITE, liveAddressFor, OLD_LIVE_HOST, siteOrigin } from '../../lib/site.ts';
 import { derivedId } from '../../lib/sync-ids.ts';
+import { linkId } from '../../lib/sync-rows.ts';
 
 const move: NewSeries = {
   id: 'move',
@@ -170,6 +171,18 @@ describe('private link ids', () => {
       '3424324e-fea7-885a-8863-d0467a5decd3',
     );
   });
+
+  it('name their person since step 4l, as the server does (app.link_id, PLAN.md item 64)', () => {
+    const plan = '0190a3d0-0000-7000-8000-000000000001';
+    const family = '0190a3d0-0000-7000-8000-0000000000aa';
+    expect(linkId(plan, 'family-debt', family, '0190a3d0-0000-7000-8000-0000000000bb')).toBe(
+      '6edba2d9-2684-82d8-afaa-89931306246a',
+    );
+    // Jess's link and Tom's on the same payment have ids of their own.
+    expect(linkId(plan, 'family-debt', family, 'jess')).not.toBe(
+      linkId(plan, 'family-debt', family, 'tom'),
+    );
+  });
 });
 
 // Step 3f-2: joining with a plan of one's own (D426) and the live address (D428).
@@ -263,5 +276,44 @@ describe("an invite's bank holidays, only once let in (D439)", () => {
     const look = lookOf({ state: 'allowed', role: 'editor', inviter: 'Jess', invite: 'x' });
     expect(look.brings).toBe(false);
     expect(look.holidays).toBeNull();
+  });
+});
+
+// Step 4l, PLAN.md item 52 (D654): money kept as hers in a shared account
+// becomes one move when she shares her own account.
+describe('the moves sharing an account makes', () => {
+  const accounts = [
+    { id: 'current', name: 'Current account' },
+    { id: 'joint', name: 'Joint' },
+  ];
+  const half = (id: string, account: string, direction: 'in' | 'out', mirrorOf?: string) => ({
+    id,
+    accountId: account,
+    name: mirrorOf === undefined ? 'Bills money' : 'From Jess',
+    direction,
+    ...(mirrorOf === undefined ? {} : { mirrorOf }),
+  });
+  it('lists her half, from the account the money leaves to the one it arrives in', () => {
+    const series = [half('bills', 'current', 'out'), half('from-jess', 'joint', 'in', 'bills')];
+    expect(movesOnSharing({ series, accounts } as never, ['current'])).toEqual([
+      { name: 'Bills money', from: 'Current account', to: 'Joint', half: 'From Jess' },
+    ]);
+    // The other way: "To Jess", from Joint into her account.
+    const back = [
+      { ...half('pocket', 'current', 'in'), name: 'Pocket money' },
+      { ...half('to-jess', 'joint', 'out', 'pocket'), name: 'To Jess' },
+    ];
+    expect(movesOnSharing({ series: back, accounts } as never, ['current'])).toEqual([
+      { name: 'Pocket money', from: 'Joint', to: 'Current account', half: 'To Jess' },
+    ]);
+  });
+  it('lists nothing for accounts not being shared, or a move the server refuses', () => {
+    const series = [half('bills', 'current', 'out'), half('from-jess', 'joint', 'in', 'bills')];
+    expect(movesOnSharing({ series, accounts } as never, ['other'])).toEqual([]);
+    const twoGoals = [
+      { ...half('bills', 'current', 'out'), goalId: 'mine' },
+      { ...half('from-jess', 'joint', 'in', 'bills'), goalId: 'shared' },
+    ];
+    expect(movesOnSharing({ series: twoGoals, accounts } as never, ['current'])).toEqual([]);
   });
 });
