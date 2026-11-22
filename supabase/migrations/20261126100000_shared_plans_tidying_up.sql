@@ -259,10 +259,15 @@ $$;
 -- and note she typed, and "From Jess" arriving in (or "To Jess" leaving) the
 -- shared account, locked to her, carrying only the money and its timing.
 -- Once she shares her account, both accounts are shared, so the two halves
--- become one move between them: her half becomes the move, with its name,
--- note and every one-off change and tick it has, and the shared half, kept
--- in step with it (D94), is removed with its own. Every amount and date
--- stays the same, and every account's balance on every day.
+-- become one move between them, from the account the money leaves: for
+-- money out of her account, her half becomes the move, with every one-off
+-- change and tick it has, and the shared half, kept in step with it (D94),
+-- is removed with its own; for money into her account, the shared half,
+-- which leaves the shared account, becomes the move, taking her half's name,
+-- note, one-off names and notes and what its ticks were inside, and her half
+-- is removed with its own, while it's still private. Either way, a series
+-- family never spans two accounts, removed stretches included. Every amount
+-- and date stays the same, and every account's balance on every day.
 
 -- The private halves becoming moves in this sharing, in this transaction only.
 create function app.merging_now() returns uuid[]
@@ -271,10 +276,10 @@ language sql stable set search_path = '' as $$
     else string_to_array(current_setting('prepenny.merging', true), ',')::uuid[] end
 $$;
 
--- The series check as step 3g made it, with one more way through: a private
--- half becoming a move between two shared accounts, in public.share_accounts
+-- The series check as step 3g made it, with one more way through: a half
+-- becoming a move between two shared accounts, in public.share_accounts
 -- only. Its accounts may change then, from one account to a move between
--- its own and its shared half's, and nothing else that's fixed.
+-- its own and the other half's, and its lock to the person sharing comes off.
 create or replace function app.check_series() returns trigger
 language plpgsql set search_path = '' as $$
 declare
@@ -294,16 +299,16 @@ declare
   -- Step 4l (item 52, D654): a private half becoming one move between its
   -- own account and its shared half's, in public.share_accounts only.
   merging boolean := tg_op = 'UPDATE' and new.id = any (app.merging_now())
-    and old.mirrored_by is not null and new.mirrored_by is null
+    and new.mirrored_by is null and new.locked_to is null
     and old.direction in ('in', 'out') and new.direction = 'transfer'
-    and old.locked_to is null and new.locked_to is null
+    and (old.locked_to is null or old.locked_to = auth.uid())
     and old.account_id in (new.account_id, new.to_account_id);
 begin
   if tg_op = 'UPDATE' and ((new.account_id <> old.account_id and not merging)
     or (new.to_account_id is distinct from old.to_account_id and not merging)
     or new.family_id <> old.family_id
     or new.split_from is distinct from old.split_from
-    or (new.locked_to is distinct from old.locked_to and not leaving)
+    or (new.locked_to is distinct from old.locked_to and not leaving and not merging)
     or (new.paid_to is distinct from old.paid_to and not claiming and not leaving)) then
     perform app.refuse('fixed-field');
   end if;
@@ -400,11 +405,14 @@ $$;
 -- "Share these accounts", as step 3f made it, with two changes:
 -- - money kept as "From Jess" (D16) in a shared account, when its private
 --   half is on an account being shared, becomes one move between the two
---   (item 52, D654), where sharing was refused before (D413, D425). Refused
+--   (item 52, D654), where sharing was refused before (D413, D425): the half
+--   the money leaves from becomes the move, and the other goes. Refused
 --   only when the move can't keep both goals: her half kept towards a goal
 --   in her own account, and the shared half towards a shared goal
 --   ("share-has-halves", naming her halves, as before);
--- - links to her private debts and goals have ids of her own (item 64).
+-- - links to her private debts and goals have ids of her own (item 64),
+--   and one she had before, removed when it came back on its payment (as
+--   making the account private again does), comes back to life.
 create or replace function public.share_accounts(plan uuid, accounts uuid[], edit uuid, made_at text) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 #variable_conflict use_variable
@@ -414,6 +422,9 @@ declare
   halves uuid[];
   merged uuid[];
   gone uuid[];
+  coming uuid[];
+  shared_halves uuid[];
+  theirs jsonb;
   jobs jsonb;
 begin
   if plan is null or edit is null or not app.session_ok()
@@ -460,16 +471,36 @@ begin
   if halves is not null then
     raise exception using errcode = 'P0001', message = 'share-has-halves', detail = to_jsonb(halves)::text;
   end if;
+  -- Money out of her account: her half becomes the move, and the shared
+  -- half goes. Money into it: the shared half becomes the move, and hers goes.
   select array_agg(s.id), array_agg(s.mirrored_by) into merged, gone from public.series s
-    where s.plan_id = plan and not s.deleted and s.account_id = any (accounts) and s.mirrored_by is not null;
+    where s.plan_id = plan and not s.deleted and s.account_id = any (accounts) and s.mirrored_by is not null
+      and s.direction = 'out';
+  select array_agg(s.id), array_agg(s.mirrored_by) into coming, shared_halves from public.series s
+    where s.plan_id = plan and not s.deleted and s.account_id = any (accounts) and s.mirrored_by is not null
+      and s.direction = 'in';
   merged := coalesce(merged, '{}');
   gone := coalesce(gone, '{}');
+  coming := coalesce(coming, '{}');
+  shared_halves := coalesce(shared_halves, '{}');
+  -- What the shared half of money into her account takes from hers: its
+  -- name, note, type and goal, and each payment's one-off name and note and
+  -- the balance update its tick was inside.
+  select coalesce(jsonb_agg(jsonb_build_object('half', s.mirrored_by, 'account', s.account_id,
+      'name', s.name, 'note', s.note,
+      'type', s.type, 'goal', s.goal_id,
+      'changes', (select coalesce(jsonb_agg(to_jsonb(c)), '[]'::jsonb) from public.payment_changes c
+        where c.series_id = s.id and not c.deleted),
+      'ticks', (select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) from public.ticks t
+        where t.series_id = s.id and not t.deleted))), '[]'::jsonb)
+    into theirs
+    from public.series s where s.id = any (coming);
 
   if app.begin_edit(plan, edit, made_at, 'share-accounts') = 'already' then
     return jsonb_build_object('saved', 'already', 'now', app.server_time());
   end if;
   perform set_config('prepenny.sharing', array_to_string(accounts, ','), true);
-  perform set_config('prepenny.merging', array_to_string(merged, ','), true);
+  perform set_config('prepenny.merging', array_to_string(merged || shared_halves, ','), true);
   perform set_config('prepenny.edit', edit::text, true);
   begin
     -- Links to her private debts and goals, for each family (D291), with
@@ -478,12 +509,23 @@ begin
     select distinct app.link_id(plan, 'family-debt', s.family_id, me), plan, s.family_id, s.debt_id
       from public.series s join public.debts d on d.id = s.debt_id and d.private_to is not null
       where s.plan_id = plan and s.account_id = any (accounts) and not s.deleted
-    on conflict (id) do nothing;
+    on conflict (id) do update set debt_id = excluded.debt_id, deleted = false
+      where public.private_links.private_to is not distinct from excluded.private_to;
     insert into public.private_links (id, plan_id, family_id, goal_id)
     select distinct app.link_id(plan, 'family-goal', s.family_id, me), plan, s.family_id, s.goal_id
       from public.series s join public.goals g on g.id = s.goal_id and g.private_to is not null
-      where s.plan_id = plan and s.account_id = any (accounts) and not s.deleted
-    on conflict (id) do nothing;
+      where s.plan_id = plan and s.account_id = any (accounts) and not s.deleted and not (s.id = any (coming))
+    on conflict (id) do update set goal_id = excluded.goal_id, deleted = false
+      where public.private_links.private_to is not distinct from excluded.private_to;
+    -- Money into her account kept towards her own goal: the move, which is
+    -- the shared half's family now, keeps the link apart (D291).
+    insert into public.private_links (id, plan_id, family_id, goal_id)
+    select distinct app.link_id(plan, 'family-goal', h.family_id, me), plan, h.family_id, (x ->> 'goal')::uuid
+      from jsonb_array_elements(theirs) x
+      join public.series h on h.id = (x ->> 'half')::uuid
+      join public.goals g on g.id = (x ->> 'goal')::uuid and g.private_to is not null
+    on conflict (id) do update set goal_id = excluded.goal_id, deleted = false
+      where public.private_links.private_to is not distinct from excluded.private_to;
     -- Ticks made inside a private debt's Update from statement (D62).
     insert into public.private_links (id, plan_id, tick_id, in_debt_update)
     select app.link_id(plan, 'tick-debt', t.id, me), plan, t.id, t.in_debt_update
@@ -491,7 +533,8 @@ begin
       join public.series s on s.id = t.series_id and s.account_id = any (accounts)
       join public.debts d on d.id = t.in_debt_update and d.private_to is not null
       where t.plan_id = plan and not t.deleted
-    on conflict (id) do nothing;
+    on conflict (id) do update set in_debt_update = excluded.in_debt_update, deleted = false
+      where public.private_links.private_to is not distinct from excluded.private_to;
     -- Pay's job and usual weeks, kept for after the series is shared (D303).
     select jsonb_agg(jsonb_build_object('series_id', s.id, 'pay_profile_id', s.pay_profile_id,
         'weeks', s.cycle_pay_weeks)) into jobs
@@ -507,6 +550,15 @@ begin
       where t.plan_id = plan and not t.deleted and t.series_id = any (gone);
     update public.series h set deleted = true
       where h.plan_id = plan and h.id = any (gone) and not h.deleted;
+    -- Her halves of money into her account go, while they're still hers
+    -- alone, so their copies stay private, as anything removed before
+    -- sharing does (D414).
+    update public.payment_changes c set deleted = true
+      where c.plan_id = plan and not c.deleted and c.series_id = any (coming);
+    update public.ticks t set deleted = true
+      where t.plan_id = plan and not t.deleted and t.series_id = any (coming);
+    update public.series s set deleted = true, mirrored_by = null
+      where s.plan_id = plan and s.id = any (coming) and not s.deleted;
 
     update public.accounts set private_to = null, belongs_to = null where plan_id = plan and id = any (accounts);
     update public.balance_updates set deleted = false
@@ -526,6 +578,44 @@ begin
         to_account_id = case when s.direction = 'in' then s.account_id else h.account_id end
       from public.series h
       where s.plan_id = plan and s.id = any (merged) and h.id = s.mirrored_by and h.plan_id = plan;
+    -- The shared halves of money into her account: each a move from the
+    -- shared account to hers, with her half's name, note and type, and its
+    -- shared goal, or none (her own goal is kept apart, above).
+    update public.series h set
+        name = x ->> 'name',
+        note = x ->> 'note',
+        type = x ->> 'type',
+        goal_id = case when exists (select 1 from public.goals g where g.id = (x ->> 'goal')::uuid
+          and g.private_to is null) then (x ->> 'goal')::uuid else h.goal_id end,
+        locked_to = null,
+        direction = 'transfer',
+        to_account_id = (x ->> 'account')::uuid
+      from jsonb_array_elements(theirs) x
+      where h.plan_id = plan and h.id = (x ->> 'half')::uuid;
+    -- Each payment's one-off name and note from her half, on the move's own
+    -- one-off change, made where there's none: its id is the one every phone
+    -- works out (lib/sync-rows.ts, paymentRowId).
+    insert into public.payment_changes (id, plan_id, series_id, original_date, payment_number, name, note)
+    select app.derived_id(plan, 'payment_changes', (x ->> 'half'), c ->> 'original_date', ''), plan,
+        (x ->> 'half')::uuid, (c ->> 'original_date')::date, (c ->> 'payment_number')::integer,
+        c ->> 'name', c ->> 'note'
+      from jsonb_array_elements(theirs) x, jsonb_array_elements(x -> 'changes') c
+      where (c ->> 'name') is not null or (c ->> 'note') is not null
+    on conflict (id) do update set name = coalesce(excluded.name, public.payment_changes.name),
+      note = coalesce(excluded.note, public.payment_changes.note), deleted = false;
+    -- Its ticks stay inside the balance updates her half's were (D83), now
+    -- that they're shared too.
+    update public.ticks t set in_balance_update = (k ->> 'in_balance_update')::uuid
+      from jsonb_array_elements(theirs) x, jsonb_array_elements(x -> 'ticks') k
+      where t.plan_id = plan and t.series_id = (x ->> 'half')::uuid and not t.deleted
+        and t.original_date = (k ->> 'original_date')::date
+        and coalesce((t.set_aside)::boolean, false) = coalesce((k ->> 'set_aside')::boolean, false)
+        and t.in_balance_update is null and (k ->> 'in_balance_update') is not null;
+    -- Its one-off changes and ticks were locked to her with it (D293): no longer.
+    update public.payment_changes c set deleted = c.deleted
+      where c.plan_id = plan and c.series_id = any (shared_halves);
+    update public.ticks t set deleted = t.deleted
+      where t.plan_id = plan and t.series_id = any (shared_halves);
     update public.series s set
         debt_id = case when exists (select 1 from public.debts d where d.id = s.debt_id and d.private_to is not null)
           then null else s.debt_id end,
@@ -537,7 +627,9 @@ begin
     insert into public.private_links (id, plan_id, series_id, pay_profile_id, cycle_pay_weeks)
     select app.link_id(plan, 'series-job', j.series_id, me), plan, j.series_id, j.pay_profile_id, j.weeks
       from jsonb_to_recordset(coalesce(jobs, '[]'::jsonb)) as j(series_id uuid, pay_profile_id uuid, weeks uuid[])
-    on conflict (id) do nothing;
+    on conflict (id) do update set pay_profile_id = excluded.pay_profile_id, cycle_pay_weeks = excluded.cycle_pay_weeks,
+      deleted = false
+      where public.private_links.private_to is not distinct from excluded.private_to;
     update public.payment_changes c set deleted = false
       where c.plan_id = plan and not c.deleted
         and (c.series_id in (select s.id from public.series s where s.plan_id = plan and s.account_id = any (accounts))
@@ -571,8 +663,8 @@ begin
   -- The families moved whole, so their rules hold as before (D332), the
   -- moves' and the removed halves' too.
   if app.family_rules_problem(plan, (select array_agg(distinct s.family_id) from public.series s
-      where s.plan_id = plan and (s.account_id = any (accounts) or s.id = any (merged) or s.id = any (gone))))
-      is not null then
+      where s.plan_id = plan and (s.account_id = any (accounts) or s.id = any (merged) or s.id = any (gone)
+        or s.id = any (coming) or s.id = any (shared_halves)))) is not null then
     perform app.refuse('family-broken');
   end if;
   perform app.send_nudge('plan:' || plan);
@@ -680,34 +772,85 @@ begin
 end;
 $$;
 
--- "Bring this phone's plan in" (item 57): `target` is the shared plan the
--- person is in; `phone_plan` is the phone's own plan's id; `nation` is the
--- shared plan's bank holidays as the person was told them, and
--- `phone_nation` the phone plan's own; `parts` is the phone's plan as its
--- first copy, in parts of at most 1,000 records, each with an edit id of its
--- own ([{edit, writes}], as the phone sends a first copy). Refusals:
--- "not-found", "alone" (nobody else is in the plan: the phone keeps one plan
--- or the other, as before), "nation-changed", "bad-edit", and whatever
--- save_edit or the move refuses. Sent twice, it changes nothing the second time.
-create function public.bring_phone_plan(target uuid, phone_plan uuid, nation text, phone_nation text,
-  edit uuid, made_at text, parts jsonb) returns jsonb
-language plpgsql security invoker set search_path = '' as $$
-declare
-  part jsonb;
-  found_nation text;
+-- The phone's plan on its way into a shared plan, sent up in parts, each a
+-- request of its own (a signed-in request has 8 seconds), before the move
+-- (D656, D665). While it's on its way it's nobody's plan to show: the
+-- person's other phones never see it (the rule on plan_members below), and
+-- it goes if it's left an hour, or when its person starts again.
+create table app.plans_being_brought (
+  plan_id uuid primary key references public.plans (id) on delete cascade,
+  person_id uuid not null references public.people (id) on delete cascade,
+  target uuid not null references public.plans (id) on delete cascade,
+  started_at timestamptz not null default now()
+);
+alter table app.plans_being_brought enable row level security;
+revoke all on app.plans_being_brought from public, anon, authenticated, service_role;
+
+-- Whether a plan is on its way into another, for the rule on plan_members.
+create function app.being_brought(plan uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from app.plans_being_brought b where b.plan_id = plan)
+$$;
+
+-- Whether this plan is the person's own, on its way into that one.
+create function app.bringing_mine(plan uuid, target uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from app.plans_being_brought b join public.plans p on p.id = b.plan_id
+    where b.plan_id = plan and b.target = target and b.person_id = auth.uid() and p.owner = auth.uid())
+$$;
+
+-- Starts again: the person's plans on their way anywhere go, then this one
+-- is noted, once made.
+create function app.start_bringing() returns void
+language plpgsql volatile security definer set search_path = '' as $$
 begin
-  if target is null or phone_plan is null or edit is null or target = phone_plan
-    or parts is null or jsonb_typeof(parts) <> 'array' or jsonb_array_length(parts) > 20 then
-    perform app.refuse('bad-edit');
-  end if;
-  if not app.session_ok() then
+  if auth.uid() is null then
     perform app.refuse('not-found', '42501');
   end if;
-  perform app.check_made_at(made_at);
-  if exists (select 1 from public.edits e where e.id = edit and e.plan_id = target and e.person_id = auth.uid()) then
-    return jsonb_build_object('saved', 'already', 'now', app.server_time());
+  delete from public.plans p where p.id in (select b.plan_id from app.plans_being_brought b
+    where b.person_id = auth.uid());
+end;
+$$;
+
+create function app.note_bringing(plan uuid, target uuid) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+begin
+  if auth.uid() is null or app.bringing_now() is distinct from plan
+    or not exists (select 1 from public.plans p where p.id = plan and p.owner = auth.uid()) then
+    perform app.refuse('not-found', '42501');
   end if;
-  if not exists (select 1 from app.my_plans() p where p = target) then
+  insert into app.plans_being_brought (plan_id, person_id, target) values (plan, auth.uid(), target);
+end;
+$$;
+
+-- Plans left on their way for over an hour go (a scheduled job).
+create function app.forget_plans_left_on_the_way() returns integer
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  gone integer;
+begin
+  delete from public.plans p where p.id in (select b.plan_id from app.plans_being_brought b
+    where b.started_at < now() - interval '1 hour');
+  get diagnostics gone = row_count;
+  return gone;
+end;
+$$;
+select cron.schedule('prepenny-plans-on-the-way', '29 * * * *', $$select app.forget_plans_left_on_the_way()$$);
+
+-- Members see who's in their plans, as before, but not a plan of their own
+-- on its way into another (D665).
+drop policy read on public.plan_members;
+create policy read on public.plan_members for select to authenticated
+  using (plan_id in (select app.my_plans()) and not app.being_brought(plan_id));
+
+-- Checks shared by both steps: signed in, in the shared plan with someone
+-- else, and told its bank holidays as they are.
+create function app.check_bringing(target uuid, nation text) returns void
+language plpgsql volatile set search_path = '' as $$
+declare
+  found_nation text;
+begin
+  if not app.session_ok() or not exists (select 1 from app.my_plans() p where p = target) then
     perform app.refuse('not-found', '42501');
   end if;
   if not app.others_in(target) then
@@ -717,18 +860,67 @@ begin
   if nation is distinct from found_nation then
     perform app.refuse('nation-changed');
   end if;
-  -- A plan the account has already is never "the phone's own": only a new one.
-  if exists (select 1 from app.my_plans() p where p = phone_plan) then
-    perform app.refuse('not-found', '42501');
+end;
+$$;
+
+-- "Bring this phone's plan in" (item 57), part by part: the phone's plan
+-- sent up as its first copy, through save_edit, into a plan made for the
+-- move, so every privacy rule and check applies to every record as to any
+-- first copy. `first` starts it afresh. `target` is the shared plan the
+-- person is in; `nation` its bank holidays as the person was told them, and
+-- `phone_nation` the phone plan's own; `writes` at most 1,000 records, as a
+-- phone sends a first copy. Refusals: "not-found", "alone" (nobody else is in
+-- the plan: the phone keeps one plan or the other, as before),
+-- "nation-changed", "not-started", "bad-edit", and whatever save_edit refuses.
+create function public.bring_phone_part(target uuid, phone_plan uuid, nation text, phone_nation text,
+  first boolean, edit uuid, made_at text, writes jsonb) returns jsonb
+language plpgsql security invoker set search_path = '' as $$
+begin
+  if target is null or phone_plan is null or edit is null or target = phone_plan or first is null then
+    perform app.refuse('bad-edit');
+  end if;
+  perform app.check_made_at(made_at);
+  perform app.check_bringing(target, nation);
+  if first then
+    -- A plan the account has already is never "the phone's own": only a new one.
+    perform app.start_bringing();
+    if exists (select 1 from app.my_plans() p where p = phone_plan) then
+      perform app.refuse('not-found', '42501');
+    end if;
+    perform set_config('prepenny.bringing', phone_plan::text, true);
+    perform public.start_plan(phone_plan, phone_nation);
+    perform app.note_bringing(phone_plan, target);
+    perform set_config('prepenny.bringing', '', true);
+  elsif not app.bringing_mine(phone_plan, target) then
+    perform app.refuse('not-started');
+  end if;
+  if writes is not null and jsonb_typeof(writes) = 'array' and jsonb_array_length(writes) > 0 then
+    perform public.save_edit(phone_plan, edit, made_at, 'first-copy', writes);
+  end if;
+  return jsonb_build_object('saved', 'new', 'now', app.server_time());
+end;
+$$;
+
+-- Then the move, in one go: as joining with a plan moves one (app.bring_into).
+-- Sent twice, it changes nothing the second time, and says so, so a phone
+-- whose answer was lost knows its plan is in. "not-started" when nothing is
+-- on its way, as when it was left over an hour.
+create function public.bring_phone_plan(target uuid, phone_plan uuid, nation text, edit uuid, made_at text)
+returns jsonb
+language plpgsql security invoker set search_path = '' as $$
+begin
+  if target is null or phone_plan is null or edit is null or target = phone_plan then
+    perform app.refuse('bad-edit');
+  end if;
+  if exists (select 1 from public.edits e where e.id = edit and e.plan_id = target and e.person_id = auth.uid()) then
+    return jsonb_build_object('saved', 'already', 'now', app.server_time());
+  end if;
+  perform app.check_made_at(made_at);
+  perform app.check_bringing(target, nation);
+  if not app.bringing_mine(phone_plan, target) then
+    perform app.refuse('not-started');
   end if;
   perform set_config('prepenny.bringing', phone_plan::text, true);
-  perform public.start_plan(phone_plan, phone_nation);
-  for part in select value from jsonb_array_elements(parts) loop
-    if jsonb_typeof(part) <> 'object' or jsonb_typeof(part -> 'writes') <> 'array' then
-      perform app.refuse('bad-edit');
-    end if;
-    perform public.save_edit(phone_plan, (part ->> 'edit')::uuid, made_at, 'first-copy', part -> 'writes');
-  end loop;
   perform app.bring_into(phone_plan, target, edit, made_at);
   perform set_config('prepenny.bringing', '', true);
   return jsonb_build_object('saved', 'new', 'now', app.server_time());
@@ -845,14 +1037,17 @@ begin
     return jsonb_build_object('part', part, 'working', kept.working, 'checked_at', kept.checked_at,
       'check', false);
   end if;
-  -- One check a minute: the first request to get here starts it.
+  -- One check a minute: the first request to get here starts it. One that
+  -- never answers holds the next back for 15 seconds, as a check takes 8 at
+  -- most (D665).
   update app.status_answers a set started_at = moment
     where a.part = part
-      and (a.started_at is null or a.started_at <= moment - interval '60 seconds')
+      and (a.started_at is null or a.started_at <= moment - interval '15 seconds')
     returning true into claimed;
   if claimed is null then
+    -- A check is under way: the status function waits for its answer.
     return jsonb_build_object('part', part, 'working', coalesce(kept.working, false),
-      'checked_at', kept.checked_at, 'check', false);
+      'checked_at', kept.checked_at, 'check', false, 'under_way', true);
   end if;
   if part = 'saving' then
     -- The save just made is the check: it worked.
@@ -888,16 +1083,22 @@ $$;
 
 revoke execute on function app.link_id(uuid, text, uuid, uuid), app.merging_now(), app.bringing_now(),
   app.bring_into(uuid, uuid, uuid, text), app.mark_bar_undo(uuid, uuid, uuid),
-  public.bring_phone_plan(uuid, uuid, text, text, uuid, text, jsonb),
+  app.being_brought(uuid), app.bringing_mine(uuid, uuid), app.start_bringing(),
+  app.note_bringing(uuid, uuid), app.forget_plans_left_on_the_way(), app.check_bringing(uuid, text),
+  public.bring_phone_part(uuid, uuid, text, text, boolean, uuid, text, jsonb),
+  public.bring_phone_plan(uuid, uuid, text, uuid, text),
   public.save_undo(uuid, uuid, text, jsonb, uuid, uuid[]),
   public.status_look(text), public.status_answer(text, boolean)
   from public, anon, authenticated, service_role;
--- The series check, which runs as the person, reads the merge mark; bringing
--- a plan in runs as the person, and calls the move; the undo bar's undo
--- calls its mark.
+-- The series check, which runs as the person, reads the merge mark; the
+-- rule on plan_members reads whether a plan is on its way; bringing a plan
+-- in runs as the person, and calls its checks and the move; the undo bar's
+-- undo calls its mark.
 grant execute on function app.merging_now(), app.bring_into(uuid, uuid, uuid, text),
-  app.mark_bar_undo(uuid, uuid, uuid),
-  public.bring_phone_plan(uuid, uuid, text, text, uuid, text, jsonb),
+  app.mark_bar_undo(uuid, uuid, uuid), app.being_brought(uuid), app.bringing_mine(uuid, uuid),
+  app.start_bringing(), app.note_bringing(uuid, uuid), app.check_bringing(uuid, text),
+  public.bring_phone_part(uuid, uuid, text, text, boolean, uuid, text, jsonb),
+  public.bring_phone_plan(uuid, uuid, text, uuid, text),
   public.save_undo(uuid, uuid, text, jsonb, uuid, uuid[])
   to authenticated;
 grant execute on function public.status_look(text), public.status_answer(text, boolean) to service_role;
@@ -1037,3 +1238,66 @@ begin
   return jsonb_build_object('edits', found_edits, 'people', app.names_in(plan), 'now', app.server_time());
 end;
 $$;
+
+-- ---------------------------------------------------------------------------
+-- 7. From the outside review of step 4l (D665).
+--
+-- Making an account private again, with the person's own pay on it and its
+-- job kept apart (D303), was refused ("link-not-needed"): putting the job
+-- back on the pay marks its link removed, which the private link check
+-- refused, as the pay is private again. Now marking a link removed, and
+-- nothing else, isn't checked again.
+create or replace function app.check_private_link() returns trigger
+language plpgsql set search_path = '' as $$
+declare
+  pay record;
+  week uuid;
+begin
+  -- A link marked removed only: nothing it names is checked again. Putting a
+  -- job's link back on pay that's private again removes the link, which the
+  -- check below would refuse as no longer needed (D665).
+  if tg_op = 'UPDATE' and new.deleted and not old.deleted
+    and (to_jsonb(new) - 'deleted' - 'version' - 'seq' - 'changed_at' - 'changed_by' - 'edit_id')
+      = (to_jsonb(old) - 'deleted' - 'version' - 'seq' - 'changed_at' - 'changed_by' - 'edit_id') then
+    return new;
+  end if;
+  if tg_op = 'UPDATE' and (new.family_id is distinct from old.family_id
+    or new.tick_id is distinct from old.tick_id or new.series_id is distinct from old.series_id) then
+    perform app.refuse('fixed-field');
+  end if;
+  if (new.family_id is not null
+      and not exists (select 1 from public.series s where s.family_id = new.family_id and s.plan_id = new.plan_id))
+    or (new.tick_id is not null and not exists (select 1 from public.ticks t where t.id = new.tick_id and t.plan_id = new.plan_id))
+    or (new.debt_id is not null and not exists (select 1 from public.debts d where d.id = new.debt_id and d.plan_id = new.plan_id))
+    or (new.goal_id is not null and not exists (select 1 from public.goals g where g.id = new.goal_id and g.plan_id = new.plan_id))
+    or (new.in_debt_update is not null
+      and not exists (select 1 from public.debts d where d.id = new.in_debt_update and d.plan_id = new.plan_id))
+    or (new.pay_profile_id is not null and not exists (select 1 from public.pay_profiles p
+      where p.id = new.pay_profile_id and p.plan_id = new.plan_id)) then
+    perform app.refuse('not-found', '42501');
+  end if;
+  if new.series_id is not null then
+    -- Shared pay that's the person's own. Pay on their private account names
+    -- its job itself.
+    select true as seen, s.private_to as private, s.paid_to as paid into pay
+      from public.series s where s.id = new.series_id and s.plan_id = new.plan_id;
+    if not coalesce(pay.seen, false) then
+      perform app.refuse('not-found', '42501');
+    end if;
+    if pay.private is not null then
+      perform app.refuse('link-not-needed');
+    end if;
+    if pay.paid is distinct from new.private_to then
+      perform app.refuse('not-your-pay');
+    end if;
+    foreach week in array coalesce(new.cycle_pay_weeks, '{}') loop
+      if not exists (select 1 from public.pay_weeks w
+          where w.id = week and w.plan_id = new.plan_id and w.pay_profile_id = new.pay_profile_id) then
+        perform app.refuse('not-found', '42501');
+      end if;
+    end loop;
+  end if;
+  return new;
+end;
+$$;
+

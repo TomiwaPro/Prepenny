@@ -48,16 +48,18 @@ test("the database's first look is read with care: anything unexpected counts as
   // An answer kept from the last 60 seconds.
   assert.deepEqual(
     readLook({ part: 'saving', working: true, checked_at: '2026-11-22T14:05:00Z', check: false }),
-    { check: false, working: true, checkedAt: '2026-11-22T14:05:00Z' },
+    { check: false, working: true, checkedAt: '2026-11-22T14:05:00Z', underWay: false },
   );
-  // A check under way elsewhere, with nothing kept yet.
+  // A check under way elsewhere, with nothing kept yet: worth waiting for (D665).
   assert.deepEqual(
-    readLook({ part: 'reminders', working: false, checked_at: null, check: false }),
-    {
-      check: false,
+    readLook({
+      part: 'reminders',
       working: false,
-      checkedAt: null,
-    },
+      checked_at: null,
+      check: false,
+      under_way: true,
+    }),
+    { check: false, working: false, checkedAt: null, underWay: true },
   );
   // This request checks, with what only the database knows.
   assert.deepEqual(

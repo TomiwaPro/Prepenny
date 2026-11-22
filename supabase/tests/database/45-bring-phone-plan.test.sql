@@ -20,7 +20,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(26);
+select plan(38);
 
 select tests.make_jess_alone();
 create temporary table kept (name text primary key, value text);
@@ -89,13 +89,14 @@ select tests.in_an_edit('jess', 'tom-plan');
 insert into public.settings (id, plan_id, main_pay_family_id)
 values ((select value::uuid from kept where name = 'jess-settings'), tests.id('tom-plan'), null);
 
--- The step's call, as her phone makes it.
+-- The steps' calls, as her phone makes them: its plan sent up, then moved.
 create function pg_temp.bring(phone uuid, nation text, edit uuid, writes jsonb default null) returns jsonb
-language sql as $$
-  select public.bring_phone_plan(tests.id('tom-plan'), phone, nation, 'england-and-wales', edit,
-    '2026-11-22T10:00:00Z',
-    jsonb_build_array(jsonb_build_object('edit', gen_random_uuid(),
-      'writes', coalesce(writes, (select w.writes from phone_writes w)))))
+language plpgsql as $$
+begin
+  perform public.bring_phone_part(tests.id('tom-plan'), phone, nation, 'england-and-wales', true,
+    gen_random_uuid(), '2026-11-22T10:00:00Z', coalesce(writes, (select w.writes from phone_writes w)));
+  return public.bring_phone_plan(tests.id('tom-plan'), phone, nation, edit, '2026-11-22T10:00:00Z');
+end;
 $$;
 grant execute on function pg_temp.bring(uuid, text, uuid, jsonb) to authenticated;
 
@@ -106,22 +107,24 @@ select tests.as_person('alex');
 select is(pg_temp.refusal($$ select pg_temp.bring(tests.id('alex-phone'), 'scotland', gen_random_uuid()) $$),
   'not-found', 'Alex, who isn''t in Tom''s plan, can''t bring a plan into it');
 select tests.as_test();
-select ok(not has_function_privilege('anon', 'public.bring_phone_plan(uuid, uuid, text, text, uuid, text, jsonb)',
-    'execute'), 'nor can someone signed out');
+select ok(not has_function_privilege('anon', 'public.bring_phone_plan(uuid, uuid, text, uuid, text)', 'execute')
+    and not has_function_privilege('anon',
+      'public.bring_phone_part(uuid, uuid, text, text, boolean, uuid, text, jsonb)', 'execute'),
+  'nor can someone signed out');
 select tests.as_person('alex');
 select public.start_plan(tests.id('alex-plan'), 'england-and-wales');
-select is(pg_temp.refusal($$ select public.bring_phone_plan(tests.id('alex-plan'), tests.id('alex-phone'),
-    'england-and-wales', 'england-and-wales', gen_random_uuid(), '2026-11-22T10:00:00Z', '[]'::jsonb) $$),
+select is(pg_temp.refusal($$ select public.bring_phone_part(tests.id('alex-plan'), tests.id('alex-phone'),
+    'england-and-wales', 'england-and-wales', true, gen_random_uuid(), '2026-11-22T10:00:00Z', '[]'::jsonb) $$),
   'alone', 'Alex, alone in his own plan, keeps one plan or the other, as before ("alone")');
 
 select tests.as_person('jess');
 select is(pg_temp.refusal($$ select pg_temp.bring(tests.id('jess-phone'), 'england-and-wales', gen_random_uuid()) $$),
   'nation-changed', 'Bank holidays other than the ones she was shown: refused, to show her again');
-select is(pg_temp.refusal($$ select public.bring_phone_plan(tests.id('tom-plan'), tests.id('tom-plan'),
-    'scotland', 'england-and-wales', gen_random_uuid(), '2026-11-22T10:00:00Z', '[]'::jsonb) $$),
+select is(pg_temp.refusal($$ select public.bring_phone_part(tests.id('tom-plan'), tests.id('tom-plan'),
+    'scotland', 'england-and-wales', true, gen_random_uuid(), '2026-11-22T10:00:00Z', '[]'::jsonb) $$),
   'bad-edit', 'The shared plan itself isn''t a phone''s own plan');
-select is(pg_temp.refusal($$ select public.bring_phone_plan(tests.id('tom-plan'), tests.id('alex-plan'),
-    'scotland', 'england-and-wales', gen_random_uuid(), '2026-11-22T10:00:00Z', '[]'::jsonb) $$),
+select is(pg_temp.refusal($$ select public.bring_phone_part(tests.id('tom-plan'), tests.id('alex-plan'),
+    'scotland', 'england-and-wales', true, gen_random_uuid(), '2026-11-22T10:00:00Z', '[]'::jsonb) $$),
   'not-found', 'nor is anyone else''s plan');
 -- A record naming Tom's own account: refused, as in any first copy.
 select is(pg_temp.refusal($$ select pg_temp.bring(tests.id('jess-phone'), 'scotland', gen_random_uuid(),
@@ -143,8 +146,9 @@ select is((select count(*) from public.series where plan_id = tests.id('tom-plan
 select tests.as_person('jess');
 select is(pg_temp.bring(tests.id('jess-phone'), 'scotland', tests.id('bring-edit')) ->> 'saved', 'new',
   'Jess brings this phone''s plan into Tom''s plan');
-select is(pg_temp.bring(tests.id('jess-phone'), 'scotland', tests.id('bring-edit')) ->> 'saved', 'already',
-  'sent twice, it changes nothing the second time');
+select is(public.bring_phone_plan(tests.id('tom-plan'), tests.id('jess-phone'), 'scotland', tests.id('bring-edit'),
+    '2026-11-22T10:00:00Z') ->> 'saved', 'already',
+  'The move sent again, as after an answer lost on the way back, changes nothing, and says it''s done (D665)');
 
 select tests.as_test();
 select is((select count(*) from public.plans where id = tests.id('jess-phone')), 0::bigint,
@@ -198,15 +202,66 @@ select is((select count(*) from jsonb_array_elements(public.plan_changes(tests.i
 select tests.as_person('tom');
 select public.change_role(tests.id('tom-plan'), tests.id('jess'), 'viewer');
 select tests.as_person('jess');
-select is(public.bring_phone_plan(tests.id('tom-plan'), tests.id('jess-second-phone'), 'scotland',
-    'england-and-wales', gen_random_uuid(), '2026-11-22T11:00:00Z', jsonb_build_array(jsonb_build_object(
-      'edit', gen_random_uuid(), 'writes', jsonb_build_array(jsonb_build_object('table', 'accounts',
-        'id', tests.id('jess-second-account'), 'version', null,
-        'row', jsonb_build_object('name', 'Jess cash', 'kind', 'current', 'warning_level', 0)))))) ->> 'saved',
+select is(pg_temp.bring(tests.id('jess-second-phone'), 'scotland', gen_random_uuid(),
+    jsonb_build_array(jsonb_build_object('table', 'accounts', 'id', tests.id('jess-second-account'),
+      'version', null, 'row', jsonb_build_object('name', 'Jess cash', 'kind', 'current', 'warning_level', 0))))
+    ->> 'saved',
   'new', 'With "Can view only", Jess brings another phone''s plan in: its accounts are her own');
 select tests.as_test();
 select is((select private_to from public.accounts where id = tests.id('jess-second-account')), tests.id('jess'),
   'private to her');
+
+-- ---------------------------------------------------------------------------
+-- Part by part, as a big plan goes up: each part a request of its own, as a
+-- signed-in request has 8 seconds (from the outside review, D665).
+
+select tests.as_person('tom');
+select public.change_role(tests.id('tom-plan'), tests.id('jess'), 'editor');
+select tests.as_person('jess');
+select is(pg_temp.refusal($$ select public.bring_phone_part(tests.id('tom-plan'), tests.id('jess-third-phone'),
+    'scotland', 'england-and-wales', false, gen_random_uuid(), '2026-11-22T12:00:00Z', '[]'::jsonb) $$),
+  'not-started', 'A part before the first is refused: nothing is on its way');
+select is(pg_temp.refusal($$ select public.bring_phone_plan(tests.id('tom-plan'), tests.id('jess-third-phone'),
+    'scotland', gen_random_uuid(), '2026-11-22T12:00:00Z') $$),
+  'not-started', 'and so is the move');
+select is(public.bring_phone_part(tests.id('tom-plan'), tests.id('jess-third-phone'), 'scotland', 'england-and-wales',
+    true, gen_random_uuid(), '2026-11-22T12:00:00Z', jsonb_build_array(jsonb_build_object('table', 'accounts',
+      'id', tests.id('third-account'), 'version', null,
+      'row', jsonb_build_object('name', 'Jess wallet', 'kind', 'current', 'warning_level', 0)))) ->> 'saved', 'new',
+  'The first part: its account');
+select is((select count(*) from public.plan_members where plan_id = tests.id('jess-third-phone')), 0::bigint,
+  'While it''s on its way, her other phones never see it as a plan of hers');
+select is(public.bring_phone_part(tests.id('tom-plan'), tests.id('jess-third-phone'), 'scotland', 'england-and-wales',
+    false, gen_random_uuid(), '2026-11-22T12:00:00Z', jsonb_build_array(jsonb_build_object('table', 'series',
+      'id', tests.id('third-series'), 'version', null, 'row', jsonb_build_object('account_id', tests.id('third-account'),
+        'name', 'Bus pass', 'direction', 'out', 'type', 'other', 'amount', 2500, 'start_date', '2026-12-01',
+        'schedule', '{"kind":"once"}'::jsonb, 'end_rule', '{"kind":"never"}'::jsonb, 'holiday_rule', 'keep',
+        'family_id', tests.id('third-series'), 'family_created_at', '2026-11-22T12:00:00Z', 'is_estimate', false))))
+    ->> 'saved', 'new', 'The next part, in a request of its own: a payment on it');
+select tests.as_person('tom');
+select is((select count(*) from public.accounts where id = tests.id('third-account')), 0::bigint,
+  'Tom reads nothing of it on its way');
+select tests.as_person('jess');
+select is(public.bring_phone_plan(tests.id('tom-plan'), tests.id('jess-third-phone'), 'scotland',
+    tests.id('third-edit'), '2026-11-22T12:00:01Z') ->> 'saved', 'new', 'Then the move');
+select tests.as_test();
+select is((select private_to from public.series where id = tests.id('third-series') and plan_id = tests.id('tom-plan')),
+  tests.id('jess'), 'Both parts are in Tom''s plan, private to her');
+
+-- Starting again clears what was left on its way, and so does an hour.
+select tests.as_person('jess');
+select public.bring_phone_part(tests.id('tom-plan'), tests.id('left-phone'), 'scotland', 'england-and-wales', true,
+  gen_random_uuid(), '2026-11-22T13:00:00Z', '[]'::jsonb);
+select public.bring_phone_part(tests.id('tom-plan'), tests.id('next-phone'), 'scotland', 'england-and-wales', true,
+  gen_random_uuid(), '2026-11-22T13:00:00Z', '[]'::jsonb);
+select tests.as_test();
+select is((select count(*) from public.plans where id = tests.id('left-phone')), 0::bigint,
+  'Starting again removes the plan left on its way');
+update app.plans_being_brought set started_at = now() - interval '61 minutes' where plan_id = tests.id('next-phone');
+select is(app.forget_plans_left_on_the_way(), 1, 'One left over an hour goes');
+select is((select count(*) from public.plans where id = tests.id('next-phone')), 0::bigint, 'and nothing of it stays');
+select is((select count(*) from public.plan_members where person_id = tests.id('jess') and left_at is null),
+  1::bigint, 'Jess is in one plan');
 
 select * from finish();
 rollback;

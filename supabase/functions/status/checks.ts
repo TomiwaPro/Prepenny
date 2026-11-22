@@ -60,7 +60,13 @@ export function everyPart(working: Working, checkedAt: string): { status: number
  * the database knows. Null when it didn't answer, or anything is unexpected.
  */
 export type Look =
-  | { readonly check: false; readonly working: boolean; readonly checkedAt: string | null }
+  | {
+      readonly check: false;
+      readonly working: boolean;
+      readonly checkedAt: string | null;
+      /** Another request's check is under way: its answer is worth waiting for (D665). */
+      readonly underWay: boolean;
+    }
   | { readonly check: true; readonly remindersJob: boolean; readonly site: string | null };
 
 const SITE = /^https?:\/\/[a-z0-9.-]+(:[0-9]{1,5})?$/;
@@ -73,6 +79,7 @@ export function readLook(body: unknown): Look | null {
     checked_at: checkedAt,
     reminders_job: job,
     site,
+    under_way: underWay,
   } = body as Record<string, unknown>;
   if (check === true) {
     if (typeof job !== 'boolean') return null;
@@ -87,6 +94,7 @@ export function readLook(body: unknown): Look | null {
     check: false,
     working,
     checkedAt: typeof checkedAt === 'string' && checkedAt !== '' ? checkedAt : null,
+    underWay: underWay === true,
   };
 }
 

@@ -1351,41 +1351,70 @@ export function bringPhonePlan(
       if (own === undefined || (await db.links.get(own.id)) !== undefined) {
         return { ok: false, problem: 'server' } as const;
       }
-      const records = await loadRecords(db, own.id);
-      const writes = await syncWritesInBackground({
-        plan: { planId: own.id, personId: person },
-        rows: [],
-        records,
-        ...(own.setup === undefined ? {} : { setup: own.setup }),
-      });
-      const brought = await rpc(
-        client,
-        'bring_phone_plan',
-        {
-          target: choice.planId,
-          phone_plan: own.id,
-          nation,
-          phone_nation: records.settings?.nation ?? 'england-and-wales',
-          edit: newId(),
-          made_at: correctedTime(Date.now(), await clockOn(db)),
-          parts: chunksOf(writes).map((chunk) => ({ edit: newId(), writes: chunk })),
-        },
-        db,
-      );
-      if (!brought.ok) {
-        const { failure } = brought;
-        if (refusedWith(failure, 'nation-changed'))
-          return { ok: false, problem: 'nation-changed' } as const;
-        return {
+      const failed = (failure: Failure) =>
+        ({
           ok: false,
-          problem: failure.kind === 'refused' ? 'could-not-move' : 'server',
-        } as const;
+          problem: refusedWith(failure, 'nation-changed')
+            ? 'nation-changed'
+            : failure.kind === 'refused'
+              ? 'could-not-move'
+              : 'server',
+        }) as const;
+      // The move's id is kept on this phone until it's done, so a try after
+      // an answer lost on the way back is known as done (D665).
+      const key = `bring-plan:${own.id}`;
+      const kept = (await db.device.get(key))?.value;
+      const edit = typeof kept === 'string' ? kept : newId();
+      const madeAt = async () => correctedTime(Date.now(), await clockOn(db));
+      const move = async () =>
+        rpc(
+          client,
+          'bring_phone_plan',
+          { target: choice.planId, phone_plan: own.id, nation, edit, made_at: await madeAt() },
+          db,
+        );
+      let moved = typeof kept === 'string' ? await move() : null;
+      if (moved !== null && !moved.ok && !refusedWith(moved.failure, 'not-started')) {
+        return failed(moved.failure);
+      }
+      if (moved === null || !moved.ok) {
+        await db.device.put({ key, value: edit });
+        const records = await loadRecords(db, own.id);
+        const writes = await syncWritesInBackground({
+          plan: { planId: own.id, personId: person },
+          rows: [],
+          records,
+          ...(own.setup === undefined ? {} : { setup: own.setup }),
+        });
+        // Each part its own request: a signed-in request has 8 seconds.
+        const parts = chunksOf(writes);
+        for (const [index, part] of (parts.length === 0 ? [[]] : parts).entries()) {
+          const sent = await rpc(
+            client,
+            'bring_phone_part',
+            {
+              target: choice.planId,
+              phone_plan: own.id,
+              nation,
+              phone_nation: records.settings?.nation ?? 'england-and-wales',
+              first: index === 0,
+              edit: newId(),
+              made_at: await madeAt(),
+              writes: part,
+            },
+            db,
+          );
+          if (!sent.ok) return failed(sent.failure);
+        }
+        moved = await move();
+        if (!moved.ok) return failed(moved.failure);
       }
       const swapped = await bringDownInstead(client, db, choice.planId, person, null, {
         id: own.id,
         onlyIfEmpty: false,
       });
       if (swapped !== 'done') return { ok: false, problem: 'server' } as const;
+      await db.device.delete(key);
       waitingChoice = null;
       // Looked at again on the next screen.
       accountLooked = false;
@@ -1585,7 +1614,13 @@ export function keepSavedPlan(): Promise<boolean> {
     if (person === null) return false;
     const kept = await withDb(async (db) => {
       const own = await ownPlanOnPhone(db);
-      if (own !== undefined && (await db.links.get(own.id)) !== undefined) {
+      // Kept in the account, or part-way on its way into a shared plan
+      // (step 4l): removed there too.
+      if (
+        own !== undefined &&
+        ((await db.links.get(own.id)) !== undefined ||
+          (await db.device.get(`bring-plan:${own.id}`)) !== undefined)
+      ) {
         const removed = await rpc(client, 'remove_plan', { plan: own.id });
         if (!removed.ok && !refusedWith(removed.failure, 'not-found')) return false;
       }

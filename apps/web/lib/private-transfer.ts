@@ -83,10 +83,13 @@ export function movesOnSharing(
   chosen: readonly string[],
 ): MoveOnSharing[] {
   const accountName = (id: string) => records.accounts.find((one) => one.id === id)?.name ?? '';
+  // One for each payment, not each stretch of it: a split keeps its family (D49).
+  const listed = new Set<string>();
   return records.series.flatMap((mine) => {
-    if (!chosen.includes(mine.accountId)) return [];
+    if (!chosen.includes(mine.accountId) || listed.has(mine.familyId)) return [];
     const half = records.series.find((one) => one.mirrorOf === mine.id);
     if (half === undefined || (mine.goalId !== undefined && half.goalId !== undefined)) return [];
+    listed.add(mine.familyId);
     const out = mine.direction === 'out';
     return [
       {

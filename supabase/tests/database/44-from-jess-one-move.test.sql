@@ -11,7 +11,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(31);
+select plan(36);
 
 select tests.make_jess_alone();
 
@@ -72,16 +72,35 @@ values
   (tests.id('holiday-fund'), tests.id('plan'), tests.id('jess-current'), 'Holiday fund', null,
     'out', 'savings', 2000, '2026-11-20', '{"kind":"monthly","every":1,"on":{"kind":"day","day":20}}',
     '{"kind":"never"}', 'keep', tests.id('holiday-fund'), '2026-11-07T08:00:00Z', tests.id('goal-half'));
-insert into public.payment_changes (id, plan_id, series_id, original_date, payment_number, amount, name)
+insert into public.payment_changes (id, plan_id, series_id, original_date, payment_number, amount, name, note)
 values
-  (tests.id('bills-change'), tests.id('plan'), tests.id('bills-money'), '2026-12-28', 1, 65000, 'Bills money, Christmas'),
-  (tests.id('from-jess-change'), tests.id('plan'), tests.id('from-jess'), '2026-12-28', 1, 65000, null);
+  (tests.id('bills-change'), tests.id('plan'), tests.id('bills-money'), '2026-12-28', 1, 65000, 'Bills money, Christmas', null),
+  (tests.id('from-jess-change'), tests.id('plan'), tests.id('from-jess'), '2026-12-28', 1, 65000, null, null),
+  (tests.id('pocket-change'), tests.id('plan'), tests.id('pocket-money'), '2026-12-15', 1, null, null,
+    'December pocket money');
 insert into public.ticks (id, plan_id, series_id, original_date, payment_number, paid_on, ticked_at, in_balance_update)
 values
   (tests.id('bills-tick'), tests.id('plan'), tests.id('bills-money'), '2026-11-28', 0, '2026-11-27',
     '2026-11-27T09:00:00Z', tests.id('jess-balance')),
   (tests.id('from-jess-tick'), tests.id('plan'), tests.id('from-jess'), '2026-11-28', 0, '2026-11-27',
-    '2026-11-27T09:00:00Z', null);
+    '2026-11-27T09:00:00Z', null),
+  (tests.id('pocket-tick'), tests.id('plan'), tests.id('pocket-money'), '2026-11-15', 0, '2026-11-15',
+    '2026-11-15T09:00:00Z', tests.id('jess-balance')),
+  (tests.id('to-jess-tick'), tests.id('plan'), tests.id('to-jess'), '2026-11-15', 0, '2026-11-15',
+    '2026-11-15T09:00:00Z', null);
+-- A later stretch of "Pocket money", removed, as an undone "this and all
+-- later ones" leaves it: both halves, removed (from the outside review, D665).
+insert into public.series (id, plan_id, account_id, name, direction, type, amount, start_date,
+  schedule, end_rule, holiday_rule, family_id, family_created_at, locked_to, split_from, first_number)
+values (tests.id('to-jess-2'), tests.id('plan'), tests.id('joint'), 'To Jess', 'out', 'savings', 7000, '2027-01-15',
+  '{"kind":"monthly","every":1,"on":{"kind":"day","day":15}}', '{"kind":"never"}', 'keep',
+  tests.id('to-jess'), '2026-11-07T08:00:00Z', tests.id('jess'), tests.id('to-jess'), 2);
+insert into public.series (id, plan_id, account_id, name, direction, type, amount, start_date,
+  schedule, end_rule, holiday_rule, family_id, family_created_at, mirrored_by, split_from, first_number)
+values (tests.id('pocket-money-2'), tests.id('plan'), tests.id('jess-current'), 'Pocket money', 'in', 'savings',
+  7000, '2027-01-15', '{"kind":"monthly","every":1,"on":{"kind":"day","day":15}}', '{"kind":"never"}', 'keep',
+  tests.id('pocket-money'), '2026-11-07T08:00:00Z', tests.id('to-jess-2'), tests.id('pocket-money'), 2);
+update public.series set deleted = true where id in (tests.id('pocket-money-2'), tests.id('to-jess-2'));
 select tests.as_test();
 
 -- What Tom reads before: the shared halves only, never her own.
@@ -121,17 +140,27 @@ select is((select row(direction, account_id, to_account_id, name, note, amount, 
   row('transfer', tests.id('jess-current'), tests.id('joint'), 'Bills money', 'For the joint bills', 60000,
     null::uuid, null::uuid, null::uuid, false)::text,
   '"Bills money" is one move from her current account to Joint, shared, with its own name and note');
-select is((select row(direction, account_id, to_account_id, name, mirrored_by, private_to)::text
-    from public.series where id = tests.id('pocket-money')),
-  row('transfer', tests.id('joint'), tests.id('jess-current'), 'Pocket money', null::uuid, null::uuid)::text,
-  '"To Jess" money is one move from Joint to her current account');
+select is((select row(direction, account_id, to_account_id, name, note, mirrored_by, locked_to, private_to)::text
+    from public.series where id = tests.id('to-jess')),
+  row('transfer', tests.id('joint'), tests.id('jess-current'), 'Pocket money', 'Secret note', null::uuid,
+    null::uuid, null::uuid)::text,
+  'Money into her account is one move from Joint: the shared half, which the money leaves from, with her name and note');
+select is((select row(deleted, private_to)::text from public.series where id = tests.id('pocket-money')),
+  row(true, tests.id('jess'))::text, 'and her half is removed, still hers alone, as anything removed before sharing (D414)');
+select is((select note from public.payment_changes where series_id = tests.id('to-jess')
+    and original_date = '2026-12-15' and not deleted), 'December pocket money',
+  'Its one-off note comes with it, on the move''s own change');
+select is((select row(in_balance_update, locked_to, private_to)::text from public.ticks where id = tests.id('to-jess-tick')),
+  row(tests.id('jess-balance'), null::uuid, null::uuid)::text,
+  'and its tick stays inside her current account''s update, with no lock now');
+
 select is((select row(direction, account_id, to_account_id, goal_id, private_to)::text
     from public.series where id = tests.id('holiday-fund')),
   row('transfer', tests.id('jess-current'), tests.id('joint'), tests.id('joint-holiday'), null::uuid)::text,
   'Money towards the shared goal is a move towards it (D464)');
 select is((select array_agg(deleted order by id) from public.series where id in (tests.id('from-jess'),
-    tests.id('to-jess'), tests.id('goal-half'))), array[true, true, true],
-  'The shared halves are gone');
+    tests.id('goal-half'))), array[true, true],
+  'The shared halves of money out of her account are gone');
 select is((select deleted from public.payment_changes where id = tests.id('from-jess-change')), true,
   'with their one-off change');
 select is((select deleted from public.ticks where id = tests.id('from-jess-tick')), true,
@@ -150,7 +179,8 @@ select is((select amount_cycle::text || start_date || schedule::text || end_rule
     from public.series where id = tests.id('from-jess')),
   'Every amount and date is as it was: the move keeps the money and timing both halves had');
 select is(app.family_rules_problem(tests.id('plan'), array[tests.id('bills-money'), tests.id('pocket-money'),
-    tests.id('holiday-fund'), tests.id('from-jess'), tests.id('to-jess'), tests.id('goal-half')]), null,
+    tests.id('holiday-fund'), tests.id('from-jess'), tests.id('to-jess'), tests.id('goal-half'),
+    tests.id('pocket-money')]), null,
   'Every family''s rules hold (D332)');
 select is((select count(*) from public.series where plan_id = tests.id('plan') and not deleted
     and (mirrored_by is not null or locked_to is not null)), 0::bigint,
@@ -207,10 +237,11 @@ select is((select goal_id from public.series where id = tests.id('jess-to-goal')
 -- Jess's phone, bringing the plan down: the move, with nothing of the halves left.
 select tests.as_person('jess');
 select is((select count(*) from jsonb_array_elements(public.plan_changes(tests.id('plan'), 0, 0) -> 'rows') r
-    where r ->> 'table' = 'series' and (r -> 'row' ->> 'mirrored_by') is not null), 0::bigint,
+    where r ->> 'table' = 'series' and (r -> 'row' ->> 'mirrored_by') is not null
+      and not (r -> 'row' ->> 'deleted')::boolean), 0::bigint,
   'Jess''s phone brings down no half');
 select is((select r -> 'row' ->> 'direction' from jsonb_array_elements(public.plan_changes(tests.id('plan'), 0, 0)
-    -> 'rows') r where r -> 'row' ->> 'id' = tests.id('pocket-money')::text), 'transfer',
+    -> 'rows') r where r -> 'row' ->> 'id' = tests.id('to-jess')::text), 'transfer',
   'and each move as one');
 
 -- Making her current account private again is refused while a move is
@@ -219,6 +250,19 @@ select is(pg_temp.refusal($$ select public.make_private(tests.id('plan'), 'accou
     gen_random_uuid(), '2026-11-07T11:00:00Z') $$),
   'move-together ["' || tests.id('joint') || '"]',
   'Making it private again names the money moving to Joint, as for any move between shared accounts');
+
+-- A family never spans two accounts, removed stretches included: "this and
+-- all later ones" on the move makes a new stretch, as for any payment (D665).
+select tests.in_an_edit('tom');
+update public.series set end_rule = '{"kind":"after","count":4}' where id = tests.id('to-jess');
+select lives_ok($$ insert into public.series (id, plan_id, account_id, to_account_id, name, direction, type, amount,
+    start_date, schedule, end_rule, holiday_rule, family_id, family_created_at, split_from, first_number)
+  values (tests.id('to-jess-3'), tests.id('plan'), tests.id('joint'), tests.id('jess-current'), 'Pocket money',
+    'transfer', 'savings', 6000, '2027-03-15', '{"kind":"monthly","every":1,"on":{"kind":"day","day":15}}',
+    '{"kind":"never"}', 'keep', tests.id('to-jess'), '2026-11-07T08:00:00Z', tests.id('to-jess'), 4) $$,
+  'Tom changes the move for this and all later ones: a new stretch of its family is saved');
+select tests.as_test();
+select is(app.family_rules_problem(tests.id('plan'), array[tests.id('to-jess')]), null, 'and its family''s rules hold');
 
 select * from finish();
 rollback;

@@ -133,7 +133,13 @@ Deno.serve(async (request) => {
 
   /** One part: the answer kept from the last 60 seconds, or a fresh check, kept for the next 60. */
   async function answerFor(one: Part): Promise<{ working: boolean; checkedAt: string | null }> {
-    const look = readLook(await readJson(await rpc('status_look', { part: one })));
+    let look = readLook(await readJson(await rpc('status_look', { part: one })));
+    // Another request is checking it now: its answer comes within seconds,
+    // so it's waited for rather than an older one given (D665).
+    for (let tries = 0; tries < 10 && look !== null && !look.check && look.underWay; tries += 1) {
+      await new Promise((done) => setTimeout(done, 1_000));
+      look = readLook(await readJson(await rpc('status_look', { part: one })));
+    }
     if (look === null) {
       // The database didn't answer: saving and reminders can't be working,
       // nor can the app's address be read. Signing in is asked on its own.

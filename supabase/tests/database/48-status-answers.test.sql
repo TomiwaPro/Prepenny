@@ -14,7 +14,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(22);
+select plan(24);
 
 create function pg_temp.refusal(statement text) returns text language plpgsql as $$
 begin
@@ -94,6 +94,13 @@ select is((select count(*) from generate_series(1, 1000) n
   'A thousand more looks start no other check, so the reminders function is asked once');
 select is(public.status_look('reminders') ->> 'working', 'false',
   'Until an answer is kept, reminders aren''t shown as working');
+select is(public.status_look('reminders') ->> 'under_way', 'true',
+  'and the look says a check is under way, so the status function waits for it (D665)');
+select tests.as_test();
+update app.status_answers set started_at = started_at - interval '16 seconds' where part = 'reminders';
+select tests.as_supabase_admin();
+select is(public.status_look('reminders') ->> 'check', 'true',
+  'A check that never answered holds the next back 15 seconds, not a minute (D665)');
 select public.status_answer('reminders', true);
 select is(public.status_look('reminders') ->> 'working', 'true', 'The check''s answer is kept');
 select is(public.status_look('reminders') ->> 'check', 'false', 'and given for the next 60 seconds');

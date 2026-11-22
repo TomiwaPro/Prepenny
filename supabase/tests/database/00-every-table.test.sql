@@ -139,7 +139,10 @@ select set_eq(
     -- Step 4l: bringing a phone's own plan in, with the move it calls; the
     -- undo bar's undo, with its mark; and the mark the series check reads
     -- while "From Jess" becomes one move (D654, D656, D657).
-    'bring_phone_plan', 'bring_into', 'save_undo', 'mark_bar_undo', 'merging_now'],
+    'bring_phone_plan', 'bring_into', 'save_undo', 'mark_bar_undo', 'merging_now',
+    -- and, from its outside review, its plan sent up part by part (D665).
+    'bring_phone_part', 'being_brought', 'bringing_mine', 'start_bringing', 'note_bringing',
+    'check_bringing'],
   'A signed-in person can use only the checks the privacy rules call, and the steps the phone calls'
 );
 
@@ -174,7 +177,7 @@ select set_eq(
     'support_sign_out', 'support_start_two_step_wait', 'support_stop_two_step_wait',
     'support_send_backup_link', 'support_usage', 'stop_two_step_off',
     -- Step 4l: bringing a phone's own plan in, and the undo bar's undo (D656, D657).
-    'bring_phone_plan', 'save_undo'],
+    'bring_phone_plan', 'save_undo', 'bring_phone_part'],
   'The Data API''s part holds only the steps the phone calls'
 );
 

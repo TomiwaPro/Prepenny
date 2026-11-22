@@ -291,6 +291,7 @@ describe('the moves sharing an account makes', () => {
     accountId: account,
     name: mirrorOf === undefined ? 'Bills money' : 'From Jess',
     direction,
+    familyId: id,
     ...(mirrorOf === undefined ? {} : { mirrorOf }),
   });
   it('lists her half, from the account the money leaves to the one it arrives in', () => {
@@ -306,6 +307,15 @@ describe('the moves sharing an account makes', () => {
     expect(movesOnSharing({ series: back, accounts } as never, ['current'])).toEqual([
       { name: 'Pocket money', from: 'Joint', to: 'Current account', half: 'To Jess' },
     ]);
+  });
+  it('lists a payment split this and all later ones once (D49)', () => {
+    const series = [
+      half('bills', 'current', 'out'),
+      { ...half('bills-later', 'current', 'out'), familyId: 'bills' },
+      half('from-jess', 'joint', 'in', 'bills'),
+      { ...half('from-jess-later', 'joint', 'in', 'bills-later'), familyId: 'from-jess' },
+    ];
+    expect(movesOnSharing({ series, accounts } as never, ['current'])).toHaveLength(1);
   });
   it('lists nothing for accounts not being shared, or a move the server refuses', () => {
     const series = [half('bills', 'current', 'out'), half('from-jess', 'joint', 'in', 'bills')];
