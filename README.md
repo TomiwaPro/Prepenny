@@ -993,12 +993,12 @@ The checks use nobody's account or data: "the app" is PrePenny's own page; the o
 
 ### Y. Step 4l: shared plans, tidying up
 
-What changed (D654 to D664): when a payment you were changing was removed on the other phone, the message now says who can bring it back: "Jess removed Rent on Tue 1 Dec after you changed it to £640. Jess can bring it back from Activity." Money kept as "From Jess" in a shared account becomes one move between two shared accounts when Jess shares her own account, where sharing was refused. A phone with a plan of its own, signing in to an account that's in a shared plan, can bring its plan in, private to its person. An undo from the undo bar is marked **Undone** in Activity. Two people can each link the same shared payment to a debt or goal of their own. And the status function keeps each answer for 60 seconds, so however often anyone asks it, it starts the reminders function at most once a minute.
+What changed (D654 to D665): when a payment you were changing was removed on the other phone, the message now says who can bring it back: "Jess removed Rent on Tue 1 Dec after you changed it to £640. Jess can bring it back from Activity." Money kept as "From Jess" in a shared account becomes one move between two shared accounts when Jess shares her own account, where sharing was refused. A phone with a plan of its own, signing in to an account that's in a shared plan, can bring its plan in, private to its person. An undo from the undo bar is marked **Undone** in Activity. Two people can each link the same shared payment to a debt or goal of their own. And the status function keeps each answer for 60 seconds, so however often anyone asks it, it starts the reminders function at most once a minute. An outside review found five more things, all fixed (D665): one was a big plan that couldn't be brought in, so a plan now goes up in parts.
 
 **What you need to set up: nothing.** Checked on 22 Nov 2026:
 
 - **GitHub:** no new secret or variable, and no workflow changed. The Database workflow sends the new database change after merging, and puts the status function online again with the key it already has (part X).
-- **Supabase:** nothing by hand. The database change moves the private links already saved to their new ids by itself.
+- **Supabase:** nothing by hand. The database change moves the private links already saved to their new ids by itself, and adds a job of its own, `prepenny-plans-on-the-way`, which runs once an hour and clears a phone's plan left part way in for over an hour.
 - **UptimeRobot:** nothing. The four checks keep their addresses.
 - **Cloudflare, Resend, Google, Apple:** nothing.
 
