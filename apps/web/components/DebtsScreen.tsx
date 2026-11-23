@@ -4,14 +4,16 @@
 // it's for in one plain sentence (D213), Owed now across every open debt
 // (D99), then each debt in the order it's paid off, with what's left now,
 // "Paid off on" or what's still left at the end, looking 24 months ahead
-// (D43), its progress and "Estimate" where it depends on one (D100). Each
-// opens its own page. With no debts, it says so, with "Add a debt".
+// (D43), its progress and "Estimate" where it depends on one (D100). A card
+// with a limit says what's used of it, and when the plan takes it over the
+// limit, in words (step 4m, D675). Each opens its own page. With no debts,
+// it says so, with "Add a debt".
 
 import Link from 'next/link';
 import { useState } from 'react';
 import { hasPartner, partnerOf } from '../data/shared-plan.ts';
 import { formatDay } from '../lib/dates.ts';
-import type { DebtsView, DebtView } from '../lib/debts-view.ts';
+import type { DebtsView, DebtView, LimitView } from '../lib/debts-view.ts';
 import { formatIn, formatMoney, perPoundWords } from '../lib/money.ts';
 import { recordAddress } from '../lib/record-id.ts';
 import { strings } from '../strings/en-GB.ts';
@@ -30,6 +32,40 @@ export function paidOffWords(debt: DebtView, view: { today: string; to: string }
   if (debt.paidOffNow) return t.paidOff;
   if (debt.paidOffOn !== null) return t.paidOffOn(day(debt.paidOffOn));
   return t.stillLeft(formatIn(debt.leftAtEnd ?? debt.leftNow, debt.currency), day(view.to));
+}
+
+/**
+ * One warning at a time (VOICE.md): "£12.00 over the limit now." or, when
+ * it isn't over now, "£12.00 over the limit on Fri 20 Nov." Null when the
+ * plan never takes it over. Numbers only, never advice (brief Part 3, principle 10).
+ */
+export function overLimitWords(limit: LimitView, currency: string, today: string): string | null {
+  if (limit.overNow !== null) return t.overNow(formatIn(limit.overNow, currency));
+  if (limit.overOn === null) return null;
+  return t.overOn(formatIn(limit.overOn.amount, currency), formatDay(limit.overOn.date, today));
+}
+
+/** "£420.99 of £1,200.00 used" (step 4m, question 17). */
+export function usedWords(limit: LimitView, currency: string): string {
+  return t.used(formatIn(limit.used, currency), formatIn(limit.limit, currency));
+}
+
+function LimitLines({ debt, today }: { readonly debt: DebtView; readonly today: string }) {
+  const limit = debt.limit;
+  if (limit === null || debt.closed) return null;
+  const over = overLimitWords(limit, debt.currency, today);
+  return (
+    <>
+      <span className={`${styles.second} num`} data-testid="card-used">
+        {usedWords(limit, debt.currency)}
+      </span>
+      {over === null ? null : (
+        <span className={`${styles.overLimit} num`} data-testid="over-limit">
+          {over}
+        </span>
+      )}
+    </>
+  );
 }
 
 function DebtItem({ debt, view }: { readonly debt: DebtView; readonly view: DebtsView }) {
@@ -52,6 +88,7 @@ function DebtItem({ debt, view }: { readonly debt: DebtView; readonly view: Debt
           <span className={styles.line}>
             {debt.closed ? t.closedLine : paidOffWords(debt, view)}
           </span>
+          <LimitLines debt={debt} today={view.today} />
           {shared === null || !hasPartner(shared) ? null : (
             <span className={styles.second} data-testid="debt-who-sees">
               {shared.sharedDebts.has(debt.id)

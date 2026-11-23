@@ -30,6 +30,8 @@ export interface RemindersState {
   readonly hideAmounts: boolean;
   /** A partner's changes, in a shared plan (step 4f, D575). */
   readonly partner: boolean;
+  /** 3 days before a card's statement day (step 4m, D674). */
+  readonly card: boolean;
   /** The push address PrePenny's server has for this phone's sign-in, or null. */
   readonly thisPhone: string | null;
   /** PrePenny's public key, for this phone's browser, or null until the server has one. */
@@ -38,7 +40,7 @@ export interface RemindersState {
 
 export type Choices = Pick<
   RemindersState,
-  'payday' | 'evening' | 'shortfall' | 'weekly' | 'hideAmounts' | 'partner'
+  'payday' | 'evening' | 'shortfall' | 'weekly' | 'hideAmounts' | 'partner' | 'card'
 >;
 
 export type Problem = 'offline' | 'server' | 'not-allowed' | 'in-use' | 'bad-address';
@@ -76,6 +78,8 @@ interface ServerState {
   readonly hide_amounts: boolean;
   /** From step 4f; missing from a database from before it. */
   readonly partner?: boolean;
+  /** From step 4m; missing from a database from before it. */
+  readonly card?: boolean;
   readonly this_phone: string | null;
   readonly public_key: string | null;
 }
@@ -87,12 +91,18 @@ const stateOf = (server: ServerState): RemindersState => ({
   weekly: server.weekly,
   hideAmounts: server.hide_amounts,
   partner: server.partner === true,
+  card: server.card === true,
   thisPhone: server.this_phone,
   publicKey: server.public_key,
 });
 
 export const anyOn = (choices: Choices) =>
-  choices.payday || choices.evening || choices.shortfall || choices.weekly || choices.partner;
+  choices.payday ||
+  choices.evening ||
+  choices.shortfall ||
+  choices.weekly ||
+  choices.partner ||
+  choices.card;
 
 /** The person's own choices, and whether this phone gets them. */
 export async function myReminders(): Promise<Done<RemindersState>> {
@@ -109,6 +119,7 @@ export async function chooseReminders(choices: Choices): Promise<Done<RemindersS
     weekly: choices.weekly,
     hide_amounts: choices.hideAmounts,
     partner: choices.partner,
+    card: choices.card,
   });
   if (!answer.ok) return answer;
   if (!anyOn(choices)) await unsubscribeHere();

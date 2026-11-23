@@ -4,9 +4,11 @@
 // and the Debts screen's add and change sheets, so both ask the same way:
 // its name and kind, a currency and rate for money owed to a person, what's
 // owed now and what it started at, and for a credit card its interest rate,
-// "0% until", statement day and minimum payment.
+// "0% until", statement day and minimum payment. On the Debts screen's
+// sheets only, a credit card or pay-later card can have a limit (step 4m,
+// D669): setup stays as short as it was (D356).
 
-import { DEBT_KINDS, type DebtKind } from '@prepenny/engine';
+import { DEBT_KINDS, type DebtKind, isCard } from '@prepenny/engine';
 import {
   DEBT_CURRENCIES,
   type DebtCurrency,
@@ -29,6 +31,7 @@ export function debtMistakeWords(
   if (mistake === undefined) return undefined;
   if (field === 'name') return t.nameError;
   if (field === 'rate') return t.rateError;
+  if (field === 'limit') return sheet.limitError;
   switch (mistake) {
     case 'statementDayNeeded':
       return sheet.statementDayNeeded;
@@ -49,6 +52,7 @@ export const DEBT_FIELD_ORDER = [
   'rate',
   'owed',
   'started',
+  'limit',
   'interest',
   'zeroUntil',
   'statementDay',
@@ -67,6 +71,7 @@ export function DebtFields({
   today,
   showOwed,
   currencyFixed = false,
+  showLimit = false,
 }: {
   /** The start of every box's id. */
   readonly base: string;
@@ -82,6 +87,8 @@ export function DebtFields({
    * (D246).
    */
   readonly currencyFixed?: boolean;
+  /** A card's limit (step 4m): on the Debts screen's sheets, never in setup (D356). */
+  readonly showLimit?: boolean;
 }) {
   const error = (field: keyof DebtErrors) => debtMistakeWords(field, errors[field]);
   const sign = (t.signs as Readonly<Record<DebtCurrency, string>>)[form.currency];
@@ -108,7 +115,7 @@ export function DebtFields({
     </Field>
   );
   const money = (
-    field: 'owed' | 'started' | 'minimumAmount' | 'minimumAtLeast',
+    field: 'owed' | 'started' | 'minimumAmount' | 'minimumAtLeast' | 'limit',
     label: string,
     hint: string | null,
   ) => (
@@ -171,6 +178,7 @@ export function DebtFields({
       {form.currency === 'GBP' ? null : text('rate', t.rate(form.currency), t.rateHint, 'decimal')}
       {showOwed ? money('owed', t.owed, null) : null}
       {money('started', t.started, t.startedHint)}
+      {showLimit && isCard(form.kind) ? money('limit', sheet.limit, sheet.limitHint) : null}
       {form.kind === 'credit-card' ? (
         <>
           {text('interest', t.interest, t.interestHint, 'decimal')}

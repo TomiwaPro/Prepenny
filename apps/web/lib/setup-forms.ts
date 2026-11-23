@@ -16,6 +16,7 @@ import {
   type EditCommand,
   EngineInputError,
   type HolidayRule,
+  isCard,
   lastWorkingDayOfMonth,
   type MinimumRule,
   type NewSeries,
@@ -663,6 +664,8 @@ export interface DebtForm extends OutgoingForm {
   readonly minimumPercent: string;
   /** The rule's lowest minimum: £5 in "at least £5". */
   readonly minimumAtLeast: string;
+  /** Credit cards and pay-later cards: the card's limit, if it has one (step 4m, D669). */
+  readonly limit: string;
   /** "I don't have payments planned for it yet". */
   readonly noPayments: boolean;
 }
@@ -678,6 +681,7 @@ export type DebtField =
   | 'minimumAmount'
   | 'minimumPercent'
   | 'minimumAtLeast'
+  | 'limit'
   | keyof PaymentErrors;
 
 export type DebtMistake =
@@ -690,6 +694,7 @@ export type DebtMistake =
   | 'zeroUntilError'
   | 'minimumError'
   | 'percentError'
+  | 'limitError'
   | NonNullable<PaymentErrors[keyof PaymentErrors]>;
 
 export type DebtErrors = Partial<Record<DebtField, DebtMistake>>;
@@ -713,8 +718,23 @@ export function blankDebt(accountId: string): DebtForm {
     minimumAmount: '',
     minimumPercent: '1',
     minimumAtLeast: '5.00',
+    limit: '',
     noPayments: false,
   };
+}
+
+/**
+ * A card's limit (step 4m, D669): none for a debt that isn't a card, or
+ * when it's left empty; above zero when it's typed.
+ */
+function limitOf(form: DebtForm, errors: DebtErrors): number | null {
+  if (!isCard(form.kind) || form.limit.trim() === '') return null;
+  const limit = parseAmount(form.limit);
+  if (limit === null || limit <= 0) {
+    errors.limit = 'limitError';
+    return null;
+  }
+  return limit;
 }
 
 /** A debt's card details as the engine wants them, or the mistakes in them (D98, D101, D106). */
@@ -788,6 +808,7 @@ export function debtFormOf(debt: Debt, accountId: string): DebtForm {
     minimumAmount: minimum?.kind === 'typed' ? amountForTyping(minimum.amount) : '',
     minimumPercent: minimum?.kind === 'rule' ? minimum.percent : '1',
     minimumAtLeast: minimum?.kind === 'rule' ? amountForTyping(minimum.atLeast) : '5.00',
+    limit: debt.limit === undefined ? '' : amountForTyping(debt.limit),
     noPayments: true,
   };
 }
@@ -816,6 +837,7 @@ export function buildDebtChange(
     if (rate === null) errors.rate = 'currencyRateError';
   }
   const card = cardDetailsOf(form, errors);
+  const limit = limitOf(form, errors);
   if (Object.keys(errors).length > 0 || started === 'bad') return { ok: false, errors };
   const edits: { -readonly [K in keyof DebtEdits]: DebtEdits[K] } = {};
   if (name !== debt.name) edits.name = name;
@@ -831,6 +853,7 @@ export function buildDebtChange(
   if (JSON.stringify(card.minimumRule) !== JSON.stringify(debt.minimumRule ?? null)) {
     edits.minimumRule = card.minimumRule;
   }
+  if (limit !== (debt.limit ?? null)) edits.limit = limit;
   if (Object.keys(edits).length === 0) return { ok: true, command: null };
   return { ok: true, command: { kind: 'change-debt', debtId: debt.id, edits } };
 }
@@ -861,6 +884,7 @@ export function buildDebt(
     if (rate === null) errors.rate = 'currencyRateError';
   }
   const card = cardDetailsOf(form, errors);
+  const limit = limitOf(form, errors);
   let payment: ReturnType<typeof buildOutgoing> | null = null;
   if (!form.noPayments) {
     payment = buildOutgoing({ ...form, name: name === '' ? '-' : name }, 'debt', today, holidays);
@@ -886,6 +910,7 @@ export function buildDebt(
         ...(card.zeroInterestUntil === null ? {} : { zeroInterestUntil: card.zeroInterestUntil }),
         ...(card.statementDay === null ? {} : { statementDay: card.statementDay }),
         ...(card.minimumRule === null ? {} : { minimumRule: card.minimumRule }),
+        ...(limit === null ? {} : { limit }),
       },
     },
   ];

@@ -278,6 +278,7 @@ export function rowsOf(
       zero_interest_until: orNull(debt.zeroInterestUntil),
       statement_day: orNull(debt.statementDay),
       minimum_rule: orNull(debt.minimumRule),
+      card_limit: orNull(debt.limit),
       belongs_to: privateTo,
       closed: debt.closed === true,
     });
@@ -347,6 +348,7 @@ export function rowsOf(
       ends_on: orNull(budget.endsOn),
       bill_day: orNull(budget.billDay),
       statement_day: orNull(budget.statementDay),
+      card_id: orNull(budget.cardId),
       made_at: budget.createdAt,
     });
   });
@@ -795,6 +797,7 @@ export function recordsFromRows(rows: readonly MirrorRow[], me?: string): FromRo
       ...some('zeroInterestUntil', v.zero_interest_until as string | null),
       ...some('statementDay', v.statement_day as number | null),
       ...some('minimumRule', v.minimum_rule as Debt['minimumRule'] | null),
+      ...some('limit', v.card_limit as number | null | undefined),
       ...(v.closed === true ? { closed: true } : {}),
     }),
   );
@@ -875,6 +878,11 @@ export function recordsFromRows(rows: readonly MirrorRow[], me?: string): FromRo
       ...some('endsOn', v.ends_on as string | null),
       ...some('billDay', v.bill_day as number | null),
       ...some('statementDay', v.statement_day as number | null),
+      // The card it's on (step 4m, D670), only while that card is here: the
+      // database keeps a budget off a card its readers can't see (D673).
+      ...(typeof v.card_id === 'string' && debts.some((debt) => debt.id === v.card_id)
+        ? { cardId: v.card_id }
+        : {}),
       createdAt: text(v.made_at),
       ...followsOf(v),
     }),

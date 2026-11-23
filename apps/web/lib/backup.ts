@@ -348,6 +348,8 @@ const debt = z.strictObject({
   zeroInterestUntil: date.optional(),
   statementDay: dayOfMonth.optional(),
   minimumRule: minimumRule.optional(),
+  // A card's limit (step 4m, D669).
+  limit: positive.optional(),
   // Who it belongs to is never read from a file: on import it's the importer's.
   belongsTo: z.string().max(100).optional(),
   closed: z.boolean().optional(),
@@ -370,6 +372,8 @@ const budget = z.strictObject({
   endsOn: date.optional(),
   billDay: dayOfMonth.optional(),
   statementDay: dayOfMonth.optional(),
+  // The card it's on (step 4m, D670).
+  cardId: ID.optional(),
   createdAt: time,
 });
 

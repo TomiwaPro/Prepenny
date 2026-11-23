@@ -8,7 +8,9 @@
 // (D62, D103), Change the rate, Add a payment, Change its details and
 // Close. A payment bigger than what's left says by how much, with the one-tap
 // fix "Make it £20.99 and stop after it" (D63). A credit card with a
-// statement day can compare ways to pay, as numbers only (D102).
+// statement day can compare ways to pay, as numbers only (D102). A card with
+// a limit says what's used of it, and when the plan takes it over, in words
+// (step 4m, D675).
 //
 // From the owner's answers to step 2f: tapping a payment opens the same edit
 // sheet as on Coming up; the fix says first which later payments it also
@@ -28,7 +30,7 @@ import { useShared } from './ChangedBy.tsx';
 import { CompareCard } from './CompareCard.tsx';
 import { ConfirmSheet } from './ConfirmSheet.tsx';
 import { DebtSheet } from './DebtSheet.tsx';
-import { paidOffWords } from './DebtsScreen.tsx';
+import { overLimitWords, paidOffWords, usedWords } from './DebtsScreen.tsx';
 import { EditSheet } from './EditSheet.tsx';
 import { Problem } from './Fields.tsx';
 import formStyles from './Form.module.css';
@@ -185,6 +187,42 @@ function CardDetails({ debt, today }: { readonly debt: DebtView; readonly today:
   );
 }
 
+/** "Names and Other names" for the budgets whose spending is on a card. */
+function namesWords(names: readonly string[]): string {
+  return names.length <= 1
+    ? (names[0] ?? '')
+    : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+}
+
+/**
+ * A card's limit (step 4m, D669 to D672): "£420.99 of £1,200.00 used", what
+ * that is, and one warning at a time when the plan takes it over. Nothing
+ * for a card with no limit typed in, so it looks as it did.
+ */
+function LimitCard({ debt, today }: { readonly debt: DebtView; readonly today: string }) {
+  const limit = debt.limit;
+  if (limit === null || debt.closed) return null;
+  const over = overLimitWords(limit, debt.currency, today);
+  return (
+    <section className={styles.card} aria-labelledby="card-limit" data-testid="card-limit">
+      <h2 id="card-limit" className={styles.cardTitle}>
+        {t.limit}
+      </h2>
+      <p className={`${styles.line} num`}>{usedWords(limit, debt.currency)}</p>
+      <p className={`${styles.second} num`}>
+        {limit.spent > 0 && limit.budgets.length > 0
+          ? t.usedSpent(formatIn(limit.spent, debt.currency), namesWords(limit.budgets))
+          : t.usedOwed}
+      </p>
+      {over === null ? null : (
+        <p className={`${styles.overLimit} num`} data-testid="over-limit">
+          {over}
+        </p>
+      )}
+    </section>
+  );
+}
+
 /** Who sees the debt, in a shared plan (D65, D463): nothing in a plan of one's own. */
 function WhoSeesCard({ debt }: { readonly debt: DebtView }) {
   const shared = useShared();
@@ -253,6 +291,8 @@ function OneDebt({
           {t.paidOfStarted(money(debt.paidSoFar), money(debt.startingBalance))}
         </p>
       </section>
+
+      <LimitCard debt={debt} today={view.today} />
 
       <WhoSeesCard debt={debt} />
 

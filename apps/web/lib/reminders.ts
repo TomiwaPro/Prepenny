@@ -10,6 +10,12 @@
 //   a day at most: "You'll be £40.00 short on Sun 1 Nov." (D565)
 // - The weekly summary, on Sundays at 6pm: "This week: 5 payments going
 //   out, £1,336.07 in all. Lowest point ahead: £4.53 on Sun 1 Nov." (D565)
+// - Before a card's statement (step 4m, D674), at 9am, 3 days before the
+//   statement day of each open credit card that has one: "Credit card
+//   statement on Sun 15 Nov. £420.99 of £1,200.00 used." Cards with a
+//   statement the same day come in one notification. Worked out from the
+//   plan as the person's own phone reads it, so a partner's reminder never
+//   names a card that's private to someone else.
 // - Nothing between 9pm and 8am: what's due then waits until 8am (D560).
 // - With amounts hidden, no amount at all (D561).
 // - In a shared plan (step 4f, D580), a shortfall in a shared account always
@@ -25,21 +31,25 @@
 
 import {
   addDays,
+  dayOfMonthOrLast,
+  debtsLookAhead,
   formatDate,
   type PlanRecords,
   type PlanRow,
   parseDate,
+  partsOfDay,
   SUNDAY,
   weekday,
+  workOutDebts,
   workOutPayments,
 } from '@prepenny/engine';
 import { strings } from '../strings/en-GB.ts';
 import { formatDay, weekdayName } from './dates.ts';
 import { holidaysOf } from './holidays.ts';
 import { homeAccountId, workOutHomePlan } from './home.ts';
-import { formatMoney } from './money.ts';
+import { formatIn, formatMoney } from './money.ts';
 
-export const REMINDER_KINDS = ['payday', 'evening', 'shortfall', 'weekly'] as const;
+export const REMINDER_KINDS = ['payday', 'evening', 'shortfall', 'weekly', 'card'] as const;
 export type ReminderKind = (typeof REMINDER_KINDS)[number];
 
 /** What the person has turned on under More (D560, D561). Everything is off at the start. */
@@ -51,6 +61,8 @@ export interface ReminderChoices {
   readonly hideAmounts: boolean;
   /** A partner's changes, in a shared plan (step 4f, D575): worked out in lib/partner-changes.ts. */
   readonly partner?: boolean;
+  /** 3 days before a card's statement day (step 4m, D674). */
+  readonly card?: boolean;
 }
 
 export const NO_REMINDERS: ReminderChoices = {
@@ -60,11 +72,12 @@ export const NO_REMINDERS: ReminderChoices = {
   weekly: false,
   hideAmounts: false,
   partner: false,
+  card: false,
 };
 
 /** Whether any of step 4e's reminders is on. */
 export const anyReminderOn = (choices: ReminderChoices) =>
-  choices.payday || choices.evening || choices.shortfall || choices.weekly;
+  choices.payday || choices.evening || choices.shortfall || choices.weekly || choices.card === true;
 
 /** The UK's time zone: GMT in winter, BST in summer. */
 export const UK_TIME_ZONE = 'Europe/London';
@@ -80,7 +93,12 @@ export const REMINDER_HOURS = {
   /** A shortfall's second warning, the day before (D565). */
   shortfallDayBefore: 9,
   weekly: 18,
+  /** Before a card's statement (step 4m, D674). */
+  card: 9,
 } as const;
+
+/** How many days before a card's statement day its reminder comes (D668). */
+export const CARD_DAYS_BEFORE = 3;
 
 /** A moment on a UK clock. */
 export interface UkClock {
@@ -129,8 +147,8 @@ export interface DueReminder {
   readonly kind: ReminderKind;
   /**
    * What makes it once only, with its kind: the payday, tomorrow's date for
-   * the evening one, the Monday for the weekly one, and today for a
-   * shortfall, so there's one a day at most. Dates only.
+   * the evening one, the Monday for the weekly one, today for a shortfall,
+   * so there's one a day at most, and the statement day for a card's. Dates only.
    */
   readonly key: string;
   /** The words, with the amounts or without (D561). */
@@ -335,6 +353,12 @@ export function workOutReminders(input: RemindersInput): RemindersNow {
     due.push({ kind: 'weekly', key: monday, text: `${week}${low}` });
   }
 
+  // Before a card's statement, at 9am (step 4m, D674).
+  if (choices.card === true && clock.hour >= REMINDER_HOURS.card) {
+    const card = cardStatementWords(records, today, hide);
+    if (card !== null) due.push({ kind: 'card', key: card.statementOn, text: card.text });
+  }
+
   return { due, stillKnown };
 
   /**
@@ -409,4 +433,54 @@ function isPayday(records: PlanRecords, today: string): boolean {
       (update) => update.accountId === one.accountId && update.checkedOn === today,
     ),
   );
+}
+
+/**
+ * A card's statement in 3 days (step 4m, D668, D674): each open credit card
+ * with a statement day that falls then (the month's last day when it's
+ * shorter, D13), with what's used of it now (D671): "Credit card statement
+ * on Sun 15 Nov. £420.99 of £1,200.00 used." A card with no limit typed in
+ * says "£420.99 used.", and with amounts hidden only the first sentence
+ * comes (D561). Null when no card's statement is then.
+ */
+export function cardStatementWords(
+  records: PlanRecords,
+  today: string,
+  hide: boolean,
+): { readonly statementOn: string; readonly text: string } | null {
+  const statementOn = nextDay(today, CARD_DAYS_BEFORE);
+  const { year, month } = partsOfDay(parseDate(statementOn));
+  const cards = (records.debts ?? []).filter(
+    (one) =>
+      one.kind === 'credit-card' &&
+      one.closed !== true &&
+      one.statementDay !== undefined &&
+      formatDate(dayOfMonthOrLast(year, month, one.statementDay)) === statementOn,
+  );
+  if (cards.length === 0) return null;
+  const words = strings.reminders.notification;
+  const plans = hide
+    ? []
+    : workOutDebts({
+        ...records,
+        debts: records.debts ?? [],
+        holidays: holidaysOf(records),
+        today,
+        to: debtsLookAhead(today),
+      }).debts;
+  const date = formatDay(statementOn, today);
+  const text = cards
+    .map((card) => {
+      const first = words.cardStatement(card.name, date);
+      const use = plans.find((one) => one.debt.id === card.id)?.card ?? null;
+      if (hide || use === null) return first;
+      const used = formatIn(use.used, card.currency);
+      return `${first} ${
+        use.limit === null
+          ? words.cardUsedNoLimit(used)
+          : words.cardUsed(used, formatIn(use.limit, card.currency))
+      }`;
+    })
+    .join(' ');
+  return { statementOn, text };
 }
