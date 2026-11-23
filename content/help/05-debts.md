@@ -28,6 +28,10 @@ When a statement comes, tap **Update from statement** and type what it says you 
 
 With an interest rate and statement day, PrePenny adds an estimate of the interest each month, and works out the minimum from your card's rule. **Compare ways to pay** shows how many payments it takes to clear the card, and the interest on the way, for the minimum, a fixed amount and all you owe. It shows the numbers, not which to choose.
 
+## A card's limit
+
+A credit card or pay-later card can have a limit: type it in **Change its details**. The card then says how much of it is used, such as "£420.99 of £1,200.00 used": what you owe on it now, plus anything spent on it from a pay-later budget that its bill hasn't paid yet. A pay-later budget says which card it's on under **Which card is it on?**. When your plan would take the card over its limit, it says by how much and from when, such as "£12.00 over the limit on Fri 20 Nov.". Under **More**, **Reminders**, **Before a card's statement** reminds you 3 days before each credit card's statement day.
+
 ## Other currencies
 
 For money owed in euros or US dollars, you set the rate. PrePenny shows both currencies.
