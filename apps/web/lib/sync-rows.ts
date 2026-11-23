@@ -878,11 +878,9 @@ export function recordsFromRows(rows: readonly MirrorRow[], me?: string): FromRo
       ...some('endsOn', v.ends_on as string | null),
       ...some('billDay', v.bill_day as number | null),
       ...some('statementDay', v.statement_day as number | null),
-      // The card it's on (step 4m, D670), only while that card is here: the
-      // database keeps a budget off a card its readers can't see (D673).
-      ...(typeof v.card_id === 'string' && debts.some((debt) => debt.id === v.card_id)
-        ? { cardId: v.card_id }
-        : {}),
+      // The card it's on (step 4m, D670), as the server has it: one that's
+      // gone, or isn't a card any more, is on no card in the engine.
+      ...some('cardId', v.card_id as string | null | undefined),
       createdAt: text(v.made_at),
       ...followsOf(v),
     }),

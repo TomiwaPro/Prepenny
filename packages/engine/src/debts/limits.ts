@@ -14,7 +14,8 @@
 //   spending comes off when its bill is paid: on its paid date once ticked,
 //   otherwise on its date, or today when that's passed (as Not ticked yet is
 //   taken at the start, brief 5.5), and never for a bill removed and not
-//   ticked (D4, D83).
+//   ticked (D4, D83). A bill pays off what's on the card by the day it's
+//   paid: spending after a bill paid early waits for the next one.
 // - Over the limit means strictly more than the limit (as D10). A run of
 //   days in a row over it is one warning, with its first day and how much
 //   over it ends that day, as a shortfall is (D82).
@@ -44,10 +45,18 @@ interface Step {
   readonly amount: MinorUnits;
 }
 
+/** A spend, or a period's planned rest, on the card. */
+interface OnCard extends Step {
+  /** A spend already made, rather than the rest of the budget still to spend. */
+  readonly spend: boolean;
+}
+
 /** What a card's budgets put on it: spent now, and each change ahead by day. */
 export interface CardSpending {
   /** Spent on the card, dated today or earlier, and not paid by a ticked bill yet (D671). */
   readonly spentNow: MinorUnits;
+  /** The budgets with some of that spending, by id. */
+  readonly spentFrom: readonly string[];
   /** Every change in what's on the card, oldest first: spending on, and bills paying it off (D672). */
   readonly steps: readonly Step[];
 }
@@ -76,6 +85,7 @@ export function cardSpending(
     card.rate === null ? pence : toOtherCurrency(pence, card.rate);
   let spentNow = 0;
   const steps: Step[] = [];
+  const spentFrom: string[] = [];
   for (const budget of budgets) {
     const bills = billSeriesOf(budget);
     if (bills === null) continue;
@@ -83,6 +93,13 @@ export function cardSpending(
     const spends = spendsOf(budget.budget.id);
     const worked = workOutBudget(budget, spends, NO_PAY, today, to);
     const ticksOfBills = ticks.get(budget.budget.id);
+    let budgetSpentNow = 0;
+    /** Counts a spend in what's spent now, unless a ticked bill paid it by today (D671). */
+    const spentNowUnless = (step: OnCard, paidByTick: boolean) => {
+      if (step.spend && step.day <= today && !paidByTick) budgetSpentNow += step.amount;
+    };
+    // Spending after a bill that was paid early waits for the next bill (D671).
+    let carried: OnCard[] = [];
     for (const period of worked.periods) {
       const billDay = period.bill as Day;
       // When the bill pays this period's spending off the card.
@@ -97,29 +114,41 @@ export function cardSpending(
           if (!bill.skipped) paid = Math.max(bill.day, today);
         }
       }
-      const on: Step[] = [];
+      const paidByTick = tick !== undefined && paid <= today;
+      const on: OnCard[] = carried;
+      carried = [];
       for (const spend of spends) {
         if (spend.spentOn < period.start || spend.spentOn > period.end) continue;
-        const amount = convert(spend.spend.amount);
-        if (spend.spentOn <= today && tick === undefined) spentNow += amount;
-        on.push({ day: spend.spentOn, amount });
+        on.push({ day: spend.spentOn, amount: convert(spend.spend.amount), spend: true });
       }
       // The rest of the period's budget, from its first day, or from today
       // for the period with today in it (brief 4.5, D2).
       if (period.end >= today && period.left > 0) {
-        on.push({ day: Math.max(period.start, today), amount: convert(period.left) });
+        on.push({ day: Math.max(period.start, today), amount: convert(period.left), spend: false });
       }
-      let onCard = 0;
+      let paidOff = 0;
       for (const step of on) {
-        if (step.day >= paid) continue;
+        // A bill pays off what's on the card by the day it's paid.
+        if (paid !== NEVER && step.day > paid) {
+          carried.push(step);
+          continue;
+        }
         steps.push(step);
-        onCard += step.amount;
+        if (paid !== NEVER) paidOff += step.amount;
+        spentNowUnless(step, paidByTick);
       }
-      if (paid !== NEVER && onCard > 0) steps.push({ day: paid, amount: -onCard });
+      if (paidOff > 0) steps.push({ day: paid, amount: -paidOff });
     }
+    // Spending after the last bill looked at stays on the card.
+    for (const step of carried) {
+      steps.push(step);
+      spentNowUnless(step, false);
+    }
+    spentNow += budgetSpentNow;
+    if (budgetSpentNow > 0) spentFrom.push(budget.budget.id);
   }
   steps.sort((a, b) => a.day - b.day);
-  return { spentNow, steps };
+  return { spentNow, steps, spentFrom };
 }
 
 /**
@@ -193,5 +222,6 @@ export function cardUseOf(
     overNow: limit !== null && used > limit ? used - limit : null,
     overLimit,
     budgetIds,
+    spentFrom: spending.spentFrom,
   };
 }

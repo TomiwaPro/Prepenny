@@ -3432,6 +3432,9 @@ export const strings = {
     sharedDone: (name: string) => `${name} is shared now.`,
     recordPartnerThings: (partner: string, name: string) =>
       `${partner} puts money towards ${name}, so it stays shared. ${partner} can remove those payments first.`,
+    /** A card the other person has a budget of their own on (step 4m, D673). */
+    recordPartnerBudget: (partner: string, name: string) =>
+      `${partner} has a budget on ${name}, so it stays shared. ${partner} can choose another card for it first.`,
     viewOnlyShare: "You can view this plan only, so you can't share anything in it.",
     goalInPrivateAccount: (account: string) =>
       `It's kept in ${account}, which only you see. Share ${account} first, or keep the goal private.`,

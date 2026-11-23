@@ -40,7 +40,8 @@ comment on column public.budgets.card_id is
 
 -- After the budget's privacy is filled in from its account (a_privacy), and
 -- before the sync fields: the card is in the plan, one the person can see,
--- a card, and readable by everyone who reads the budget (D291). Run as the
+-- and readable by everyone who reads the budget (D291); on anything that
+-- isn't a card, the budget is on no card. Run as the
 -- person, under the privacy rules, so a card they can't see is refused
 -- exactly as one that doesn't exist. When only the budget's privacy has
 -- changed (its account shared), a card it can no longer name comes off.
@@ -65,8 +66,11 @@ begin
     return new;
   end if;
   perform app.check_link(new.private_to, coalesce(card.seen, false), card.private);
+  -- On something that isn't a card, as a copy made on leaving can be when a
+  -- shared card became a loan, it's on no card (D670): never refused, so a
+  -- copy is never stopped by it. A phone never sends one: its engine refuses.
   if card.kind not in ('credit-card', 'pay-later') then
-    perform app.refuse('not-a-card');
+    new.card_id := null;
   end if;
   return new;
 end;
@@ -75,13 +79,21 @@ $$;
 create trigger a_q_card before insert or update on public.budgets
   for each row execute function app.check_budget_card();
 
--- A card made private: shared budgets on it come off it, as a shared budget
--- can't name a private card (D673). With the database's own rights, as the
--- budgets may be the partner's, and inside the edit that made it private.
+-- A card made private: refused while the other person has a budget of their
+-- own on it ("partner-budget"), as making something private is while they
+-- have their own things linked to it (D462); their budget stays theirs to
+-- see. Otherwise the person's own shared budgets on it come off it, as a
+-- shared budget can't name a private card (D673). With the database's own
+-- rights, inside the edit that made it private.
 create function app.cards_kept_apart() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   if new.private_to is not null and new.private_to is distinct from old.private_to then
+    if exists (select 1 from public.budgets b
+        where b.plan_id = new.plan_id and b.card_id = new.id and not b.deleted
+          and b.created_by is distinct from new.private_to) then
+      raise exception using errcode = 'P0001', message = 'partner-budget';
+    end if;
     update public.budgets b set card_id = null
       where b.plan_id = new.plan_id and b.card_id = new.id
         and b.private_to is distinct from new.private_to;
@@ -94,8 +106,11 @@ create trigger z_card_kept_apart after update of private_to on public.debts
   for each row execute function app.cards_kept_apart();
 
 -- A card stays a card while a budget is on it (as the engine's "not-a-card").
+-- Run as the person, under the privacy rules: only budgets they can see
+-- count, so this never gives away a budget private to someone else. A budget
+-- they can't see is on no card while its card isn't one (D670).
 create function app.card_stays_a_card() returns trigger
-language plpgsql security definer set search_path = '' as $$
+language plpgsql set search_path = '' as $$
 begin
   if new.kind not in ('credit-card', 'pay-later') and not new.deleted and exists (
       select 1 from public.budgets b

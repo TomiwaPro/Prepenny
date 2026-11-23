@@ -703,6 +703,8 @@ function withNewIds(found: Parsed, newId: () => string): PlanRecords | 'broken-l
           ...one,
           id: must(maps.budget, one.id),
           accountId: must(maps.account, one.accountId),
+          // The card it's on gets its new id too (step 4m), or none if it isn't in the file.
+          ...some('cardId', one.cardId === undefined ? undefined : maps.debt.get(one.cardId)),
         }) as unknown as Budget,
     );
     const spends = (found.spends ?? []).map(

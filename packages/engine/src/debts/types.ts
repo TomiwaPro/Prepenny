@@ -219,6 +219,8 @@ export interface CardUse {
   readonly overLimit: readonly OverLimit[];
   /** The pay-later budgets on this card (D670), by id. */
   readonly budgetIds: readonly string[];
+  /** Those with some of `spent` in them now, by id, for "spent on it from Food". */
+  readonly spentFrom: readonly string[];
 }
 
 /** Every debt, worked out. Nothing in it is stored. */

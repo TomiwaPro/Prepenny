@@ -78,6 +78,8 @@ export type SharingProblem =
   | { readonly kind: 'not-yours' }
   /** The other person has things of their own on it: these, of those this person can see (D462). */
   | { readonly kind: 'partner-things'; readonly ids: readonly string[] }
+  /** A card the other person has a budget of their own on (step 4m, D673). */
+  | { readonly kind: 'partner-budget' }
   /** A shared goal is kept in the account. */
   | { readonly kind: 'goal-here'; readonly ids: readonly string[] }
   /** Money moves between the account and these shared ones. */
@@ -136,6 +138,7 @@ export function problemOf(error: unknown): SharingProblem {
     case 'cant-undo':
     case 'not-allowed':
     case 'alone':
+    case 'partner-budget':
       return { kind: message };
     case 'share-together':
     case 'share-has-halves':

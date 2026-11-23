@@ -489,7 +489,7 @@ function limitOf(records: PlanRecords, plan: DebtPlan): LimitView | null {
     used: use.used,
     limit: use.limit,
     spent: use.spent,
-    budgets: use.budgetIds.flatMap((id) => {
+    budgets: use.spentFrom.flatMap((id) => {
       const budget = (records.budgets ?? []).find((one) => one.id === id);
       return budget === undefined ? [] : [budget.name];
     }),

@@ -74,6 +74,7 @@ describe("The owner's examples (question 17)", () => {
       overNow: null,
       overLimit: [],
       budgetIds: [],
+      spentFrom: [],
     });
   });
 
@@ -395,6 +396,48 @@ describe('What a pay-later budget puts on its card (D670, D671)', () => {
     ]);
   });
 
+  it('A bill paid early pays off what was spent by then; spending after it waits for the next bill', () => {
+    // Sun 29 Nov's bill ticked on Mon 23 Nov; £20.00 more spent on Wed 25 Nov.
+    const input = november({
+      spends: [food('big-shop', '150.00', '2026-11-10'), food('late-shop', '20.00', '2026-11-25')],
+      ticks: [
+        payLaterPaidOff,
+        {
+          seriesId: 'food',
+          originalDate: '2026-11-29',
+          tickedAt: '2026-11-23T09:00:00Z',
+          paidOn: '2026-11-23',
+        },
+      ],
+      today: '2026-11-26',
+    });
+    const card = useOf(input, 'pay-later-card');
+    expect(card.used).toBe(pounds('20.00'));
+    expect(card.spentFrom).toEqual(['food']);
+    // Today ends at £50.00: the £20.00 and the month's last £30.00, after the
+    // bill. From Sun 29 Nov, December's £200.00 too, until the bill on Tue 29 Dec.
+    const limited = useOf(
+      { ...input, debts: samDebtsWith('pay-later-card', { limit: pounds('249.99') }) },
+      'pay-later-card',
+    );
+    expect(limited.overLimit[0]).toMatchObject({ date: '2026-11-29', over: 1 });
+  });
+
+  it('A budget left on something that is no longer a card is on no card: the plan still works out', () => {
+    for (const cardId of ['laptop-loan', 'gone']) {
+      const plan = workOutDebts(november({ budgets: [{ ...foodOnCard, cardId }] }));
+      expect(plan.debts.find((one) => one.debt.id === 'pay-later-card')?.card?.used).toBe(0);
+      expect(plan.debts.find((one) => one.debt.id === 'laptop-loan')?.card).toBeNull();
+    }
+  });
+
+  it('Only the budgets with spending not paid yet are named', () => {
+    const treats: Budget = { ...foodOnCard, id: 'treats', name: 'Treats', amount: pounds('20.00') };
+    const card = useOf(november({ budgets: [foodOnCard, treats] }), 'pay-later-card');
+    expect(card.budgetIds).toEqual(['food', 'treats']);
+    expect(card.spentFrom).toEqual(['food']);
+  });
+
   it("A budget on another card puts nothing on this one, and a card with nothing on it counts only what's owed", () => {
     const onOther = useOf(
       november({ budgets: [{ ...foodOnCard, cardId: 'sofa-finance' }] }),
@@ -600,7 +643,7 @@ describe('Checks (D669, D670)', () => {
     });
     expect(() =>
       editPlan(after, { kind: 'change-debt', debtId: 'pay-later-card', edits: { kind: 'loan' } }),
-    ).toThrow(/isn't a credit card or a pay-later card/);
+    ).toThrow(/can't stop being a card/);
   });
 
   it('A budget that stops being a pay-later bill comes off its card, and null takes it off', () => {

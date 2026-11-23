@@ -3,7 +3,7 @@
 // "Update from statement" (D103), not here.
 
 import { parseDate } from '../dates/day.ts';
-import { checkDebt } from '../debts/check.ts';
+import { checkDebt, isCard } from '../debts/check.ts';
 import type { Debt } from '../debts/types.ts';
 import { checkGoal } from '../goals/goals.ts';
 import type { Goal } from '../goals/types.ts';
@@ -138,6 +138,17 @@ export function changeDebt(context: Context, debtId: string, raw: DebtEdits): vo
   };
   const value = clean<Debt>(next);
   checkDebt(value, context.today);
+  // A card a budget is on stays a card (step 4m, D670).
+  if (isCard(debt.kind) && !isCard(value.kind)) {
+    for (const { budget } of context.checked.budgets.values()) {
+      if (budget.cardId === debt.id) {
+        refuse(
+          'not-a-card',
+          `Budget ${budget.id} is on debt ${debt.id}, which can't stop being a card while it is.`,
+        );
+      }
+    }
+  }
   context.draft.set({ kind: 'debt', id: debt.id, value });
   checkNow(context);
 }

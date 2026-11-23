@@ -120,7 +120,9 @@ export function WhoSees({
                 ? t.notYours(owner, name)
                 : found.kind === 'partner-things'
                   ? t.recordPartnerThings(partner, name)
-                  : null,
+                  : found.kind === 'partner-budget'
+                    ? t.recordPartnerBudget(partner, name)
+                    : null,
           )
         }
         onClose={(done) => {

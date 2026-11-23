@@ -11,7 +11,10 @@ import {
   type Spend,
 } from '@prepenny/engine';
 import { describe, expect, it } from 'vitest';
+import { fixtureRecords } from '../../../../packages/engine/test/fixtures/from-empty.ts';
+import { samEverything } from '../../../../packages/engine/test/fixtures/sam.ts';
 import { examplePlan } from '../../data/example-plan.ts';
+import { backupText, readBackup, recordsForBackup } from '../../lib/backup.ts';
 import { workOutDebtsView } from '../../lib/debts-view.ts';
 import { englandAndWales } from '../../lib/holidays.ts';
 import {
@@ -364,11 +367,65 @@ describe('To the account and back (step 4m)', () => {
     expect(back.budgets?.find((one) => one.id === 'food')?.cardId).toBe('credit-card');
   });
 
-  it('A budget whose card this phone can’t see is on no card, so the plan still works', () => {
+  it('A budget whose card this phone can’t see keeps its link as the server has it, so nothing is sent back, and the plan still works out', () => {
     const back = recordsFromRows(
       asServer((row) => row.id !== 'credit-card'),
       ME,
     ).records;
-    expect(back.budgets?.find((one) => one.id === 'food')).not.toHaveProperty('cardId');
+    expect(back.budgets?.find((one) => one.id === 'food')?.cardId).toBe('credit-card');
+    const view = workOutDebtsView(back, '2026-10-25');
+    expect(view.debts.every((one) => one.limit === null || one.limit.spent === 0)).toBe(true);
+  });
+});
+
+describe('A backup keeps the limit and the card a budget is on (step 4m)', () => {
+  it('Read back, the budget is on the new copy of the same card, with its limit', () => {
+    const plan = fixtureRecords(samEverything());
+    const records: PlanRecords = {
+      ...plan,
+      debts: (plan.debts ?? []).map((debt) =>
+        debt.id === 'pay-later-card' ? { ...debt, limit: pounds('500.00') } : debt,
+      ),
+      budgets: (plan.budgets ?? []).map((one) => ({ ...one, cardId: 'pay-later-card' })),
+    };
+    let made = 0;
+    const got = readBackup(
+      backupText({
+        app: 'PrePenny',
+        kind: 'backup',
+        version: 1,
+        about: 'A test backup.',
+        madeAt: '2026-11-12T10:00:00Z',
+        plan: { nation: 'england-and-wales', records: recordsForBackup(records) },
+        account: null,
+        people: null,
+        history: null,
+      }),
+      {
+        today: '2026-10-25',
+        newId: () => {
+          made += 1;
+          return `new-${made}`;
+        },
+      },
+    );
+    if (!got.ok) throw new Error(got.problem);
+    const card = got.records.debts?.find((one) => one.name === 'Pay-later card');
+    expect(card?.limit).toBe(pounds('500.00'));
+    expect(card?.id).not.toBe('pay-later-card');
+    expect(got.records.budgets?.[0]?.cardId).toBe(card?.id);
+  });
+});
+
+describe('Making a card private while the other person has a budget on it (D673)', () => {
+  it('The refusal says so in plain words, and names nothing private', async () => {
+    const { problemOf } = await import('../../lib/sharing.ts');
+    const { strings } = await import('../../strings/en-GB.ts');
+    expect(problemOf({ message: 'partner-budget', details: null })).toEqual({
+      kind: 'partner-budget',
+    });
+    expect(strings.together.recordPartnerBudget('Tom', 'Joint card')).toBe(
+      'Tom has a budget on Joint card, so it stays shared. Tom can choose another card for it first.',
+    );
   });
 });

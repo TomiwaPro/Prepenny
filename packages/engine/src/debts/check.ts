@@ -209,29 +209,3 @@ export function checkDebtLinks(
     }
   }
 }
-
-/**
- * Checks every pay-later budget's card (step 4m, D670): a debt in the plan
- * that's a credit card or a pay-later card.
- */
-export function checkCardLinks(
-  budgets: readonly { readonly id: string; readonly cardId?: string }[],
-  debts: ReadonlyMap<string, CheckedDebt>,
-): void {
-  for (const budget of budgets) {
-    if (budget.cardId === undefined) continue;
-    const card = debts.get(budget.cardId);
-    if (card === undefined) {
-      throw new EngineInputError(
-        'unknown-debt',
-        `Budget ${budget.id} is on a card that isn't in the plan.`,
-      );
-    }
-    if (!isCard(card.debt.kind)) {
-      throw new EngineInputError(
-        'not-a-card',
-        `Budget ${budget.id} is on debt ${card.debt.id}, which isn't a credit card or a pay-later card.`,
-      );
-    }
-  }
-}

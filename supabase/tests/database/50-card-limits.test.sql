@@ -13,7 +13,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(51);
+select plan(59);
 
 select tests.make_jess_and_tom('editor');
 
@@ -101,6 +101,7 @@ select lives_ok($$ update public.debts set card_limit = 60000 where id = tests.i
 
 -- ---------------------------------------------------------------------------
 -- 2. Which card a pay-later budget is on (D670, D673).
+-- Privacy is refused; anything that isn't a card is no card.
 
 select tests.in_an_edit('tom');
 select lives_ok($$ select pg_temp.pay_later('groceries', 'joint', 'joint-card') $$,
@@ -121,8 +122,10 @@ select lives_ok($$ select pg_temp.pay_later('jess-lunch', 'jess-current', 'jess-
 select lives_ok($$ select pg_temp.pay_later('jess-treats', 'jess-current', 'joint-card') $$,
   'and on the shared card');
 select lives_ok($$ select pg_temp.debt('joint-loan', 'loan', null) $$, 'A shared loan');
-select is(pg_temp.refusal($$ select pg_temp.pay_later('joint-bills', 'joint', 'joint-loan') $$), 'not-a-card',
-  'A budget is on a card, never a loan');
+select lives_ok($$ select pg_temp.pay_later('joint-bills', 'joint', 'joint-loan') $$,
+  'A budget written as on a loan, as no phone sends one, is saved');
+select is((select card_id from public.budgets where id = tests.id('joint-bills')), null::uuid,
+  'on no card: a budget is on a card, never a loan (D670)');
 select throws_ok($$ insert into public.budgets (id, plan_id, account_id, name, amount, every, leaves, starts_on,
       made_at, card_id)
     values (tests.id('joint-petrol'), tests.id('plan'), tests.id('joint'), 'Petrol', 5000, 'week', 'at-start',
@@ -134,19 +137,45 @@ select is(pg_temp.refusal($$ update public.debts set kind = 'loan', card_limit =
 -- ---------------------------------------------------------------------------
 -- 3. A card made private, and an account shared (D673).
 
+-- Tom has budgets of his own on the shared card: groceries, shared, and his
+-- own coffee, private to him. Jess has one of her own too, shared: snacks.
+select tests.in_an_edit('tom');
+select lives_ok($$ select pg_temp.pay_later('tom-coffee', 'tom-current', 'joint-card') $$,
+  'Tom''s own budget on the shared card');
+select tests.in_an_edit('jess');
+select lives_ok($$ select pg_temp.pay_later('jess-snacks', 'joint', 'joint-card') $$,
+  'and a shared one of Jess''s');
+select tests.as_person('jess');
+select is(pg_temp.refusal($$ select public.make_private(tests.id('plan'), 'debt', tests.id('joint-card'),
+    tests.id('refused-edit'), '2026-11-07T11:00:00Z') $$), 'partner-budget',
+  'While Tom has budgets of his own on it, Jess can''t make the card private, and is told so');
+select tests.as_test();
+select is((select count(*) from public.edits where id = tests.id('refused-edit')), 0::bigint,
+  'and nothing of it is saved');
+select tests.in_an_edit('tom');
+update public.budgets set card_id = null where id in (tests.id('groceries'), tests.id('tom-coffee'));
 select tests.as_person('jess');
 select is(public.make_private(tests.id('plan'), 'debt', tests.id('joint-card'), tests.id('private-edit'),
-    '2026-11-07T11:00:00Z') ->> 'saved', 'new', 'Jess makes the shared card private: nothing refuses it');
+    '2026-11-07T11:00:00Z') ->> 'saved', 'new', 'Once Tom takes them off it, Jess makes the card private');
 select tests.as_test();
-select is((select card_id from public.budgets where id = tests.id('groceries')), null::uuid,
-  'The shared groceries budget comes off it, as a shared budget can''t name a private card');
+select is((select card_id from public.budgets where id = tests.id('jess-snacks')), null::uuid,
+  'Her own shared budget comes off it, as a shared budget can''t name a private card');
 select is((select card_id from public.budgets where id = tests.id('jess-treats')), tests.id('joint-card'),
-  'Jess''s own budget stays on it');
+  'Her own private budget stays on it');
 select tests.as_person('tom');
-select is((select count(*) from public.budgets where id = tests.id('groceries') and card_id is null), 1::bigint,
-  'Tom still reads the groceries budget, on no card');
 select is_empty($$ select 1 from public.debts where id = tests.id('joint-card') $$,
-  'and reads nothing of the card or its limit');
+  'Tom reads nothing of the card or its limit');
+
+-- A card's kind is changed by someone who can't see a budget on it: not
+-- refused, so nothing gives that budget away. His budget is then on no card.
+select tests.in_an_edit('jess');
+select lives_ok($$ select pg_temp.debt('joint-card-3', 'credit-card', 30000) $$, 'A third shared card');
+select tests.in_an_edit('tom');
+select lives_ok($$ select pg_temp.pay_later('tom-lunch', 'tom-current', 'joint-card-3') $$,
+  'with Tom''s own budget on it');
+select tests.in_an_edit('jess');
+select lives_ok($$ update public.debts set kind = 'loan', card_limit = null where id = tests.id('joint-card-3') $$,
+  'Jess, who can''t see it, changes the card to a loan');
 
 -- An account of Jess's own, with her budget on her own card, shared.
 select tests.writing_as('jess');
@@ -185,6 +214,8 @@ select is((select b.card_id from public.budgets b where b.plan_id = tests.id('to
   null::uuid, 'His copy of groceries is on no card: that card is Jess''s alone');
 select is((select card_id from public.budgets where id = tests.id('joint-fuel')), tests.id('joint-card-2'),
   'Jess''s plan keeps its own budget on its card');
+select is((select b.card_id from public.budgets b where b.plan_id = tests.id('tom-plan') and b.name = 'Tom Lunch'),
+  null::uuid, 'His own budget left on the card that became a loan comes with him, on no card');
 
 -- ---------------------------------------------------------------------------
 -- 5. The card statement reminder (D674).

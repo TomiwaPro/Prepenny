@@ -35,7 +35,7 @@ import {
 import { markFamilies, type PreparedSeries, prepareSeries } from '../schedule/series.ts';
 import type { Series } from '../schedule/types.ts';
 import { hasStatements, statementOf } from './card.ts';
-import { type CheckedDebt, checkCardLinks, checkDebtLinks, checkDebts, isCard } from './check.ts';
+import { type CheckedDebt, checkDebtLinks, checkDebts, isCard } from './check.ts';
 import { type CardSpending, cardSpending, cardUseOf } from './limits.ts';
 import type { DebtPlan, DebtRow, DebtsInput, DebtsPlan } from './types.ts';
 
@@ -261,7 +261,7 @@ function workOutDebt(
 }
 
 /** A card with no budget on it: nothing spent on it (D670). */
-const NOTHING_ON_CARD: CardSpending = { spentNow: 0, steps: [] };
+const NOTHING_ON_CARD: CardSpending = { spentNow: 0, steps: [], spentFrom: [] };
 
 /**
  * Left now (D27, D62, D99, D104): from the balance on its date, take off
@@ -367,11 +367,15 @@ export function workOutDebts(input: DebtsInput): DebtsPlan {
     new Set((input.budgets ?? []).map((one) => one?.accountId)),
   );
   const spends = checkSpends(input.spends ?? [], budgets);
-  checkCardLinks(input.budgets ?? [], debts);
+  // A budget on something that isn't a card here, as when a partner changed
+  // a card they share to a loan, is on no card: a stored plan always works
+  // out. Adding or changing a budget refuses it (D670).
   const onCard = new Map<string, CheckedBudget[]>();
   for (const budget of budgets.values()) {
     const id = budget.budget.cardId;
     if (id === undefined) continue;
+    const card = debts.get(id);
+    if (card === undefined || !isCard(card.debt.kind)) continue;
     onCard.set(id, [...(onCard.get(id) ?? []), budget]);
   }
   const spendsOf = (budgetId: string) => spends.get(budgetId) ?? [];
