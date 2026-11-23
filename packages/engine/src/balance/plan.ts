@@ -28,7 +28,7 @@ import {
   type BankHolidayLookup,
   LONGEST_RUN_WITHOUT_A_WORKING_DAY,
 } from '../dates/working-days.ts';
-import { type CheckedDebt, checkDebtLinks, checkDebts } from '../debts/check.ts';
+import { type CheckedDebt, checkCardLinks, checkDebtLinks, checkDebts } from '../debts/check.ts';
 import type { Debt } from '../debts/types.ts';
 import { EngineInputError } from '../errors.ts';
 import { type CheckedGoal, checkGoalLinks, checkGoals } from '../goals/goals.ts';
@@ -404,7 +404,10 @@ export function checkRecords(input: RecordsToCheck, today: Day, emptyPlan = fals
   const ticks = indexTicks(input.ticks ?? []);
   const setAsideTicks = indexTicks(input.ticks ?? [], 'set-aside');
   const debts = checkDebts(input.debts ?? [], today);
-  if (input.debts !== undefined) checkDebtLinks(input.series, debts);
+  if (input.debts !== undefined) {
+    checkDebtLinks(input.series, debts);
+    checkCardLinks(input.budgets ?? [], debts);
+  }
   const goals = checkGoals(input.goals ?? []);
   if (input.goals !== undefined) {
     for (const { goal } of goals.values()) {

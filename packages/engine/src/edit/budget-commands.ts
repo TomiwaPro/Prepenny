@@ -58,6 +58,7 @@ export function addBudget(
     endsOn: raw.endsOn,
     billDay: raw.billDay,
     statementDay: raw.statementDay,
+    cardId: raw.cardId,
     createdAt: raw.createdAt,
   });
   context.draft.set({ kind: 'budget', id, value });
@@ -184,12 +185,16 @@ export function changeBudget(context: Context, budgetId: string, raw: BudgetEdit
     if (budget.leaves === 'pay-later' && edits.leaves !== 'pay-later') {
       next.billDay = undefined;
       next.statementDay = undefined;
+      next.cardId = undefined;
     }
     next.leaves = edits.leaves;
   }
   if (edits.billDay !== undefined) next.billDay = edits.billDay;
   if (edits.statementDay !== undefined) {
     next.statementDay = edits.statementDay === null ? undefined : edits.statementDay;
+  }
+  if (edits.cardId !== undefined) {
+    next.cardId = edits.cardId === null ? undefined : edits.cardId;
   }
   refuseMovedBills(context, budget, next, what);
   if (edits.rollOver !== undefined && edits.rollOver !== budget.rollOver) {

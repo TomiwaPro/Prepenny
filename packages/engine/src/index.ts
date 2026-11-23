@@ -111,6 +111,7 @@ export {
   workingDayOnOrAfter,
   workingDayOnOrBefore,
 } from './dates/working-days.ts';
+export { CARD_KINDS, isCard } from './debts/check.ts';
 export { compareCardPayments } from './debts/compare.ts';
 export {
   DEBTS_MONTHS_AHEAD,
@@ -120,6 +121,7 @@ export {
 export {
   type CardComparison,
   type CardComparisonInput,
+  type CardUse,
   DEBT_KINDS,
   type Debt,
   type DebtKind,
@@ -130,6 +132,7 @@ export {
   type DebtsInput,
   type DebtsPlan,
   type MinimumRule,
+  type OverLimit,
   type PayingOff,
 } from './debts/types.ts';
 export { editPlan } from './edit/edit.ts';

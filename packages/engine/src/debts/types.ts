@@ -1,6 +1,7 @@
 // Debts (brief 4.6 and 5.6, ARCHITECTURE.md 2.6 and 3.3).
 
 import type { Tick } from '../balance/types.ts';
+import type { Budget, Spend } from '../budgets/types.ts';
 import type { BankHolidayLookup } from '../dates/working-days.ts';
 import type { MinorUnits } from '../money/currency.ts';
 import type { Pence } from '../money/pence.ts';
@@ -67,6 +68,11 @@ export interface Debt {
   readonly statementDay?: number;
   /** Credit cards only. */
   readonly minimumRule?: MinimumRule;
+  /**
+   * Credit cards and pay-later cards only: the card's limit, in its own
+   * currency, above zero (step 4m, D669). Left out, the card has none typed in.
+   */
+  readonly limit?: MinorUnits;
   /** The person it belongs to, or none when it's shared (brief 4.14, D65). */
   readonly belongsTo?: string;
   /** Closed debts don't count towards "Owed now". */
@@ -79,6 +85,13 @@ export interface DebtsInput {
   readonly series: readonly Series[];
   readonly changes?: readonly PaymentChange[];
   readonly ticks?: readonly Tick[];
+  /**
+   * The plan's budgets and spends, for what's been spent on a card from a
+   * pay-later budget that says it's on that card (step 4m, D670, D671).
+   * Left out, nothing is spent on any card.
+   */
+  readonly budgets?: readonly Budget[];
+  readonly spends?: readonly Spend[];
   /** The plan's bank holidays, for the dates of the linked payments. */
   readonly holidays: BankHolidayLookup;
   /** The person's own date today, "YYYY-MM-DD". The engine has no clock. */
@@ -162,6 +175,50 @@ export interface DebtPlan {
   readonly isEstimate: boolean;
   /** Every linked payment and statement day from the balance date to `to`, in the order they come off. */
   readonly rows: readonly DebtRow[];
+  /**
+   * A credit card or a pay-later card (step 4m): what's used on it now, its
+   * limit and when the plan takes it over. Null for the other kinds of debt.
+   */
+  readonly card: CardUse | null;
+}
+
+/**
+ * A run of days in a row, from today on, that the plan ends over the card's
+ * limit (step 4m, D672), as a shortfall is a run of short days (D82).
+ */
+export interface OverLimit {
+  /** The first day over the limit, "YYYY-MM-DD": "£12.00 over the limit on Fri 20 Nov." */
+  readonly date: string;
+  /** How much over the limit it ends that first day, in the card's own currency. */
+  readonly over: MinorUnits;
+  /** The last day of the run, or the last day looked at if it's still over then. */
+  readonly lastDate: string;
+  /** The most it's over during the run, and the first day it's that much. */
+  readonly most: MinorUnits;
+  readonly mostOn: string;
+}
+
+/** What's used on a card (step 4m, D669 to D672). Amounts are in the card's own currency. */
+export interface CardUse {
+  /**
+   * Used now (D671): Left now, plus what's been spent on the card from a
+   * pay-later budget on it, dated today or earlier, that its bill hasn't
+   * paid yet: "£420.99 of £1,200.00 used".
+   */
+  readonly used: MinorUnits;
+  /** The spending inside `used`: what's been spent on the card and not paid by its bill yet. */
+  readonly spent: MinorUnits;
+  /** The card's limit, or null when none is typed in. */
+  readonly limit: MinorUnits | null;
+  /** How much `used` is over the limit now, or null when it isn't over (or there's no limit). */
+  readonly overNow: MinorUnits | null;
+  /**
+   * Each run of days from today to the last day looked at that the plan
+   * ends over the limit (D672), in date order. None without a limit.
+   */
+  readonly overLimit: readonly OverLimit[];
+  /** The pay-later budgets on this card (D670), by id. */
+  readonly budgetIds: readonly string[];
 }
 
 /** Every debt, worked out. Nothing in it is stored. */
