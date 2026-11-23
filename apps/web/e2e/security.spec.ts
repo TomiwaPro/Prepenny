@@ -32,7 +32,10 @@
 // including a change made while an account was private and then shared, or
 // one made while it was shared and then made private; nobody can make one
 // go to someone else's phone; and turning it off or leaving stops them at
-// once (D575).
+// once (D575). Since step 4l, when "From Jess" becomes one move as Jess
+// shares her own account, Tom gets nothing of it from while it was hers
+// alone; and when Tom brings a phone's own plan in, Jess gets nothing of it
+// (D654, D656).
 //
 // Each must give nothing of Jess's private records and change nothing of
 // them, nor of her account. Alex and someone signed out get nothing of the
@@ -67,6 +70,7 @@ import {
   share,
   tomJoins,
 } from './paydays.ts';
+import { bringItIn, planOnPhone } from './phone-plan.ts';
 import {
   givePushAddress,
   phoneKeys,
@@ -1359,4 +1363,240 @@ test("step 4f: a partner's notifications never name anything private to the othe
   } finally {
     await service.close();
   }
+});
+
+test("step 4l: nothing private reaches the other person when From Jess becomes one move, nor when a phone's own plan is brought in", async ({
+  page,
+  browser,
+}, info) => {
+  test.skip(
+    info.project.name !== 'sign-in-360',
+    'About the server, not the screen: run once, at 360px.',
+  );
+  test.setTimeout(600_000);
+  await page.emulateMedia({ colorScheme: 'light' });
+  const tom = await jessAndTom(page, browser, info, 'light');
+  const plan = await planOf(page);
+  const jess = await personOn(page);
+  const tomId = await personOn(tom.page);
+
+  // Item 52 (D654). Jess's own account, and money from it into the shared
+  // one, kept as hers: "From Jess" on Tom's phone. While it's private she
+  // gives it a note, then another. Her ISA, with a gift, stays private.
+  await addAccount(page, 'Jess savings', '1000');
+  await addPayment(page, {
+    kind: 'Between accounts',
+    name: 'Bills money',
+    amount: '600',
+    date: '2026-10-30',
+    account: 'Jess savings',
+    to: 'Current account',
+    often: 'Every month, or every few months',
+  });
+  for (const note of ['Note while private', 'Bills note']) {
+    await goToComingUp(page);
+    await page.getByRole('button', { name: 'Switch account' }).click();
+    await page
+      .getByRole('dialog', { name: 'Switch account' })
+      .getByRole('button', { name: /^Jess savings/ })
+      .click();
+    await page
+      .getByRole('button', { name: /^Bills money / })
+      .first()
+      .click();
+    const sheet = page.getByRole('dialog', { name: 'Bills money' });
+    await sheet.getByLabel('Note').fill(note);
+    await radio(sheet, 'This and all later ones').check();
+    await sheet.getByRole('button', { name: 'Save' }).click();
+    await expect(sheet).toBeHidden();
+  }
+  await addAccount(page, 'Jess ISA', '500');
+  await addPayment(page, {
+    name: 'Gift for Tom',
+    amount: '77.77',
+    date: '2026-11-03',
+    account: 'Jess ISA',
+  });
+  await allSentOn(page);
+  await shareAccount(page, 'Jess savings');
+  await allSentOn(page);
+
+  const jessSecrets = [
+    'Note while private',
+    'Gift for Tom',
+    'Jess ISA',
+    '7777',
+    ...recordsIn(plan, jess).map((one) => one.id),
+    ...privateEdits(plan, jess).map((one) => one.id),
+  ];
+  const asTom: Who = { name: 'Tom', token: await tokenOn(tom.page) };
+  // Each kind of request is first seen to work: Tom reads the move now.
+  const changes = await send(asTom, 'POST', '/rest/v1/rpc/plan_changes', {
+    plan,
+    shared_after: 0,
+    mine_after: 0,
+  });
+  expect(changes.text, 'Tom brings the move down').toContain('Bills money');
+  expect(changes.text, 'with the note it has now').toContain('Bills note');
+  givesNothing(changes, jessSecrets, 'Tom: plan_changes');
+  for (const table of everyTable()) {
+    givesNothing(
+      await send(asTom, 'GET', `/rest/v1/${table}?select=*`),
+      jessSecrets,
+      `Tom: GET ${table}`,
+    );
+  }
+  const activity = await send(asTom, 'POST', '/rest/v1/rpc/plan_activity', { plan });
+  expect(activity.text, "Tom's Activity says Jess shared it").toContain('share-accounts');
+  givesNothing(activity, jessSecrets, 'Tom: plan_activity');
+  // Nor, in any change from before she shared it, even her half's id (D664):
+  // the change that made "From Jess" made her half too, while it was hers alone.
+  const half = sql(
+    `select id from public.series where name = 'Bills money' and plan_id = ${quoted(plan)}`,
+  );
+  const earlier = (
+    JSON.parse(activity.text) as {
+      edits: { kind: string; records: { id: string }[] }[];
+    }
+  ).edits.filter((edit) => edit.kind !== 'share-accounts');
+  expect(
+    earlier
+      .filter((edit) => edit.records.some((record) => record.id === half))
+      .map((edit) => edit.kind),
+    "Tom's Activity names her half in no change from before she shared it",
+  ).toEqual([]);
+  const families = sql(`select string_agg(distinct family_id::text, ',') from public.series
+    where plan_id = ${quoted(plan)} and private_to is null`).split(',');
+  for (const family of families) {
+    givesNothing(
+      await send(asTom, 'POST', '/rest/v1/rpc/payment_history', {
+        plan,
+        family,
+        original_date: '2026-10-30',
+      }),
+      jessSecrets,
+      `Tom: payment_history of ${family}`,
+    );
+  }
+  await expect
+    .poll(async () => (await everythingOnThePhone(tom.page)).includes('Bills note'), {
+      timeout: 30_000,
+    })
+    .toBe(true);
+  const onTomsPhone = await everythingOnThePhone(tom.page);
+  expect(
+    jessSecrets.filter((secret) => onTomsPhone.includes(secret)),
+    "Tom's phone keeps nothing private to Jess",
+  ).toEqual([]);
+
+  // Item 57 (D656). Tom signs in on a phone with a plan of its own, and
+  // brings it in: it's his alone.
+  const phone = await secondPhone(browser, info, 'light');
+  await planOnPhone(phone.page, 'Tom cash', 'Secret gift');
+  await signIn(phone.page, sql(`select email from auth.users where id = ${quoted(tomId)}`));
+  await bringItIn(phone.page);
+  await expect
+    .poll(() =>
+      sql(
+        `select count(*) from public.accounts where name = 'Tom cash' and plan_id = ${quoted(plan)}`,
+      ),
+    )
+    .toBe('1');
+  const tomSecrets = [
+    'Tom cash',
+    'Secret gift',
+    '4321',
+    ...recordsIn(plan, tomId).map((one) => one.id),
+    ...privateEdits(plan, tomId).map((one) => one.id),
+  ];
+  const asJess: Who = { name: 'Jess', token: await tokenOn(page) };
+  givesNothing(
+    await send(asJess, 'POST', '/rest/v1/rpc/plan_changes', {
+      plan,
+      shared_after: 0,
+      mine_after: 0,
+    }),
+    tomSecrets,
+    'Jess: plan_changes',
+  );
+  for (const table of everyTable()) {
+    givesNothing(
+      await send(asJess, 'GET', `/rest/v1/${table}?select=*`),
+      tomSecrets,
+      `Jess: GET ${table}`,
+    );
+  }
+  givesNothing(
+    await send(asJess, 'POST', '/rest/v1/rpc/plan_activity', { plan }),
+    tomSecrets,
+    'Jess: plan_activity',
+  );
+  const gift = sql(
+    `select family_id from public.series where name = 'Secret gift' and plan_id = ${quoted(plan)}`,
+  );
+  const history = await send(asJess, 'POST', '/rest/v1/rpc/payment_history', {
+    plan,
+    family: gift,
+    original_date: '2026-11-05',
+  });
+  expect(
+    history.status,
+    "Jess can't even ask for the history of Tom's own payment",
+  ).toBeGreaterThanOrEqual(400);
+  givesNothing(history, tomSecrets, "Jess: payment_history of Tom's own payment");
+  await page.goto('/app/');
+  await page.waitForTimeout(3_000);
+  const onJessPhone = await everythingOnThePhone(page);
+  expect(
+    tomSecrets.filter((secret) => onJessPhone.includes(secret)),
+    "Jess's phone keeps nothing Tom brought in",
+  ).toEqual([]);
+
+  // Nobody can bring a record naming something of the other person's in:
+  // Tom's try with Jess's ISA changes nothing of hers.
+  const before = fingerprint(plan, jess, false);
+  const isa = sql(
+    `select id from public.accounts where name = 'Jess ISA' and plan_id = ${quoted(plan)}`,
+  );
+  const sneaky = crypto.randomUUID();
+  const tried = await send(asTom, 'POST', '/rest/v1/rpc/bring_phone_plan', {
+    target: plan,
+    phone_plan: crypto.randomUUID(),
+    nation: 'england-and-wales',
+    phone_nation: 'england-and-wales',
+    edit: crypto.randomUUID(),
+    made_at: '2026-10-25T10:00:00Z',
+    parts: [
+      {
+        edit: crypto.randomUUID(),
+        writes: [
+          {
+            table: 'series',
+            id: sneaky,
+            version: null,
+            row: {
+              account_id: isa,
+              name: 'Sneaky',
+              direction: 'out',
+              type: 'other',
+              amount: 100,
+              start_date: '2026-11-01',
+              schedule: { kind: 'once' },
+              end_rule: { kind: 'never' },
+              holiday_rule: 'keep',
+              family_id: sneaky,
+              family_created_at: '2026-10-25T10:00:00Z',
+              is_estimate: false,
+            },
+          },
+        ],
+      },
+    ],
+  });
+  expect(tried.status, "Tom's record on Jess's ISA is refused").toBeGreaterThanOrEqual(400);
+  givesNothing(tried, jessSecrets, 'Tom: bring_phone_plan with her ISA');
+  expect(fingerprint(plan, jess, false), 'and nothing of hers changed').toBe(before);
+  expect(sql(`select count(*) from public.series where id = ${quoted(sneaky)}`)).toBe('0');
+  await phone.context.close();
+  await tom.context.close();
 });

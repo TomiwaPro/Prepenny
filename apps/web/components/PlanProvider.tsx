@@ -91,6 +91,11 @@ export interface LastChange {
   readonly edit: Edit | null;
   /** The payments the edit's changes and ticks were on, so Undo can check they still are (PLAN.md item 4). */
   readonly numbers?: PaymentNumbers;
+  /**
+   * The change's own id, sent with its undo, so Activity marks it undone
+   * (step 4l, PLAN.md item 62). Missing when the change wasn't kept.
+   */
+  readonly editId?: string;
 }
 
 /**
@@ -292,7 +297,7 @@ export function PlanProvider({ children }: { readonly children: ReactNode }) {
   }, []);
 
   const showChange = useCallback(
-    (words: ChangeWords, edit: Edit | null, numbers?: PaymentNumbers) => {
+    (words: ChangeWords, edit: Edit | null, numbers?: PaymentNumbers, editId?: string) => {
       changeCount.current += 1;
       const { full, short } = barWords(words);
       const change =
@@ -304,6 +309,7 @@ export function PlanProvider({ children }: { readonly children: ReactNode }) {
               short,
               edit,
               ...(numbers === undefined ? {} : { numbers }),
+              ...(editId === undefined ? {} : { editId }),
             };
       lastChangeRef.current = change;
       setLastChange(change);
@@ -458,8 +464,17 @@ export function PlanProvider({ children }: { readonly children: ReactNode }) {
       command: EditCommand | readonly EditCommand[],
       numbers?: PaymentNumbers,
       madeOn?: readonly PaymentAt[],
+      /** For the undo bar's undo: the change it undoes (step 4l, PLAN.md item 62). */
+      undoes?: string,
     ): Promise<
-      | { ok: true; edit: Edit; numbers: PaymentNumbers; kept: boolean; version: number }
+      | {
+          ok: true;
+          edit: Edit;
+          numbers: PaymentNumbers;
+          kept: boolean;
+          version: number;
+          editId?: string;
+        }
       | { ok: false; code: string }
     > => {
       const now = loadedRef.current;
@@ -474,6 +489,7 @@ export function PlanProvider({ children }: { readonly children: ReactNode }) {
       }
       let plan: StoredPlan = now.plan.isExample ? { ...now.plan, edited: true } : now.plan;
       let kept = canSave.current;
+      const editId = newId();
       if (kept) {
         try {
           const db = openDb();
@@ -482,7 +498,8 @@ export function PlanProvider({ children }: { readonly children: ReactNode }) {
               ? command
               : [command as EditCommand];
             plan = await saveChange(db, now.plan, result.edit.writes, {
-              editId: newId(),
+              editId,
+              ...(undoes === undefined ? {} : { undoes }),
               madeOnPhone: Date.now(),
               kind: kindOf(command),
               // To make it again on newer records after a clash (step 3d).
@@ -505,7 +522,14 @@ export function PlanProvider({ children }: { readonly children: ReactNode }) {
       if (kept && !now.plan.isExample) await syncSoon();
       const version = now.version + 1;
       keepLoaded({ ...now, plan, records: result.records, version });
-      return { ok: true, edit: result.edit, numbers: result.numbers, kept, version };
+      return {
+        ok: true,
+        edit: result.edit,
+        numbers: result.numbers,
+        kept,
+        version,
+        ...(kept ? { editId } : {}),
+      };
     },
     [keepLoaded],
   );
@@ -515,7 +539,12 @@ export function PlanProvider({ children }: { readonly children: ReactNode }) {
       inTurn(async (): Promise<ChangeOutcome> => {
         const outcome = await apply(command);
         if (!outcome.ok) return outcome;
-        showChange(outcome.kept ? message : notKept(message), outcome.edit, outcome.numbers);
+        showChange(
+          outcome.kept ? message : notKept(message),
+          outcome.edit,
+          outcome.numbers,
+          outcome.editId,
+        );
         return { ok: true, version: outcome.version };
       }),
     [apply, inTurn, showChange],
@@ -526,7 +555,12 @@ export function PlanProvider({ children }: { readonly children: ReactNode }) {
       inTurn(async (): Promise<ChangeOutcome> => {
         const outcome = await apply(commands);
         if (!outcome.ok) return outcome;
-        showChange(outcome.kept ? message : notKept(message), outcome.edit, outcome.numbers);
+        showChange(
+          outcome.kept ? message : notKept(message),
+          outcome.edit,
+          outcome.numbers,
+          outcome.editId,
+        );
         return { ok: true, version: outcome.version };
       }),
     [apply, inTurn, showChange],
@@ -537,7 +571,12 @@ export function PlanProvider({ children }: { readonly children: ReactNode }) {
       inTurn(async (): Promise<ChangeOutcome> => {
         const outcome = await apply(commands, undefined, madeOn);
         if (!outcome.ok) return outcome;
-        showChange(outcome.kept ? message : notKept(message), outcome.edit, outcome.numbers);
+        showChange(
+          outcome.kept ? message : notKept(message),
+          outcome.edit,
+          outcome.numbers,
+          outcome.editId,
+        );
         return { ok: true, version: outcome.version };
       }),
     [apply, inTurn, showChange],
@@ -549,7 +588,12 @@ export function PlanProvider({ children }: { readonly children: ReactNode }) {
         const last = lastChangeRef.current;
         if (last === null || last.id !== id) return { ok: false, code: 'not-last-change' };
         if (last.edit === null) return { ok: false, code: 'nothing-to-undo' };
-        const outcome = await apply({ kind: 'undo', edit: last.edit }, last.numbers);
+        const outcome = await apply(
+          { kind: 'undo', edit: last.edit },
+          last.numbers,
+          undefined,
+          last.editId,
+        );
         if (!outcome.ok) return outcome;
         showChange(strings.undo.undone, null);
         return { ok: true, version: outcome.version };

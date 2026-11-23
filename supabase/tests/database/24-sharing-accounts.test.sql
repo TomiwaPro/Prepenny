@@ -11,7 +11,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(43);
+select plan(45);
 
 select tests.make_jess_alone();
 
@@ -113,15 +113,15 @@ select is((select locked_to from public.pay_adjustments where id = tests.id('jes
 select set_eq($$ select id, family_id, debt_id, goal_id, tick_id, in_debt_update, series_id, pay_profile_id,
       cycle_pay_weeks, private_to from public.private_links where plan_id = tests.id('plan') $$,
   $$ values
-    (app.derived_id(tests.id('plan'), 'family-debt', tests.id('jess-card-payment')::text), tests.id('jess-card-payment'),
+    (app.link_id(tests.id('plan'), 'family-debt', tests.id('jess-card-payment'), tests.id('jess')), tests.id('jess-card-payment'),
       tests.id('jess-card'), null::uuid, null::uuid, null::uuid, null::uuid, null::uuid, null::uuid[], tests.id('jess')),
-    (app.derived_id(tests.id('plan'), 'family-goal', tests.id('jess-to-goal')::text), tests.id('jess-to-goal'),
+    (app.link_id(tests.id('plan'), 'family-goal', tests.id('jess-to-goal'), tests.id('jess')), tests.id('jess-to-goal'),
       null, tests.id('jess-goal'), null, null, null, null, null, tests.id('jess')),
-    (app.derived_id(tests.id('plan'), 'tick-debt', tests.id('jess-card-tick')::text), null, null, null,
+    (app.link_id(tests.id('plan'), 'tick-debt', tests.id('jess-card-tick'), tests.id('jess')), null, null, null,
       tests.id('jess-card-tick'), tests.id('jess-card'), null, null, null, tests.id('jess')),
-    (app.derived_id(tests.id('plan'), 'series-job', tests.id('jess-pay')::text), null, null, null, null, null,
+    (app.link_id(tests.id('plan'), 'series-job', tests.id('jess-pay'), tests.id('jess')), null, null, null, null, null,
       tests.id('jess-pay'), tests.id('jess-job'), array[tests.id('jess-week')], tests.id('jess')) $$,
-  'Her links to her card, her goal and her job move into her private links, with the ids her phone works out');
+  'Her links to her card, her goal and her job move into her private links, with the ids her phone works out, which name her (step 4l, item 64)');
 select is(app.derived_id('0190a3d0-0000-7000-8000-000000000001', 'family-debt', 'abc'),
   '3424324e-fea7-885a-8863-d0467a5decd3'::uuid, 'which are the phone''s own (apps/web/test/unit/sync-ids.test.ts)');
 select is((select private_to from public.edits where id = tests.id('share-edit')), null,
@@ -184,11 +184,8 @@ select is((select name || ', ' || amount::bigint from public.series where id = t
   'Tom sees "From Jess, £600"');
 select is((select count(*) from public.series where id = tests.id('to-current')), 0::bigint,
   'and nothing of the account it comes from');
-select tests.as_person('jess');
-select is(pg_temp.refusal($$ select public.share_accounts(tests.id('plan'),
-    array[tests.id('jess-savings'), tests.id('jess-isa')], gen_random_uuid(), '2026-11-07T10:00:00Z') $$),
-  'share-has-halves ["' || tests.id('to-current') || '"]',
-  'Sharing an account with money kept as "From Jess" is refused, naming it');
+-- Sharing her savings now makes it one move: at the end of this file, as
+-- the checks of "This is my pay" below use "From Jess" as it is.
 
 -- Only someone who can edit shares an account.
 select tests.as_test();
@@ -247,6 +244,20 @@ select is(tests.change_rows(array[tests.id('toms-pay')::text]), 1::bigint,
 select tests.as_person('jess');
 select is(public.claim_pay(tests.id('plan'), tests.id('toms-pay'), gen_random_uuid(), '2026-11-07T10:11:00Z')
     ->> 'saved', 'new', 'A claim made by mistake can be claimed back');
+
+-- Since step 4l (item 52, D654), sharing an account with money kept as
+-- "From Jess" makes the two halves one move between the two shared
+-- accounts. It was refused before, naming the payment (D413, D425).
+select tests.as_person('jess');
+select is(public.share_accounts(tests.id('plan'), array[tests.id('jess-savings'), tests.id('jess-isa')],
+    gen_random_uuid(), '2026-11-07T10:20:00Z') ->> 'saved', 'new',
+  'Sharing an account with money kept as "From Jess" makes it one move (item 52)');
+select tests.as_test();
+select is((select row(direction, account_id, to_account_id, mirrored_by, private_to)::text from public.series
+    where id = tests.id('to-current')),
+  row('transfer', tests.id('jess-savings'), tests.id('jess-current'), null::uuid, null::uuid)::text,
+  'from her savings to her current account, both shared now');
+select is((select deleted from public.series where id = tests.id('from-jess')), true, 'and "From Jess" is gone');
 
 select * from finish();
 rollback;

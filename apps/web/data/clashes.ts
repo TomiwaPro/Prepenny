@@ -13,7 +13,15 @@ export interface ClashToShow extends StoredClash {
   /** The person's own other phone, or someone else in the plan with their nickname ('' when they have none). */
   readonly who:
     | { readonly kind: 'other-phone' }
-    | { readonly kind: 'partner'; readonly nickname: string };
+    | {
+        readonly kind: 'partner';
+        readonly nickname: string;
+        /**
+         * Still in the plan, so they can still undo their change from
+         * Activity (step 4l, question 15). True when this phone doesn't know.
+         */
+        readonly stillIn: boolean;
+      };
 }
 
 let showing: readonly ClashToShow[] = [];
@@ -40,7 +48,11 @@ async function look(): Promise<void> {
         who:
           one.facts.by === null || one.facts.by === link.personId
             ? { kind: 'other-phone' as const }
-            : { kind: 'partner' as const, nickname: link.nicknames?.[one.facts.by] ?? '' },
+            : {
+                kind: 'partner' as const,
+                nickname: link.nicknames?.[one.facts.by] ?? '',
+                stillIn: link.roles === undefined || one.facts.by in link.roles,
+              },
       }));
   } catch {
     // No database: nothing to tell.

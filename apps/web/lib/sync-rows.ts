@@ -178,10 +178,24 @@ export const settingsRowId = (planId: string, personId: string) =>
 export const detailsRowId = (planId: string, adjustmentId: string) =>
   derivedId(planId, 'pay-adjustment-details', adjustmentId);
 
-const familyLinkId = (planId: string, what: 'debt' | 'goal', familyId: string) =>
-  derivedId(planId, `family-${what}`, familyId);
-const jobLinkId = (planId: string, seriesId: string) => derivedId(planId, 'series-job', seriesId);
-const tickLinkId = (planId: string, tickRowId: string) => derivedId(planId, 'tick-debt', tickRowId);
+/**
+ * The row id of a private link (D291): what it's for and whose it is, as the
+ * server works it out (app.link_id). Since step 4l the person is part of it
+ * (PLAN.md item 64), so two people can each link the same shared payment to
+ * a debt or goal of their own.
+ */
+export const linkId = (
+  planId: string,
+  kind: 'family-debt' | 'family-goal' | 'series-job' | 'tick-debt',
+  part: string,
+  personId: string,
+) => derivedId(planId, kind, part, personId);
+const familyLinkId = (planId: string, what: 'debt' | 'goal', familyId: string, personId: string) =>
+  linkId(planId, `family-${what}`, familyId, personId);
+const jobLinkId = (planId: string, seriesId: string, personId: string) =>
+  linkId(planId, 'series-job', seriesId, personId);
+const tickLinkId = (planId: string, tickRowId: string, personId: string) =>
+  linkId(planId, 'tick-debt', tickRowId, personId);
 
 /** Works out every row the records make, with the privacy each will have. */
 export function rowsOf(
@@ -403,7 +417,7 @@ export function rowsOf(
       paid_to: paidTo(one),
     });
     if (!debtOnRow && one.debtId !== undefined) {
-      want('private_links', familyLinkId(planId, 'debt', one.familyId), {
+      want('private_links', familyLinkId(planId, 'debt', one.familyId, plan.personId), {
         list_order: order,
         family_id: one.familyId,
         debt_id: one.debtId,
@@ -416,7 +430,7 @@ export function rowsOf(
       });
     }
     if (!goalOnRow && one.goalId !== undefined) {
-      want('private_links', familyLinkId(planId, 'goal', one.familyId), {
+      want('private_links', familyLinkId(planId, 'goal', one.familyId, plan.personId), {
         list_order: order,
         family_id: one.familyId,
         debt_id: null,
@@ -429,7 +443,7 @@ export function rowsOf(
       });
     }
     if (!jobOnRow && one.payProfileId !== undefined) {
-      want('private_links', jobLinkId(planId, one.id), {
+      want('private_links', jobLinkId(planId, one.id, plan.personId), {
         list_order: order,
         family_id: null,
         debt_id: null,
@@ -513,7 +527,7 @@ export function rowsOf(
       source: 'typed',
     });
     if (!debtOnRow && tick.inDebtUpdate !== undefined) {
-      want('private_links', tickLinkId(planId, id), {
+      want('private_links', tickLinkId(planId, id, plan.personId), {
         list_order: order,
         family_id: null,
         debt_id: null,

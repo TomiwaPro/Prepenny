@@ -155,6 +155,11 @@ export interface MadeChange {
   readonly payments?: readonly PaymentAt[];
   /** The plan's change numbers its records had been brought down up to. */
   readonly seen?: Seen;
+  /**
+   * For the undo bar's undo: the change it undoes, sent with it so Activity
+   * marks that change undone (step 4l, PLAN.md item 62).
+   */
+  readonly undoes?: string;
 }
 
 /**
@@ -467,6 +472,8 @@ export interface ChangeToSend {
   readonly numbers?: PaymentNumbers;
   readonly before?: readonly RecordWrite[];
   readonly payments?: readonly PaymentAt[];
+  /** For the undo bar's undo: the change it undoes (step 4l, PLAN.md item 62). */
+  readonly undoes?: string;
 }
 
 /**

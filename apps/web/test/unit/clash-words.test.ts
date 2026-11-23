@@ -32,7 +32,7 @@ const words = (text: string) => text.replaceAll(' ', ' ');
 describe('The words of a clash', () => {
   it("Tom's newer change is kept: the owner's example, with the payment's date", () => {
     const said = clashWords(
-      clash('kept-theirs', rent, { kind: 'partner', nickname: 'Tom' }, { putBack }),
+      clash('kept-theirs', rent, { kind: 'partner', nickname: 'Tom', stillIn: true }, { putBack }),
       TODAY,
     );
     expect(said.title).toBe('Changed on two phones');
@@ -45,7 +45,7 @@ describe('The words of a clash', () => {
 
   it('a change of this phone that a newer one replaced says the same', () => {
     const said = clashWords(
-      clash('replaced', rent, { kind: 'partner', nickname: 'Jess' }, { putBack }),
+      clash('replaced', rent, { kind: 'partner', nickname: 'Jess', stillIn: true }, { putBack }),
       TODAY,
     );
     expect(words(said.message)).toBe(
@@ -66,7 +66,7 @@ describe('The words of a clash', () => {
 
   it('a partner with no nickname yet is "your partner"', () => {
     const said = clashWords(
-      clash('kept-theirs', rent, { kind: 'partner', nickname: '' }, { putBack }),
+      clash('kept-theirs', rent, { kind: 'partner', nickname: '', stillIn: true }, { putBack }),
       TODAY,
     );
     expect(words(said.message)).toMatch(/^Your partner changed Rent/);
@@ -78,7 +78,11 @@ describe('The words of a clash', () => {
     const said = (theirs: ClashFacts['theirs'], ours: ClashFacts['ours']) =>
       words(
         clashWords(
-          clash('kept-theirs', { ...rent, theirs, ours }, { kind: 'partner', nickname: 'Tom' }),
+          clash(
+            'kept-theirs',
+            { ...rent, theirs, ours },
+            { kind: 'partner', nickname: 'Tom', stillIn: true },
+          ),
           TODAY,
         ).message,
       );
@@ -95,15 +99,24 @@ describe('The words of a clash', () => {
 
   it("a change that can't be made any more has nothing to put back", () => {
     const said = clashWords(
-      clash('cant', { ...rent, theirs: { kind: 'removed' } }, { kind: 'partner', nickname: 'Tom' }),
+      clash(
+        'cant',
+        { ...rent, theirs: { kind: 'removed' } },
+        { kind: 'partner', nickname: 'Tom', stillIn: true },
+      ),
       TODAY,
     );
+    // The owner's words since step 4l (question 15).
     expect(words(said.message)).toBe(
-      "Tom removed Rent on Tue 1 Dec, so your change to it can't be made. Make it again if you still want it.",
+      'Tom removed Rent on Tue 1 Dec after you changed it to £640. Tom can bring it back from Activity.',
     );
     expect(said.putBack).toBeNull();
     const changed = clashWords(
-      clash('cant', { ...rent, theirs: { kind: 'changed' } }, { kind: 'partner', nickname: 'Tom' }),
+      clash(
+        'cant',
+        { ...rent, theirs: { kind: 'changed' } },
+        { kind: 'partner', nickname: 'Tom', stillIn: true },
+      ),
       TODAY,
     );
     expect(words(changed.message)).toBe(
@@ -111,6 +124,59 @@ describe('The words of a clash', () => {
     );
     expect(said.putBack).toBeNull();
     expect(said.keep).toBe('Got it');
+  });
+
+  it("a payment Jess removed: the owner's words for question 15, with Got it", () => {
+    const jess = { kind: 'partner', nickname: 'Jess', stillIn: true } as const;
+    const removed = { ...rent, by: 'jess', theirs: { kind: 'removed' } } as const;
+    const said = clashWords(clash('cant', removed, jess), TODAY);
+    expect(said.title).toBe('Changed on two phones');
+    expect(words(said.message)).toBe(
+      'Jess removed Rent on Tue 1 Dec after you changed it to £640. Jess can bring it back from Activity.',
+    );
+    expect(said.putBack).toBeNull();
+    expect(said.keep).toBe('Got it');
+    // Moved, marked as paid: what this phone's change did, in the same words as every clash.
+    const moved = clashWords(
+      clash('cant', { ...removed, ours: { kind: 'moved', to: '2026-12-02' } }, jess),
+      TODAY,
+    );
+    expect(words(moved.message)).toBe(
+      'Jess removed Rent on Tue 1 Dec after you moved it to Wed 2 Dec. Jess can bring it back from Activity.',
+    );
+    const paid = clashWords(clash('cant', { ...removed, ours: { kind: 'paid' } }, jess), TODAY);
+    expect(words(paid.message)).toBe(
+      'Jess removed Rent on Tue 1 Dec after you marked it as paid. Jess can bring it back from Activity.',
+    );
+  });
+
+  it('the person\'s own two phones: the owner\'s words, with "this one" and "You"', () => {
+    const removed = { ...rent, by: 'me', theirs: { kind: 'removed' } } as const;
+    const said = clashWords(clash('cant', removed, { kind: 'other-phone' }), TODAY);
+    expect(words(said.message)).toBe(
+      'Your other phone removed Rent on Tue 1 Dec after this one changed it to £640. You can bring it back from Activity.',
+    );
+    expect(said.putBack).toBeNull();
+    expect(said.keep).toBe('Got it');
+  });
+
+  it('says "before" when the removal was made first, as it can be with no signal (D365)', () => {
+    const removed = { ...rent, theirs: { kind: 'removed' }, theirsFirst: true } as const;
+    const jess = { kind: 'partner', nickname: 'Jess', stillIn: true } as const;
+    expect(words(clashWords(clash('cant', removed, jess), TODAY).message)).toBe(
+      'Jess removed Rent on Tue 1 Dec before you changed it to £640. Jess can bring it back from Activity.',
+    );
+    expect(words(clashWords(clash('cant', removed, { kind: 'other-phone' }), TODAY).message)).toBe(
+      'Your other phone removed Rent on Tue 1 Dec before this one changed it to £640. You can bring it back from Activity.',
+    );
+  });
+
+  it("someone who has left the plan can't bring it back, so it says to make it again", () => {
+    const removed = { ...rent, theirs: { kind: 'removed' } } as const;
+    const left = { kind: 'partner', nickname: 'Jess', stillIn: false } as const;
+    expect(words(clashWords(clash('cant', removed, left), TODAY).message)).toBe(
+      'Jess removed Rent on Tue 1 Dec after you changed it to £640. Make it again if you still want it.',
+    );
   });
 
   it('a change the account refused says plainly what happened to it (PLAN.md item 32)', () => {

@@ -116,7 +116,7 @@ describe('A replaced change made on another device (item 39)', () => {
   it('names a partner, and a device it can only call a phone or computer', () => {
     const { madeOn: _none, ...unknown } = base;
     const words = clashWords(
-      { ...unknown, who: { kind: 'partner', nickname: 'Tom' } },
+      { ...unknown, who: { kind: 'partner', nickname: 'Tom', stillIn: true } },
       '2026-10-25',
     );
     expect(words.message.replaceAll('\u00a0', ' ')).toBe(

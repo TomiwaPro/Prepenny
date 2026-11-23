@@ -23,6 +23,7 @@ import { partnerOf, nameOf as personName, useSharedPlan } from '../data/shared-p
 import { allSent, syncNow, useSync } from '../data/sync.ts';
 import { useAccount } from '../lib/account.ts';
 import { budgetsOnMyPaydays } from '../lib/budget-paydays.ts';
+import { movesOnSharing } from '../lib/private-transfer.ts';
 import { makePrivate, type SharingProblem, shareAccounts } from '../lib/sharing.ts';
 import { strings } from '../strings/en-GB.ts';
 import { CheckOption, Problem } from './Fields.tsx';
@@ -98,6 +99,20 @@ export function ShareAccountsScreen() {
       ? []
       : budgetsOnMyPaydays(records, loaded?.today ?? '', (id) => chosen.includes(id)),
   );
+
+  // Money kept as theirs in a shared account becomes one move (step 4l, D654).
+  const moves = records === undefined ? [] : movesOnSharing(records, chosen);
+  const firstMove = moves[0];
+  const movesWords =
+    firstMove === undefined
+      ? ''
+      : moves.length === 1
+        ? t.oneMove(firstMove.name, firstMove.from, firstMove.to, firstMove.half, partner)
+        : t.manyMoves(
+            namesList(moves.map((one) => one.name)),
+            namesList([...new Set(moves.map((one) => one.half))]),
+            partner,
+          );
 
   /** Why the account can't be made private, in words. */
   function privateProblem(found: SharingProblem, account: string, by: string): string | null {
@@ -286,6 +301,11 @@ export function ShareAccountsScreen() {
           {onYourPaydays === '' ? null : (
             <p className={formStyles.lede} data-testid="share-your-paydays">
               {t.budgetsOnYourPaydays(partner, onYourPaydays)}
+            </p>
+          )}
+          {movesWords === '' ? null : (
+            <p className={formStyles.lede} data-testid="share-moves">
+              {movesWords}
             </p>
           )}
           <p className={formStyles.lede} role="status">

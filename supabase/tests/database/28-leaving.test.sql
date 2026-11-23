@@ -122,8 +122,8 @@ insert into kept values
   ('phone-change', app.derived_id(tests.id('plan'), 'payment_changes', tests.id('tom-phone')::text, '2026-11-15', '')),
   ('phone-tick', app.derived_id(tests.id('plan'), 'ticks', tests.id('tom-phone')::text, '2026-11-15', '')),
   ('tom-settings', app.derived_id(tests.id('plan'), 'settings', tests.id('tom')::text)),
-  ('rent-link', app.derived_id(tests.id('plan'), 'family-debt', tests.id('rent')::text)),
-  ('pay-link', app.derived_id(tests.id('plan'), 'pay-job', tests.id('tom-pay')::text)),
+  ('rent-link', app.link_id(tests.id('plan'), 'family-debt', tests.id('rent'), tests.id('tom'))),
+  ('pay-link', app.link_id(tests.id('plan'), 'series-job', tests.id('tom-pay'), tests.id('tom'))),
   ('overtime-details', app.derived_id(tests.id('plan'), 'pay-adjustment-details', tests.id('tom-overtime')::text));
 create function pg_temp.kept(label text) returns uuid language sql as $$
   select value::uuid from kept where name = label

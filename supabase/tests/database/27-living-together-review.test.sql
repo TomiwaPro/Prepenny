@@ -15,7 +15,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(20);
+select plan(21);
 
 select tests.make_jess_alone();
 
@@ -92,8 +92,9 @@ select tests.as_test();
 -- 2 and 3. The other person's own private links.
 
 -- Tom's own loan, and his link from shared Rent to it (D291), which has the
--- id worked out from Rent's family.
-insert into kept values ('tom-link', app.derived_id(tests.id('plan'), 'family-debt', tests.id('rent')::text)::text);
+-- id worked out from Rent's family and, since step 4l, Tom (item 64).
+insert into kept values ('tom-link', app.link_id(tests.id('plan'), 'family-debt', tests.id('rent'), tests.id('tom'))::text),
+  ('jess-link', app.link_id(tests.id('plan'), 'family-debt', tests.id('rent'), tests.id('jess'))::text);
 select pg_temp.change('tom', $$
   insert into public.debts (id, plan_id, private_to, belongs_to, name, kind, balance, balance_on, balance_at, starting_balance)
   values (tests.id('tom-loan'), tests.id('plan'), tests.id('tom'), tests.id('tom'), 'Tom loan', 'loan',
@@ -107,17 +108,21 @@ select tests.as_person('jess');
 select public.share_record(tests.id('plan'), 'debt', tests.id('jess-card'), gen_random_uuid(), '2026-11-07T13:00:00Z');
 select pg_temp.change('jess', $$ update public.series set debt_id = tests.id('jess-card') where id = tests.id('rent') $$);
 
+-- Since step 4l (item 64), her link has an id of her own, so making her card
+-- private again works, and Tom's link is left as it is. Before, it was
+-- refused ("partner-things"), as both links had one id (D467).
 select tests.as_person('jess');
-select is(pg_temp.refusal($$ select public.make_private(tests.id('plan'), 'debt', tests.id('jess-card'),
-    gen_random_uuid(), '2026-11-07T13:10:00Z') $$), 'partner-things []',
-  'Making her card private is refused while its link would need the id of Tom''s own link');
+select is(public.make_private(tests.id('plan'), 'debt', tests.id('jess-card'),
+    gen_random_uuid(), '2026-11-07T13:10:00Z') ->> 'saved', 'new',
+  'Making her card private works while Tom has his own link from the same payment (item 64)');
 select tests.as_test();
-select is((select debt_id from public.private_links
-    where id = app.derived_id(tests.id('plan'), 'family-debt', tests.id('rent')::text)), tests.id('tom-loan'),
-  'and Tom''s link still names his own loan');
-select is((select changed_by from public.private_links
-    where id = app.derived_id(tests.id('plan'), 'family-debt', tests.id('rent')::text)), tests.id('tom'),
-  'and nobody else has changed it');
+select is((select debt_id from public.private_links where id = (select value::uuid from kept where name = 'tom-link')),
+  tests.id('tom-loan'), 'and Tom''s link still names his own loan');
+select is((select changed_by from public.private_links where id = (select value::uuid from kept where name = 'tom-link')),
+  tests.id('tom'), 'and nobody else has changed it');
+select is((select row(debt_id, private_to)::text from public.private_links
+    where id = (select value::uuid from kept where name = 'jess-link')),
+  row(tests.id('jess-card'), tests.id('jess'))::text, 'while hers names her card, private to her');
 
 select tests.as_person('jess');
 select is(pg_temp.refusal($$ select public.make_private(tests.id('plan'), 'account', tests.id('joint'),

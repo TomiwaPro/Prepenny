@@ -232,10 +232,15 @@ describe('A change waiting to be sent, and what another phone saved since', () =
     if (settled.kind !== 'cant') return;
     expect(settled.facts.theirs).toEqual({ kind: 'removed' });
     expect(settled.facts.ours).toEqual({ kind: 'amount', amount: 64000 });
+    // Removed at 9:00, this change made at 10:00: the removal came first (step 4l).
+    expect(settled.facts.theirsFirst).toBe(true);
   });
 
   it("the payment removed just this once on the other phone: this change can't be made, whichever was newer", () => {
-    for (const madeAt of ['2026-10-25T08:30:00.000Z', '2026-10-25T10:00:00.000Z']) {
+    for (const [madeAt, theirsFirst] of [
+      ['2026-10-25T08:30:00.000Z', false],
+      ['2026-10-25T10:00:00.000Z', true],
+    ] as const) {
       const rows = savedElsewhere(
         { kind: 'remove-this-one', ...rentOn1Dec },
         '2026-10-25T09:00:00.000Z',
@@ -247,6 +252,8 @@ describe('A change waiting to be sent, and what another phone saved since', () =
         ours: [],
       });
       expect(settled.kind, madeAt).toBe('cant');
+      // The words say "before" or "after" by which was made first (step 4l, question 15).
+      if (settled.kind === 'cant') expect(settled.facts.theirsFirst, madeAt).toBe(theirsFirst);
     }
   });
 
