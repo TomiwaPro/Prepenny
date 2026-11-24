@@ -22,6 +22,7 @@ import {
 import { build, fixtureRecords } from '../../../packages/engine/test/fixtures/from-empty.ts';
 import { calendarFor } from '../../../packages/engine/test/fixtures/holidays.ts';
 import { TEST_SETTING_KEY } from '../lib/test-setting.ts';
+import { strings } from '../strings/en-GB.ts';
 import { axeOnceStill } from './axe.ts';
 import { AXE_TAGS, openPeriod, period, rowIn } from './coming-up.ts';
 import { settingScript } from './fixtures.ts';
@@ -206,9 +207,23 @@ export async function updateBalance(
   if (answers.toTick > 0) await sheet.getByRole('button', { name: 'Tick all' }).click();
   await sheet.getByRole('button', { name: 'Done' }).click();
   await expect(sheet.getByRole('heading', { name: 'Balance updated' })).toBeVisible();
+  await leaveSpendingMoney(sheet);
   await sheet.getByRole('button', { name: 'Done' }).click();
   await expect(sheet).toBeHidden();
   await expect(undoBar(page)).toContainText('balance updated');
+}
+
+/**
+ * Update balance's last step (step 4n, D685): once it says what the bank
+ * shows against what PrePenny expected, "No, leave it as it is" when it
+ * offers to take a difference off spending money, so the plan stays exactly
+ * as each person's test plan has it.
+ */
+export async function leaveSpendingMoney(sheet: Locator) {
+  await expect(sheet.getByTestId('bank-shows')).toBeVisible();
+  await expect(sheet.getByTestId('balance-lowest')).not.toContainText(strings.sheet.working);
+  const no = sheet.getByRole('radio', { name: strings.updateBalance.takeOffNo });
+  if ((await no.count()) > 0) await no.check();
 }
 
 export interface PaymentAnswers {

@@ -39,7 +39,9 @@
 // once (D575). Since step 4l, when "From Jess" becomes one move as Jess
 // shares her own account, Tom gets nothing of it from while it was hers
 // alone; and when Tom brings a phone's own plan in, Jess gets nothing of it
-// (D654, D656).
+// (D654, D656). Since step 4n, when Jess takes money off her own spending
+// money, Tom gets nothing of it by any request, can't take any off hers, and
+// once he can view only, can't take any off what's shared (D686).
 //
 // Each must give nothing of Jess's private records and change nothing of
 // them, nor of her account. Alex and someone signed out get nothing of the
@@ -1758,4 +1760,135 @@ test("step 4m: Tom can't put anything on Jess's private card or change its limit
   } finally {
     await service.close();
   }
+});
+
+test("step 4n: nothing of Jess's own spending money taken off reaches Tom, and \"Can view only\" can't take any off what's shared", async ({
+  page,
+  browser,
+}, info) => {
+  test.skip(
+    info.project.name !== 'sign-in-360',
+    'About the server, not the screen: run once, at 360px.',
+  );
+  test.setTimeout(420_000);
+  const tom = await jessAndTom(page, browser, info, 'light');
+  // Her own account, which she doesn't share, with spending money of her
+  // own; and spending money in the shared account.
+  await addAccount(page, 'Jess own', '300');
+  await addPayment(page, {
+    name: 'Jess secret spending',
+    amount: '45.67',
+    date: '2026-10-25',
+    often: 'Every week, or every few weeks',
+    type: 'Spending money',
+    account: 'Jess own',
+  });
+  await addPayment(page, {
+    name: 'Spending money',
+    amount: '54',
+    date: '2026-10-25',
+    often: 'Every week, or every few weeks',
+    type: 'Spending money',
+    account: 'Current account',
+  });
+  await allSentOn(page);
+
+  // Her own bank shows £20.00 less, and she takes it off her own spending money.
+  await page.goto('/app/');
+  await page.getByRole('button', { name: 'Update balance', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Update balance' });
+  await radio(sheet, 'Jess own').check();
+  await sheet.getByLabel('Type what your bank shows now').fill('280');
+  await sheet.getByRole('button', { name: 'Next' }).click();
+  await sheet.getByRole('button', { name: 'Next' }).click();
+  await sheet.getByRole('button', { name: 'Done' }).click();
+  await expect(sheet.getByTestId('bank-shows')).toContainText('£20.00 less');
+  await sheet.getByRole('radio', { name: strings.updateBalance.takeOffYes }).check();
+  await sheet.getByRole('button', { name: 'Done' }).click();
+  await expect(sheet).toBeHidden();
+  await allSentOn(page);
+
+  const plan = await planOf(page);
+  const jess = await personOn(page);
+  const secretSeries = sql(`select id from public.series where plan_id = ${quoted(plan)}
+    and name = 'Jess secret spending' and private_to = ${quoted(jess)}`);
+  const secretChange = sql(`select id from public.payment_changes where plan_id = ${quoted(plan)}
+    and series_id = ${quoted(secretSeries)} and amount = 2567 and private_to = ${quoted(jess)}`);
+  const secretEdit = sql(`select id from public.edits where plan_id = ${quoted(plan)}
+    and kind = 'take-off-spending-money' and private_to = ${quoted(jess)}`);
+  for (const id of [secretSeries, secretChange, secretEdit]) {
+    expect(id, 'taken off, saved and private to her').toMatch(/^[0-9a-f-]{36}$/);
+  }
+  const sharedSeries = sql(`select id from public.series where plan_id = ${quoted(plan)}
+    and name = 'Spending money' and private_to is null`);
+  const secrets = [secretSeries, secretChange, secretEdit, 'Jess secret spending', '2567', '4567'];
+  const tomWho: Who = { name: 'Tom', token: await tokenOn(tom.page) };
+
+  // Every way Tom reads the plan works, and gives nothing of hers.
+  for (const [method, path, body] of [
+    ['GET', '/rest/v1/payment_changes?select=*', undefined],
+    ['GET', '/rest/v1/series?select=*', undefined],
+    ['GET', '/rest/v1/edits?select=*', undefined],
+    ['POST', '/rest/v1/rpc/plan_changes', { plan, shared_after: 0, mine_after: 0 }],
+    ['POST', '/rest/v1/rpc/plan_activity', { plan }],
+  ] as const) {
+    const answer = await send(tomWho, method, path, body);
+    expect(answer.status, `Tom: ${method} ${path} works`).toBeLessThan(300);
+    givesNothing(answer, secrets, `Tom: ${method} ${path}`);
+  }
+  const brought = await send(tomWho, 'POST', '/rest/v1/rpc/plan_changes', {
+    plan,
+    shared_after: 0,
+    mine_after: 0,
+  });
+  expect(brought.text, 'so the check reads something: the shared spending money').toContain(
+    sharedSeries,
+  );
+  expect(await everythingOnThePhone(tom.page)).not.toContain('Jess secret spending');
+  expect(await everythingOnThePhone(tom.page)).not.toContain(secretChange);
+
+  // Nor can he take anything off hers.
+  const takeOff = (seriesId: string, amount: number) =>
+    send(tomWho, 'POST', '/rest/v1/rpc/save_edit', {
+      plan,
+      edit: crypto.randomUUID(),
+      made_at: new Date().toISOString(),
+      kind: 'take-off-spending-money',
+      writes: [
+        {
+          table: 'payment_changes',
+          id: crypto.randomUUID(),
+          version: null,
+          row: {
+            series_id: seriesId,
+            original_date: '2026-11-01',
+            payment_number: 1,
+            amount,
+            list_order: 0,
+          },
+        },
+      ],
+    });
+  const onHers = await takeOff(secretSeries, 1);
+  expect(onHers.status, "Tom: taking off Jess's own is refused").toBeGreaterThanOrEqual(400);
+  givesNothing(onHers, secrets, "Tom: taking off Jess's own");
+
+  // Once he can view only, the server refuses taking any off the shared spending money.
+  await openShare(page);
+  await page.getByRole('button', { name: strings.together.changeRole('Tom') }).click();
+  const role = page.getByRole('dialog', { name: strings.together.roleTitle('Tom') });
+  await radio(role, strings.share.canView).check();
+  await role.getByRole('button', { name: strings.together.saveRole }).click();
+  await expect(page.getByTestId('role-said')).toHaveText(strings.together.roleSavedView('Tom'), {
+    timeout: 20_000,
+  });
+  const onShared = await takeOff(sharedSeries, 1);
+  expect(onShared.status, 'Tom, viewing only: refused').toBeGreaterThanOrEqual(400);
+  // Refused by the privacy rules themselves, as any new shared record from "Can view only" (D292).
+  expect(onShared.text).toContain('42501');
+  expect(
+    sql(`select count(*) from public.payment_changes where series_id = ${quoted(sharedSeries)}`),
+    'and nothing is saved',
+  ).toBe('0');
+  await tom.context.close();
 });

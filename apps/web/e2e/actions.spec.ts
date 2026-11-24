@@ -188,7 +188,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const lowest = sheet.getByTestId('balance-lowest');
       await expect(lowest).toContainText('£0.00 on Sun\u00a01\u00a0Nov, after Rent');
       await expect(lowest).toContainText('Tight');
+      // Step 4n: £4.53 less since Sun 25 Oct, offered off next week's
+      // spending money, as this week's went today. "No" changes nothing.
+      await expect(sheet.getByTestId('bank-shows')).toHaveText(
+        'Your bank shows £4.53 less than PrePenny expected since Sun\u00a025\u00a0Oct.',
+      );
       await noAxeProblems(page);
+      await sheet.getByRole('radio', { name: 'No, leave it as it is' }).check();
       await sheet.getByRole('button', { name: 'Done' }).click();
       await expect(sheet).toBeHidden();
 
