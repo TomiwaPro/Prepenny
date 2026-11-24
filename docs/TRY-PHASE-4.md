@@ -448,7 +448,7 @@ Less, taken off, then Undo:
 "Can view only" sees the words, but no offer:
 
 10. On device B, tap **More**, **Share with my partner**, **Change what Jess can do**, choose **Can view only**, **Save**.
-11. On device A, wait a minute, then **Update balance** on **Joint account**, typing £10.00 less than in step 9, **Next**, **Next**, leave **Test spending** unticked, **Done**. It says "Your bank shows £10.00 less than PrePenny expected since [the time] today." with the lowest point, and no question. Tap **Done**. Within a minute, "A change wasn't saved" opens: "You can look at this plan but not change it." Tap **Got it**.
+11. On device A, wait a minute, then **Update balance** on **Joint account**, typing £10.00 less than in step 9, **Next**, **Next**, leave **Test spending** unticked, **Done**. It says "Your bank shows £10.00 less than PrePenny expected since [the time] today." with the lowest point, and no question. (If it still asks, your phone hasn't heard the change yet: choose **No, leave it as it is**, tap **Done**, then **Got it** when "A change wasn't saved" opens, wait another minute and try again.) Tap **Done**. Within a minute, "A change wasn't saved" opens: "You can look at this plan but not change it." Tap **Got it**.
 12. On device B, set Jess back to **Can edit**.
 
 Clean-up: on device A, **Coming up**, **Joint account**, tap today's **Test spending**, then **Remove this and all later ones**. The balance updates stay in the joint account's history, and go with the test accounts in the last section.
