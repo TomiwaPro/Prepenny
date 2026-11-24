@@ -137,6 +137,13 @@ describe('The help articles', () => {
     );
     expect(strings.updateBalance.less('£4.53')).toBe("That's £4.53 less.");
     has('updating-your-balance', `"${strings.updateBalance.less('£4.53')}"`);
+    // Step 4n (D681): the article quotes the last step's words as the app says them.
+    const u = strings.updateBalance;
+    has('updating-your-balance', `"${u.bankLess('£40.00', 'Sun 25 Oct')}"`);
+    has('updating-your-balance', `"${u.takeOff('£40.00')}"`);
+    has('updating-your-balance', `"${u.weekInstead(u.thisWeek, '£14.00', '£54.00')}"`);
+    has('updating-your-balance', u.takeOffYes);
+    has('updating-your-balance', u.takeOffNo);
     expect(strings.rows.left('£4.53')).toBe('£4.53 left');
     has('how-the-balance-works', '"£4.53 left"');
     expect(strings.home.shortOn('£40.00', 'Sun 1 Nov')).toBe('£40.00 short on Sun 1 Nov.');
