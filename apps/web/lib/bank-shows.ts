@@ -93,6 +93,18 @@ export function workOutBankShows(
   };
 }
 
+/**
+ * Whether Update balance's last step will say what the bank shows against
+ * what PrePenny expected (D683): when the balance made `now` is later than
+ * the account's latest, which it always is unless this phone's clock was
+ * fast when that one was made (PLAN.md, later phases, item 105). Step 2
+ * leaves out its own "That's £4.53 less." when it will (D688). `now` is the
+ * clock the balance is saved by, so the two agree.
+ */
+export function lastStepCompares(latestCheckedAt: string, now: string): boolean {
+  return Date.parse(now) > Date.parse(latestCheckedAt);
+}
+
 /** What this phone knows about who can change what in a shared plan (D686). */
 export interface WhoCanChange {
   /** "Can view only": nothing shared can change (D51, D292). */

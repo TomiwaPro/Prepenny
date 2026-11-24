@@ -4,7 +4,9 @@
 // ARCHITECTURE.md 4.6, D197), in three steps:
 //
 // 1. Choose the account and type what the bank shows now.
-// 2. What the plan expected by the end of today, and the difference.
+// 2. What the plan expected by the end of today, and what the bank shows.
+//    The difference waits for the last step (D688), except on a phone whose
+//    clock was fast, where the last step can't compare (item 105).
 // 3. Tick anything from today or earlier that has gone out or come in:
 //    all of it, oldest first, with "Tick all".
 //
@@ -30,6 +32,7 @@ import { parseSignedAmount } from '../lib/amount.ts';
 import {
   type BankShowsView,
   cannotChange,
+  lastStepCompares,
   type SpendingOfferView,
   type WeekName,
   weekName,
@@ -128,6 +131,9 @@ function UpdateBalanceForm({
   const [accountId, setAccountId] = useState<string | null>(null);
   const [amountText, setAmountText] = useState('');
   const [overdrawn, setOverdrawn] = useState(false);
+  // Whether step 2 says the difference itself: only when the last step
+  // won't (D688). Settled when step 2 opens.
+  const [step2Difference, setStep2Difference] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -215,6 +221,7 @@ function UpdateBalanceForm({
       return;
     }
     setError(undefined);
+    setStep2Difference(account !== undefined && !lastStepCompares(account.checkedAt, timeNow()));
     setStep('compare');
   }
 
@@ -325,15 +332,17 @@ function UpdateBalanceForm({
         <div className={styles.stack} data-testid="balance-compare">
           <p className={`${styles.lede} num`}>{t.expected(formatMoney(account.expected))}</p>
           <p className={`${styles.lede} num`}>{t.bankShows(formatMoney(balance))}</p>
-          <p className={`${styles.lede} num`}>
-            <strong>
-              {difference === 0
-                ? t.match
-                : difference < 0
-                  ? t.less(formatMoney(-difference))
-                  : t.more(formatMoney(difference))}
-            </strong>
-          </p>
+          {step2Difference ? (
+            <p className={`${styles.lede} num`}>
+              <strong>
+                {difference === 0
+                  ? t.match
+                  : difference < 0
+                    ? t.less(formatMoney(-difference))
+                    : t.more(formatMoney(difference))}
+              </strong>
+            </p>
+          ) : null}
         </div>
         <button
           type="button"

@@ -8,7 +8,12 @@ import { describe, expect, it } from 'vitest';
 import { examplePlan } from '../../data/example-plan.ts';
 import { type ActivityEdit, activityWords } from '../../lib/activity-words.ts';
 import { type Backup, backupText, readBackup, recordsForBackup } from '../../lib/backup.ts';
-import { cannotChange, weekName, workOutBankShows } from '../../lib/bank-shows.ts';
+import {
+  cannotChange,
+  lastStepCompares,
+  weekName,
+  workOutBankShows,
+} from '../../lib/bank-shows.ts';
 import { paymentRefsIn, withRefs } from '../../lib/payment-at.ts';
 import { editInputOf, workOutPlanTo } from '../../lib/plan-input.ts';
 import { strings } from '../../strings/en-GB.ts';
@@ -82,6 +87,45 @@ describe("Update balance's last step on Sam's example (D683, D684)", () => {
   it("someone who can't change the spending money sees the words but no offer (D686)", () => {
     const view = workOutBankShows(updated(45_799), FRI_6_NOV, 'update-6-nov', ['spending-money']);
     expect(view).toMatchObject({ difference: -4000, offer: null });
+  });
+});
+
+describe('step 2 leaves the difference to the last step (D688)', () => {
+  it("when the new balance is later than the account's latest, as it always is with a right clock", () => {
+    expect(lastStepCompares('2026-10-25T08:30:00Z', '2026-11-06T09:14:00Z')).toBe(true);
+    expect(lastStepCompares('2026-11-06T09:14:00Z', '2026-11-06T09:14:00.001Z')).toBe(true);
+  });
+
+  it('but says it itself when the latest looks later, as from a phone whose clock was fast (item 105)', () => {
+    expect(lastStepCompares('2026-11-06T10:14:00Z', '2026-11-06T09:16:00Z')).toBe(false);
+    expect(lastStepCompares('2026-11-06T09:14:00Z', '2026-11-06T09:14:00Z')).toBe(false);
+  });
+
+  it('and the last step then has nothing to compare, as the engine works it out', () => {
+    // Sam's example with his £457.99 checked an hour ahead of a second balance.
+    const ahead = updated(45_799);
+    const later: PlanRecords = {
+      ...ahead,
+      balanceUpdates: ahead.balanceUpdates.map((one) =>
+        one.id === 'update-6-nov' ? { ...one, checkedAt: '2026-11-06T10:14:00Z' } : one,
+      ),
+    };
+    const behind = applyWrites(
+      later,
+      editPlan(editInputOf(later, FRI_6_NOV), {
+        kind: 'update-balance',
+        update: {
+          id: 'update-behind',
+          accountId: 'current',
+          balance: 44_799,
+          checkedOn: FRI_6_NOV,
+          checkedAt: '2026-11-06T09:16:00Z',
+        },
+        ticks: [],
+      }).writes,
+    );
+    expect(lastStepCompares('2026-11-06T10:14:00Z', '2026-11-06T09:16:00Z')).toBe(false);
+    expect(workOutBankShows(behind, FRI_6_NOV, 'update-behind', [])).toBeNull();
   });
 });
 

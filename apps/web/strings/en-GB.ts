@@ -611,6 +611,11 @@ export const strings = {
     amountError: 'Type what your bank shows, for example 237.54.',
     expected: (amount: string) => `The plan expected ${amount} by the end of today.`,
     bankShows: (amount: string) => `Your bank shows ${amount}.`,
+    /**
+     * Step 2's difference, only on a phone whose clock was fast, where the
+     * last step can't compare (D688, PLAN.md item 105). Otherwise the last
+     * step says it, as bankLess, bankMore or bankSame.
+     */
     match: 'They match.',
     less: (amount: string) => `That's ${amount} less.`,
     more: (amount: string) => `That's ${amount} more.`,
