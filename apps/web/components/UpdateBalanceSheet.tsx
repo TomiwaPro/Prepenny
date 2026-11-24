@@ -417,7 +417,8 @@ function UpdateBalanceForm({
       ? view.accounts.find((one) => one.id === saved.accountId)
       : undefined;
   const lowest = after?.lowest;
-  const bankShows = saved !== null && bank?.updateId === saved.updateId ? bank.view : null;
+  const bankWorkedOut = saved !== null && bank?.updateId === saved.updateId;
+  const bankShows = bankWorkedOut ? bank.view : null;
   return (
     <div className={styles.form}>
       <h3 ref={heading} tabIndex={-1} className={styles.subheading}>
@@ -431,7 +432,9 @@ function UpdateBalanceForm({
           {saved.ticked === 0 ? null : <p className={styles.hint}>{t.ticked(saved.ticked)}</p>}
         </>
       )}
-      <div aria-live="polite">
+      {/* Busy until it's worked out, which can be nothing to say: an
+          account's first balance, or one that isn't its latest (D683). */}
+      <div aria-live="polite" aria-busy={!bankWorkedOut} data-testid="bank-shows-area">
         {bankShows === null ? null : (
           <p className={`${styles.lede} num`} data-testid="bank-shows">
             <strong>{bankShowsWords(bankShows, today)}</strong>

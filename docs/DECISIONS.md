@@ -8524,6 +8524,7 @@ Decided 24 Nov 2026 in step 4n. Adds to D46 and D197.
 - **Payments not ticked yet make no difference:** they're still to come off or come in, so the plan still takes them. On Fri 6 Nov, Sam's bank shows £582.99 with the £125.00 Family loan not gone yet: still £40.00 less.
 - **Since when:** the balance update before this one. "since Sun 25 Oct", or, when that was today, its time: "since 9:14am today". A balance checked twice the same day compares with the first, and with any spending money taken off after it.
 - **Where:** in the last step, once the balance is saved, under "Balance updated", then the lowest point ahead with the update in it, then the question. Exactly as expected says "Your bank shows exactly what PrePenny expected since Sun 25 Oct." with no offer.
+- **Nothing to say** for an account's first balance, or for an update that isn't its account's latest, as when a phone's clock was fast when the plan was made (`PLAN.md`, later phases, item 105). Until it's worked out, the words' place is marked busy, so a screen reader waits for them.
 - Step 2's line, "That's £4.53 less.", stays as D197 has it: it compares with the end of today before anything is ticked (D46). The two can differ when money due today, such as spending money, is still to go: question 37.
 
 Test: `packages/engine/test/unit/bank-shows-less.test.ts` ("Sam on Fri 6 Nov: what PrePenny expected": less, more, exactly as expected, payments not ticked yet, a balance checked twice the same day, an account's first balance).

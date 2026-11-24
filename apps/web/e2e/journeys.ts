@@ -220,7 +220,9 @@ export async function updateBalance(
  * as each person's test plan has it.
  */
 export async function leaveSpendingMoney(sheet: Locator) {
-  await expect(sheet.getByTestId('bank-shows')).toBeVisible();
+  // Worked out, though there may be nothing to say: a phone whose clock was
+  // fast made the plan's first balance look later than this one (D683).
+  await expect(sheet.getByTestId('bank-shows-area')).toHaveAttribute('aria-busy', 'false');
   await expect(sheet.getByTestId('balance-lowest')).not.toContainText(strings.sheet.working);
   const no = sheet.getByRole('radio', { name: strings.updateBalance.takeOffNo });
   if ((await no.count()) > 0) await no.check();
