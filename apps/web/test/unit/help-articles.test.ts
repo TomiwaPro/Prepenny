@@ -135,8 +135,12 @@ describe('The help articles', () => {
       'how-the-balance-works',
       '"Spend no more than £16.54 to keep at least £20 until Fri 30 Oct."',
     );
-    expect(strings.updateBalance.less('£4.53')).toBe("That's £4.53 less.");
-    has('updating-your-balance', `"${strings.updateBalance.less('£4.53')}"`);
+    // Step 2 says what the plan expected; the difference waits for the last step (D688).
+    expect(strings.updateBalance.expected('£443.99')).toBe(
+      'The plan expected £443.99 by the end of today.',
+    );
+    has('updating-your-balance', `"${strings.updateBalance.expected('£443.99')}"`);
+    expect(textsOf(bySlug('updating-your-balance')).join(' ')).not.toContain("That's £");
     // Step 4n (D681): the article quotes the last step's words as the app says them.
     const u = strings.updateBalance;
     has('updating-your-balance', `"${u.bankLess('£40.00', 'Sun 25 Oct')}"`);

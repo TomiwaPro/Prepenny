@@ -1172,7 +1172,6 @@ Step 2 of 3
 | The plan expected £604.53 by   |
 | the end of today.              |
 | Your bank shows £600.00.       |
-| That's £4.53 less.             |
 | [            Next            ] |
 +--------------------------------+
 
@@ -1204,14 +1203,23 @@ Done
 +================================+
 | Balance updated                |
 | £600.00, Fri 30 Oct, 9:14am    |
+| Your bank shows £4.53 less     |
+| than PrePenny expected since   |
+| Sun 25 Oct.                    |
 |................................|
 | Lowest point ahead     (Tight) |
 | £0.00 on Sun 1 Nov, after Rent |
-| [            Close           ] |
+| Take £4.53 off your spending   |
+| money?                         |
+| ( ) Yes, take it off           |
+| ( ) No, leave it as it is      |
+| [            Done            ] |
 +--------------------------------+
 ```
 
 **Agreed (D46):** "expected" in step 2 is the plan's balance at the end of today, before anything is ticked.
+
+**Since D688:** step 2 no longer says the difference. Once the balance is saved, the last step says it, counting only what was ticked as gone (D683), and asks about spending money when it's less (D681).
 
 **Debts** (brief 4.6), in order of the date each is paid off.
 
