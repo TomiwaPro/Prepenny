@@ -411,7 +411,7 @@ A card of Jess's own, with a limit:
 A pay-later budget on the card:
 
 5. On device A, tap **More**, **Budgets**, **Add a budget**. Name `Test food`, amount `100`, choose **As one pay-later bill each month**, **Day of the month the bill is paid** `20`, **From** **Jess current account**. Under **Which card is it on?**, choose **Test card**, then **Add budget**.
-6. Tap **I spent** on Home: `25` from **Test food**, today. Then **Debts**, **Test card**: "£445.99 of £1,200.00 used" and "What you owe on it now, plus £25.00 spent on it from Test food that its bill hasn't paid yet."
+6. Tap **I spent** on Home: `25` from **Test food**, today. Then **Debts**, **Test card**: "£445.99 of £1,200.00 used" and "What you owe on it now, plus £25.00 spent on it from Test food that its bill hasn't paid yet." Tap **Update from statement**: under **What the statement shows now** it says "Leave out what's spent from Test food: PrePenny counts it from your budget." Close the sheet without saving.
 7. **More**, **Budgets**, **Change Test food**, choose **None of these** under **Which card is it on?**, **Save**: **Test card** is back to "£420.99 of £1,200.00 used".
 
 The reminder, and a shared card:
