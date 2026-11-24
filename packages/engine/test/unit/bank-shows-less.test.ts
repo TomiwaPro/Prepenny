@@ -227,7 +227,14 @@ describe('"Take £40.00 off your spending money?" (D684)', () => {
     expect(offer.amount).toBe(pounds('80.00'));
     expect(offer.weeks).toEqual([
       { start: FRI_6_NOV, end: '2026-11-12', number: 0, current: true, before: 5400, after: 0 },
-      { start: '2026-11-13', end: '2026-11-19', number: 1, current: false, before: 5400, after: 2800 },
+      {
+        start: '2026-11-13',
+        end: '2026-11-19',
+        number: 1,
+        current: false,
+        before: 5400,
+        after: 2800,
+      },
     ]);
     expect(offer.command?.cuts).toEqual([
       { kind: 'payment', seriesId: 'spending-money', originalDate: FRI_6_NOV, amount: 0 },
@@ -277,7 +284,14 @@ describe('"Take £40.00 off your spending money?" (D684)', () => {
     expect(differenceOf(ticked)?.difference).toBe(-pounds('40.00'));
     const offer = spendingMoneyOffer(ticked, 'current', pounds('40.00'));
     expect(offer.weeks).toEqual([
-      { start: '2026-11-13', end: '2026-11-19', number: 1, current: false, before: 5400, after: 1400 },
+      {
+        start: '2026-11-13',
+        end: '2026-11-19',
+        number: 1,
+        current: false,
+        before: 5400,
+        after: 1400,
+      },
     ]);
   });
 });
