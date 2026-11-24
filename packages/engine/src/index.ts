@@ -10,6 +10,7 @@
 // Step 1f: the take-home pay calculator, "I did overtime" and "I missed a shift".
 // Step 1g: What if, the last day of work a payday covers, and speed.
 // Step 2a: commands for adding and changing records, and the owner's answers to step 1g.
+// Step 4n: "Your bank shows less than PrePenny expected", and taking it off spending money.
 
 export { balanceAtEndOf, workOutPlan } from './balance/plan.ts';
 export { paidDate } from './balance/ticks.ts';
@@ -155,6 +156,7 @@ export type {
   PayWeekEdits,
   PlanRecords,
   RecordWrite,
+  SpendingCut,
   ThisAndLaterEdits,
   TickInUpdate,
 } from './edit/types.ts';
@@ -293,6 +295,14 @@ export {
   type Series,
   type SetAside,
 } from './schedule/types.ts';
+export { type BalanceDifference, balanceDifference } from './spending/difference.ts';
+export {
+  isSpendingMoney,
+  type SpendingOffer,
+  type SpendingUnit,
+  type SpendingWeek,
+  spendingMoneyOffer,
+} from './spending/take-off.ts';
 export {
   type AccountOutcome,
   type DebtOutcome,

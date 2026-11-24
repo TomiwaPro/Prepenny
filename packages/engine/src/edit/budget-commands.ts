@@ -18,7 +18,7 @@ import {
   recordNow,
 } from './checks.ts';
 import { type Context, refuse } from './context.ts';
-import { clean, type Draftable } from './records.ts';
+import { changeWrite, clean, type Draftable } from './records.ts';
 import type { BudgetEdits, EditCommand } from './types.ts';
 
 /** A budget's amount: above zero, because a budget of £0.00 plans nothing (D152). */
@@ -181,6 +181,23 @@ function amountsBefore(context: Context, budget: Budget): BudgetAmountBefore[] |
 }
 
 /**
+ * A new amount counts from the week or month with today in it (D152), so it
+ * replaces any week or month from then on that was taken lower on its own,
+ * as a new amount for this and all later payments replaces their one-off
+ * amounts (D60, step 4n, D687). Earlier ones are settled and stay.
+ */
+function dropLoweredWeeks(context: Context, budget: Budget): void {
+  if (budget.leaves === 'pay-later') return;
+  const checked = context.checked.budgets.get(budget.id);
+  const lowered = context.checked.changes.get(budget.id);
+  if (checked === undefined || lowered === undefined) return;
+  const from = budgetCalendar(context, checked).periodOf(context.today).start;
+  for (const day of lowered.keys()) {
+    if (day >= from) context.draft.set(changeWrite(budget.id, formatDate(day), null));
+  }
+}
+
+/**
  * Changes a budget (D152): its name; its amount, from the period with today
  * in it; how it leaves the account; roll-over, switched on from today
  * (D110); and a pay-later budget's bill day and the card's statement day.
@@ -200,6 +217,7 @@ export function changeBudget(context: Context, budgetId: string, raw: BudgetEdit
   if (edits.amount !== undefined && checkAmount(edits.amount, what) !== budget.amount) {
     next.amountsBefore = amountsBefore(context, budget);
     next.amount = edits.amount;
+    dropLoweredWeeks(context, budget);
   }
   if (edits.leaves !== undefined && edits.leaves !== budget.leaves) {
     // Only a pay-later budget has bill days (D107).

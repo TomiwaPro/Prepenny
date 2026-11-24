@@ -244,6 +244,28 @@ export interface PayWeekEdits {
   readonly fixed?: readonly FixedPay[] | null;
 }
 
+/**
+ * One piece of spending money taken lower (step 4n, D682): a payment of the
+ * type Spending money, just this one, or one week or month of a budget
+ * that isn't on a pay-later card, found by the day it starts. `amount` is
+ * what it's left at: the payment's new amount, or the budget's own amount
+ * for that week, never below £0.00 and never more than it is now.
+ */
+export type SpendingCut =
+  | {
+      readonly kind: 'payment';
+      readonly seriesId: string;
+      readonly originalDate: string;
+      readonly amount: Pence;
+    }
+  | {
+      readonly kind: 'budget';
+      readonly budgetId: string;
+      /** The first day of the week or month, "YYYY-MM-DD". */
+      readonly periodStart: string;
+      readonly amount: Pence;
+    };
+
 /** One edit the person makes. */
 export type EditCommand =
   /** Changes one payment only (brief 5.4). */
@@ -352,6 +374,11 @@ export type EditCommand =
     }
   /** Removes a saved "I did overtime" or "I missed a shift". */
   | { readonly kind: 'remove-pay-adjustment'; readonly id: string }
+  /**
+   * "Take £40.00 off your spending money?" (step 4n, D682, D685): every
+   * piece of spending money taken lower, as one change and one undo.
+   */
+  | { readonly kind: 'take-off-spending-money'; readonly cuts: readonly SpendingCut[] }
   /** Puts back the records from before an earlier edit, as a new edit (ARCHITECTURE.md 2.3). */
   | { readonly kind: 'undo'; readonly edit: Edit }
   /**
