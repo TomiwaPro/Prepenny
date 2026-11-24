@@ -7,6 +7,7 @@
 import {
   balanceDifference,
   type EditCommand,
+  EngineInputError,
   type Pence,
   type PlanRecords,
   type SpendingUnit,
@@ -64,12 +65,19 @@ export function workOutBankShows(
     since: found.since,
   };
   if (found.difference >= 0) return { ...view, offer: null };
-  const offer = spendingMoneyOffer(
-    { ...input, to: planLookAhead(today, HOME_MONTHS_AHEAD) },
-    found.accountId,
-    -found.difference,
-    new Set(leaveOut),
-  );
+  let offer: ReturnType<typeof spendingMoneyOffer>;
+  try {
+    offer = spendingMoneyOffer(
+      { ...input, to: planLookAhead(today, HOME_MONTHS_AHEAD) },
+      found.accountId,
+      -found.difference,
+      new Set(leaveOut),
+    );
+  } catch (error) {
+    // The words still say what the bank shows; only the offer is left out.
+    if (error instanceof EngineInputError) return { ...view, offer: null };
+    throw error;
+  }
   return {
     ...view,
     offer:

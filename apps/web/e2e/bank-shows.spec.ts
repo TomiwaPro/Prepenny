@@ -15,7 +15,7 @@ import type { Locator, Page, TestInfo } from '@playwright/test';
 import { TEST_SETTING_KEY } from '../lib/test-setting.ts';
 import { strings } from '../strings/en-GB.ts';
 import { axeOnceStill } from './axe.ts';
-import { MINUS, AXE_TAGS as tags } from './coming-up.ts';
+import { layoutProblems, MINUS, AXE_TAGS as tags } from './coming-up.ts';
 import { expect, settingScript, test } from './fixtures.ts';
 import { noSidewaysScroll } from './journeys.ts';
 
@@ -160,6 +160,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       if (shoots(info, colorScheme)) {
         await sheet.screenshot({ path: shot(info, colorScheme, 'two-weeks') });
       }
+      // With text at 200%, the words, the question and the weeks are cut off nowhere.
+      const big = await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+      expect(await layoutProblems(page)).toEqual([]);
+      await big.evaluate((tag) => (tag as Element).remove());
       await asked.getByRole('radio', { name: 'No, leave it as it is' }).check();
       await expect(sheet.getByTestId('take-off-weeks')).toHaveCount(0);
       await sheet.getByRole('button', { name: 'Done' }).click();
