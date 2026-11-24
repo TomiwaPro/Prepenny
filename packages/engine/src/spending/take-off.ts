@@ -20,6 +20,8 @@ export interface SpendingWeek {
   /** The plan period, "YYYY-MM-DD": from one main payday to the day before the next (D14). */
   readonly start: string;
   readonly end: string;
+  /** Its place from today: 0 is the week with today in it, 1 the next, and so on. */
+  readonly number: number;
   /** The week with today in it. */
   readonly current: boolean;
   /** Spending money still to leave in it from today: what Left to spend counts (D28). */
@@ -218,17 +220,21 @@ export function spendingMoneyOffer(
   const beforeTotals = spendingBy(accountOf(plan, accountId), plan);
   const afterTotals = spendingBy(accountOf(after, accountId), after);
   const weeks: SpendingWeek[] = [];
+  let number = 0;
   for (const [key, before] of beforeTotals) {
     const now = afterTotals.get(key) ?? before;
-    if (now === before) continue;
     const [start, end] = key.split('|') as [string, string];
-    weeks.push({
-      start,
-      end,
-      current: start <= plan.today && plan.today <= end,
-      before,
-      after: now,
-    });
+    if (now !== before) {
+      weeks.push({
+        start,
+        end,
+        number,
+        current: start <= plan.today && plan.today <= end,
+        before,
+        after: now,
+      });
+    }
+    number += 1;
   }
   return { accountId, wanted, amount, weeks, unit, command };
 }

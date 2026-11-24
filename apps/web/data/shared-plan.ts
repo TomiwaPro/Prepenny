@@ -147,24 +147,41 @@ async function read(planId: string): Promise<SharedPlan | null> {
  * (`version`) or something is brought down from the account.
  */
 export function useSharedPlan(planId: string | null, version: number): SharedPlan | null {
-  const [shared, setShared] = useState<SharedPlan | null>(null);
+  return useSharedPlanRead(planId, version).shared;
+}
+
+/**
+ * The same, and whether it has been read yet for this plan (step 4n): a
+ * sheet that must know the person's role before it offers a change waits
+ * for `read`, as null also means "not read yet".
+ */
+export function useSharedPlanRead(
+  planId: string | null,
+  version: number,
+): { readonly shared: SharedPlan | null; readonly read: boolean } {
+  const [found, setFound] = useState<{ shared: SharedPlan | null; planId: string | null } | null>(
+    null,
+  );
   const [heard, setHeard] = useState(0);
   useEffect(() => onPlanBroughtDown(() => setHeard((n) => n + 1)), []);
   // biome-ignore lint/correctness/useExhaustiveDependencies: read again when the plan or the account changes
   useEffect(() => {
     if (planId === null) {
-      setShared(null);
+      setFound({ shared: null, planId: null });
       return;
     }
     let live = true;
-    void read(planId).then((found) => {
-      if (live) setShared(found);
+    void read(planId).then((shared) => {
+      if (live) setFound({ shared, planId });
     });
     return () => {
       live = false;
     };
   }, [planId, version, heard]);
-  return shared;
+  return {
+    shared: found?.shared ?? null,
+    read: found !== null && found.planId === planId,
+  };
 }
 
 /** This person's name in the plan, or null when they haven't given one. */

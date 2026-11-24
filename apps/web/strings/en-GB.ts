@@ -628,6 +628,34 @@ export const strings = {
     lowestOnAfter: (amount: string, date: string, name: string) =>
       `${amount} on ${date}, after ${name}`,
     lowestOn: (amount: string, date: string) => `${amount} on ${date}`,
+    /**
+     * Step 4n (Ideas 2, question 19, D681 to D686): what the bank shows
+     * against what PrePenny expected since the balance before, once ticked
+     * payments are counted as gone, and the offer to take it off spending money.
+     */
+    bankLess: (amount: string, since: string) =>
+      `Your bank shows ${amount} less than PrePenny expected since ${since}.`,
+    bankMore: (amount: string, since: string) =>
+      `Your bank shows ${amount} more than PrePenny expected since ${since}.`,
+    bankSame: (since: string) => `Your bank shows exactly what PrePenny expected since ${since}.`,
+    /** "since 9:14am today", when the balance before was checked today. */
+    sinceToday: (time: string) => `${time} today`,
+    takeOff: (amount: string) => `Take ${amount} off your spending money?`,
+    takeOffOnly: (amount: string) =>
+      `Only ${amount} of spending money is planned from today, so that's all that can come off.`,
+    takeOffYes: 'Yes, take it off',
+    takeOffNo: 'No, leave it as it is',
+    /** Each week it changes, before saving: "This week: £14.00 instead of £54.00." */
+    weekInstead: (week: string, after: string, before: string) =>
+      `${week}: ${after} instead of ${before}.`,
+    thisWeek: 'This week',
+    nextWeek: 'Next week',
+    weekFrom: (date: string) => `Week from ${date}`,
+    thisMonth: 'This month',
+    nextMonth: 'Next month',
+    monthFrom: (date: string) => `Month from ${date}`,
+    untilDay: (date: string) => `Until ${date}`,
+    fromTo: (from: string, to: string) => `${from} to ${to}`,
   },
 
   /** I spent (brief 4.5, D2, D115, D119, D198). */
@@ -776,6 +804,8 @@ export const strings = {
     spentMonth: (amount: string, budget: string, spent: string, left: string) =>
       `${amount} spent on ${budget}. This month: ${spent} spent, ${left} left.`,
     added: (name: string) => `${name} added.`,
+    /** Step 4n (D685). */
+    tookOff: (amount: string) => `${amount} taken off your spending money.`,
     overtimeAdded: 'Overtime added.',
     missedAdded: 'Missed shift added.',
     payUp: (what: string, date: string, amount: string) =>
@@ -794,6 +824,7 @@ export const strings = {
       updated: (name: string) => `${name} updated.`,
       closed: (name: string) => `${name} closed.`,
       balanceUpdated: 'Balance updated.',
+      tookOff: 'Spending money lowered.',
       jobChanged: 'Job details changed.',
       usualWeekSaved: 'Usual week saved.',
       payChanged: (date: string) => `Pay on ${date} changed.`,
@@ -880,6 +911,13 @@ export const strings = {
     'not-a-card':
       "A budget's spending is on this card, so it stays a card. Choose another card for that budget first.",
     'link-to-private': 'A budget you both see can only be on a card you both see.',
+    /** Taking it off spending money (step 4n, D685), when the plan changed in between. */
+    'not-spending-money': "That isn't spending money, so nothing was taken off.",
+    'not-lower':
+      'Your spending money has changed since, so nothing was taken off. Update your balance again to see it.',
+    'week-ended': 'That week has ended, so its spending money stays as it was.',
+    'not-a-week':
+      'That week has changed, so nothing was taken off. Update your balance again to see it.',
     other: "That change couldn't be made, so nothing was changed. Try again.",
   },
 
@@ -3330,6 +3368,9 @@ export const strings = {
         `changed a spend on ${budget} from ${from} to ${to}`,
       budgetFromTo: (name: string, from: string, to: string) =>
         `changed the budget ${name} from ${from} to ${to}`,
+      /** "Take £40.00 off your spending money?" (step 4n, D686). */
+      tookOff: (amount: string, names: string) => `took ${amount} off ${names}`,
+      tookOffHidden: (names: string) => `took money off ${names}`,
       removedSpend: (amount: string, budget: string) => `removed a spend of ${amount} on ${budget}`,
       spentHidden: (budget: string) => `added a spend on ${budget}`,
       changedSpendHidden: (budget: string) => `changed a spend on ${budget}`,

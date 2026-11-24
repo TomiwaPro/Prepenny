@@ -3,6 +3,7 @@
 
 import { EngineInputError } from '@prepenny/engine';
 import { workOutActionsView } from '../lib/actions-view.ts';
+import { workOutBankShows } from '../lib/bank-shows.ts';
 import { replacedFacts, settleChange } from '../lib/clash.ts';
 import { compareWaysToPay, workOutDebtsView } from '../lib/debts-view.ts';
 import { runEdit, runEdits } from '../lib/edit.ts';
@@ -35,6 +36,8 @@ function answer(ask: Exclude<Ask, { kind: 'picture' }>): Answers[Ask['kind']] {
       return runEdit(ask.records, ask.today, ask.command, ask.numbers);
     case 'actions':
       return workOutActionsView(ask.records, ask.today);
+    case 'bank-shows':
+      return workOutBankShows(ask.records, ask.today, ask.updateId, ask.leaveOut);
     case 'pay-preview':
       return previewPayChange(ask.records, ask.today, ask.command);
     case 'edits':

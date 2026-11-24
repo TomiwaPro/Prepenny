@@ -155,6 +155,7 @@ describe('Sam on Fri 6 Nov: what PrePenny expected (D683)', () => {
       {
         start: FRI_6_NOV,
         end: '2026-11-12',
+        number: 0,
         current: true,
         before: pounds('14.00'),
         after: pounds('4.00'),
@@ -188,6 +189,7 @@ describe('"Take £40.00 off your spending money?" (D684)', () => {
       {
         start: FRI_6_NOV,
         end: '2026-11-12',
+        number: 0,
         current: true,
         before: pounds('54.00'),
         after: pounds('14.00'),
@@ -224,8 +226,8 @@ describe('"Take £40.00 off your spending money?" (D684)', () => {
     const offer = spendingMoneyOffer(update(sam, '417.99'), 'current', pounds('80.00'));
     expect(offer.amount).toBe(pounds('80.00'));
     expect(offer.weeks).toEqual([
-      { start: FRI_6_NOV, end: '2026-11-12', current: true, before: 5400, after: 0 },
-      { start: '2026-11-13', end: '2026-11-19', current: false, before: 5400, after: 2800 },
+      { start: FRI_6_NOV, end: '2026-11-12', number: 0, current: true, before: 5400, after: 0 },
+      { start: '2026-11-13', end: '2026-11-19', number: 1, current: false, before: 5400, after: 2800 },
     ]);
     expect(offer.command?.cuts).toEqual([
       { kind: 'payment', seriesId: 'spending-money', originalDate: FRI_6_NOV, amount: 0 },
@@ -275,7 +277,7 @@ describe('"Take £40.00 off your spending money?" (D684)', () => {
     expect(differenceOf(ticked)?.difference).toBe(-pounds('40.00'));
     const offer = spendingMoneyOffer(ticked, 'current', pounds('40.00'));
     expect(offer.weeks).toEqual([
-      { start: '2026-11-13', end: '2026-11-19', current: false, before: 5400, after: 1400 },
+      { start: '2026-11-13', end: '2026-11-19', number: 1, current: false, before: 5400, after: 1400 },
     ]);
   });
 });
@@ -299,7 +301,7 @@ describe('budgets: a week or month taken lower on its own (D682)', () => {
       { kind: 'payment', seriesId: 'spending-money', originalDate: FRI_6_NOV, amount: 3900 },
     ]);
     expect(offer.weeks).toEqual([
-      { start: FRI_6_NOV, end: '2026-11-12', current: true, before: 7900, after: 3900 },
+      { start: FRI_6_NOV, end: '2026-11-12', number: 0, current: true, before: 7900, after: 3900 },
     ]);
     const after = edited(input, offer.command as EditCommand).after;
     expect(after.changes).toContainEqual({
