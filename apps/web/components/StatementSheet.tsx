@@ -4,7 +4,9 @@
 // now, in the debt's own currency, and any linked payment from today or
 // earlier to tick, because the statement already shows it. Saved as one
 // change, so one Undo takes all of it back; the ticks count as before the
-// update, so nothing comes off the debt twice.
+// update, so nothing comes off the debt twice. For a card with a pay-later
+// budget on it, a line under the box says to leave that spending out, as
+// PrePenny counts it from the budget (question 36, D679).
 
 import { useId, useRef, useState } from 'react';
 import { parseAmount } from '../lib/amount.ts';
@@ -12,6 +14,7 @@ import { formatDay } from '../lib/dates.ts';
 import type { DebtView } from '../lib/debts-view.ts';
 import { timeNow } from '../lib/ids.ts';
 import { currencySign, formatMoney } from '../lib/money.ts';
+import { namesWords } from '../lib/names.ts';
 import { refusalMessage } from '../lib/refusals.ts';
 import { strings } from '../strings/en-GB.ts';
 import { describedBy, Field, MoneyInput, Problem } from './Fields.tsx';
@@ -108,7 +111,16 @@ function StatementForm({
       }}
     >
       <h3 className={styles.subheading}>{debt.name}</h3>
-      <Field id={`${id}-amount`} label={t.amount} error={error}>
+      <Field
+        id={`${id}-amount`}
+        label={t.amount}
+        error={error}
+        hint={
+          debt.cardBudgets.length === 0
+            ? null
+            : t.budgetHint(namesWords(debt.cardBudgets), debt.cardBudgets.length)
+        }
+      >
         <MoneyInput
           id={`${id}-amount`}
           inputRef={amountRef}
@@ -116,7 +128,9 @@ function StatementForm({
           value={amountText}
           onChange={setAmountText}
           invalid={error !== undefined}
-          describedBy={describedBy(`${id}-amount`, error)}
+          describedBy={describedBy(`${id}-amount`, error, [
+            debt.cardBudgets.length === 0 ? null : `${id}-amount-hint`,
+          ])}
         />
       </Field>
       {debt.toTick.length === 0 ? null : (

@@ -286,5 +286,73 @@ for (const colorScheme of ['light', 'dark'] as const) {
         '£0.00 of £500.00 used',
       );
     });
+
+    test('4. Update from statement on a card with budgets on it says to leave their spending out (question 36)', async ({
+      page,
+    }, info) => {
+      const budget = (id: string, name: string, cardId: string): Budget => ({
+        id,
+        accountId: 'current',
+        name,
+        amount: parsePounds('50.00'),
+        every: 'month',
+        leaves: 'pay-later',
+        rollOver: false,
+        startsOn: '2026-10-29',
+        billDay: 29,
+        cardId,
+        createdAt: '2026-10-25T08:49:00Z',
+      });
+      await useSetting(page, {
+        plan: {
+          ...examplePlan,
+          budgets: [
+            budget('food', 'Food', 'pay-later-card'),
+            budget('treats', 'Treats', 'credit-card'),
+            budget('petrol', 'Petrol', 'credit-card'),
+          ],
+        },
+      });
+      const statement = async (name: string) => {
+        await openDebt(page, name);
+        await page.getByRole('button', { name: strings.debt.updateFromStatement }).click();
+        const sheet = page.getByRole('dialog', { name: strings.statement.title });
+        await expect(sheet.getByLabel(strings.statement.amount)).toBeVisible();
+        return sheet;
+      };
+
+      // One budget on the card.
+      const one = await statement('Pay-later card');
+      const box = one.getByLabel(strings.statement.amount);
+      await expect(box).toHaveAccessibleDescription(
+        "Leave out what's spent from Food: PrePenny counts it from your budget.",
+      );
+      await expect(
+        one.getByText("Leave out what's spent from Food: PrePenny counts it from your budget."),
+      ).toBeVisible();
+      await noAxeProblems(page);
+      await noSidewaysScroll(page);
+      if (shoots(info, colorScheme)) {
+        await page.screenshot({ path: `${SCREENS}/statement-hint-360-light.png` });
+      }
+      await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+      expect(await layoutProblems(page)).toEqual([]);
+
+      // Two budgets on the card, named in the order they were added.
+      await page.reload();
+      const two = await statement('Credit card');
+      await expect(
+        two.getByText(
+          "Leave out what's spent from Treats and Petrol: PrePenny counts it from your budgets.",
+        ),
+      ).toBeVisible();
+      await noAxeProblems(page);
+
+      // A card with no budget on it, and a loan: no line.
+      for (const name of ['Sofa finance', 'Laptop loan']) {
+        const none = await statement(name);
+        await expect(none.getByText("Leave out what's spent from")).toHaveCount(0);
+      }
+    });
   });
 }

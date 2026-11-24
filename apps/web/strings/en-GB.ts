@@ -373,6 +373,10 @@ export const strings = {
     },
   },
 
+  /** A list of names in words: "Food", "Food and Treats", "Food, Petrol and Treats" (step 4m). */
+  names: (names: readonly string[]) =>
+    names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`,
+
   dates: {
     weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     weekdaysLong: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
@@ -1537,6 +1541,13 @@ export const strings = {
       'Type what your latest statement says you owe, so the date it is paid off is worked out from the right amount.',
     amount: 'What the statement shows now',
     amountError: 'Type what the statement shows, for example 420.99.',
+    /**
+     * For a card with a pay-later budget on it (step 4m, question 36, D679):
+     * its spending counts on the card from the budget, so the balance typed
+     * in leaves it out. `names` is "Food", or "Food and Treats".
+     */
+    budgetHint: (names: string, count: number) =>
+      `Leave out what's spent from ${names}: PrePenny counts it from your ${count === 1 ? 'budget' : 'budgets'}.`,
     tickHeading: 'Tick any payment to it that has already gone',
     tickIntro: 'The statement shows these already, so they come off the debt once.',
     tickLabel: (date: string, name: string, amount: string) => `${date}, ${name}, ${amount}`,

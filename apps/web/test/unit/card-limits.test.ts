@@ -429,3 +429,49 @@ describe('Making a card private while the other person has a budget on it (D673)
     );
   });
 });
+
+describe("Update from statement says to leave a budget's spending out (question 36, D679)", () => {
+  const onCard = (id: string, name: string, fields: Partial<Budget> = {}): Budget => ({
+    id,
+    accountId: 'current',
+    name,
+    amount: pounds('50.00'),
+    every: 'month',
+    leaves: 'pay-later',
+    rollOver: false,
+    startsOn: '2026-10-29',
+    billDay: 29,
+    cardId: 'pay-later-card',
+    createdAt: '2026-10-25T08:49:00Z',
+    ...fields,
+  });
+  const viewOf = (budgets: Budget[]) => workOutDebtsView({ ...examplePlan, budgets }, '2026-11-01');
+  const budgetsOn = (budgets: Budget[], id: string) =>
+    viewOf(budgets).debts.find((one) => one.id === id)?.cardBudgets;
+
+  it('Names each budget on the card, and nothing on a card with none, or a debt that isn’t a card', () => {
+    const budgets = [onCard('food', 'Food'), onCard('treats', 'Treats')];
+    expect(budgetsOn(budgets, 'pay-later-card')).toEqual(['Food', 'Treats']);
+    expect(budgetsOn(budgets, 'credit-card')).toEqual([]);
+    expect(budgetsOn(budgets, 'laptop-loan')).toEqual([]);
+  });
+
+  it('Leaves out a budget that has ended with nothing left to pay on the card', () => {
+    const ended = onCard('old', 'Old food', { startsOn: '2026-08-29', endsOn: '2026-09-01' });
+    expect(budgetsOn([onCard('food', 'Food'), ended], 'pay-later-card')).toEqual(['Food']);
+  });
+
+  it('The words, for one budget and for more', async () => {
+    const { strings } = await import('../../strings/en-GB.ts');
+    const words = strings.statement.budgetHint;
+    expect(words(strings.names(['Food']), 1)).toBe(
+      "Leave out what's spent from Food: PrePenny counts it from your budget.",
+    );
+    expect(words(strings.names(['Food', 'Treats']), 2)).toBe(
+      "Leave out what's spent from Food and Treats: PrePenny counts it from your budgets.",
+    );
+    expect(words(strings.names(['Food', 'Petrol', 'Treats']), 3)).toBe(
+      "Leave out what's spent from Food, Petrol and Treats: PrePenny counts it from your budgets.",
+    );
+  });
+});

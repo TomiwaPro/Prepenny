@@ -21,6 +21,7 @@ import { hasPartner } from '../data/shared-plan.ts';
 import { dateTile, formatDay } from '../lib/dates.ts';
 import type { DebtPaymentView, DebtRowView, DebtsView, DebtView } from '../lib/debts-view.ts';
 import { formatIn, formatMoney, perPoundWords } from '../lib/money.ts';
+import { namesWords } from '../lib/names.ts';
 import { useRecordId } from '../lib/record-id.ts';
 import { refusalMessage } from '../lib/refusals.ts';
 import type { RowView } from '../lib/rows.ts';
@@ -185,13 +186,6 @@ function CardDetails({ debt, today }: { readonly debt: DebtView; readonly today:
       )}
     </section>
   );
-}
-
-/** "Names and Other names" for the budgets whose spending is on a card. */
-function namesWords(names: readonly string[]): string {
-  return names.length <= 1
-    ? (names[0] ?? '')
-    : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 }
 
 /**

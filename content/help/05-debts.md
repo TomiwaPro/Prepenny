@@ -30,7 +30,7 @@ With an interest rate and statement day, PrePenny adds an estimate of the intere
 
 ## A card's limit
 
-A credit card or pay-later card can have a limit: type it in **Change its details**. The card then says how much of it is used, such as "£420.99 of £1,200.00 used": what you owe on it now, plus anything spent on it from a pay-later budget that its bill hasn't paid yet. A pay-later budget says which card it's on under **Which card is it on?**. When your plan would take the card over its limit, it says by how much and from when, such as "£12.00 over the limit on Fri 20 Nov.". Under **More**, **Reminders**, **Before a card's statement** reminds you 3 days before each credit card's statement day.
+A credit card or pay-later card can have a limit: type it in **Change its details**. The card then says how much of it is used, such as "£420.99 of £1,200.00 used": what you owe on it now, plus anything spent on it from a pay-later budget that its bill hasn't paid yet. A pay-later budget says which card it's on under **Which card is it on?**. When your plan would take the card over its limit, it says by how much and from when, such as "£12.00 over the limit on Fri 20 Nov.". When you update a card's balance from its statement, leave out what's spent from a pay-later budget on it, as PrePenny counts that from the budget. **Update from statement** says so, naming the budget: "Leave out what's spent from Food: PrePenny counts it from your budget." Under **More**, **Reminders**, **Before a card's statement** reminds you 3 days before each credit card's statement day.
 
 ## Other currencies
 
