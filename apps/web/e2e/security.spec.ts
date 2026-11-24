@@ -246,9 +246,20 @@ async function send(
   return { status: response.status, text: await response.text() };
 }
 
+/**
+ * Whether an answer holds a secret. A number, such as an amount in pence,
+ * counts only on its own, as the server sends an amount ("amount":4321): the
+ * same digits inside an id, as in a25628d6-c1bd-4321-89b9-..., or a time's
+ * fraction of a second, are part of those, not the amount (D691).
+ */
+function holds(text: string, secret: string): boolean {
+  if (!/^\d+$/.test(secret)) return text.includes(secret);
+  return new RegExp(`(?<![\\w.])(?<![0-9a-f]-)${secret}(?![\\w.])(?!-[0-9a-f])`).test(text);
+}
+
 /** Fails, naming the request, if an answer holds any of these. */
 function givesNothing(answer: Answer, secrets: readonly string[], what: string) {
-  const found = secrets.filter((secret) => answer.text.includes(secret));
+  const found = secrets.filter((secret) => holds(answer.text, secret));
   expect(found, `${what} gave back ${found.join(', ')} (status ${answer.status})`).toEqual([]);
 }
 
@@ -1020,7 +1031,7 @@ test("step 4a: Tom receives nothing of Jess's pay but its dates", async ({
     .toBe(true);
   const onHisPhone = await everythingOnThePhone(tom.page);
   expect(
-    secrets.filter((secret) => onHisPhone.includes(secret)),
+    secrets.filter((secret) => holds(onHisPhone, secret)),
     "Tom's phone keeps nothing of her pay but its dates",
   ).toEqual([]);
   await tom.context.close();
@@ -1519,7 +1530,7 @@ test("step 4l: nothing private reaches the other person when From Jess becomes o
     .toBe(true);
   const onTomsPhone = await everythingOnThePhone(tom.page);
   expect(
-    jessSecrets.filter((secret) => onTomsPhone.includes(secret)),
+    jessSecrets.filter((secret) => holds(onTomsPhone, secret)),
     "Tom's phone keeps nothing private to Jess",
   ).toEqual([]);
 
@@ -1582,7 +1593,7 @@ test("step 4l: nothing private reaches the other person when From Jess becomes o
   await page.waitForTimeout(3_000);
   const onJessPhone = await everythingOnThePhone(page);
   expect(
-    tomSecrets.filter((secret) => onJessPhone.includes(secret)),
+    tomSecrets.filter((secret) => holds(onJessPhone, secret)),
     "Jess's phone keeps nothing Tom brought in",
   ).toEqual([]);
 
