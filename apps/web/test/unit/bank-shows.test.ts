@@ -280,7 +280,10 @@ describe('a week taken lower comes back from a backup (step 3h, D682)', () => {
     let n = 0;
     const got = readBackup(backupText(backup), {
       today: '2026-10-25',
-      newId: () => `00000000-0000-7000-8000-${String((n += 1)).padStart(12, '0')}`,
+      newId: () => {
+        n += 1;
+        return `00000000-0000-7000-8000-${String(n).padStart(12, '0')}`;
+      },
     });
     if (!got.ok) throw new Error(got.problem);
     const week = (plan: PlanRecords) =>
