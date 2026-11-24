@@ -19,7 +19,7 @@ import {
   workOutPlan,
 } from '../../src/index.ts';
 import { canonical, edited } from '../fixtures/edit.ts';
-import { priyaPlan } from '../fixtures/people.ts';
+import { kofiPlan, priyaPlan } from '../fixtures/people.ts';
 import { accountOf, pounds } from '../fixtures/plan.ts';
 import { samPlan, samSeries, samSpend, samTravel } from '../fixtures/sam.ts';
 
@@ -505,5 +505,23 @@ describe('the change refuses what it must never do (D682)', () => {
       cuts: [cut, cut],
     } as EditCommand);
     refusedWith('bad-command', travel, { kind: 'take-off-spending-money', cuts: [] });
+  });
+});
+
+describe('how the weeks are named (D684)', () => {
+  it('weekly pay and irregular pay by the week, monthly pay by the month, pay every 2 weeks by its dates', () => {
+    const unit = (input: PlanInput) => spendingMoneyOffer(input, 'current', 100).unit;
+    expect(unit(sam)).toBe('week');
+    expect(unit({ ...kofiPlan(), today: '2026-10-28' })).toBe('week');
+    expect(unit({ ...priyaPlan(), today: '2026-11-04' })).toBe('month');
+    const fortnightly = samPlan({
+      today: FRI_6_NOV,
+      series: samSeries.map((one) =>
+        one.id === 'pay' ? { ...one, schedule: { kind: 'weekly', every: 2 } } : one,
+      ),
+    });
+    expect(unit(fortnightly)).toBe('pay');
+    // No main pay: calendar months (D84).
+    expect(unit({ ...sam, mainPayFamilyId: null })).toBe('month');
   });
 });

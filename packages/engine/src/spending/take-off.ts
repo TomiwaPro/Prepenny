@@ -108,14 +108,23 @@ function accountOf(plan: Plan, accountId: string): AccountPlan {
   );
 }
 
-/** How the plan's periods run (D684): weeks, months, or neither. */
+/**
+ * How the plan's periods run (D684): weeks, months, or neither. From the
+ * main pay's own schedule, so a payday moved this once doesn't change it;
+ * by calendar month with no main pay (D84); otherwise by the period's length.
+ */
 function unitOf(plan: Plan, input: PlanInput): SpendingUnit {
   const periods = groupIntoPeriods(plan, 'pay');
   if (periods.by === 'months') return 'month';
+  if (plan.mainPay === 'irregular') return 'week';
+  const main = input.series
+    .filter((one) => one.familyId === input.mainPayFamilyId)
+    .sort((a, b) => (a.start < b.start ? 1 : a.start > b.start ? -1 : 0))[0];
+  if (main?.schedule.kind === 'weekly' && main.schedule.every === 1) return 'week';
+  if (main?.schedule.kind === 'monthly' && main.schedule.every === 1) return 'month';
   const first = periods.accounts[0]?.periods[0];
   if (first !== undefined && parseDate(first.end) - parseDate(first.start) === 6) return 'week';
-  const main = input.series.find((one) => one.familyId === input.mainPayFamilyId);
-  return main?.schedule.kind === 'monthly' && main.schedule.every === 1 ? 'month' : 'pay';
+  return 'pay';
 }
 
 /**

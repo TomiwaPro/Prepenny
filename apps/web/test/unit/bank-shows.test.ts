@@ -7,6 +7,7 @@ import { applyWrites, type EditCommand, editPlan, type PlanRecords } from '@prep
 import { describe, expect, it } from 'vitest';
 import { examplePlan } from '../../data/example-plan.ts';
 import { type ActivityEdit, activityWords } from '../../lib/activity-words.ts';
+import { type Backup, backupText, readBackup, recordsForBackup } from '../../lib/backup.ts';
 import { cannotChange, weekName, workOutBankShows } from '../../lib/bank-shows.ts';
 import { paymentRefsIn, withRefs } from '../../lib/payment-at.ts';
 import { editInputOf, workOutPlanTo } from '../../lib/plan-input.ts';
@@ -241,5 +242,50 @@ describe("Activity's words for taking it off (D686)", () => {
     );
     const unknown = { ...payment, before: null };
     expect(activityWords(edit([unknown]), context)).toBe('Tom took money off Spending money.');
+  });
+});
+
+describe('a week taken lower comes back from a backup (step 3h, D682)', () => {
+  it("keeps the budget's lower week, on the budget's new id", () => {
+    const food = {
+      id: 'food',
+      accountId: 'current',
+      name: 'Food',
+      amount: 5000,
+      every: 'week' as const,
+      leaves: 'at-start' as const,
+      rollOver: false,
+      startsOn: '2026-10-23',
+      createdAt: '2026-10-23T09:00:00Z',
+    };
+    const records: PlanRecords = {
+      ...examplePlan,
+      budgets: [food],
+      changes: [
+        ...(examplePlan.changes ?? []),
+        { seriesId: 'food', originalDate: '2026-10-23', amount: 1000 },
+      ],
+    };
+    const backup: Backup = {
+      app: 'PrePenny',
+      kind: 'backup',
+      version: 1,
+      about: 'A test backup.',
+      madeAt: '2026-11-12T10:00:00Z',
+      plan: { nation: 'england-and-wales', records: recordsForBackup(records) },
+      account: null,
+      people: null,
+      history: null,
+    };
+    let n = 0;
+    const got = readBackup(backupText(backup), {
+      today: '2026-10-25',
+      newId: () => `00000000-0000-7000-8000-${String((n += 1)).padStart(12, '0')}`,
+    });
+    if (!got.ok) throw new Error(got.problem);
+    const week = (plan: PlanRecords) =>
+      workOutPlanTo(plan, '2026-10-25', '2026-11-30').budgets[0]?.current;
+    expect(week(got.records)).toEqual(week(records));
+    expect(week(got.records)).toMatchObject({ start: '2026-10-23', base: 1000 });
   });
 });
