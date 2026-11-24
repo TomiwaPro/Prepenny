@@ -4,6 +4,7 @@
 import { statementPeriods } from '../budgets/periods.ts';
 import type { Budget, BudgetAmountBefore } from '../budgets/types.ts';
 import { addDays, type Day, formatDate, parseDate } from '../dates/day.ts';
+import { isCard } from '../debts/check.ts';
 import { checkPence, type Pence } from '../money/pence.ts';
 import {
   budgetCalendar,
@@ -46,6 +47,7 @@ export function addBudget(
   if (parseDate(raw.startsOn, `${what}: the start`) < context.today) {
     refuse('starts-before-today', `${what}: it starts before today.`);
   }
+  if (raw.cardId !== undefined) checkCard(context, raw.cardId, what);
   const value = clean<Budget>({
     id,
     accountId: raw.accountId,
@@ -58,10 +60,30 @@ export function addBudget(
     endsOn: raw.endsOn,
     billDay: raw.billDay,
     statementDay: raw.statementDay,
+    cardId: raw.cardId,
     createdAt: raw.createdAt,
   });
   context.draft.set({ kind: 'budget', id, value });
   checkNow(context);
+}
+
+/**
+ * The card a pay-later budget is spent on (step 4m, D670): a credit card or
+ * a pay-later card in the plan.
+ */
+function checkCard(context: Context, cardId: unknown, what: string): void {
+  if (typeof cardId !== 'string' || cardId === '') {
+    refuse('bad-command', `${what}: the card it's on must be a debt.`);
+  }
+  const debt =
+    recordNow(context, 'debt', cardId) ??
+    refuse('unknown-debt', `${what} is on a card that isn't in the plan.`);
+  if (!isCard(debt.kind)) {
+    refuse(
+      'not-a-card',
+      `${what} is on debt ${debt.id}, which isn't a credit card or a pay-later card.`,
+    );
+  }
 }
 
 /** The budget as it is now, refused when it isn't in the plan or has ended. */
@@ -184,12 +206,17 @@ export function changeBudget(context: Context, budgetId: string, raw: BudgetEdit
     if (budget.leaves === 'pay-later' && edits.leaves !== 'pay-later') {
       next.billDay = undefined;
       next.statementDay = undefined;
+      next.cardId = undefined;
     }
     next.leaves = edits.leaves;
   }
   if (edits.billDay !== undefined) next.billDay = edits.billDay;
   if (edits.statementDay !== undefined) {
     next.statementDay = edits.statementDay === null ? undefined : edits.statementDay;
+  }
+  if (edits.cardId !== undefined) {
+    if (edits.cardId !== null) checkCard(context, edits.cardId, what);
+    next.cardId = edits.cardId === null ? undefined : edits.cardId;
   }
   refuseMovedBills(context, budget, next, what);
   if (edits.rollOver !== undefined && edits.rollOver !== budget.rollOver) {

@@ -106,8 +106,19 @@ export function checkBudget(budget: Budget, accounts: ReadonlySet<string>): Chec
     if (budget.statementDay !== undefined) {
       statementDay = dayOfMonth(id, budget.statementDay, 'The statement day');
     }
-  } else if (budget.billDay !== undefined || budget.statementDay !== undefined) {
-    fail(id, 'pay-later-only', 'only a pay-later budget has a bill day or a statement day.');
+  } else if (
+    budget.billDay !== undefined ||
+    budget.statementDay !== undefined ||
+    budget.cardId !== undefined
+  ) {
+    fail(
+      id,
+      'pay-later-only',
+      'only a pay-later budget has a bill day, a statement day or a card.',
+    );
+  }
+  if (budget.cardId !== undefined && (typeof budget.cardId !== 'string' || budget.cardId === '')) {
+    fail(id, 'bad-budget', 'the card it is on must be a debt, or left out.');
   }
   return {
     budget,

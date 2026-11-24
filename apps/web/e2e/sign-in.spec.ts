@@ -58,7 +58,8 @@ async function typeCode(page: Page, code: string, button: 'Sign up' | 'Sign in' 
 }
 
 async function expectSignedInOnMore(page: Page, address: string) {
-  await expect(page).toHaveURL(/\/app\/more\/$/);
+  // The plan goes up as the account's first copy before More opens (D680).
+  await expect(page).toHaveURL(/\/app\/more\/$/, { timeout: 30_000 });
   const account = page.getByTestId('account');
   await expect(account.getByText(`Signed in as ${address}`)).toBeVisible();
   // From step 3c, the plan made before signing up goes up to the account.

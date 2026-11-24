@@ -61,6 +61,13 @@ export interface Budget {
    * bill covers spends up to the day before the bill (D61, D111).
    */
   readonly statementDay?: number;
+  /**
+   * Pay-later only: the card it's spent on, a credit card or pay-later card
+   * among the plan's debts (step 4m, D670). What's spent on it counts as
+   * used on that card until its bill is paid. Left out, it's on no card in
+   * the plan.
+   */
+  readonly cardId?: string;
   /** When the budget was made, a UTC time. On the same day, earlier ones go first (D12). */
   readonly createdAt: string;
   /**

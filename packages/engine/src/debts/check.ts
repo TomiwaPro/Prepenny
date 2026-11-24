@@ -7,7 +7,7 @@ import { EngineInputError } from '../errors.ts';
 import { type Decimal, parseDecimal } from '../money/decimal.ts';
 import { checkPenceNotNegative } from '../money/pence.ts';
 import type { Series } from '../schedule/types.ts';
-import { DEBT_KINDS, type Debt, type MinimumRule } from './types.ts';
+import { DEBT_KINDS, type Debt, type DebtKind, type MinimumRule } from './types.ts';
 
 /** The currency of pounds. Every other currency needs a rate (brief 4.6). */
 export const POUNDS = 'GBP';
@@ -30,7 +30,15 @@ export interface CheckedDebt {
   readonly zeroInterestUntil: Day | null;
   readonly statementDay: number | null;
   readonly minimum: CheckedMinimum | null;
+  /** The card's limit (step 4m, D669), or null when none is typed in. */
+  readonly limit: number | null;
 }
+
+/** The kinds of debt that are cards, so can have a limit and spending on them (step 4m, D669). */
+export const CARD_KINDS: readonly DebtKind[] = ['credit-card', 'pay-later'];
+
+/** Whether a kind of debt is a card: a credit card or a pay-later card (D669). */
+export const isCard = (kind: DebtKind): boolean => CARD_KINDS.includes(kind);
 
 function fail(id: string, code: string, message: string): never {
   throw new EngineInputError(code, `Debt ${id}: ${message}`);
@@ -135,6 +143,14 @@ export function checkDebt(debt: Debt, today: Day): CheckedDebt {
   if (statementDay === null && (interestRate !== null || minimum?.kind === 'rule')) {
     fail(id, 'needs-statement-day', 'interest and a minimum rule need a statement day (D13).');
   }
+  let limit: number | null = null;
+  if (debt.limit !== undefined) {
+    if (!isCard(debt.kind)) {
+      fail(id, 'card-only', 'only a credit card or a pay-later card has a limit (D669).');
+    }
+    limit = checkPenceNotNegative(debt.limit, `Debt ${id}: the limit`);
+    if (limit <= 0) fail(id, 'bad-limit', 'the limit must be above zero.');
+  }
   return {
     debt,
     balanceOn,
@@ -144,6 +160,7 @@ export function checkDebt(debt: Debt, today: Day): CheckedDebt {
     zeroInterestUntil,
     statementDay,
     minimum,
+    limit,
   };
 }
 

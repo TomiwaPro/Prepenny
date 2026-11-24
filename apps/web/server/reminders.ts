@@ -137,14 +137,16 @@ export function keepFor(now: string): number {
 
 /**
  * What the phone's offline helper shows (service-worker/sw.ts): the words,
- * and where a tap goes: Home, or Activity for a partner's changes.
+ * and where a tap goes: Home, Activity for a partner's changes, or Debts
+ * for a card's statement (step 4m).
  */
 export function messageOf(due: Message): string {
   return JSON.stringify({
     title: strings.reminders.notification.title,
     body: due.text,
     tag: `prepenny-${due.kind}`,
-    url: due.kind === 'partner' ? '/app/activity/' : '/app/',
+    // A partner's changes open Activity, a card's statement Debts (step 4m), the rest Home.
+    url: due.kind === 'partner' ? '/app/activity/' : due.kind === 'card' ? '/app/debts/' : '/app/',
   });
 }
 

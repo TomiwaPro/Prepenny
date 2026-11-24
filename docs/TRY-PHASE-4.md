@@ -397,6 +397,32 @@ The status page, asked often:
 
 If something looks different, note the step number and what you saw. The last section deletes both test accounts, with everything in them, Tom cash included.
 
+## Step 4m: card limits (15 minutes, then one morning)
+
+A limit on a card, what's used of it, the words when the plan takes it over, a pay-later budget on a card, the card reminder, and a shared card on both phones. Device A is your phone, signed in as `yourname+jess4@gmail.com`, in Tom's plan since step 4f, with reminders on since step 4e. Device B is the private window signed in as `yourname+tom4@gmail.com`.
+
+A card of Jess's own, with a limit:
+
+1. On device A, tap **Debts**, then **Add a debt**. Name `Test card`, choose **Credit card**, **What you owe now** `420.99`, **Statement day of the month**: the day of the month 4 days from today (on Tue 24 Nov, `28`). **Limit, if it has one**: type `0` first and tap **Add this debt**: it says "Type the limit, for example 1200." Type `1200`, tick **I don't have payments planned for it yet**, and tap **Add this debt**.
+2. On the Debts tab, **Test card** says "£420.99 of £1,200.00 used". Tap it: the **Limit** card says "£420.99 of £1,200.00 used" and "What you owe on it now."
+3. Tap **Change its details**, type `400` as the limit, and tap **Save**. The **Limit** card says "£420.99 of £400.00 used" and, in amber, "£20.99 over the limit now." Tap **Undo** on the bar: back to £1,200.00 and no warning.
+4. On device B, tap **Debts**: no **Test card**. It's Jess's alone, and so is its limit.
+
+A pay-later budget on the card:
+
+5. On device A, tap **More**, **Budgets**, **Add a budget**. Name `Test food`, amount `100`, choose **As one pay-later bill each month**, **Day of the month the bill is paid** `20`, **From** **Jess current account**. Under **Which card is it on?**, choose **Test card**, then **Add budget**.
+6. Tap **I spent** on Home: `25` from **Test food**, today. Then **Debts**, **Test card**: "£445.99 of £1,200.00 used" and "What you owe on it now, plus £25.00 spent on it from Test food that its bill hasn't paid yet." Tap **Update from statement**: under **What the statement shows now** it says "Leave out what's spent from Test food: PrePenny counts it from your budget." Close the sheet without saving.
+7. **More**, **Budgets**, **Change Test food**, choose **None of these** under **Which card is it on?**, **Save**: **Test card** is back to "£420.99 of £1,200.00 used".
+
+The reminder, and a shared card:
+
+8. On device A, tap **More**, **Reminders**, and tick **Before a card's statement**: "Saved." Leave **Hide amounts in notifications** as it is.
+9. On device A, **Debts**, **Test card**, then under **Who sees it** tap **Share this debt with Tom**, and **Yes, share it**. On device B, within a minute, **Debts**: **Test card** with "£420.99 of £1,200.00 used".
+10. On device B, open **Test card**, **Change its details**, type `1500` as the limit, **Save**. On device A, within a minute, it says "£420.99 of £1,500.00 used".
+11. The next morning, 3 days before the statement day, at about 9am: device A shows "PrePenny: Test card statement on [the date]. £420.99 of £1,500.00 used." (with amounts hidden, the first sentence only). Nothing comes before 8am.
+
+If something looks different, note the step number and what you saw. Test card and Test food go with the test accounts in the last section.
+
 ## Last: delete the test accounts (2 minutes)
 
 1. On device B, tap **More**, then **Delete my account and all my data**, then **Send me a code**. Type the code from the email to `yourname+tom4@gmail.com`, type `delete` in **Type delete to confirm**, and tap **Delete my account and all my data**. It says the account and all its data have been deleted, and an email says it's done.

@@ -124,7 +124,10 @@ export async function signUpFromMore(page: Page, address: string) {
   await askForCode(page, address);
   await box(page, '6-digit code').fill((await signInEmail(address)).code);
   await page.getByRole('button', { name: 'Sign up', exact: true }).click();
-  await expect(page).toHaveURL(/\/app\/more\/$/);
+  // Checking the code, then two-step sign-in, then the plan going up as the
+  // account's first copy, before More opens: as long as your-plan.spec.ts
+  // test 13 waits for it, as a busy GitHub machine can take over 5 seconds (D680).
+  await expect(page).toHaveURL(/\/app\/more\/$/, { timeout: 30_000 });
   await expect(page.getByTestId('where-kept')).toHaveText(t.savedInAccount);
 }
 

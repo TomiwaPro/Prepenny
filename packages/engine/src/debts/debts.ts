@@ -4,6 +4,8 @@
 
 import { compareRows } from '../balance/order.ts';
 import { type CheckedTick, indexTicks, type TickIndex } from '../balance/ticks.ts';
+import type { CheckedBudget, CheckedSpend } from '../budgets/check.ts';
+import { checkBudgets, checkSpends } from '../budgets/check.ts';
 import {
   addMonths,
   type Day,
@@ -33,7 +35,8 @@ import {
 import { markFamilies, type PreparedSeries, prepareSeries } from '../schedule/series.ts';
 import type { Series } from '../schedule/types.ts';
 import { hasStatements, statementOf } from './card.ts';
-import { type CheckedDebt, checkDebtLinks, checkDebts } from './check.ts';
+import { type CheckedDebt, checkDebtLinks, checkDebts, isCard } from './check.ts';
+import { type CardSpending, cardSpending, cardUseOf } from './limits.ts';
 import type { DebtPlan, DebtRow, DebtsInput, DebtsPlan } from './types.ts';
 
 /** How many months ahead the Debts screen looks for "Paid off on" (D43). */
@@ -125,6 +128,8 @@ function workOutDebt(
   card: CheckedDebt,
   linked: readonly PreparedSeries[],
   records: Records,
+  onCard: readonly CheckedBudget[],
+  spendsOf: (budgetId: string) => readonly CheckedSpend[],
 ): DebtPlan {
   const { debt, balanceOn } = card;
   const { changes, ticks, holidays, to } = records;
@@ -241,8 +246,22 @@ function workOutDebt(
     leftAtEnd: paidOffOn === null ? left(balance) : null,
     isEstimate,
     rows,
+    card: isCard(debt.kind)
+      ? cardUseOf(
+          card,
+          leftNow,
+          rows,
+          onCard.length === 0 ? NOTHING_ON_CARD : cardSpending(card, onCard, spendsOf, records),
+          onCard.map((one) => one.budget.id),
+          records.today,
+          to,
+        )
+      : null,
   };
 }
+
+/** A card with no budget on it: nothing spent on it (D670). */
+const NOTHING_ON_CARD: CardSpending = { spentNow: 0, steps: [], spentFrom: [] };
 
 /**
  * Left now (D27, D62, D99, D104): from the balance on its date, take off
@@ -342,8 +361,32 @@ export function workOutDebts(input: DebtsInput): DebtsPlan {
     if (id === undefined) continue;
     linked.set(id, [...(linked.get(id) ?? []), one]);
   }
+  // The pay-later budgets on each card (step 4m, D670), with their spends.
+  const budgets = checkBudgets(
+    input.budgets ?? [],
+    new Set((input.budgets ?? []).map((one) => one?.accountId)),
+  );
+  const spends = checkSpends(input.spends ?? [], budgets);
+  // A budget on something that isn't a card here, as when a partner changed
+  // a card they share to a loan, is on no card: a stored plan always works
+  // out. Adding or changing a budget refuses it (D670).
+  const onCard = new Map<string, CheckedBudget[]>();
+  for (const budget of budgets.values()) {
+    const id = budget.budget.cardId;
+    if (id === undefined) continue;
+    const card = debts.get(id);
+    if (card === undefined || !isCard(card.debt.kind)) continue;
+    onCard.set(id, [...(onCard.get(id) ?? []), budget]);
+  }
+  const spendsOf = (budgetId: string) => spends.get(budgetId) ?? [];
   const plans = [...debts.values()].map((card) =>
-    workOutDebt(card, linked.get(card.debt.id) ?? [], records),
+    workOutDebt(
+      card,
+      linked.get(card.debt.id) ?? [],
+      records,
+      onCard.get(card.debt.id) ?? [],
+      spendsOf,
+    ),
   );
   const open = plans.filter((one) => one.debt.closed !== true);
   return {

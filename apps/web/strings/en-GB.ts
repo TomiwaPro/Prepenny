@@ -373,6 +373,10 @@ export const strings = {
     },
   },
 
+  /** A list of names in words: "Food", "Food and Treats", "Food, Petrol and Treats" (step 4m). */
+  names: (names: readonly string[]) =>
+    names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`,
+
   dates: {
     weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     weekdaysLong: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
@@ -870,6 +874,12 @@ export const strings = {
     'statement-not-newer': 'Wait a moment, then try again.',
     'balance-after-today': 'Pick today or an earlier date.',
     'currency-not-in-hundredths': "That currency can't be used yet.",
+    /** Card limits (step 4m, D669, D670). */
+    'card-only': 'Only a credit card or a pay-later card has a limit. Leave the limit empty.',
+    'bad-limit': 'Type a limit above £0.00, for example 1200.',
+    'not-a-card':
+      "A budget's spending is on this card, so it stays a card. Choose another card for that budget first.",
+    'link-to-private': 'A budget you both see can only be on a card you both see.',
     other: "That change couldn't be made, so nothing was changed. Try again.",
   },
 
@@ -1050,6 +1060,14 @@ export const strings = {
     percentPaid: (percent: number) => `${percent}% paid`,
     closedHeading: 'Closed debts',
     closedLine: 'Closed. Not counted in Owed now.',
+    /**
+     * A card's limit (step 4m, questions 17 and 18, D669 to D672): what's
+     * used of it, and words when the plan takes it over. Numbers only,
+     * never advice (brief Part 3, principle 10).
+     */
+    used: (used: string, limit: string) => `${used} of ${limit} used`,
+    overNow: (amount: string) => `${amount} over the limit now.`,
+    overOn: (amount: string, date: string) => `${amount} over the limit on ${date}.`,
   },
 
   /** One debt (brief 4.6, the "One debt" sketch in ARCHITECTURE.md 4.6). */
@@ -1065,6 +1083,11 @@ export const strings = {
       `Includes ${amount} of interest added since your last update, an estimate.`,
     interestNotIncluded: 'No interest added, because no rate is saved',
     paidOfStarted: (paid: string, started: string) => `${paid} paid of ${started}`,
+    /** A card's limit (step 4m, D669 to D672). */
+    limit: 'Limit',
+    usedOwed: 'What you owe on it now.',
+    usedSpent: (spent: string, budgets: string) =>
+      `What you owe on it now, plus ${spent} spent on it from ${budgets} that its bill hasn't paid yet.`,
     card: 'Interest and minimum payment',
     rateAYear: (rate: string) => `${rate}% a year`,
     noRate: 'No interest rate. Add one with Change its details.',
@@ -1488,6 +1511,11 @@ export const strings = {
       `It's in ${currency}. That stays as it is, so what's owed doesn't change.`,
     zeroUntil: '0% until, if it has an offer',
     zeroUntilHint: 'Leave it empty if it has no 0% offer.',
+    /** A card's limit (step 4m, D669). Only on the Debts screen's sheets, never in setup. */
+    limit: 'Limit, if it has one',
+    limitHint:
+      "The most the card lets you owe. Leave it empty if there's no limit or you don't know it.",
+    limitError: 'Type the limit, for example 1200.',
     minimum: 'Minimum payment',
     minimumNone: "I don't know it",
     minimumTyped: 'As on my statement',
@@ -1513,6 +1541,13 @@ export const strings = {
       'Type what your latest statement says you owe, so the date it is paid off is worked out from the right amount.',
     amount: 'What the statement shows now',
     amountError: 'Type what the statement shows, for example 420.99.',
+    /**
+     * For a card with a pay-later budget on it (step 4m, question 36, D679):
+     * its spending counts on the card from the budget, so the balance typed
+     * in leaves it out. `names` is "Food", or "Food and Treats".
+     */
+    budgetHint: (names: string, count: number) =>
+      `Leave out what's spent from ${names}: PrePenny counts it from your ${count === 1 ? 'budget' : 'budgets'}.`,
     tickHeading: 'Tick any payment to it that has already gone',
     tickIntro: 'The statement shows these already, so they come off the debt once.',
     tickLabel: (date: string, name: string, amount: string) => `${date}, ${name}, ${amount}`,
@@ -1614,6 +1649,14 @@ export const strings = {
     statementDay: "The card's statement day, if you know it",
     statementDayHint: 'Leave it empty and each bill covers spending up to the day before it.',
     statementDayError: 'Type a day, a number from 1 to 31, or leave it empty.',
+    /**
+     * Which card a pay-later budget is on (step 4m, D670): its spending counts
+     * as used on that card until its bill is paid. Only cards that everyone
+     * who sees the budget sees are offered (D673).
+     */
+    whichCard: 'Which card is it on?',
+    whichCardLine: "What's spent counts as used on that card until its bill is paid.",
+    noCard: 'None of these',
     starts: 'Starts',
     startsHint: 'Its first week or month is the one with this day in it.',
     rollOver: "Carry what's left over to the next week or month",
@@ -2215,6 +2258,10 @@ export const strings = {
     weekly: 'Weekly summary',
     weeklyLine:
       'On Sundays at 6pm: "This week: 5 payments going out, £1,336.07 in all. Lowest point ahead: £4.53 on Sun 1 Nov."',
+    /** Before a card's statement day (step 4m, question 18, D674). */
+    card: "Before a card's statement",
+    cardLine:
+      'At 9am, 3 days before the statement day of each credit card that has one: "Credit card statement on Sun 15 Nov. £420.99 of £1,200.00 used."',
     /**
      * In a shared plan (step 4f, brief 4.14, D575): the partner's changes,
      * off until it's turned on, and shortfalls in shared accounts with the
@@ -2289,6 +2336,14 @@ export const strings = {
           : `This week: ${count} ${count === 1 ? 'payment' : 'payments'} going out.`,
       lowest: (amount: string, date: string) => `Lowest point ahead: ${amount} on ${date}.`,
       lowestHidden: (date: string) => `Lowest point ahead: ${date}.`,
+      /**
+       * A card's statement in 3 days (step 4m, D674): "Credit card statement
+       * on Sun 15 Nov. £420.99 of £1,200.00 used." With amounts hidden, the
+       * first sentence only. Numbers only, never advice.
+       */
+      cardStatement: (name: string, date: string) => `${name} statement on ${date}.`,
+      cardUsed: (used: string, limit: string) => `${used} of ${limit} used.`,
+      cardUsedNoLimit: (used: string) => `${used} used.`,
       /**
        * A partner's changes (step 4f, D579): one change is Activity's own
        * sentence, "Tom added Car MOT, −£54.85 on Fri 13 Nov."; changes made
@@ -3388,6 +3443,9 @@ export const strings = {
     sharedDone: (name: string) => `${name} is shared now.`,
     recordPartnerThings: (partner: string, name: string) =>
       `${partner} puts money towards ${name}, so it stays shared. ${partner} can remove those payments first.`,
+    /** A card the other person has a budget of their own on (step 4m, D673). */
+    recordPartnerBudget: (partner: string, name: string) =>
+      `${partner} has a budget on ${name}, so it stays shared. ${partner} can choose another card for it first.`,
     viewOnlyShare: "You can view this plan only, so you can't share anything in it.",
     goalInPrivateAccount: (account: string) =>
       `It's kept in ${account}, which only you see. Share ${account} first, or keep the goal private.`,
@@ -3613,6 +3671,7 @@ export const strings = {
       owedOn: 'On',
       startedAt: 'Started at',
       interest: 'Interest rate (%)',
+      limit: 'Limit',
       budgets: 'Budgets',
       budgetName: 'Budget',
       every: 'Every',

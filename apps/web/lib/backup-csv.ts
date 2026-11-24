@@ -292,7 +292,18 @@ export function spreadsheetOf(input: SpreadsheetInput): string {
 
   part(
     t.debts,
-    [t.debtName, t.kind, t.currency, t.rate, t.owed, t.owedOn, t.startedAt, t.interest, t.closed],
+    [
+      t.debtName,
+      t.kind,
+      t.currency,
+      t.rate,
+      t.owed,
+      t.owedOn,
+      t.startedAt,
+      t.interest,
+      t.limit,
+      t.closed,
+    ],
     () => {
       for (const one of records.debts ?? []) {
         // A debt's amounts are in its own currency's smallest units, as pence are for pounds.
@@ -305,6 +316,7 @@ export function spreadsheetOf(input: SpreadsheetInput): string {
           one.balanceOn,
           poundsCell(one.startingBalance),
           one.interestRate ?? '',
+          one.limit === undefined ? '' : poundsCell(one.limit),
           yesNo(one.closed),
         );
       }

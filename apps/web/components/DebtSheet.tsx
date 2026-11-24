@@ -2,7 +2,8 @@
 
 // Add or change a debt (brief 4.6, D98, D101, D106, D153): every kind in the
 // brief, with a currency and rate for money owed to a person and a credit
-// card's interest, "0% until", statement day and minimum. A new debt can
+// card's interest, "0% until", statement day and minimum, and a credit
+// card's or pay-later card's limit (step 4m, D669). A new debt can
 // come with its payments, as in setup. A debt's balance changes with Update
 // from statement (D103), so the change sheet doesn't ask for it. Each save
 // is one change with one Undo.
@@ -160,6 +161,7 @@ function DebtSheetForm({
         today={today}
         showOwed={debt === null}
         currencyFixed={debt !== null}
+        showLimit
       />
       {debt === null ? (
         <div className={styles.group}>

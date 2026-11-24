@@ -89,6 +89,23 @@
   background: var(--brass);
 }
 
+/*
+ * A card over its limit, in words (step 4m, D675): Tight's colours, as a
+ * warning that isn't a shortfall, never Short's red. The words say it all,
+ * so colour is never the only signal.
+ */
+.overLimit {
+  display: block;
+  align-self: flex-start;
+  margin-top: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-inner);
+  background: var(--tight-bg);
+  color: var(--tight-text);
+  font-size: var(--size-second);
+  font-weight: 600;
+}
+
 /* "Estimate": a word, in a soft pill that isn't a money state's colour. */
 .tag {
   display: inline-flex;

@@ -404,6 +404,8 @@ export function checkRecords(input: RecordsToCheck, today: Day, emptyPlan = fals
   const ticks = indexTicks(input.ticks ?? []);
   const setAsideTicks = indexTicks(input.ticks ?? [], 'set-aside');
   const debts = checkDebts(input.debts ?? [], today);
+  // A budget's card isn't checked here: a stored budget on something that
+  // isn't a card is on no card (step 4m, D670), and its edits refuse it.
   if (input.debts !== undefined) checkDebtLinks(input.series, debts);
   const goals = checkGoals(input.goals ?? []);
   if (input.goals !== undefined) {

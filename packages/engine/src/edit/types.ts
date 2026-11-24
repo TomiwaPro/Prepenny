@@ -187,6 +187,8 @@ export interface DebtEdits {
   readonly zeroInterestUntil?: string | null;
   readonly statementDay?: number | null;
   readonly minimumRule?: MinimumRule | null;
+  /** A credit card's or pay-later card's limit (step 4m, D669). Null clears it. */
+  readonly limit?: MinorUnits | null;
   readonly belongsTo?: string | null;
 }
 
@@ -203,6 +205,8 @@ export interface BudgetEdits {
   readonly rollOver?: boolean;
   readonly billDay?: number;
   readonly statementDay?: number | null;
+  /** Pay-later only: the card it's spent on (step 4m, D670). Null takes it off any card. */
+  readonly cardId?: string | null;
 }
 
 /** A new savings goal (brief 4.7, D153). */

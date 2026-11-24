@@ -16,7 +16,7 @@
 // same days there (D508, D512). The sheet says so before it's saved:
 // "Tom will see this money leave on your paydays." (D514).
 
-import type { BudgetEvery, BudgetLeaves, EditCommand } from '@prepenny/engine';
+import { type BudgetEvery, type BudgetLeaves, type EditCommand, isCard } from '@prepenny/engine';
 import { useId, useRef, useState } from 'react';
 import { partnerOf } from '../data/shared-plan.ts';
 import { amountForTyping, parseAmount } from '../lib/amount.ts';
@@ -47,6 +47,8 @@ interface Form {
   readonly leaves: BudgetLeaves;
   readonly billDay: string;
   readonly statementDay: string;
+  /** Pay-later only: the card it's on, or '' for none (step 4m, D670). */
+  readonly cardId: string;
   readonly accountId: string;
   readonly startsOn: string;
   readonly rollOver: boolean;
@@ -116,6 +118,7 @@ function BudgetForm({
     leaves: stored?.leaves ?? 'at-start',
     billDay: stored?.billDay === undefined ? '' : String(stored.billDay),
     statementDay: stored?.statementDay === undefined ? '' : String(stored.statementDay),
+    cardId: stored?.cardId ?? '',
     accountId: stored?.accountId ?? accounts[0]?.value ?? '',
     startsOn: today,
     rollOver: stored?.rollOver ?? false,
@@ -153,6 +156,20 @@ function BudgetForm({
     stored === null ||
     stored.followsPayOf === undefined ||
     (stored.leaves === 'pay-later' && form.leaves !== 'pay-later');
+  // The cards it can be on (step 4m, D670, D673): a credit card or pay-later
+  // card everyone who sees the budget sees. A budget in a shared account is
+  // on a shared card only; one in an account of this person's own, on their
+  // own card or a shared one. The card it's on now stays offered while it's a card.
+  const inShared = shared?.sharedAccounts.has(accountId) === true;
+  const cards = (loaded?.records.debts ?? [])
+    .filter(
+      (one) =>
+        isCard(one.kind) &&
+        (one.id === stored?.cardId ||
+          (one.closed !== true && (!inShared || shared?.sharedDebts.has(one.id) === true))),
+    )
+    .map((one) => ({ value: one.id, label: one.name }));
+  const cardId = cards.some((one) => one.value === form.cardId) ? form.cardId : '';
   const yourPaydays =
     shared !== null &&
     loaded !== null &&
@@ -226,6 +243,7 @@ function BudgetForm({
           startsOn: startsOn ?? today,
           ...(billDay === null ? {} : { billDay }),
           ...(payLater && statementDay !== null ? { statementDay } : {}),
+          ...(payLater && cardId !== '' ? { cardId } : {}),
           createdAt: now,
         },
       };
@@ -248,6 +266,7 @@ function BudgetForm({
       rollOver?: boolean;
       billDay?: number;
       statementDay?: number | null;
+      cardId?: string | null;
     } = {};
     if (name !== stored.name) edits.name = name;
     if (amount !== budget.current.base) edits.amount = amount;
@@ -256,6 +275,9 @@ function BudgetForm({
     if (payLater && billDay !== null && billDay !== stored.billDay) edits.billDay = billDay;
     if (payLater && statementDay !== (stored.statementDay ?? null)) {
       edits.statementDay = statementDay;
+    }
+    if (payLater && cardId !== (stored.cardId ?? '')) {
+      edits.cardId = cardId === '' ? null : cardId;
     }
     if (Object.keys(edits).length === 0) {
       setProblem({ text: t.nothingChanged, at: 'save' });
@@ -354,6 +376,21 @@ function BudgetForm({
           <>
             {dayBox('billDay', words.billDay, null)}
             {dayBox('statementDay', t.statementDay, t.statementDayHint)}
+            {cards.length === 0 ? null : (
+              <>
+                <ChoiceList<string>
+                  legend={t.whichCard}
+                  name={`${id}-card`}
+                  value={cardId}
+                  options={[...cards, { value: '', label: t.noCard }]}
+                  onChange={(value) => set({ cardId: value })}
+                  describedBy={`${id}-card-hint`}
+                />
+                <p id={`${id}-card-hint`} className={styles.hint}>
+                  {t.whichCardLine}
+                </p>
+              </>
+            )}
           </>
         ) : null}
         {budget === null && accounts.length > 1 ? (

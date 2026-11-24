@@ -26,6 +26,10 @@
 // 5. the get-back-in function, with Jess's address, and Supabase's own
 //    administrator routes.
 //
+// Since step 4m, Jess's private debt is a card with a limit, and her own
+// pay-later budget is on it: neither its limit nor the link reaches anyone
+// else, and a partner's card reminder never names it.
+//
 // And since step 4e, her reminders: nobody can send her one, take her
 // phone's push address, or read her reminder choices (D563). Since step 4f,
 // a partner's notifications: none ever names anything private to the other,
@@ -399,13 +403,32 @@ for (const person of PEOPLE) {
     await page.getByRole('button', { name: 'Add a debt' }).click();
     const debtSheet = page.getByRole('dialog', { name: 'Add a debt' });
     await debtSheet.getByLabel('Name', { exact: true }).fill('Jess store card');
-    await debtSheet.getByRole('radio', { name: 'Loan', exact: true }).check();
+    // Since step 4m, a card with a limit, which is private with the card (D673).
+    await debtSheet.getByRole('radio', { name: 'Credit card', exact: true }).check();
     await debtSheet.getByLabel('What you owe now', { exact: true }).fill('730');
+    await debtSheet.getByLabel(strings.debtSheet.limit, { exact: true }).fill('1750');
     await debtSheet
       .getByRole('checkbox', { name: "I don't have payments planned for it yet" })
       .check();
     await debtSheet.getByRole('button', { name: 'Add this debt' }).click();
     await expect(debtSheet).toBeHidden();
+    // And her own pay-later budget on it, from her savings (step 4m, D670).
+    await page.goto('/app/budgets/');
+    await page.getByRole('button', { name: 'Add a budget' }).click();
+    const budgetSheet = page.getByRole('dialog', { name: strings.budgetSheet.addTitle });
+    await budgetSheet.getByLabel('Name', { exact: true }).fill('Jess treats');
+    await budgetSheet.getByLabel('Amount', { exact: true }).fill('60');
+    await budgetSheet
+      .getByRole('radio', { name: strings.setup.spending.payLater, exact: true })
+      .check();
+    await budgetSheet.getByLabel(strings.setup.spending.billDay, { exact: true }).fill('20');
+    await radio(budgetSheet.getByRole('group', { name: 'From' }), 'Jess savings').check();
+    await radio(
+      budgetSheet.getByRole('group', { name: strings.budgetSheet.whichCard }),
+      'Jess store card',
+    ).check();
+    await budgetSheet.getByRole('button', { name: strings.budgetSheet.save }).click();
+    await expect(budgetSheet).toBeHidden();
     await page.goto('/app/goals/');
     await page.getByRole('button', { name: 'Add a savings goal' }).click();
     const goalSheet = page.getByRole('dialog', { name: 'Add a savings goal' });
@@ -422,6 +445,14 @@ for (const person of PEOPLE) {
     const mine = recordsIn(plan, jess);
     const shared = recordsIn(plan, null);
     const hers = [...mine, ...privateEdits(plan, jess)];
+    // Her card's limit, and her budget on it (step 4m): private with the card.
+    expect(
+      sql(`select d.card_limit::text || ':' || (select count(*) from public.budgets b
+          where b.card_id = d.id and b.private_to = ${quoted(jess)})
+        from public.debts d where d.plan_id = ${quoted(plan)} and d.name = 'Jess store card'
+          and d.private_to = ${quoted(jess)}`),
+      'Jess has a private card with a limit, and her own budget on it',
+    ).toBe('175000:1');
     // Every kind of private record the test means to try is there, so nothing passes by trying nothing.
     for (const table of [
       'accounts',
@@ -429,6 +460,7 @@ for (const person of PEOPLE) {
       'series',
       'ticks',
       'debts',
+      'budgets',
       'goals',
       'settings',
     ]) {
@@ -1599,4 +1631,131 @@ test("step 4l: nothing private reaches the other person when From Jess becomes o
   expect(sql(`select count(*) from public.series where id = ${quoted(sneaky)}`)).toBe('0');
   await phone.context.close();
   await tom.context.close();
+});
+
+test("step 4m: Tom can't put anything on Jess's private card or change its limit, and his card reminder never names it", async ({
+  page,
+  browser,
+  context,
+}, info) => {
+  test.skip(
+    info.project.name !== 'sign-in-360',
+    'About the server, not the screen: run once, at 360px.',
+  );
+  test.setTimeout(420_000);
+  await signingKeyReady();
+  const service = await standInPushService();
+  try {
+    const jessKeys = await phoneKeys();
+    const jessAddress = service.address('jess-4m');
+    await givePushAddress(context, jessAddress, jessKeys);
+    const tom = await jessAndTom(page, browser, info, 'light');
+    const tomKeys = await phoneKeys();
+    const tomAddress = service.address('tom-4m');
+    await givePushAddress(tom.context, tomAddress, tomKeys);
+    await tom.page.reload();
+
+    // Jess's own card, private to her: £640.00 owed, a £1,750.00 limit, the statement on the 15th.
+    await page.goto('/app/debts/');
+    await page.getByRole('button', { name: 'Add a debt' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Add a debt' });
+    await sheet.getByLabel('Name', { exact: true }).fill('Jess secret card');
+    await sheet.getByRole('radio', { name: 'Credit card', exact: true }).check();
+    await sheet.getByLabel('What you owe now', { exact: true }).fill('640');
+    await sheet.getByLabel(strings.setup.debts.statementDay, { exact: true }).fill('15');
+    await sheet.getByLabel(strings.debtSheet.limit, { exact: true }).fill('1750');
+    await sheet.getByRole('checkbox', { name: "I don't have payments planned for it yet" }).check();
+    await sheet.getByRole('button', { name: 'Add this debt' }).click();
+    await expect(sheet).toBeHidden();
+    await allSentOn(page);
+    const plan = await planOf(page);
+    const jess = await personOn(page);
+    const card = sql(`select id from public.debts where plan_id = ${quoted(plan)}
+      and name = 'Jess secret card' and private_to = ${quoted(jess)} and card_limit = 175000`);
+    expect(card, 'her card is saved, private, with its limit').toMatch(/^[0-9a-f-]{36}$/);
+    const shared = sql(`select id from public.accounts where plan_id = ${quoted(plan)}
+      and private_to is null and not deleted limit 1`);
+    const secrets = [card, 'Jess secret card', '175000', '£1,750.00'];
+    const before = fingerprint(plan, jess, false);
+    const tomWho: Who = { name: 'Tom', token: await tokenOn(tom.page) };
+
+    // Tom tries to put a budget of his on her card, and to change her card's limit.
+    const tries: [string, unknown][] = [
+      [
+        'a shared budget on her card',
+        {
+          table: 'budgets',
+          id: crypto.randomUUID(),
+          version: null,
+          row: {
+            account_id: shared,
+            name: 'Tom was here',
+            amount: 1000,
+            every: 'month',
+            leaves: 'pay-later',
+            starts_on: '2026-11-01',
+            bill_day: 20,
+            made_at: new Date().toISOString(),
+            card_id: card,
+          },
+        },
+      ],
+      [
+        'her card with a new limit',
+        { table: 'debts', id: card, version: 1, row: { card_limit: 1 } },
+      ],
+    ];
+    for (const [what, write] of tries) {
+      const answer = await send(tomWho, 'POST', '/rest/v1/rpc/save_edit', {
+        plan,
+        edit: crypto.randomUUID(),
+        made_at: new Date().toISOString(),
+        kind: 'edit',
+        writes: [write],
+      });
+      expect(answer.status, `Tom: ${what} is refused`).toBeGreaterThanOrEqual(400);
+      givesNothing(answer, secrets.slice(1), `Tom: ${what}`);
+    }
+    // Nor straight through the Data API.
+    for (const [method, path, body] of [
+      ['GET', `/rest/v1/debts?select=*&card_limit=not.is.null`, undefined],
+      ['GET', `/rest/v1/budgets?select=*&card_id=eq.${card}`, undefined],
+      ['PATCH', `/rest/v1/debts?id=eq.${card}`, { card_limit: 1 }],
+    ] as const) {
+      const answer = await send(tomWho, method, path, body, { Prefer: 'return=representation' });
+      givesNothing(answer, secrets, `Tom: ${method} ${path.split('?')[0]}`);
+    }
+    expect(fingerprint(plan, jess, false), "Nothing of Jess's changed").toBe(before);
+    expect(await everythingOnThePhone(tom.page)).not.toContain('Jess secret card');
+
+    // Both turn on the card reminder. At 9am on Thu 12 Nov, 3 days before
+    // her card's statement, Tom is sent nothing about it; Jess is, so the
+    // check can fail.
+    for (const phonePage of [page, tom.page]) {
+      await openMore(phonePage);
+      await phonePage
+        .getByTestId('reminders-card')
+        .getByRole('link', { name: strings.reminders.more.link })
+        .click();
+      await phonePage.getByRole('checkbox', { name: strings.reminders.card, exact: true }).check();
+      await expect(phonePage.getByTestId('reminders-said')).toHaveText(strings.reminders.saved);
+    }
+    const tomPerson = await personOn(tom.page);
+    for (const who of [tomPerson, jess]) {
+      const started = await startReminders(who, '2026-11-12T09:00:00Z');
+      expect(started.status).toBe(200);
+    }
+    expect(await wordsFor(service, tomAddress, tomKeys)).toEqual([]);
+    expect(
+      (await wordsFor(service, jessAddress, jessKeys)).map((one) => one.body.replaceAll(' ', ' ')),
+    ).toEqual(['Jess secret card statement on Sun 15 Nov. £640.00 of £1,750.00 used.']);
+    for (const arrived of service.arrived) {
+      for (const secret of secrets) {
+        expect(Buffer.from(arrived.body).toString('latin1')).not.toContain(secret);
+      }
+    }
+    await tom.context.close();
+  } finally {
+    await service.close();
+  }
 });

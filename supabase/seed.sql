@@ -146,9 +146,11 @@ begin
   insert into public.pay_adjustment_details (id, plan_id, adjustment_id, kind, worked_on, hours, rate, tax_year)
   values (tests.id('jess-overtime-details'), tests.id('plan'), tests.id('jess-overtime'), 'overtime', '2026-10-27',
     '3', '19.07', '2026-27');
-  insert into public.debts (id, plan_id, private_to, belongs_to, name, kind, balance, balance_on, balance_at, starting_balance)
+  -- With a £1,200.00 limit (step 4m), private with the card.
+  insert into public.debts (id, plan_id, private_to, belongs_to, name, kind, balance, balance_on, balance_at,
+    starting_balance, card_limit)
   values (tests.id('jess-card'), tests.id('plan'), tests.id('jess'), tests.id('jess'), 'Jess card', 'credit-card',
-    42099, '2026-10-25', '2026-10-25T09:00:00Z', 42099);
+    42099, '2026-10-25', '2026-10-25T09:00:00Z', 42099, 120000);
   insert into public.goals (id, plan_id, name, target, account_id, belongs_to)
   values (tests.id('jess-goal'), tests.id('plan'), 'Jess holiday', 120000, tests.id('jess-current'), tests.id('jess'));
   perform tests.add_series('jess-card-payment', 'jess-current', 'out', 'debt', 2500);

@@ -1008,6 +1008,21 @@ What changed (D654 to D665): when a payment you were changing was removed on the
 2. The status page: four parts, each **Up**.
 3. What to check by hand with two people is in `docs/TRY-PHASE-4.md`, section "Step 4l".
 
+### Z. Step 4m: card limits
+
+What changed (D667 to D675): a credit card or pay-later card can have a limit, typed in **Change its details** or **Add a debt** on the Debts screen. The Debts tab and the card's own page say "£420.99 of £1,200.00 used", and when the plan would take the card over its limit, they say so: "£12.00 over the limit on Fri 20 Nov.", or "£20.99 over the limit now.". A pay-later budget can say which card it's on, so food bought on the card counts as used until its bill is paid. **Reminders** under **More** has **Before a card's statement**, off until it's turned on: at 9am, 3 days before each credit card's statement day, "Credit card statement on Sun 15 Nov. £420.99 of £1,200.00 used." In a shared plan, a card's limit is exactly as private as the card. From the owner's answers (D677 to D679): **Update from statement** on a card with a pay-later budget on it says "Leave out what's spent from Food: PrePenny counts it from your budget.", naming each budget.
+
+**What you need to set up: nothing.** Checked on 23 Nov 2026, and again on 24 Nov 2026 for the line in Update from statement, which changes only the app:
+
+- **GitHub:** no new secret or variable, and no workflow changed. The Database workflow sends the new database change after merging (it adds a column for the limit, a column for the card a budget is on, and the new reminder choice), and puts the reminders function online again with the key it already has (part R).
+- **Supabase:** nothing by hand. The scheduled reminders job stays as it is: the card reminder comes at 9am, one of the times it already looks.
+- **Cloudflare, Resend, Google, Apple, UptimeRobot:** nothing.
+
+**To check it worked, after merging:**
+
+1. **Actions**, then **Database**: a green tick, with **Put the reminders function online** done.
+2. What to check by hand, with a test card and two people, is in `docs/TRY-PHASE-4.md`, section "Step 4m".
+
 ## Bank holidays
 
 The engine's copy of the UK bank holiday list is `packages/engine/data/bank-holidays.json`, downloaded unchanged from https://www.gov.uk/bank-holidays.json by the **Bank holidays** workflow on GitHub. The file beside it, `bank-holidays.source.json`, says where it came from and when. It's built into PrePenny, so a phone with no signal still knows the bank holidays. To get a fresh copy, open **Actions**, then **Bank holidays**, then **Run workflow** on your branch. It only saves a new commit if the list has changed. A pull request gets one by itself when it's marked ready.

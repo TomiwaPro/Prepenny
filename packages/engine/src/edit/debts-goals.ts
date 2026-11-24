@@ -3,7 +3,7 @@
 // "Update from statement" (D103), not here.
 
 import { parseDate } from '../dates/day.ts';
-import { checkDebt } from '../debts/check.ts';
+import { checkDebt, isCard } from '../debts/check.ts';
 import type { Debt } from '../debts/types.ts';
 import { checkGoal } from '../goals/goals.ts';
 import type { Goal } from '../goals/types.ts';
@@ -93,6 +93,7 @@ export function addDebt(
     zeroInterestUntil: raw.zeroInterestUntil,
     statementDay: raw.statementDay,
     minimumRule: raw.minimumRule === undefined ? undefined : { ...raw.minimumRule },
+    limit: raw.limit,
     belongsTo: raw.belongsTo,
   });
   checkDebt(value, context.today);
@@ -112,7 +113,9 @@ function openDebt(context: Context, id: unknown): Debt {
 /**
  * Changes a debt (D153): anything but its balance. A credit card's interest
  * rate, "0% until" (D106), statement day and minimum (D101) go with the
- * kind, so changing it to another kind needs them cleared with null.
+ * kind, so changing it to another kind needs them cleared with null, as
+ * does a card's limit (step 4m, D669). A card a pay-later budget is on
+ * stays a card: the records' check refuses another kind ("not-a-card").
  */
 export function changeDebt(context: Context, debtId: string, raw: DebtEdits): void {
   const debt = openDebt(context, debtId);
@@ -130,10 +133,22 @@ export function changeDebt(context: Context, debtId: string, raw: DebtEdits): vo
     zeroInterestUntil: edited(edits.zeroInterestUntil, debt.zeroInterestUntil),
     statementDay: edited(edits.statementDay, debt.statementDay),
     minimumRule: edited(edits.minimumRule, debt.minimumRule),
+    limit: edited(edits.limit, debt.limit),
     belongsTo: edited(edits.belongsTo, debt.belongsTo),
   };
   const value = clean<Debt>(next);
   checkDebt(value, context.today);
+  // A card a budget is on stays a card (step 4m, D670).
+  if (isCard(debt.kind) && !isCard(value.kind)) {
+    for (const { budget } of context.checked.budgets.values()) {
+      if (budget.cardId === debt.id) {
+        refuse(
+          'not-a-card',
+          `Budget ${budget.id} is on debt ${debt.id}, which can't stop being a card while it is.`,
+        );
+      }
+    }
+  }
   context.draft.set({ kind: 'debt', id: debt.id, value });
   checkNow(context);
 }

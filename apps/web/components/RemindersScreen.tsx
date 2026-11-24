@@ -45,7 +45,7 @@ type Loaded =
   | { readonly kind: 'failed'; readonly offline: boolean }
   | { readonly kind: 'ready'; readonly state: RemindersState; readonly here: string | null };
 
-type Kind = 'payday' | 'evening' | 'shortfall' | 'weekly' | 'partner';
+type Kind = 'payday' | 'evening' | 'shortfall' | 'weekly' | 'card' | 'partner';
 
 /** Each choice, with what it does and when; in a shared plan, with the partner's name (step 4f). */
 function kindsFor(
@@ -61,6 +61,8 @@ function kindsFor(
       line: partner === null ? t.shortfallLine : t.shortfallLineShared(partner.who),
     },
     { key: 'weekly', label: t.weekly, line: t.weeklyLine },
+    // Step 4m (D674): before a card's statement day.
+    { key: 'card', label: t.card, line: t.cardLine },
   ];
   // Shown in a shared plan, and while it's on, so it can always be turned off.
   if (partner !== null || partnerOn) {
@@ -217,6 +219,7 @@ export function RemindersScreen() {
     weekly: state.weekly,
     hideAmounts: state.hideAmounts,
     partner: state.partner,
+    card: state.card,
   };
   const kinds = kindsFor(partner, state.partner);
 

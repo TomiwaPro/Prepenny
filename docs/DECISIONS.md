@@ -3,7 +3,7 @@
 Decisions made since the brief (`docs/BRIEF.md`). Where this file and the brief disagree, this file wins. Where `docs/VOICE.md` or `docs/DESIGN.md` is stricter than the brief, they win too (D36).
 
 D1 to D26 were agreed by the owner on 27 Oct 2026, before any code was written. D27 to D37 were agreed on 27 Oct 2026 as well, answering the questions left in `PLAN.md`. D38 to D74 were agreed on 27 Oct 2026 too: D38 to D58 are the proposals in `docs/ARCHITECTURE.md`, D59 to D68 answer the Phase 0 questions, and D69 to D74 come from the owner's review of the plan. D75 to D78 were decided while building step 1a, on 29 Oct 2026, and the owner confirmed D75 and D78 the same day. D79 to D85 were decided while building step 1b, on 29 Oct 2026, and the owner confirmed D79 and D81 to D84 the same day. D86 comes from the owner's review of step 1b, on 29 Oct 2026. D87 to D95 were decided while building step 1c, on 29 Oct 2026. D96 and D97 come from the owner's review of step 1c, on 29 Oct 2026, when the owner also confirmed D90 and D92. D98 to D103 were decided while building step 1d, on 29 Oct 2026; D101's minimum rule was set out by the owner. D104 to D106 come from the owner's review of step 1d, on 1 Nov 2026, when the owner also confirmed D98 to D103. D107 to D115 were decided while building step 1e, on 1 Nov 2026. D116 to D119 come from the owner's review of step 1e, on 1 Nov 2026. D120 was agreed by the owner while step 1f was being built, on 1 Nov 2026, and D121 to D128 were decided while building step 1f, the same day. D129 to D133 come from the owner's review of step 1f, on 3 Nov 2026, and D134 to D141 were decided while building step 1g, the same day. D142 to D148 come from the owner's review of step 1g, on 3 Nov 2026, and D149 to D157 were decided while building step 2a, the same day. D158 to D163 come from the owner's review of step 2a, on 3 Nov 2026, and D164 to D175 were decided while building step 2b, the same day. D176 to D182 come from the owner's review of step 2b, on 3 Nov 2026, and D183 to D189 were decided while building step 2c, the same day. D190 to D195 come from the owner's review of step 2c, on 3 Nov 2026, D196 is the owner's instruction for step 2d, and D197 to D203 were decided while building step 2d, the same day. D204 to D207 come from the owner's review of step 2d, on 4 Nov 2026, D208 to D214 are the owner's instructions for step 2d-2, and D215 was decided while building step 2d-2, the same day. D216 to D219 come from the owner's review of step 2d-2, on 4 Nov 2026, and D220 to D229 were decided while building step 2e, the same day. D230 to D233 come from the owner's review of step 2e, on 4 Nov 2026, and D234 to D246 were decided while building step 2f, the same day. D247 to D251 come from the owner's review of step 2f, on 4 Nov 2026, D252 to D260 were decided while building step 2g, the same day, D261 comes from the owner's instruction after step 2g was merged, D262 to D267 come from the owner's review of step 2g, on 4 Nov 2026, and D268 to D275 were decided while building step 2h, the same day. D276 to D287 come from the owner's review of step 2h, on 5 Nov 2026, and D288 to D299 were decided while building step 3a, the same day. D300 to D304 come from the owner's instructions and answers for step 3b, on 6 Nov 2026, D305 to D310 were decided while building step 3b, the same day, D311 to D313 come from the owner's reviewer during step 3b, and D314 from the outside review of step 3b, the same day. D315 to D320 are the owner's answers to step 3b's questions, on 7 Nov 2026, and D321 to D323 come from the owner's message the same day, which also confirmed D315 and D317 to D320 in writing. D324 to D329 are the owner's instructions for step 3c, on 7 Nov 2026, and D330 to D344 were decided while building step 3c, the same day. D345 comes from the owner's reviewer of step 3c, and D346 to D350 are the owner's answers to step 3c's questions, both on 7 Nov 2026. D351 to D354 are the owner's instructions for the step 3c fix, and D355 comes from its outside review, on 8 Nov 2026. D356 and D357 are the owner's decision for the shorter setup and the owner's answer about D352, and D358 to D360 were decided while building the shorter setup, all on 8 Nov 2026. D361 and D362 are the owner's answers about the shorter setup, and D363 and D364 come from the owner's reviewer, the same day. D365 to D374 were decided while building step 3d, offline changes and clashes, on 8 Nov 2026, and D375 comes from its outside review, the same day. D376 to D378 are the owner's answers to step 3d's questions, on 8 Nov 2026. D379 is the owner's answer in the instructions for step 3e, and D380 to D390 were decided while building step 3e, signed-in devices and extra security, on 9 Nov 2026. D391 to D396 are the owner's decisions and answers in the instructions for step 3e hardening, safer recovery, D397 and D398 were decided while building it, D399 comes from its outside review, and D400 from running every test, the same day. D401 and D402 are the owner's answers to step 3e hardening's questions, the same day. D403 to D411 come from step 3e-2 and the owner's change of plan, on 9 and 10 Nov 2026, and D412 to D425 from step 3f, on 10 Nov 2026. D426 to D434 are the owner's answers and instructions for step 3f-2, on 10 Nov 2026, D435 to D437 were decided while building it, and D438 comes from its outside review, the same day. D439 comes from the owner's review of step 3f-2 before merging, on 11 Nov 2026. D440 to D443 are the owner's decisions for the Home and wording polish, on 12 Nov 2026, and D444 and D445 were decided while building it, the same day. D446 to D452 are the owner's answers to its questions and instructions about the public repository, and D453 was decided while building them, the same day. D454 to D486 come from steps 3g and 3h, on 12 Nov 2026; each section says which are the owner's. D487 to D503 come from step 3i, Phase 3 checks, on 12 and 13 Nov 2026: D488 to D494 from its outside review. D508 and D509 are the owner's answers to step 3i's two questions, on 13 Nov 2026. D510 comes from the checks of the Phase 4 plan's pull request, on 13 and 14 Nov 2026. D511 to D513 are the owner's approval of Phase 4's steps and answers to its first two questions, on 14 Nov 2026. D514 to D524 come from step 4a, on 14 Nov 2026: D514 and D523 are the owner's. D525 and D526 are the owner's answer to question 24 and new rule for what to check by hand, on 14 Nov 2026, with the instructions for step 4b, and D527 to D531 were decided while building step 4b, the same day, and D532 comes from its outside review. D533 and D535 come from GitHub's runs of step 4b, and D534 is the owner's answer to question 25, on 15 Nov 2026. D536 to D544 come from step 4c, on 15 Nov 2026: D539 is the owner's. D545 and D546 are the owner's answers to questions 26 and 5, given with the instructions for step 4d on 16 Nov 2026, D547 to D554 come from building step 4d, and D555 to D557 are the owner's answers to step 4d's questions, on 17 Nov 2026.
-D558 comes from step 4d-2, the Next.js update, on 17 Nov 2026, and D559 from the owner's instruction for the same step, the front page's security policy on the live site. D560 to D565 are the owner's answers to questions 6, 7, 29 and 30 and instructions for step 4e, reminders, on 17 Nov 2026, and D566 to D573 were decided while building it, and D574 comes from its outside review, the same day. D575 is the owner's answer to question 8 with step 4f's instructions, on 18 Nov 2026, D576 to D582 were decided while building step 4f, and D583 comes from its outside review, the same day. D584 is the owner's answer to question 9 with step 4g's instructions, on 18 Nov 2026, and D585 to D591 were decided while building step 4g, the help centre, the same day. D592 and D593 are the owner's change to D585 and answer to question 31, on 19 Nov 2026. D594 to D600 come from step 4h, on 19 Nov 2026. D601 to D604, D611 and D612 are the owner's answers to questions 10, 11, 12 and 32 and instructions for step 4i, on 19 Nov 2026, and D605 to D610, D613 and D614 were decided while building it, and D615 comes from its outside review, and D616 from GitHub's end-to-end run on its pull request, the same day. D617 to D625 are the owner's answers to questions 13 and 14 and instructions for step 4j, support tools, on 20 Nov 2026, D626 to D629 the owner's answers for the new step 4n-2, the same day, and D630 to D636 were decided while building step 4j, and D637 and D638 come from its outside review, and D639 from its full end-to-end run, the same day. D640 to D642 are the owner's changes to step 4j before it was merged, on 21 Nov 2026. D643 to D651 come from step 4k, service status and four fixes from step 4j, on 21 Nov 2026, and D652 and D653 from GitHub's runs of its pull request. D654 to D665 come from step 4l, shared plans tidying up, on 22 Nov 2026, and D666 is the owner's answer to question 33, on 23 Nov 2026. Add new decisions at the end with the next number, the date and the reason. Never renumber or delete an entry; if a decision changes, add a new one that says which entry it replaces.
+D558 comes from step 4d-2, the Next.js update, on 17 Nov 2026, and D559 from the owner's instruction for the same step, the front page's security policy on the live site. D560 to D565 are the owner's answers to questions 6, 7, 29 and 30 and instructions for step 4e, reminders, on 17 Nov 2026, and D566 to D573 were decided while building it, and D574 comes from its outside review, the same day. D575 is the owner's answer to question 8 with step 4f's instructions, on 18 Nov 2026, D576 to D582 were decided while building step 4f, and D583 comes from its outside review, the same day. D584 is the owner's answer to question 9 with step 4g's instructions, on 18 Nov 2026, and D585 to D591 were decided while building step 4g, the help centre, the same day. D592 and D593 are the owner's change to D585 and answer to question 31, on 19 Nov 2026. D594 to D600 come from step 4h, on 19 Nov 2026. D601 to D604, D611 and D612 are the owner's answers to questions 10, 11, 12 and 32 and instructions for step 4i, on 19 Nov 2026, and D605 to D610, D613 and D614 were decided while building it, and D615 comes from its outside review, and D616 from GitHub's end-to-end run on its pull request, the same day. D617 to D625 are the owner's answers to questions 13 and 14 and instructions for step 4j, support tools, on 20 Nov 2026, D626 to D629 the owner's answers for the new step 4n-2, the same day, and D630 to D636 were decided while building step 4j, and D637 and D638 come from its outside review, and D639 from its full end-to-end run, the same day. D640 to D642 are the owner's changes to step 4j before it was merged, on 21 Nov 2026. D643 to D651 come from step 4k, service status and four fixes from step 4j, on 21 Nov 2026, and D652 and D653 from GitHub's runs of its pull request. D654 to D665 come from step 4l, shared plans tidying up, on 22 Nov 2026, and D666 is the owner's answer to question 33, on 23 Nov 2026. D667 and D668 are the owner's answers to questions 17 and 18 with the instructions for step 4m, card limits, on 23 Nov 2026, and D669 to D675 were decided while building it, and D676 comes from its outside review, the same day. D677 to D679 are the owner's answers to questions 34, 35 and 36, on 24 Nov 2026, and D680 comes from GitHub's run of the same pull request. Add new decisions at the end with the next number, the date and the reason. Never renumber or delete an entry; if a decision changes, add a new one that says which entry it replaces.
 
 ## Money rules
 
@@ -8284,3 +8284,201 @@ Nothing in the app changes.
 Test: `apps/web/test/unit/clash-words.test.ts` (both cases), `e2e/tidying-up.spec.ts` test 2 (a person's own two phones, "before").
 
 Why: the owner's answer.
+
+## Step 4m: card limits
+
+D667 and D668 are the owner's answers to questions 17 and 18, given with the instructions for step 4m on 23 Nov 2026. D669 to D675 were decided while building it, the same day, and D676 comes from its outside review.
+
+### D667. Question 17: card limits, and what counts as used
+
+The owner's answer to question 17, 23 Nov 2026 (PLAN.md, Ideas, 1). Yes.
+
+- **A limit on credit cards and pay-later cards.** It's optional: a card with no limit typed in looks as it did.
+- **"Used"** is what's owed on the card now, plus what's been spent on it and not billed yet. A credit card with a £1,200.00 limit and £420.99 owed: "£420.99 of £1,200.00 used". A pay-later card with a £500.00 limit, paid off on Thu 29 Oct, with £40.00 of food bought on it since: "£40.00 of £500.00 used".
+- **When the plan would take a card over its limit,** it says so in words: "£12.00 over the limit on Fri 20 Nov."
+- **Numbers only, never advice** (brief Part 3, principle 10). The sums live in the engine, in whole pence, with engine tests for every case, including a card going over and coming back under, a limit changed part way, and a shared card.
+- **In a shared plan,** a card's limit and "used" follow the card's own privacy: nobody sees a limit on a card they can't see.
+
+Test: `packages/engine/test/unit/card-limits.test.ts` ("The owner's examples"), `e2e/card-limits.spec.ts` tests 1 and 3.
+
+Why: the owner's answer.
+
+### D668. Question 18: a reminder before a card's statement day
+
+The owner's answer to question 18, 23 Nov 2026. Yes.
+
+- **3 days before a card's statement day,** with the other reminders under More, off until it's chosen (D560): "Credit card statement on Sun 15 Nov. £420.99 of £1,200.00 used."
+- **Quiet hours and "Hide amounts in notifications"** apply, as for the other reminders (D560, D561).
+- **Only for cards that have a statement day.**
+- **In a shared plan,** a partner's reminder never names a private card.
+
+Test: `apps/web/test/unit/card-limits.test.ts`, `supabase/tests/database/50-card-limits.test.sql` part 5, `e2e/card-reminders.spec.ts`, `e2e/security.spec.ts` "step 4m".
+
+Why: the owner's answer.
+
+### D669. A card's limit
+
+Decided 23 Nov 2026 in step 4m. Adds to D98, D153 and D667.
+
+- **Which debts.** A credit card or a pay-later debt can have a limit; a loan, an overdraft and money owed to a person can't ("card-only"). PrePenny keeps pay-later cards and pay-later plans (such as Pay in 3) as one kind of debt (D98), so both can have one: it's optional, and a plan without a limit looks as it did.
+- **What it is.** One amount, above zero, in the card's own currency, like what's owed (D98): `limit` on the engine's debt, `card_limit` on the debt's own row in the database. It's a column of the card itself, so it's exactly as private as the card (D673).
+- **Typing it.** "Limit, if it has one", in **Change its details** and **Add a debt** on the Debts screen, with "The most the card lets you owe. Leave it empty if there's no limit or you don't know it." and, for anything else, "Type the limit, for example 1200." Setup doesn't ask: it stays as short as the owner chose (D356). Changing a card to a loan takes its limit off, as it takes off a credit card's interest (D98).
+- **A limit changed part way.** A card has one limit, the one it has now. "Used" and every day ahead are worked out against it, so a new limit counts from the moment it's saved: raising it on Sun 8 Nov ends a warning the old one gave, and lowering it can start one. Nothing earlier is shown, so nothing earlier needs the old limit. The change is one change with one Undo (D87).
+
+Test: `packages/engine/test/unit/card-limits.test.ts` ("A limit changed part way", "Checks"), `apps/web/test/unit/card-limits.test.ts` ("The limit in the debt sheet"), `supabase/tests/database/50-card-limits.test.sql` part 1, `e2e/card-limits.spec.ts` test 1.
+
+Why: the owner's answer (D667), with each smaller choice following the decision it adds to. A limit by date was left out: the plan only looks forward from today, and a card's limit is what its app says now.
+
+### D670. Which card a pay-later budget is on
+
+Decided 23 Nov 2026 in step 4m. Adds to D32, D61 and D107.
+
+- **"What's been spent on it"** (D667) is what's spent from a pay-later budget (brief 4.5): food on the pay-later card, paid back on the 29th. PrePenny didn't know which card that is, so a pay-later budget now says: "Which card is it on?", with the plan's credit cards and pay-later debts and "None of these", and under it "What's spent counts as used on that card until its bill is paid." It's asked in the budget sheet only when there's a card to choose.
+- **Its spending counts on that card,** and nowhere else: not in Left now, Paid off on or progress, which stay as D99 and D100 set them, so Sam's Pay-later card is still paid off on Thu 29 Oct.
+- **A card a budget is on stays a card:** changing it to a loan is refused while a budget the person can see is on it ("not-a-card": "A budget's spending is on this card, so it stays a card. Choose another card for that budget first."). A budget that stops being a pay-later bill comes off its card.
+- **A budget left on something that isn't a card**, as when a partner who can't see a budget changes the card it's on to a loan, is on no card: the plan always works out, and adding or changing a budget refuses a debt that isn't a card. A budget whose card has gone keeps its link as the server has it, so nothing is sent back for it.
+
+Test: `packages/engine/test/unit/card-limits.test.ts` ("What a pay-later budget puts on its card", "Checks"), `e2e/card-limits.spec.ts` test 3.
+
+Why: without it the owner's pay-later card example can't be worked out.
+
+### D671. Used now
+
+Decided 23 Nov 2026 in step 4m. Adds to D99, D104 and D667.
+
+- **Used now** = Left now (D99, with a credit card's interest since the last update, D104) + every spend dated today or earlier on a pay-later budget that's on the card, in a statement period whose bill isn't ticked as paid yet.
+- **Paid by its bill.** A bill pays its statement period's spending off the card once it's ticked, as Left now takes off only ticked payments (D99: the card hasn't seen the others). Until then, the period's spending is still on the card, billed or not: what the owner calls "owed" and "not billed yet" both. A bill ticked early pays off what was spent by the day it was paid; anything spent after that waits for the next bill (D676). A bill removed and not ticked never pays it off (D4, D83).
+- **Spending isn't inside the card's balance.** What the debt's balance says is what's owed apart from its budgets' spending, which their bills pay, not the debt's own payments (D61). Typing the card's whole balance, food included, in Update from statement would count that food twice. Question 36 asks the owner; answered by D679: kept, with a line in Update from statement saying to leave it out.
+- **In another currency,** each spend is converted once at the card's rate (D9).
+
+Test (the owner's): Sam's Pay-later card with a £500.00 limit, paid off on Thu 29 Oct and ticked, his food budget on it, £40.00 spent on Sat 31 Oct: on Sun 1 Nov, "£40.00 of £500.00 used". `packages/engine/test/unit/card-limits.test.ts`.
+
+Why: the owner's definition (D667), counted the way Left now already counts.
+
+### D672. The plan taking a card over its limit
+
+Decided 23 Nov 2026 in step 4m. Adds to D82 and D667.
+
+- **Each day ahead,** from today to 24 months ahead as the Debts screen looks (D43), the card's figure at the end of the day is: what the debt has left that day by its own rows (D100: planned payments on their dates, ticked ones on their paid dates, and a credit card's interest on its statement days), plus what's on the card from its budgets.
+- **What's on the card from its budgets:** each spend from its day, and the rest of each statement period's budget (amount, with anything rolled over, minus what's spent, never below £0.00) from the period's first day, or from today for the period with today in it. That's "all at the start" (brief 4.5, D2), the safe side: the warning comes the day the money could be spent, never later. A period's spending comes off when its bill is paid: on its paid date once ticked, on its date otherwise, or from today when that date has passed without a tick, as Not ticked yet is taken at the start (brief 5.5).
+- **Over** means strictly more than the limit (as D10). A run of days in a row over it is one warning, with its first day and how much over it ends that day, as a shortfall is (D82): "£12.00 over the limit on Fri 20 Nov." The engine also gives the run's last day and the most it's over.
+- **Over now** is used now (D671) over the limit: "£20.99 over the limit now." With one warning at a time (VOICE.md), "now" comes first, then the first run ahead.
+
+Tests: a card at £1,190.00 of £1,200.00, 24.9% a year, the statement on the 10th and £25.00 on the 15th: £14.69 over on Tue 10 Nov to Sat 14 Nov, £14.38 over on Thu 10 Dec to Mon 14 Dec, £14.06 over on Sun 10 Jan to Thu 14 Jan; and with November's payment removed, one run from Tue 10 Nov, most £39.89 on Thu 10 Dec. `packages/engine/test/unit/card-limits.test.ts`, with property tests in `test/property/card-limits.property.test.ts` (used is Left now plus what's spent; runs in order, apart and over by more than nothing; a higher limit never adds a day over), and `e2e/card-limits.spec.ts` test 2 ("£4.73 over the limit on Tue 10 Nov.", from step 1d's card with a £425.00 limit).
+
+Why: the owner's words (D667), worked out the way the bank balance's warnings already are.
+
+### D673. Card limits in a shared plan
+
+Decided 23 Nov 2026 in step 4m. Adds to D65, D291 and D667.
+
+- **The limit is part of the card,** a column of its row, so it follows the card's privacy exactly: Jess's private card and its limit reach nobody else by any request, and a shared card's limit is read, and changed by someone who can edit, by both.
+- **A budget is on a card only when everyone who reads the budget can read the card** (D291): a shared budget on a shared card; a budget of one person's own on their own card or a shared one. The database refuses anything else ("link-to-private": "A budget you both see can only be on a card you both see."), and someone can't put a budget on a card they can't see ("not-found"). The budget sheet offers only the cards it can be on.
+- **Sharing an account never refuses for it:** a budget in it that was on its person's private card comes off the card. **Making a card private** takes the person's own shared budgets off it, and is refused while the other person has a budget of their own on it, shared or private, as making something private is while they have their own things linked to it (D462): "Tom has a budget on Joint card, so it stays shared. Tom can choose another card for it first." (D676). Leaving with a copy takes the link with the card when the card goes too, and otherwise it comes off; a copy is never stopped by a budget on something that isn't a card (D670). Bringing a plan in keeps it, as everything comes private to the person (D426).
+- **A kind change never gives a budget away:** "A card stays a card" counts only budgets the person can see (D670).
+- **"Used" on a shared card** counts the spending each person can see, as a shared debt's Left now counts the payments each can see (D65): a budget of Jess's own on the shared card counts on her phone only, and Tom never learns it's there.
+- **Reminders** are worked out from the plan as each person's own phone reads it (D564), so a partner's reminder never names a card that isn't theirs to see.
+
+Test: `supabase/tests/database/50-card-limits.test.sql` (59 checks; each new rule broken on purpose to see them fail), the database fixture's private card now with a limit, so every older privacy check covers it; `e2e/card-reminders.spec.ts` test 2 (two people on two phones); `e2e/security.spec.ts`: brief 8.7 test 2 now with Jess's private card having a limit and her own budget on it, tried by every request Tom, Alex, someone signed out and Tom with "Can view only" can make, and "step 4m" (Tom can't put a budget on her card or change its limit, and his card reminder never names it).
+
+Why: the owner's rule (D667, D668), kept the way D291 keeps every other link.
+
+### D674. The card statement reminder, in detail
+
+Decided 23 Nov 2026 in step 4m. Adds to D560, D561, D564 and D668.
+
+- **Which cards:** every open credit card with a statement day (D13). A pay-later debt has no statement day in PrePenny, so it has no reminder.
+- **When:** at 9am on the day 3 days before the statement day, which falls on that day of the month or the month's last day when it's shorter (D13): a statement on the 31st falls on Mon 30 Nov, so its reminder is Fri 27 Nov. It's due until quiet hours start at 9pm; nothing comes from 9pm to 8am (D560).
+- **Words:** "Credit card statement on Sun 15 Nov. £420.99 of £1,200.00 used.", with the card's own name and what's used now (D671). A card with no limit typed in: "Credit card statement on Sun 15 Nov. £420.99 used." With amounts hidden: "Credit card statement on Sun 15 Nov." Cards with a statement the same day come in one notification, one sentence each.
+- **Once only**, by its statement day (`reminders_sent`, kind `card`), and checked again at that moment, as every reminder is (D563): turned off, or amounts hidden since, and it isn't sent.
+- **On More, Reminders:** "Before a card's statement", with "At 9am, 3 days before the statement day of each credit card that has one: "Credit card statement on Sun 15 Nov. £420.99 of £1,200.00 used."". A tap on the notification opens Debts when PrePenny isn't open; when it is, it comes to the front as it was, as every reminder's tap does since step 4e.
+
+Test: `apps/web/test/unit/card-limits.test.ts`, `supabase/tests/database/50-card-limits.test.sql` part 5, `e2e/card-reminders.spec.ts` test 1.
+
+Why: the owner's answer (D668), with times and words as the other reminders have them.
+
+### D675. How the Debts screens show a card's limit
+
+Decided 23 Nov 2026 in step 4m. Adds to D235, D236 and D667.
+
+- **The Debts tab:** under a card's "Paid off on" line, "£420.99 of £1,200.00 used", and when there's a warning, its words on a line of their own.
+- **A card's own page:** a **Limit** card under Left now: "£420.99 of £1,200.00 used", then what that is, "What you owe on it now." or "What you owe on it now, plus £40.00 spent on it from Food that its bill hasn't paid yet." (naming only the budgets with spending in that figure, D676), then the warning when there is one.
+- **The warning** is in Tight's colours, never Short's red: a card over its limit isn't money short in an account. The words say it all, so colour is never the only signal (VOICE.md).
+- **Unchanged:** a card with no limit, Home (one warning at a time, and the lowest point stays where it was, D442), and Sam's example, which has no limit typed in, so every earlier figure and screen stays as it was.
+
+Test: `apps/web/test/unit/card-limits.test.ts` ("What the Debts screens show"), `e2e/card-limits.spec.ts` at 320px and 360px in light and dark, with axe and 200% text. Screenshots: `docs/screens/4m`.
+
+Why: the owner's words (D667), where the Debts screens already show each card's figures.
+
+### D676. What the outside review of step 4m changed
+
+Decided 23 Nov 2026 in step 4m, from an outside review of its engine, database and phone changes, which tried each case on the local database. Adds to D670, D671, D673 and D675.
+
+- **Making a shared card private was refused with "not-found"** when the other person had a budget of their own on it, private to them: the database tried to take it off the card inside the change that made the card private, which can't touch a record private to someone else. Now it's refused plainly first, as "partner-budget": "Tom has a budget on Joint card, so it stays shared. Tom can choose another card for it first." The same for a shared budget the other person added. The person's own shared budgets still come off it.
+- **Changing a card to a loan gave a private budget away:** the database counted budgets the person couldn't see, and refused. Now it counts only budgets they can see; one they can't is then on no card (D670).
+- **A backup with a budget on a card couldn't be read back:** the budget kept the card's old id while the card got a new one. Now the card's new id goes with it.
+- **A bill paid early lost the spending after it** from what's used and from the plan ahead. Now a ticked bill pays off what was spent by the day it was paid, and later spending waits for the next bill (D671).
+- **A budget on something that isn't a card stopped the plan working out** on the phone, and a copy made on leaving could be refused for one. Now such a budget is on no card, in the engine and the database alike (D670), and the phone keeps the link as the server has it, so nothing is sent back for it.
+- **The card's page named budgets with nothing spent** ("from Food and Treats" with Treats at £0.00). Now only the budgets with spending in the figure.
+- **Asked of the owner, not changed:** spending typed in as part of the card's balance would be counted twice (question 36).
+- **Checked and found fine:** the sums and dates in `limits.ts` (days before today, a past bill not ticked, a removed bill, roll-over, "over" as strictly more, one conversion per amount), the reminder's day, time, once-only key and hidden amounts, the database's field mapping both ways, leaving, joining, bringing a plan in and sharing an account.
+
+Test: `packages/engine/test/unit/card-limits.test.ts` (3 new: a bill paid early, a budget left on a loan or a card that's gone, only budgets with spending named), `apps/web/test/unit/card-limits.test.ts` (a backup read back, the link kept as the server has it, the refusal's words), `supabase/tests/database/50-card-limits.test.sql` (59 checks, 8 new; with either old rule, its checks fail).
+
+Why: each was shown by the review with a case that went wrong.
+
+## The owner's answers to step 4m's questions
+
+D677 to D679 are the owner's answers to questions 34, 35 and 36, given on 24 Nov 2026 with the instructions to build the hint in D679 on step 4m's pull request.
+
+### D677. Question 34: planned spending on a card, kept as built
+
+The owner's answer to question 34, 24 Nov 2026. Confirms D671 and D672.
+
+- Ahead, the rest of a pay-later budget's month counts as used on its card from the month's first day, the safe side, as a budget leaves "all at the start" (brief 4.5, D2).
+- A month's spending stays on the card until its bill is ticked as paid, as Left now counts only ticked payments (D99).
+
+Nothing in the app changes.
+
+Test: `packages/engine/test/unit/card-limits.test.ts` ("What a pay-later budget puts on its card").
+
+Why: the owner's answer.
+
+### D678. Question 35: two smaller choices, kept as built
+
+The owner's answer to question 35, 24 Nov 2026. Confirms D669 and D674.
+
+- A card reminder for a card with no limit typed in says "Credit card statement on Sun 15 Nov. £420.99 used."
+- "Which card is it on?" lists pay-later plans such as Pay in 3 beside the cards, as PrePenny keeps pay-later cards and pay-later plans as one kind of debt (D98), and either can have a limit.
+
+Nothing in the app changes.
+
+Test: `apps/web/test/unit/card-limits.test.ts`, `e2e/card-limits.spec.ts` test 3.
+
+Why: the owner's answer.
+
+### D679. Question 36: food typed in as part of a card's balance
+
+The owner's answer to question 36, 24 Nov 2026. Keeps D671's sums, and adds a line.
+
+- **The sums stay as built:** used is what the card's debt has left plus what's spent on it from its pay-later budgets and not paid by a bill (D671). So the card's balance, as typed, leaves out that spending.
+- **Where a card's balance is typed, the app says so,** naming each budget on that card: "Leave out what's spent from Food: PrePenny counts it from your budget." With more than one budget: "Leave out what's spent from Food and Treats: PrePenny counts it from your budgets." It's the line under **What the statement shows now** in **Update from statement**, read out with the box.
+- **Only Update from statement**, because it's the one place a card's balance is typed once a budget can be on it: **Add a debt** (and setup) asks "What you owe now" for a new card, which no budget is on yet, and **Change its details** doesn't ask for the balance.
+- **Which budgets:** each pay-later budget on the card whose spending can still count on it: those that haven't ended, and any with spending its bill hasn't paid (D670, D671). A card with none, and a debt that isn't a card, have no line.
+- **The help article** on debts says it too, in "A card's limit": "When you update a card's balance from its statement, leave out what's spent from a pay-later budget on it, as PrePenny counts that from the budget. **Update from statement** says so, naming the budget: "Leave out what's spent from Food: PrePenny counts it from your budget.""
+
+Test: `apps/web/test/unit/card-limits.test.ts` ("Update from statement says to leave a budget's spending out": which budgets are named, and the words for one, two and three), `e2e/card-limits.spec.ts` test 4 (one budget, two budgets, a card with none and a loan, at 320px and 360px in light and dark, with axe and 200% text). Screenshot: `docs/screens/4m/statement-hint-360-light.png`.
+
+Why: the owner's answer.
+
+### D680. Signing up in the end-to-end tests waits as long as the step takes
+
+Decided 24 Nov 2026, from GitHub's run of step 4m's pull request after D679.
+
+- **What happened.** Part 2 of the end-to-end tests failed once: "Your data", test 5, in dark mode at 320px. It had signed up from More and was still on the sign-in page 5 seconds after **Sign up**, so it never reached More. The same test passed in light mode in that run, on the push before, and on the building computer.
+- **Why.** After **Sign up**, the phone checks the code, checks two-step sign-in, and puts the plan up as the account's first copy, then opens More: three trips to the server. The shared helper `signUpFromMore` (`e2e/two-phones.ts`), and `expectSignedInOnMore` in `e2e/sign-in.spec.ts`, waited the default 5 seconds for that, while the same step elsewhere waits 30 (`e2e/your-plan.spec.ts` test 13), as do the other waits for a plan going up or coming down after signing in (20 to 30 seconds). A busy GitHub machine took longer than 5 seconds.
+- **Now** both wait up to 30 seconds. A sign-up that's refused still fails at once: it never reaches More.
+
+Test: `e2e/your-data.spec.ts` and `e2e/sign-in.spec.ts` at 320px and 360px in light and dark, against the local Supabase.
+
+Why: a wait shorter than the step it waits for fails by chance; this one now matches the others for the same step.

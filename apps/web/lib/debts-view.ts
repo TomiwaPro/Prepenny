@@ -137,6 +137,25 @@ export interface DebtTick {
   readonly amount: Pence;
 }
 
+/**
+ * A card's limit (step 4m, D669 to D672): what's used of it, and one warning
+ * at a time (VOICE.md): over the limit now, or the first day the plan takes
+ * it over. Only for a card with a limit typed in: one without looks as it
+ * did before.
+ */
+export interface LimitView {
+  /** What you owe on it now, plus what's spent on it and not paid by its bill yet. */
+  readonly used: MinorUnits;
+  readonly limit: MinorUnits;
+  /** The spending inside `used`, and the budgets it's from, by name. */
+  readonly spent: MinorUnits;
+  readonly budgets: readonly string[];
+  /** How much it's over the limit now, or null. */
+  readonly overNow: MinorUnits | null;
+  /** When it isn't over now: the first day ahead the plan takes it over, and by how much that day. */
+  readonly overOn: { readonly date: string; readonly amount: MinorUnits } | null;
+}
+
 export interface DebtView {
   readonly id: string;
   /** The debt as it's stored, for its edit sheet. */
@@ -161,6 +180,15 @@ export interface DebtView {
   readonly isEstimate: boolean;
   readonly rows: readonly DebtRowView[];
   readonly card: CardView | null;
+  /** A card's limit and what's used of it (step 4m), or null with no limit typed in. */
+  readonly limit: LimitView | null;
+  /**
+   * A card's pay-later budgets, by name, whose spending can still count on
+   * it: those that haven't ended, and any with spending its bill hasn't paid
+   * (D670, D671). Update from statement says to leave their spending out of
+   * the balance (question 36, D679). None for a debt that isn't a card.
+   */
+  readonly cardBudgets: readonly string[];
   readonly toTick: readonly DebtTick[];
   /** How many payments are linked to it, so the page can say when there are none. */
   readonly linkedSeries: number;
@@ -460,6 +488,35 @@ function cardOf(records: PlanRecords, plan: DebtPlan, today: string): CardView |
   };
 }
 
+function limitOf(records: PlanRecords, plan: DebtPlan): LimitView | null {
+  const use = plan.card;
+  if (use === null || use.limit === null) return null;
+  const first = use.overLimit[0];
+  return {
+    used: use.used,
+    limit: use.limit,
+    spent: use.spent,
+    budgets: use.spentFrom.flatMap((id) => {
+      const budget = (records.budgets ?? []).find((one) => one.id === id);
+      return budget === undefined ? [] : [budget.name];
+    }),
+    overNow: use.overNow,
+    overOn:
+      use.overNow !== null || first === undefined ? null : { date: first.date, amount: first.over },
+  };
+}
+
+function cardBudgetsOf(records: PlanRecords, plan: DebtPlan, today: string): string[] {
+  const use = plan.card;
+  if (use === null) return [];
+  return use.budgetIds.flatMap((id) => {
+    const budget = (records.budgets ?? []).find((one) => one.id === id);
+    if (budget === undefined) return [];
+    const going = budget.endsOn === undefined || budget.endsOn >= today;
+    return going || use.spentFrom.includes(id) ? [budget.name] : [];
+  });
+}
+
 function viewOf(
   records: PlanRecords,
   plan: DebtPlan,
@@ -491,6 +548,8 @@ function viewOf(
     isEstimate: plan.isEstimate,
     rows,
     card: cardOf(records, plan, today),
+    limit: limitOf(records, plan),
+    cardBudgets: cardBudgetsOf(records, plan, today),
     toTick,
     linkedSeries: records.series.filter((one) => one.debtId === debt.id).length,
     planned: debt.closed === true ? null : plannedOf(records, plan, today, to),
