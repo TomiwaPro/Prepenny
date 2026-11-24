@@ -575,9 +575,9 @@ function TakeOff({
       </div>
       <div aria-live="polite">
         {answer === 'yes' ? (
-          <ul className={`${styles.note} ${styles.historyList}`} data-testid="take-off-weeks">
+          <ul className={styles.takeOffWeeks} data-testid="take-off-weeks">
             {offer.weeks.map((week) => (
-              <li key={week.start} className={`${styles.historyLine} num`}>
+              <li key={week.start} className={`${styles.takeOffWeek} num`}>
                 {t.weekInstead(
                   weekWords(weekName(offer.unit, week), today),
                   formatMoney(week.after),
