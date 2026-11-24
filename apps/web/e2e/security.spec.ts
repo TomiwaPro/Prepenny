@@ -398,7 +398,7 @@ for (const person of PEOPLE) {
       account: 'Jess savings',
       balance: '355',
       expected: '£355.00',
-      difference: 'They match.',
+      difference: 'exactly',
       toTick: 1,
     });
     await page.goto('/app/debts/');

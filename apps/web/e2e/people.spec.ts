@@ -180,7 +180,7 @@ async function priyaJourney(page: Page) {
     account: 'Current account',
     balance: amountForTyping(end - 1000),
     expected: money(end),
-    difference: "That's £10.00 less.",
+    difference: '£10.00 less',
     toTick: 0,
   });
   records = withCommands(records, PRIYA_TODAY, [balanceUpdate('current', end - 1000, PRIYA_TODAY)]);
@@ -271,7 +271,7 @@ async function deeJourney(page: Page) {
     account: null,
     balance: '330',
     expected: money(end),
-    difference: `That's ${money(33000 - end)} more.`,
+    difference: `${money(33000 - end)} more`,
     toTick: 1,
   });
   records = withCommands(records, DEE_TODAY, [
@@ -352,7 +352,7 @@ async function kofiJourney(page: Page) {
     account: 'Current account',
     balance: amountForTyping(end + 2000),
     expected: money(end),
-    difference: "That's £20.00 more.",
+    difference: '£20.00 more',
     toTick: 0,
   });
   records = withCommands(records, KOFI_TODAY, [balanceUpdate('current', end + 2000, KOFI_TODAY)]);
@@ -444,7 +444,7 @@ async function jessAndTomJourney(page: Page) {
     account: 'Joint account',
     balance: amountForTyping(end - 1000),
     expected: money(end),
-    difference: "That's £10.00 less.",
+    difference: '£10.00 less',
     toTick: 0,
   });
   records = withCommands(records, COUPLE_TODAY, [balanceUpdate('joint', end - 1000, COUPLE_TODAY)]);
@@ -532,7 +532,7 @@ async function aliJourney(page: Page) {
     account: null,
     balance: '-310',
     expected: money(end),
-    difference: `That's ${money(-31000 - end)} more.`,
+    difference: `${money(-31000 - end)} more`,
     toTick: 0,
   });
   records = withCommands(records, ALI_TODAY, [balanceUpdate('current', -31000, ALI_TODAY)]);
@@ -638,7 +638,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         account: 'Current account',
         balance: '237.54',
         expected: '£237.54',
-        difference: 'They match.',
+        difference: 'exactly',
         toTick: 1,
       });
       await expect(page.getByTestId('balance')).toHaveText('£237.54');

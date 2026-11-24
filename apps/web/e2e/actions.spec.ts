@@ -99,7 +99,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme });
     });
 
-    test('test 1: Update balance on Sun 25 Oct, typing £237.54, says the plan and the bank match', async ({
+    test('test 1: Update balance on Sun 25 Oct, typing £237.54, says the bank shows exactly what PrePenny expected', async ({
       page,
     }) => {
       await openHome(page);
@@ -112,7 +112,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const compare = sheet.getByTestId('balance-compare');
       await expect(compare).toContainText('The plan expected £237.54 by the end of today.');
       await expect(compare).toContainText('Your bank shows £237.54.');
-      await expect(compare).toContainText('They match.');
+      // Only those two: the last step says how they compare (D688).
+      await expect(compare.locator('p')).toHaveCount(2);
+      await expect(compare).not.toContainText('They match.');
       await noAxeProblems(page);
 
       await sheet.getByRole('button', { name: 'Next' }).click();
@@ -128,6 +130,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(sheet.getByTestId('balance-lowest')).toContainText(
         '£4.53 on Sun\u00a01\u00a0Nov, after Rent',
       );
+      // The example's balance was checked at 8:30am the same day.
+      await expect(sheet.getByTestId('bank-shows')).toHaveText(
+        /^Your bank shows exactly what PrePenny expected since \d{1,2}:\d{2}(am|pm) today\.$/,
+      );
+      await expect(sheet.getByRole('radio')).toHaveCount(0);
       await sheet.getByRole('button', { name: 'Done' }).click();
       await expect(sheet).toBeHidden();
 
@@ -160,7 +167,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const compare = sheet.getByTestId('balance-compare');
       await expect(compare).toContainText('The plan expected £604.53 by the end of today.');
       await expect(compare).toContainText('Your bank shows £600.00.');
-      await expect(compare).toContainText("That's £4.53 less.");
+      // Only those two: the last step says it's £4.53 less (D688).
+      await expect(compare.locator('p')).toHaveCount(2);
+      await expect(compare).not.toContainText("That's £4.53 less.");
       await sheet.getByRole('button', { name: 'Next' }).click();
 
       // Everything from today or earlier, oldest first.

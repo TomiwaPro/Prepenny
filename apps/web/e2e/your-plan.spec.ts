@@ -244,7 +244,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         account: null,
         balance: '301.25',
         expected: '£267.54',
-        difference: "That's £33.71 more.",
+        difference: '£33.71 more',
         toTick: 0,
       });
       await expect(second.page.getByTestId('balance')).toContainText('£301.25', {
@@ -256,7 +256,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         account: null,
         balance: '299.00',
         expected: '£301.25',
-        difference: "That's £2.25 less.",
+        difference: '£2.25 less',
         toTick: 0,
       });
       await expect(page.getByTestId('balance')).toContainText('£299.00', { timeout: 20_000 });
@@ -379,7 +379,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         account: null,
         balance: '250.00',
         expected: '£267.54',
-        difference: "That's £17.54 less.",
+        difference: '£17.54 less',
         toTick: 0,
       });
       await expect(page.getByTestId('offline-note')).toHaveText(strings.banners.offlineSending);
@@ -519,7 +519,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         account: null,
         balance: '301.25',
         expected: '£267.54',
-        difference: "That's £33.71 more.",
+        difference: '£33.71 more',
         toTick: 0,
       });
       await expect(second.page.getByTestId('balance')).toContainText('£301.25', {
@@ -529,7 +529,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         account: null,
         balance: '299.00',
         expected: '£301.25',
-        difference: "That's £2.25 less.",
+        difference: '£2.25 less',
         toTick: 0,
       });
       await expect(page.getByTestId('balance')).toContainText('£299.00', { timeout: 20_000 });
@@ -1008,7 +1008,7 @@ test('16. a phone closed part-way through bringing a change down shows the chang
     account: null,
     balance: '301.25',
     expected: '£267.54',
-    difference: "That's £33.71 more.",
+    difference: '£33.71 more',
     toTick: 0,
   });
   // It has brought the change down and noted it as seen, then the rebuild

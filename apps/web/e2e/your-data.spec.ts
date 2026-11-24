@@ -104,7 +104,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         account: null,
         balance: '250.00',
         expected: '£267.54',
-        difference: "That's £17.54 less.",
+        difference: '£17.54 less',
         toTick: 0,
       });
 
@@ -168,7 +168,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         account: null,
         balance: '300.00',
         expected: '£267.54',
-        difference: "That's £32.46 more.",
+        difference: '£32.46 more',
         toTick: 0,
       });
       await expect(page.getByTestId('balance')).toContainText('£300.00');
