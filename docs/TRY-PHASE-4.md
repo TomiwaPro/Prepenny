@@ -433,7 +433,7 @@ Spending money in the joint account:
 
 Less, taken off, then Undo:
 
-2. On device A, tap **Update balance**, choose **Joint account**, type any amount and tap **Next**. Note the figure in "The plan expected £... by the end of today." Tap **Back**, and type that figure plus 14 (if it says £500.00, type `514`): the bank is £40.00 short of what PrePenny expected, with this week's £54.00 still to spend. Tap **Next**, then **Next** again.
+2. On device A, tap **Update balance**, choose **Joint account**, type any amount and tap **Next**. Note the figure in "The plan expected £... by the end of today." Tap **Back**, and type that figure plus 14 (if it says £500.00, type `514`): the bank is £40.00 short of what PrePenny expected, with this week's £54.00 still to spend. Tap **Next**: step 2 says only "The plan expected £... by the end of today." and "Your bank shows £....", with no "That's ... more." under them (D688). Tap **Next** again.
 3. Tick everything in the list except **Test spending**, which is still to spend, and tap **Done**.
 4. Under "Balance updated": "Your bank shows £40.00 less than PrePenny expected since [the day of the joint account's last update]." (or "since [its time] today" if that was today), then **Lowest point ahead**, then "Take £40.00 off your spending money?" with **Yes, take it off** and **No, leave it as it is**, neither chosen.
 5. Tap **Done** without choosing: "Choose Yes or No first." Choose **Yes, take it off**: a line such as "This week: £14.00 instead of £54.00." ("This month: ..." if your plan goes by calendar month). Tap **Done**. The bar at the bottom says "£40.00 taken off your spending money."
