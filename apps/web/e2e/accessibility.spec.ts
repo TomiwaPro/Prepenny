@@ -34,7 +34,6 @@ import {
   ZOOMED,
   zoomedProblems,
 } from './large-text.ts';
-import { helperInCharge } from './offline-helper.ts';
 import { box, expectStep, startSetup } from './setup.ts';
 
 /** The ways the undo bar is checked: the text size, and the window. */
@@ -244,43 +243,6 @@ test.describe('Item 21: the Tab order with the undo bar showing', () => {
     );
   });
 
-  for (const size of SIZES.filter((one) => one.name !== '400% text')) {
-    const usual = size.css === null && size.viewport === null;
-    test(`with a new version waiting, at ${size.name}: the update note ${usual ? 'shows with' : 'waits behind'} the undo bar, and they cover less than half`, async ({
-      page,
-    }) => {
-      if (size.viewport !== null) await page.setViewportSize(size.viewport);
-      await openScreen(page, '/app/', 'Home');
-      if (size.css !== null) await page.addStyleTag({ content: size.css });
-      await helperInCharge(page);
-      // This phone now plays an older version, and PrePenny comes back on screen.
-      await page.evaluate(settingScript, [
-        TEST_SETTING_KEY,
-        { version: { database: '20261121100000', build: 'older' } },
-      ] as const);
-      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-      const note = page.getByTestId('update-note');
-      await expect(note).toBeVisible();
-      await CHANGES[0]?.change(page);
-      await expect(page.getByTestId('undo-bar')).toBeVisible();
-      if (usual) {
-        // At the usual text size there's room for both (D202).
-        await expect(note).toBeVisible();
-      } else {
-        // With very large text, one at a time: the bar first (D708).
-        await expect(note).toHaveCount(0);
-      }
-      expect(await bottomCover(page)).toBeLessThan(0.5);
-      // Once the bar has gone, the note is back.
-      await page
-        .getByRole('navigation', { name: 'Main' })
-        .getByRole('link', { name: strings.nav.comingUp })
-        .click();
-      await expect(page.getByTestId('undo-bar')).toHaveCount(0);
-      await expect(note).toBeVisible();
-    });
-  }
-
   test('at the usual text size, the bar has its full words', async ({ page }) => {
     await openScreen(page, '/app/', 'Home');
     await CHANGES[0]?.change(page);
@@ -316,6 +278,53 @@ test.describe('Item 21: the Tab order with the undo bar showing', () => {
       });
     await expect.poll(gap).toBeGreaterThanOrEqual(0);
   });
+});
+
+/**
+ * The update note and the undo bar together (D202, D708). With no offline
+ * helper, the new version is never on the phone, so PrePenny never loads it
+ * by itself: the note is found and stays, as on a weak signal, for as long as
+ * the test looks. With a helper, it would load the new version at the first
+ * quiet moment, taking the note and the bar with it (step 4h, D594).
+ */
+test.describe('With a new version waiting', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  for (const size of SIZES.filter((one) => one.name !== '400% text')) {
+    const usual = size.css === null && size.viewport === null;
+    test(`with a new version waiting, at ${size.name}: the update note ${usual ? 'shows with' : 'waits behind'} the undo bar, and they cover less than half`, async ({
+      page,
+    }) => {
+      if (size.viewport !== null) await page.setViewportSize(size.viewport);
+      await openScreen(page, '/app/', 'Home');
+      if (size.css !== null) await page.addStyleTag({ content: size.css });
+      // This phone now plays an older version, and PrePenny comes back on screen.
+      await page.evaluate(settingScript, [
+        TEST_SETTING_KEY,
+        { version: { database: '20261121100000', build: 'older' } },
+      ] as const);
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      const note = page.getByTestId('update-note');
+      await expect(note).toBeVisible();
+      await CHANGES[0]?.change(page);
+      await expect(page.getByTestId('undo-bar')).toBeVisible();
+      if (usual) {
+        // At the usual text size there's room for both (D202).
+        await expect(note).toBeVisible();
+      } else {
+        // With very large text, one at a time: the bar first (D708).
+        await expect(note).toHaveCount(0);
+      }
+      expect(await bottomCover(page)).toBeLessThan(0.5);
+      // Once the bar has gone, the note is back.
+      await page
+        .getByRole('navigation', { name: 'Main' })
+        .getByRole('link', { name: strings.nav.comingUp })
+        .click();
+      await expect(page.getByTestId('undo-bar')).toHaveCount(0);
+      await expect(note).toBeVisible();
+    });
+  }
 });
 
 /** Whatever is moving: animations running, and transitions that would run. */
