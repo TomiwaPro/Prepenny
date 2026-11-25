@@ -18,15 +18,21 @@ html {
   scroll-padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + var(--space-4));
 }
 
-/* And clear of the undo bar above it while it shows, however big the text (WCAG 2.4.11). */
+/*
+ * And clear of the undo bar and the update note above it while they show,
+ * however long their words and however big the text (WCAG 2.4.11): by their
+ * own height, measured (lib/bottom-notes.ts, step 4o, D708), or 8rem before
+ * it's known.
+ */
 html:has([data-undo-bar="floating"]),
 html:has([data-bottom-notes] :is([data-undo-bar], [data-update-note])) {
-  scroll-padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 8rem);
-}
-
-/* The update note and the undo bar together (D202). */
-html:has([data-bottom-notes] [data-undo-bar]):has([data-bottom-notes] [data-update-note]) {
-  scroll-padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 12rem);
+  scroll-padding-bottom: calc(
+    var(--nav-height) +
+    env(safe-area-inset-bottom) +
+    var(--space-2) +
+    var(--bottom-notes, 8rem) +
+    var(--space-4)
+  );
 }
 
 body {
@@ -36,6 +42,24 @@ body {
   color: var(--ink);
   font-size: var(--size-body);
   overflow-wrap: break-word;
+  /*
+   * The page, measured in lines of text, so a part can tell when the text
+   * is very large for the screen (step 4o, D712).
+   */
+  container: prepenny-page / inline-size;
+}
+
+/*
+ * Very large text: the screen is fewer than 8 lines of text wide, as with
+ * 300% text on a 320px phone or 400% on any. A word wider than the screen,
+ * such as a long name or an amount, goes on to the next line rather than
+ * off the side. At 200% text on any phone nothing here applies, so nothing
+ * changes there (step 4o, D712).
+ */
+@container prepenny-page (width < 8rem) {
+  body * {
+    overflow-wrap: anywhere;
+  }
 }
 
 h1,

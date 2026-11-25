@@ -6,12 +6,16 @@
   z-index: 10;
   background: var(--card);
   border-top: 1px solid var(--card-edge);
-  padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+  padding: var(--space-1) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));
 }
 
 .list {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /*
+   * Each place at least as wide as its longest word, so "Coming" never
+   * spills into its neighbours at 200% text on a 320px phone (step 4o, D708).
+   */
+  grid-template-columns: repeat(4, minmax(min-content, 1fr));
   max-width: var(--column);
   margin: 0 auto;
 }
@@ -21,12 +25,13 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  min-height: 3.25rem;
+  gap: var(--space-1);
+  /* Up to twice its size, as at 200% text, and no further (step 4o, D708). */
+  min-height: min(3.25rem, 104px);
   border-radius: var(--radius-inner);
   text-decoration: none;
   color: var(--ink-muted);
-  font-size: var(--size-label);
+  font-size: min(var(--size-label), 24px);
   font-weight: 600;
   text-align: center;
 }

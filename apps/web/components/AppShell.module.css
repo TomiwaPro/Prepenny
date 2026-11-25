@@ -7,9 +7,19 @@
     calc(var(--nav-height) + env(safe-area-inset-bottom) + var(--space-6));
 }
 
-/* Room for the undo bar above the navigation, so it never covers the last row. */
+/*
+ * Room for the undo bar above the navigation, so it never covers the last
+ * row: its own height, measured, with the update note when that shows too
+ * (lib/bottom-notes.ts, step 4o, D708), or 8rem before it's known.
+ */
 .withBar {
-  padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 8rem);
+  padding-bottom: calc(
+    var(--nav-height) +
+    env(safe-area-inset-bottom) +
+    var(--space-2) +
+    var(--bottom-notes, 8rem) +
+    var(--space-6)
+  );
 }
 
 .notes > * {
@@ -20,15 +30,18 @@
   margin-bottom: 0;
 }
 
+/*
+ * Inside the main part since step 4o (D711): its own gap after it is taken
+ * back, so the screen starts exactly where it did, with or without a note.
+ */
+.notes {
+  margin-bottom: calc(-1 * var(--card-gap));
+}
+
 .main {
   display: flex;
   flex-direction: column;
   gap: var(--card-gap);
-}
-
-/* Room for both the update note and the undo bar (D202). */
-.withBoth {
-  padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 12rem);
 }
 
 /* The update note and the undo bar, one above the other, just above the navigation. */
