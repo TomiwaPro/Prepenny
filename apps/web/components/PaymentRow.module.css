@@ -145,4 +145,10 @@
     font-size: min(var(--size-small), 10vw);
     white-space: normal;
   }
+
+  /* The date under the name, such as "Mon 26 Oct", on one line too. */
+  .second,
+  .third {
+    font-size: min(var(--size-small), 10vw);
+  }
 }

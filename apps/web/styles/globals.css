@@ -57,7 +57,7 @@ body {
  * changes there (step 4o, D712).
  */
 @container prepenny-page (width < 8rem) {
-  body * {
+  body > * {
     overflow-wrap: anywhere;
   }
 }

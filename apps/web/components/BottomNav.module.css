@@ -16,6 +16,8 @@
    * spills into its neighbours at 200% text on a 320px phone (step 4o, D708).
    */
   grid-template-columns: repeat(4, minmax(min-content, 1fr));
+  /* Whole words only, whatever the text size: they stop growing at 200% (D708, D712). */
+  overflow-wrap: normal;
   max-width: var(--column);
   margin: 0 auto;
 }
