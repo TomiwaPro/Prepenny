@@ -343,6 +343,27 @@ export const SHEETS: readonly {
     title,
     open: (page: Page) => page.getByRole('button', { name, exact: true }).click(),
   })),
+  // The help sheets beside what can confuse (step 4h, D596; step 4n-2,
+  // D695), in the every-screen checks since step 4o.
+  {
+    path: '/app/',
+    heading: 'Home',
+    title: 'Why your lowest point is on Sun 1 Nov',
+    open: (page: Page) => page.getByTestId('lowest-why').click(),
+  },
+  {
+    path: '/app/coming-up/',
+    heading: 'Coming up',
+    title: strings.comingUp.howToRead,
+    open: (page: Page) =>
+      page.getByRole('button', { name: strings.comingUp.howToReadButton, exact: true }).click(),
+  },
+  {
+    path: '/app/debts/',
+    heading: 'Debts',
+    title: 'Why Owed now is £3,214.86',
+    open: (page: Page) => page.getByTestId('owed-why').click(),
+  },
   // Something looks wrong, from the end of a screen (step 4i, D603), with
   // the consent message for a picture showing.
   ...(

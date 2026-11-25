@@ -410,6 +410,17 @@ test("every screen's heading is 22px, and setup's first screen's line 20px (DESI
   expect(await size(page.getByText(strings.app.tagline, { exact: true }))).toBe('20px');
 });
 
+test("the tour's panel at 400% text, with wider spacing and zoomed: nothing off the side or cut off", async ({
+  page,
+}) => {
+  await page.goto('/app/#tour');
+  await expect(page.getByRole('dialog', { name: /Tour of Home/ })).toBeVisible();
+  expect(await layoutProblems(page), 'usual text').toEqual([]);
+  expect(await veryLargeTextProblems(page), '400% text').toEqual([]);
+  expect(await widerSpacingProblems(page), 'wider spacing').toEqual([]);
+  expect(await zoomedProblems(page), 'zoomed').toEqual([]);
+});
+
 test.describe('The navigation with large text', () => {
   for (const percent of [200, 300, 400]) {
     test(`at ${percent}% text, each place's word stays inside its own place, and the bar covers under a quarter`, async ({
