@@ -24,6 +24,16 @@ function placeOf(index: number, count: number): string {
   return (index === count - 1 ? styles.end : styles.middle) ?? '';
 }
 
+/** The dates under a chart, each said once, and only one where they'd be in the same place. */
+function distinct(dates: readonly DateLabel[]): DateLabel[] {
+  const shown: DateLabel[] = [];
+  for (const date of dates) {
+    if (shown.some((one) => one.words === date.words || one.x === date.x)) continue;
+    shown.push(date);
+  }
+  return shown;
+}
+
 export function ChartFrame({
   scale,
   dates,
@@ -79,10 +89,10 @@ export function ChartFrame({
       {under ??
         (dates === undefined ? null : (
           <div className={styles.dates}>
-            {dates.map((date, index) => (
+            {distinct(dates).map((date, index, shown) => (
               <span
-                key={date.words}
-                className={placeOf(index, dates.length)}
+                key={`${date.x}-${date.words}`}
+                className={placeOf(index, shown.length)}
                 style={{ left: percent(date.x) }}
               >
                 {date.words}
@@ -123,9 +133,12 @@ export function FiguresTable({
   caption,
   head,
   rows,
+  chart,
 }: {
   /** What the table is, for screen readers. */
   readonly caption: string;
+  /** The id of the chart's heading, so screen readers hear which chart's figures a button opens. */
+  readonly chart?: string;
   readonly head: readonly string[];
   readonly rows: readonly (readonly string[])[];
 }) {
@@ -138,6 +151,7 @@ export function FiguresTable({
         className={styles.toggle}
         aria-expanded={open}
         aria-controls={id}
+        aria-describedby={chart}
         onClick={() => setOpen((now) => !now)}
       >
         {open ? strings.charts.hideFigures : strings.charts.showFigures}

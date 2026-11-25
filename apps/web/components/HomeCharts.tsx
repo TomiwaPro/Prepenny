@@ -10,6 +10,7 @@
 
 import { addDays, formatDate, parseDate } from '@prepenny/engine';
 import { amountScale, stepArea, stepLine, VIEW, xOfDay, yOf } from '../lib/chart-scale.ts';
+import { monthsSummary } from '../lib/chart-words.ts';
 import { dateTile, formatDay, formatMonth } from '../lib/dates.ts';
 import type { HomeView } from '../lib/home.ts';
 import type { BalanceChart, MonthBar, PayChart } from '../lib/home-charts.ts';
@@ -26,6 +27,17 @@ const t = strings.charts;
 function shortDate(date: string): string {
   const tile = dateTile(date);
   return `${tile.day} ${tile.month}`;
+}
+
+/** "Oct", or "Apr 2027" when it isn't this year: for a chart over more than about 4 months. */
+export function monthWords(date: string, today: string): string {
+  const month = strings.dates.months[Number(date.slice(5, 7)) - 1] ?? '';
+  return date.slice(0, 4) === today.slice(0, 4) ? month : `${month}\u00a0${date.slice(0, 4)}`;
+}
+
+/** The words for a date under the balance chart: the day for 8 weeks, the month for longer. */
+function dateWords(date: string, from: string, to: string): string {
+  return parseDate(to) - parseDate(from) > 120 ? monthWords(date, from) : shortDate(date);
 }
 
 function middleOf(from: string, to: string): string {
@@ -116,12 +128,12 @@ function BalanceCard({ chart, today }: { readonly chart: BalanceChart; readonly 
           />
         }
         dates={[
-          { x: 0, words: shortDate(chart.from) },
+          { x: 0, words: dateWords(chart.from, chart.from, chart.to) },
           {
             x: dayCentre(chart.from, chart.to, middleOf(chart.from, chart.to)),
-            words: shortDate(middleOf(chart.from, chart.to)),
+            words: dateWords(middleOf(chart.from, chart.to), chart.from, chart.to),
           },
-          { x: VIEW, words: shortDate(chart.to) },
+          { x: VIEW, words: dateWords(chart.to, chart.from, chart.to) },
         ]}
       />
       <div className={styles.keys}>
@@ -166,7 +178,12 @@ function BalanceCard({ chart, today }: { readonly chart: BalanceChart; readonly 
           </div>
         )}
       </dl>
-      <FiguresTable caption={heading} head={[b.weekFrom, b.lowest, b.atEnd]} rows={weeks} />
+      <FiguresTable
+        caption={heading}
+        chart="chart-balance"
+        head={[b.weekFrom, b.lowest, b.atEnd]}
+        rows={weeks}
+      />
     </section>
   );
 }
@@ -202,9 +219,10 @@ function PayCard({ chart, today }: { readonly chart: PayChart; readonly today: s
           </li>
         ))}
         <li className={`${styles.part} ${styles.left}`}>
+          {/* Short is under the floor, minus any overdraft limit, as everywhere else (brief 5.5). */}
           <span className={styles.partName}>
-            {chart.leftAtEnd < 0 ? p.shortAtEnd : p.leftAtEnd}
-            {chart.leftAtEnd < 0 ? <StatusPill status="short" /> : null}
+            {chart.leftAtEnd < chart.floor ? p.shortAtEnd : p.leftAtEnd}
+            {chart.leftAtEnd < chart.floor ? <StatusPill status="short" /> : null}
           </span>
           <span className={styles.partAmount}>{formatMoney(chart.leftAtEnd)}</span>
           {chart.leftAtEnd > 0 ? (
@@ -233,13 +251,7 @@ function MonthsCard({
   const m = t.months;
   const scale = amountScale(months.flatMap((one) => [one.in, one.out]));
   const height = (amount: number) => `${((amount / scale.high) * 100).toFixed(2)}%`;
-  const moreIn = months.filter((one) => one.in > one.out).length;
-  const summary =
-    moreIn === months.length
-      ? m.moreInEvery
-      : moreIn === 0
-        ? m.moreOutEvery
-        : m.moreInSome(moreIn, months.length);
+  const summary = monthsSummary(months);
   return (
     <section className={styles.card} aria-labelledby="chart-months" data-testid="chart-months">
       <div className={styles.head}>
@@ -291,6 +303,7 @@ function MonthsCard({
       />
       <FiguresTable
         caption={m.heading}
+        chart="chart-months"
         head={[m.month, m.comingIn, m.goingOut]}
         rows={months.map((one) => [
           one.from === one.month

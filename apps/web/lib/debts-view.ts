@@ -656,8 +656,10 @@ function inPounds(debt: DebtView, left: MinorUnits): Pence {
  * The debt-free chart's figures (step 4n-2, D626): Owed now, then at the end
  * of each day from today that any open debt's rows change what's left, the
  * sum of what's left on each, in pounds. A debt's figure at the end of a day
- * is what's left after its last row that day or before, from today, or Left
- * now before its first; its last figure is £0.00 on its "Paid off on" day.
+ * is what's left after its last row that day or before, or Left now before
+ * its first; its last figure is £0.00 on its "Paid off on" day. A payment
+ * from before today that isn't ticked yet is still to come off, as the plan
+ * applies it first (brief 5.5, rule 2), so it comes off on today (D702).
  */
 export function debtFreeChartOf(
   open: readonly DebtView[],
@@ -668,11 +670,14 @@ export function debtFreeChartOf(
   const owing = open.filter((debt) => !debt.paidOffNow);
   if (owing.length === 0) return null;
   const left = new Map(owing.map((debt) => [debt.id, inPounds(debt, debt.leftNow)]));
+  const onOrAfterToday = (date: string) => (date < today ? today : date);
   const changes = owing
     .flatMap((debt) =>
-      debt.rows
-        .filter((row) => row.date >= today)
-        .map((row) => ({ debt, date: row.date, left: inPounds(debt, row.leftAfter) })),
+      debt.rows.map((row) => ({
+        debt,
+        date: onOrAfterToday(row.date),
+        left: inPounds(debt, row.leftAfter),
+      })),
     )
     // A stable sort keeps each debt's own order within a day: the last of the day is its figure.
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
@@ -719,7 +724,13 @@ export function debtFreeChartOf(
       .flatMap((debt) =>
         debt.paidOffOn === null
           ? []
-          : [{ date: debt.paidOffOn, name: debt.name, owedAfter: owedOn(debt.paidOffOn) }],
+          : [
+              {
+                date: onOrAfterToday(debt.paidOffOn),
+                name: debt.name,
+                owedAfter: owedOn(onOrAfterToday(debt.paidOffOn)),
+              },
+            ],
       )
       .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)),
     isEstimate: owing.some((debt) => debt.isEstimate),

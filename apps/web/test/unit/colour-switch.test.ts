@@ -7,6 +7,8 @@ import {
   COLOURS_EVENT,
   COLOURS_KEY,
   chooseColours,
+  followOtherTab,
+  showingColours,
   showingDark,
   storedColours,
 } from '../../lib/theme.ts';
@@ -69,6 +71,38 @@ describe('The light and dark switch', () => {
     expect(kept.has(COLOURS_KEY)).toBe(false);
     expect(root.dataset.theme).toBeUndefined();
     phoneDark = true;
+    expect(showingDark()).toBe(true);
+  });
+});
+
+describe('The switch when the browser keeps nothing (D702)', () => {
+  it('goes by the colours showing, so each tap changes them', () => {
+    Object.assign(globalThis, {
+      localStorage: {
+        getItem: () => {
+          throw new Error('blocked');
+        },
+        setItem: () => {
+          throw new Error('blocked');
+        },
+        removeItem: () => {
+          throw new Error('blocked');
+        },
+      },
+    });
+    expect(showingColours()).toBe('phone');
+    chooseColours(showingDark() ? 'light' : 'dark');
+    expect(showingColours()).toBe('dark');
+    expect(showingDark()).toBe(true);
+    chooseColours(showingDark() ? 'light' : 'dark');
+    expect(showingColours()).toBe('light');
+    expect(showingDark()).toBe(false);
+  });
+
+  it("takes another tab's choice, so the colours and the switch agree", () => {
+    kept.set(COLOURS_KEY, 'dark');
+    followOtherTab({ key: COLOURS_KEY } as StorageEvent);
+    expect(root.dataset.theme).toBe('dark');
     expect(showingDark()).toBe(true);
   });
 });

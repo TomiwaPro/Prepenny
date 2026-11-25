@@ -12,7 +12,7 @@ Every payment on **Coming up** has what's left after it under its amount, such a
 
 **Lowest point ahead** on Home is the lowest your balance will be at the end of any day, looking 12 months ahead, with the payment that takes it there. It's the one number to watch. Home shows the account your main pay goes into; **Coming up** shows each account's own, with **Switch account**.
 
-## The charts on Home
+## The charts
 
 Under the four buttons on Home, three charts show the same figures as everywhere else in PrePenny:
 

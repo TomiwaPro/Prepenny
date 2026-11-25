@@ -8,7 +8,8 @@ import {
   type ColourChoice as Choice,
   COLOURS_EVENT,
   chooseColours,
-  storedColours,
+  followOtherTab,
+  showingColours,
 } from '../lib/theme.ts';
 import { strings } from '../strings/en-GB.ts';
 import styles from './ColourChoice.module.css';
@@ -23,11 +24,20 @@ export function ColourChoice() {
   const [choice, setChoice] = useState<Choice>('phone');
   const name = useId();
   useEffect(() => {
-    const update = () => setChoice(storedColours());
+    // What's showing, so it's right even when the browser won't keep the choice (D703).
+    const update = () => setChoice(showingColours());
+    const otherTab = (event: StorageEvent) => {
+      followOtherTab(event);
+      update();
+    };
     update();
-    // The switch on Home changes it too (step 4n-2, D627).
+    // The switch on Home changes it too (step 4n-2, D627), and so can another tab.
     window.addEventListener(COLOURS_EVENT, update);
-    return () => window.removeEventListener(COLOURS_EVENT, update);
+    window.addEventListener('storage', otherTab);
+    return () => {
+      window.removeEventListener(COLOURS_EVENT, update);
+      window.removeEventListener('storage', otherTab);
+    };
   }, []);
   return (
     <fieldset className={styles.card}>

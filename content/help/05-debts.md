@@ -4,7 +4,7 @@ The **Debts** tab shows what you owe now, and the date each debt will be paid of
 
 ## The debt-free chart
 
-Under **Owed now**, a chart shows what you'll owe across all your debts, going down with each planned payment until the last one is paid off: "Debt-free on Wed 15 Mar 2028". A dot marks each debt paid off. **Show the figures** lists each one's paid-off day, with what's still owed after it. Tap **? Why** beside **Owed now** to see how it adds up, including any debt in another currency at its rate.
+Under **Owed now**, a chart shows what you'll owe across all your debts, going down with each planned payment until the last one is paid off: "Debt-free on Wed 15 Mar 2028". A dot marks each debt paid off. **Show the figures** lists each one's paid-off day, with what's still owed after it. Tap **Why** beside **Owed now** to see how it adds up, including any debt in another currency at its rate.
 
 ## Adding a debt
 

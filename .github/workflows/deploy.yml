@@ -41,9 +41,11 @@ permissions:
   pull-requests: write
 
 # A newer push to a pull request stops its older preview. The live app is
-# never stopped half way: one goes online at a time, in order.
+# never stopped half way: one goes online at a time, in order. A label other
+# than "preview" starts a run that does nothing, so it has a group of its own
+# and never stops a preview being put online (D702).
 concurrency:
-  group: deploy-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'live' }}
+  group: deploy-${{ github.event_name != 'pull_request' && 'live' || (github.event.action == 'labeled' && github.event.label.name != 'preview') && format('label-{0}', github.run_id) || format('pr-{0}', github.event.pull_request.number) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:

@@ -175,6 +175,11 @@ test('deploy.yml previews a draft only when it has the "preview" label', () => {
     text,
     /\(github\.event\.pull_request\.draft == false \|\| contains\(github\.event\.pull_request\.labels\.\*\.name, 'preview'\)\)/,
   );
+  // Another label's run does nothing, in a group of its own, so it never stops a preview (D702).
+  assert.match(
+    text,
+    /group: deploy-\$\{\{ github\.event_name != 'pull_request' && 'live' \|\| \(github\.event\.action == 'labeled' && github\.event\.label\.name != 'preview'\) && format\('label-\{0\}', github\.run_id\) \|\| format\('pr-\{0\}', github\.event\.pull_request\.number\) \}\}/,
+  );
   const check = readFileSync(join(folder, 'check.yml'), 'utf8');
   assert.doesNotMatch(check, /preview/, 'the end-to-end tests never run on a label');
 });

@@ -109,12 +109,13 @@ export function tickingWhy(balance: Pence, account: string, toTick: readonly Row
  */
 export function owedWhy(view: DebtsView): WhyWords {
   const o = w.owed;
-  const lines = [o.count(view.debts.length)];
+  // Only debts still owed: one paid off now is open, but owes nothing.
+  const lines = [o.count(view.debts.filter((debt) => !debt.paidOffNow).length)];
   for (const one of view.rates) {
     lines.push(strings.debts.countedAt(one.name, perPoundWords(one.rate, one.currency)));
   }
   if (view.owedNowIsEstimate) lines.push(o.estimate);
-  lines.push(o.chart);
+  if (view.freeChart !== null) lines.push(o.chart);
   return {
     title: o.title(formatMoney(view.owedNow)),
     intro: o.intro,

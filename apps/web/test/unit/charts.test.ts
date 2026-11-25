@@ -23,11 +23,14 @@ import {
   xOfDay,
   yOf,
 } from '../../lib/chart-scale.ts';
+import { monthsSummary } from '../../lib/chart-words.ts';
 import { workOutDebtsView } from '../../lib/debts-view.ts';
 import { holidaysOf } from '../../lib/holidays.ts';
 import { homeAccountId, workOutHome, workOutHomePlan } from '../../lib/home.ts';
 import { BALANCE_CHART_DAYS, MONTHS_CHART_COUNT } from '../../lib/home-charts.ts';
 import { workOutPlanView } from '../../lib/plan-view.ts';
+import { owedWhy } from '../../lib/why.ts';
+import { strings } from '../../strings/en-GB.ts';
 
 const TODAY = '2026-10-25';
 
@@ -295,5 +298,68 @@ describe('Where the charts put things', () => {
     expect(line).toBe(`M0 ${yOf(scale, 1000).toFixed(1)}H500.0V${VIEW.toFixed(1)}H${VIEW}`);
     expect(stepArea(line)).toBe(`${line}V${VIEW}H0Z`);
     expect(stepLine([], '2026-10-25', '2026-10-28', scale)).toBe('');
+  });
+});
+
+describe('Found by the outside review (D702)', () => {
+  it('the debt-free chart takes off payments from before today not ticked yet, today', () => {
+    // Sam's example opened on Sun 20 Dec with nothing ticked since Sun 25 Oct.
+    const view = workOutDebtsView(examplePlan, '2026-12-20');
+    const chart = view.freeChart;
+    expect(chart).not.toBeNull();
+    if (chart === null) return;
+    expect(chart.points[0]).toEqual({ date: '2026-12-20', owed: view.owedNow });
+    expect(chart.points.every((one) => one.date >= '2026-12-20')).toBe(true);
+    expect(chart.paidOff.every((one) => one.date >= '2026-12-20')).toBe(true);
+    expect(chart.points.at(-1)).toEqual({ date: chart.debtFreeOn, owed: 0 });
+    // Every dot is inside the chart, from its left edge.
+    for (const one of chart.paidOff) {
+      expect(xOfDay(chart.from, chart.to, one.date)).toBeGreaterThanOrEqual(0);
+      expect(xOfDay(chart.from, chart.to, one.date)).toBeLessThanOrEqual(VIEW);
+    }
+  });
+
+  it('"Short at the end" is under the floor, minus an overdraft limit, not under £0.00', () => {
+    const records: PlanRecords = {
+      ...examplePlan,
+      accounts: examplePlan.accounts.map((one) =>
+        one.id === 'current' ? { ...one, overdraftLimit: pounds('1000.00') } : one,
+      ),
+    };
+    const home = workOutHome(records, TODAY);
+    expect(home.charts.pay?.floor).toBe(pounds('-1000.00'));
+    expect(home.charts.pay?.floor).toBe(home.lowest.floor);
+    expect(workOutHome(examplePlan, TODAY).charts.pay?.floor).toBe(0);
+  });
+
+  it("the months' words never say more goes out for a month where they're the same", () => {
+    const m = strings.charts.months;
+    const month = (into: number, out: number) => ({
+      month: '2026-11-01',
+      from: '2026-11-01',
+      to: '2026-11-30',
+      in: into,
+      out,
+    });
+    expect(monthsSummary([month(0, 0), month(0, 0)])).toBe(m.nothing);
+    expect(monthsSummary([month(500, 500), month(200, 200)])).toBe(m.sameEvery);
+    expect(monthsSummary([month(600, 500), month(700, 100)])).toBe(m.moreInEvery);
+    expect(monthsSummary([month(400, 500), month(100, 700)])).toBe(m.moreOutEvery);
+    expect(monthsSummary([month(600, 500), month(500, 500)])).toBe(m.moreInSome(1, 2));
+    expect(monthsSummary([month(400, 500), month(500, 500)])).toBe(m.moreOutSome(1, 2));
+    expect(monthsSummary(workOutHome(examplePlan, TODAY).charts.months)).toBe(m.moreInEvery);
+  });
+
+  it("Owed now's sheet counts only debts still owed, and speaks of the chart only when there is one", () => {
+    const view = workOutDebtsView(examplePlan, TODAY);
+    expect(owedWhy(view).lines[0]).toBe(strings.why.owed.count(6));
+    expect(owedWhy(view).lines).toContain(strings.why.owed.chart);
+    const paid = {
+      ...view,
+      debts: view.debts.map((one) => ({ ...one, paidOffNow: true })),
+      freeChart: null,
+    };
+    expect(owedWhy(paid).lines[0]).toBe(strings.why.owed.count(0));
+    expect(owedWhy(paid).lines).not.toContain(strings.why.owed.chart);
   });
 });

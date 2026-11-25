@@ -610,6 +610,12 @@ export const strings = {
           ? `More coming in than going out in 1 of ${of} months.`
           : `More coming in than going out in ${count} of ${of} months.`,
       moreOutEvery: 'More going out than coming in every month.',
+      moreOutSome: (count: number, of: number) =>
+        count === 1
+          ? `More going out than coming in for 1 of ${of} months.`
+          : `More going out than coming in for ${count} of ${of} months.`,
+      sameEvery: 'The same coming in as going out every month.',
+      nothing: 'Nothing coming in or going out.',
     },
     debts: {
       free: (date: string) => `Debt-free on ${date}`,
@@ -2214,7 +2220,7 @@ export const strings = {
   supportAccess: {
     heading: 'Let support see my plan',
     purpose:
-      'Let PrePenny support see your plan to help you. They can look, never change, for 7 days at most.',
+      "If you've written to PrePenny support, let them see your plan to help. They can look, never change, for 7 days at most.",
     moreLine: 'For when PrePenny support is helping you',
     back: 'Back to More',
     shared: (partner: string) =>
@@ -2381,7 +2387,7 @@ export const strings = {
       `When a shortfall first appears, in your own accounts or the ones you share with ${who}, and again at 9am the day before, one a day at most: "Joint account will be £30.00 short on Sun 1 Nov." A shared account's warning goes to each of you who has this on.`,
     hideAmounts: 'Hide amounts in notifications',
     hideAmountsLine:
-      'Notifications can show on a locked phone. With this on, they leave out every amount: "Rent goes out tomorrow."',
+      'Notifications can show on a locked phone, where someone else could see them. With this on, they leave out every amount: "Rent goes out tomorrow."',
     quiet:
       'Nothing comes between 9pm and 8am: anything due then waits until 8am. Times are UK time, all year round.',
     /** Saving a choice. */

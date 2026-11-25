@@ -495,7 +495,7 @@ Fewer words:
 
 1. Tap through **More**, then **Accounts**, **Budgets**, **Savings goals**, **Pay calculator**, **Your job**, **Share with my partner**, **Reminders**, **App lock**, **Add to home screen**, **Download my data** and **Import a backup**. Each starts with one short line under its heading, such as "Your accounts, with what the bank showed and when." Anything that warns you, such as what can't be undone, is still there.
 2. On **Home**, tap **Update balance**: "What your bank shows now, so everything ahead starts from it." Tap **Close**.
-3. **Help**, from the bottom of any screen, then **Every payment shows what you'll have left after it**: it has "The charts on Home". **Each debt shows what's left and when it's paid off** has "The debt-free chart".
+3. **Help**, from the bottom of any screen, then **Every payment shows what you'll have left after it**: it has "The charts". **Each debt shows what's left and when it's paid off** has "The debt-free chart".
 
 Very large text (your phone's text size at its largest):
 

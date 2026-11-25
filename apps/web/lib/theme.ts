@@ -52,9 +52,24 @@ export function chooseColours(choice: ColourChoice) {
   window.dispatchEvent(new Event(COLOURS_EVENT));
 }
 
+/**
+ * The choice showing now: Light or Dark when one is applied, otherwise
+ * matching the phone. Read from the page, not from storage, so it's right even
+ * when the browser won't keep anything (D703).
+ */
+export function showingColours(): ColourChoice {
+  const theme = document.documentElement.dataset.theme;
+  return theme === 'light' || theme === 'dark' ? theme : 'phone';
+}
+
 /** Whether the colours showing now are dark: the choice, or the phone's own when it matches the phone. */
 export function showingDark(): boolean {
-  const choice = storedColours();
+  const choice = showingColours();
   if (choice !== 'phone') return choice === 'dark';
   return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
+/** Another tab changed the choice: apply it here too, so the colours and the switch agree. */
+export function followOtherTab(event: StorageEvent) {
+  if (event.key === COLOURS_KEY || event.key === null) applyColours(storedColours());
 }

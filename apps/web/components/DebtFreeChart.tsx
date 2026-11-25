@@ -14,15 +14,10 @@ import type { DebtFreeChart as Chart } from '../lib/debts-view.ts';
 import { formatMoney } from '../lib/money.ts';
 import { strings } from '../strings/en-GB.ts';
 import { ChartDot, ChartFrame, FiguresTable, chartStyles as styles } from './ChartParts.tsx';
+import { monthWords } from './HomeCharts.tsx';
 import { EstimateTag } from './ScreenParts.tsx';
 
 const t = strings.charts.debts;
-
-/** "Oct", or "Mar 2028" when it isn't this year, for the dates under a long chart. */
-function monthWords(date: string, today: string): string {
-  const month = strings.dates.months[Number(date.slice(5, 7)) - 1] ?? '';
-  return date.slice(0, 4) === today.slice(0, 4) ? month : `${month} ${date.slice(0, 4)}`;
-}
 
 export function DebtFreeChart({ chart }: { readonly chart: Chart }) {
   const today = chart.from;
@@ -45,7 +40,7 @@ export function DebtFreeChart({ chart }: { readonly chart: Chart }) {
       : t.free(day(chart.debtFreeOn));
   return (
     <div className={styles.inCard} data-testid="debt-free-chart">
-      <p className={`${styles.headline} num`}>
+      <p id="debt-free-headline" className={`${styles.headline} num`}>
         <strong>{headline}</strong>
         {chart.isEstimate ? <EstimateTag /> : null}
       </p>
@@ -73,6 +68,7 @@ export function DebtFreeChart({ chart }: { readonly chart: Chart }) {
       />
       <FiguresTable
         caption={headline}
+        chart="debt-free-headline"
         head={[t.date, t.paidOff, t.stillOwedHead]}
         rows={[
           [t.today, '', formatMoney(chart.points[0]?.owed ?? 0)],

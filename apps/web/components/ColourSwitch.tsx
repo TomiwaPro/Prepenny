@@ -8,7 +8,7 @@
 // switch with its word, "Dark", which screen readers hear as on or off.
 
 import { useEffect, useState } from 'react';
-import { COLOURS_EVENT, chooseColours, showingDark } from '../lib/theme.ts';
+import { COLOURS_EVENT, chooseColours, followOtherTab, showingDark } from '../lib/theme.ts';
 import { strings } from '../strings/en-GB.ts';
 import styles from './ColourSwitch.module.css';
 import { Icon } from './icons.tsx';
@@ -18,14 +18,18 @@ export function ColourSwitch() {
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)');
     const update = () => setDark(showingDark());
+    const otherTab = (event: StorageEvent) => {
+      followOtherTab(event);
+      update();
+    };
     update();
     media.addEventListener('change', update);
     window.addEventListener(COLOURS_EVENT, update);
-    window.addEventListener('storage', update);
+    window.addEventListener('storage', otherTab);
     return () => {
       media.removeEventListener('change', update);
       window.removeEventListener(COLOURS_EVENT, update);
-      window.removeEventListener('storage', update);
+      window.removeEventListener('storage', otherTab);
     };
   }, []);
   return (

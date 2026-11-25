@@ -66,8 +66,10 @@ export interface PayChart {
   /** Biggest first; on a tie, in the order of the type list. Adds up to `goingOut`. */
   readonly parts: readonly PayPart[];
   readonly goingOut: Pence;
-  /** "Left at the end": the balance at the end of the period. Below zero is short. */
+  /** "Left at the end": the balance at the end of the period. */
   readonly leftAtEnd: Pence;
+  /** Under this is Short: £0.00, or minus the overdraft limit (brief 5.5). */
+  readonly floor: Pence;
 }
 
 /** One calendar month's money in and out of the account, from today. */
@@ -153,7 +155,8 @@ export function payChartOf(plan: Plan, accountId: string): PayChart | null {
   const byPay = plan.mainPay !== 'none' && !plan.mainPayEnded;
   const periods = groupIntoPeriods(plan, byPay ? 'pay' : 'months');
   const first = periods.accounts.find((one) => one.accountId === accountId)?.periods[0];
-  if (first === undefined) return null;
+  const account = plan.accounts.find((one) => one.account.id === accountId);
+  if (first === undefined || account === undefined) return null;
   const { parts, goingOut } = partsOf(first);
   return {
     by: periods.by,
@@ -161,6 +164,7 @@ export function payChartOf(plan: Plan, accountId: string): PayChart | null {
     parts,
     goingOut,
     leftAtEnd: first.leftAtEnd,
+    floor: account.floor === 0 ? 0 : account.floor,
   };
 }
 
