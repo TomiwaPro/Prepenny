@@ -36,7 +36,7 @@
 /* Two boxes side by side; at 200% text they stack. */
 .pair {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
   gap: var(--space-3);
   align-items: end;
 }
@@ -47,18 +47,6 @@
   gap: var(--space-3);
   padding-left: var(--space-3);
   border-left: 1px solid var(--brass);
-}
-
-.percentBox {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--size-name);
-}
-
-.percentBox > input {
-  flex: 1 1 auto;
-  min-width: 0;
 }
 
 .result {
@@ -133,6 +121,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+
+/* PrePenny's name at the top, a landmark of its own for screen readers (step 4o, D711). */
+.top {
+  display: flex;
 }
 
 .wordmark {
