@@ -683,7 +683,8 @@ export function debtFreeChartOf(
     if (changes[index + 1]?.date === change.date) continue;
     let owed = 0;
     for (const value of left.values()) owed += value;
-    points.push({ date: change.date, owed });
+    // A day that changes nothing in all, such as a statement with no interest, adds no point.
+    if (owed !== (points.at(-1) as { owed: Pence }).owed) points.push({ date: change.date, owed });
   }
   const owedOn = (date: string) => {
     let owed = owedNow;
@@ -700,6 +701,8 @@ export function debtFreeChartOf(
         today,
       )
     : null;
+  // Only up to the debt-free day: after it, every figure is £0.00 (D34).
+  const shown = debtFreeOn === null ? points : points.filter((point) => point.date <= debtFreeOn);
   let end = to;
   if (debtFreeOn !== null) {
     // A little room after the last one, a tenth of the way again, so £0.00 shows.
@@ -709,7 +712,7 @@ export function debtFreeChartOf(
   return {
     from: today,
     to: end,
-    points,
+    points: shown,
     debtFreeOn,
     stillOwed: debtFreeOn === null ? owedOn(to) : null,
     paidOff: owing
