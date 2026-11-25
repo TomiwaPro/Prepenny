@@ -21,9 +21,12 @@ on:
     types: [completed]
     branches: [main]
   # A preview once a pull request is ready for review, and after every push
-  # from then on. Drafts get none, to save GitHub's minutes (D300).
+  # from then on. Drafts get none, to save GitHub's minutes (D300), unless
+  # they have the "preview" label: a step that stops for the owner's approval
+  # before it's finished (step 4n-2, D692) gets a preview of its draft, about
+  # 3 minutes a push, without the hour of end-to-end tests that "ready" starts.
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
   # By hand from main, or by the Bank holidays workflow each Monday when
   # GOV.UK's list has changed, naming the commit that's live (step 4c, D537).
   workflow_dispatch:
@@ -59,7 +62,9 @@ jobs:
     if: >-
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.draft == false)
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+        (github.event.action != 'labeled' || github.event.label.name == 'preview') &&
+        (github.event.pull_request.draft == false || contains(github.event.pull_request.labels.*.name, 'preview')))
     env:
       WRANGLER_SEND_METRICS: "false"
     # The preview's address, for the preview database's sign-in settings and the try on two phones.

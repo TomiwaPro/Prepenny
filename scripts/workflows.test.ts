@@ -161,6 +161,24 @@ test('deploy.yml checks the live pages straight after the live app goes online',
   assert.doesNotMatch(step, /continue-on-error/);
 });
 
+// Step 4n-2 (D692): a draft gets a preview only with the "preview" label,
+// so a step that stops for the owner's approval can be tried on a phone,
+// and the end-to-end tests still wait for "Ready for review".
+test('deploy.yml previews a draft only when it has the "preview" label', () => {
+  const text = readFileSync(join(folder, 'deploy.yml'), 'utf8');
+  assert.match(text, /\n {4}types: \[opened, synchronize, reopened, ready_for_review, labeled\]\n/);
+  assert.match(
+    text,
+    /\(github\.event\.action != 'labeled' \|\| github\.event\.label\.name == 'preview'\)/,
+  );
+  assert.match(
+    text,
+    /\(github\.event\.pull_request\.draft == false \|\| contains\(github\.event\.pull_request\.labels\.\*\.name, 'preview'\)\)/,
+  );
+  const check = readFileSync(join(folder, 'check.yml'), 'utf8');
+  assert.doesNotMatch(check, /preview/, 'the end-to-end tests never run on a label');
+});
+
 // Found in step 4b (D535): an edit to the building-block step once cut off
 // the rest of check.yml, and with it the end-to-end tests on every push.
 test('check.yml runs the end-to-end tests on main and on a ready pull request, after its first job', () => {
