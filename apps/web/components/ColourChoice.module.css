@@ -16,13 +16,6 @@
   font-weight: 700;
 }
 
-.hint {
-  clear: both;
-  padding: var(--space-1) 0 var(--space-2);
-  font-size: var(--size-second);
-  color: var(--ink-muted);
-}
-
 .option {
   display: flex;
   align-items: center;
@@ -38,4 +31,10 @@
   height: 1.25rem;
   margin: 0;
   accent-color: var(--accent-text);
+}
+
+/* The legend floats so it sits inside the card; the first choice starts under it. */
+.legend + .option {
+  clear: both;
+  margin-top: var(--space-2);
 }

@@ -1,0 +1,109 @@
+/*
+ * The light and dark switch (step 4n-2, D627): "Dark" and a small track with
+ * a knob, the sun on it in light colours and the moon in dark. No shadow:
+ * the track and knob have 1px edges in the text box border's colour. 44px to tap,
+ * with padding the wordmark's line doesn't grow for (D442). The knob and its
+ * picture follow the same rules as the colours in styles/tokens.css.
+ */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  margin: -9px calc(-1 * var(--space-1)) -9px 0;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-inner);
+  background: transparent;
+  color: var(--accent-text);
+  font: inherit;
+}
+
+.words {
+  font-size: var(--size-small);
+  font-weight: 600;
+}
+
+.track {
+  position: relative;
+  flex: 0 0 auto;
+  width: 48px;
+  height: 28px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-pill);
+  background: var(--sunk);
+}
+
+.knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--field-border);
+  background: var(--card);
+  color: var(--ink);
+}
+
+.sun,
+.moon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.8;
+}
+
+.moon {
+  display: none;
+}
+
+/* Dark: the knob on the right, in the cream of text on navy, on the raised navy track, with the moon. */
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .track {
+    background: var(--navy-raised);
+  }
+
+  :global(:root:not([data-theme="light"])) .knob {
+    left: 22px;
+    border-color: var(--on-navy);
+    background: var(--on-navy);
+    color: var(--navy);
+  }
+
+  :global(:root:not([data-theme="light"])) .sun {
+    display: none;
+  }
+
+  :global(:root:not([data-theme="light"])) .moon {
+    display: block;
+  }
+}
+
+:global(:root[data-theme="dark"]) .track {
+  background: var(--navy-raised);
+}
+
+:global(:root[data-theme="dark"]) .knob {
+  left: 22px;
+  border-color: var(--on-navy);
+  background: var(--on-navy);
+  color: var(--navy);
+}
+
+:global(:root[data-theme="dark"]) .sun {
+  display: none;
+}
+
+:global(:root[data-theme="dark"]) .moon {
+  display: block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .knob {
+    transition: left 160ms ease;
+  }
+}

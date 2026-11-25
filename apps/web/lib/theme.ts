@@ -26,3 +26,35 @@ export function applyColours(choice: ColourChoice) {
     meta.content = choice === 'phone' ? own : PAPER[choice];
   }
 }
+
+/** Tells the switch on Home and the choice on More that the colours changed, so both stay the same (step 4n-2, D627). */
+export const COLOURS_EVENT = 'prepenny-colours';
+
+/** This phone's choice: match the phone, unless Light or Dark was chosen. */
+export function storedColours(): ColourChoice {
+  try {
+    const value = localStorage.getItem(COLOURS_KEY);
+    return value === 'light' || value === 'dark' ? value : 'phone';
+  } catch {
+    return 'phone';
+  }
+}
+
+/** Keeps a choice on this phone and applies it now. */
+export function chooseColours(choice: ColourChoice) {
+  applyColours(choice);
+  try {
+    if (choice === 'phone') localStorage.removeItem(COLOURS_KEY);
+    else localStorage.setItem(COLOURS_KEY, choice);
+  } catch {
+    // The choice still applies until the app is closed.
+  }
+  window.dispatchEvent(new Event(COLOURS_EVENT));
+}
+
+/** Whether the colours showing now are dark: the choice, or the phone's own when it matches the phone. */
+export function showingDark(): boolean {
+  const choice = storedColours();
+  if (choice !== 'phone') return choice === 'dark';
+  return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}

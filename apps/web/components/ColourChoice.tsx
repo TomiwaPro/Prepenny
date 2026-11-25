@@ -4,7 +4,12 @@
 // phone, or always light, or always dark. Kept in this phone's browser only.
 
 import { useEffect, useId, useState } from 'react';
-import { applyColours, type ColourChoice as Choice, COLOURS_KEY } from '../lib/theme.ts';
+import {
+  type ColourChoice as Choice,
+  COLOURS_EVENT,
+  chooseColours,
+  storedColours,
+} from '../lib/theme.ts';
 import { strings } from '../strings/en-GB.ts';
 import styles from './ColourChoice.module.css';
 
@@ -14,36 +19,19 @@ const choices: readonly { readonly value: Choice; readonly label: string }[] = [
   { value: 'dark', label: strings.more.dark },
 ];
 
-function stored(): Choice {
-  try {
-    const value = localStorage.getItem(COLOURS_KEY);
-    return value === 'light' || value === 'dark' ? value : 'phone';
-  } catch {
-    return 'phone';
-  }
-}
-
-function apply(choice: Choice) {
-  applyColours(choice);
-  try {
-    if (choice === 'phone') localStorage.removeItem(COLOURS_KEY);
-    else localStorage.setItem(COLOURS_KEY, choice);
-  } catch {
-    // The choice still applies until the app is closed.
-  }
-}
-
 export function ColourChoice() {
   const [choice, setChoice] = useState<Choice>('phone');
   const name = useId();
-  const hint = useId();
-  useEffect(() => setChoice(stored()), []);
+  useEffect(() => {
+    const update = () => setChoice(storedColours());
+    update();
+    // The switch on Home changes it too (step 4n-2, D627).
+    window.addEventListener(COLOURS_EVENT, update);
+    return () => window.removeEventListener(COLOURS_EVENT, update);
+  }, []);
   return (
-    <fieldset className={styles.card} aria-describedby={hint}>
+    <fieldset className={styles.card}>
       <legend className={styles.legend}>{strings.more.colours}</legend>
-      <p id={hint} className={styles.hint}>
-        {strings.more.coloursHint}
-      </p>
       {choices.map((one) => (
         <label key={one.value} className={styles.option}>
           <input
@@ -53,7 +41,7 @@ export function ColourChoice() {
             checked={choice === one.value}
             onChange={() => {
               setChoice(one.value);
-              apply(one.value);
+              chooseColours(one.value);
             }}
           />
           <span>{one.label}</span>
