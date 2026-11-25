@@ -55,7 +55,7 @@
 
 .heading {
   margin: var(--space-2) 0 0;
-  font-size: var(--size-wordmark);
+  font-size: var(--size-page-heading);
   font-weight: 700;
 }
 

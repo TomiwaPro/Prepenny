@@ -13,7 +13,8 @@
 .top {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  /* 0, not 4px: on a 320 by 568 phone, Home still shows the lowest point (D442, step 4o, D713). */
+  gap: 0;
 }
 
 .account {
