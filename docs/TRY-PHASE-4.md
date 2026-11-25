@@ -487,6 +487,28 @@ Coming up and More, with fewer words:
 
 If something looks different, or you'd like something changed, note the step number and what you'd like.
 
+## Step 4n-2, part 2: fewer words everywhere, very large text, and screen readers (10 minutes)
+
+On the pull request's preview, or the live app once it's merged, with Sam's example plan. Nothing to clean up.
+
+Fewer words:
+
+1. Tap through **More**, then **Accounts**, **Budgets**, **Savings goals**, **Pay calculator**, **Your job**, **Share with my partner**, **Reminders**, **App lock**, **Add to home screen**, **Download my data** and **Import a backup**. Each starts with one short line under its heading, such as "Your accounts, with what the bank showed and when." Anything that warns you, such as what can't be undone, is still there.
+2. On **Home**, tap **Update balance**: "What your bank shows now, so everything ahead starts from it." Tap **Close**.
+3. **Help**, from the bottom of any screen, then **Every payment shows what you'll have left after it**: it has "The charts on Home". **Each debt shows what's left and when it's paid off** has "The debt-free chart".
+
+Very large text (your phone's text size at its largest):
+
+4. On **Home**, **Dark** and its switch sit under the PrePenny name if they don't fit beside it. Scroll to the charts and tap **Show the figures** under each: each week or month is a short block of its own, nothing is cut off, and the page never scrolls sideways.
+5. On **Debts**, the same with the debt-free chart's **Show the figures**. Put the text size back.
+
+With your phone's screen reader (TalkBack on Android, VoiceOver on iPhone), if you'd like to:
+
+6. On **Home**, move to the switch: it says "Dark, switch, off" (or "on"). Double-tap: it says the other. Move down to a chart: it reads the heading and the figures in words, never the picture. **Show the figures** says whether it's open.
+7. On **Debts**, move to **Why** beside **Owed now**: it says "Why Owed now is £3,214.86". Turn the screen reader off.
+
+If something looks different, note the step number and what you saw.
+
 ## Last: delete the test accounts (2 minutes)
 
 1. On device B, tap **More**, then **Delete my account and all my data**, then **Send me a code**. Type the code from the email to `yourname+tom4@gmail.com`, type `delete` in **Type delete to confirm**, and tap **Delete my account and all my data**. It says the account and all its data have been deleted, and an email says it's done.

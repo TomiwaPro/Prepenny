@@ -376,8 +376,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const budget = page.locator('[data-budget="Travel"]');
       await expect(budget).toContainText('£25.00 a week, from Current account');
       await expect(budget).toContainText('This week, to Thu 29 Oct');
-      await expect(budget.getByRole('term')).toHaveText(['Spent', 'Left']);
-      await expect(budget.getByRole('definition')).toHaveText(['£10.00', '£15.00']);
+      // Spent and left are the bar's words since step 4n-2 (D696).
+      const meter = budget.getByTestId('budget-meter').locator('p');
+      await expect(meter).toHaveText('£10.00 spent£15.00 left');
       await expect(budget.getByTestId('rolled-over')).toHaveCount(0);
       await noAxeProblems(page);
 
@@ -394,9 +395,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await noAxeProblems(page);
       await sheet.getByRole('button', { name: 'Save' }).click();
       await expect(undoBar(page)).toContainText('Travel changed.');
-      await expect(budget.getByRole('definition')).toHaveText(['£10.00', '£20.00']);
+      await expect(meter).toHaveText('£10.00 spent£20.00 left');
       await undo(page);
-      await expect(budget.getByRole('definition')).toHaveText(['£10.00', '£15.00']);
+      await expect(meter).toHaveText('£10.00 spent£15.00 left');
     });
 
     test('test 5, with roll-over: last week’s £7.00 makes this week "£25 + £7 from last week"', async ({
@@ -408,7 +409,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(budget).toContainText("What's left moves to the next week or month.");
       await expect(budget.getByTestId('rolled-over')).toHaveText('£25 + £7 from last week');
       // £32.00 this week, less the £4.00 spent before the update (D110).
-      await expect(budget.getByRole('definition')).toHaveText(['£4.00', '£28.00']);
+      await expect(budget.getByTestId('budget-meter').locator('p')).toHaveText(
+        '£4.00 spent£28.00 left',
+      );
       await noAxeProblems(page);
     });
 

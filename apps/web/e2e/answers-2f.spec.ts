@@ -71,7 +71,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(undoBar(page)).toContainText('Travel added.');
       const budget = page.locator('[data-budget="Travel"]');
       await expect(budget).toContainText('This week, to Thu 29 Oct');
-      await expect(budget.getByRole('definition')).toHaveText(['£4.00', '£21.00']);
+      // Spent and left are the bar's words since step 4n-2 (D696).
+      await expect(budget.getByTestId('budget-meter').locator('p')).toHaveText(
+        '£4.00 spent£21.00 left',
+      );
       // The £4.00 is inside the balance typed this morning, so only £21.00 leaves today (D230).
       await openComingUp(page);
       await expect(
