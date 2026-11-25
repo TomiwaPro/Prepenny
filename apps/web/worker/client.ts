@@ -3,6 +3,7 @@
 
 import type { EditCommand, PlanRecords } from '@prepenny/engine';
 import type { ActionsView } from '../lib/actions-view.ts';
+import type { BankShowsView } from '../lib/bank-shows.ts';
 import type { EditResult, PaymentNumbers } from '../lib/edit.ts';
 import type { HomeView } from '../lib/home.ts';
 import type { PayCommand, PayPreview } from '../lib/pay-preview.ts';
@@ -134,6 +135,16 @@ export function workOutActionsInBackground(
   today: string,
 ): Promise<ActionsView> {
   return ask({ kind: 'actions', records, today });
+}
+
+/** What a saved balance update changed, and the offer to take it off spending money (step 4n). */
+export function workOutBankShowsInBackground(
+  records: PlanRecords,
+  today: string,
+  updateId: string,
+  leaveOut: readonly string[],
+): Promise<BankShowsView | null> {
+  return ask({ kind: 'bank-shows', records, today, updateId, leaveOut });
 }
 
 /** What overtime or a missed shift would do, worked out in the background without saving it. */

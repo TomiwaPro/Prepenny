@@ -4,6 +4,7 @@
 
 import type { CardComparison, EditCommand, PlanRecords, RecordWrite } from '@prepenny/engine';
 import type { ActionsView } from '../lib/actions-view.ts';
+import type { BankShowsView } from '../lib/bank-shows.ts';
 import type { ClashFacts, ReplacedAsk, SettleAsk, Settled } from '../lib/clash.ts';
 import type { CompareAsk as CompareRequest, DebtsView } from '../lib/debts-view.ts';
 import type { EditResult, PaymentNumbers } from '../lib/edit.ts';
@@ -50,6 +51,16 @@ export interface ActionsAsk {
   readonly kind: 'actions';
   readonly records: PlanRecords;
   readonly today: string;
+}
+
+/** What a saved balance update changed, and the offer to take it off spending money (step 4n). */
+export interface BankShowsAsk {
+  readonly kind: 'bank-shows';
+  readonly records: PlanRecords;
+  readonly today: string;
+  readonly updateId: string;
+  /** Series and budgets this person can't change (D686). */
+  readonly leaveOut: readonly string[];
 }
 
 /** What "I did overtime" or "I missed a shift" would do, without saving it (D200). */
@@ -173,6 +184,7 @@ export type Ask =
   | PlanAsk
   | EditAsk
   | ActionsAsk
+  | BankShowsAsk
   | PayPreviewAsk
   | EditsAsk
   | SetupAsk
@@ -185,6 +197,7 @@ export interface Answers {
   readonly plan: PlanView;
   readonly edit: EditResult;
   readonly actions: ActionsView;
+  readonly 'bank-shows': BankShowsView | null;
   readonly 'pay-preview': PayPreview;
   readonly edits: EditResult;
   readonly setup: SetupView;

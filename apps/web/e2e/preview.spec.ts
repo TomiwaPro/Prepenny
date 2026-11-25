@@ -125,7 +125,7 @@ test('a preview signs in, saves a plan and keeps it in step on two phones, on th
       account: null,
       balance: '301.25',
       expected: '£267.54',
-      difference: "That's £33.71 more.",
+      difference: '£33.71 more',
       toTick: 0,
     });
     await expect(first.page.getByTestId('balance')).toContainText('£301.25', { timeout: 70_000 });

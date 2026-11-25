@@ -21,7 +21,9 @@ import {
 } from '@prepenny/engine';
 import { build, fixtureRecords } from '../../../packages/engine/test/fixtures/from-empty.ts';
 import { calendarFor } from '../../../packages/engine/test/fixtures/holidays.ts';
+import { formatMoney } from '../lib/money.ts';
 import { TEST_SETTING_KEY } from '../lib/test-setting.ts';
+import { strings } from '../strings/en-GB.ts';
 import { axeOnceStill } from './axe.ts';
 import { AXE_TAGS, openPeriod, period, rowIn } from './coming-up.ts';
 import { settingScript } from './fixtures.ts';
@@ -180,7 +182,14 @@ export async function updateBalance(
     readonly account: string | null;
     readonly balance: string;
     readonly expected: string;
-    readonly difference: string;
+    /**
+     * What the bank shows against what PrePenny expected, which the last
+     * step says once the balance is saved (D683, D688): '£10.00 less',
+     * '£20.00 more' or 'exactly'. Or, on a phone whose clock was fast when
+     * the plan was made, step 2's own words, such as
+     * { step2: "That's £7.54 less." }, with nothing in the last step (item 105).
+     */
+    readonly difference: string | { readonly step2: string };
     /** How many payments from today or earlier there are to tick. */
     readonly toTick: number;
   },
@@ -197,7 +206,13 @@ export async function updateBalance(
   await sheet.getByRole('button', { name: 'Next' }).click();
   const compare = sheet.getByTestId('balance-compare');
   await expect(compare).toContainText(`The plan expected ${answers.expected} by the end of today.`);
-  await expect(compare).toContainText(answers.difference);
+  await expect(compare).toContainText(`Your bank shows ${balanceWords(answers.balance)}.`);
+  if (typeof answers.difference === 'string') {
+    // The difference waits for the last step (D688).
+    await expect(compare.locator('p')).toHaveCount(2);
+  } else {
+    await expect(compare).toContainText(answers.difference.step2);
+  }
   await noAxeProblems(page);
   await sheet.getByRole('button', { name: 'Next' }).click();
   await expect(sheet.getByText('Step 3 of 3')).toBeVisible();
@@ -206,9 +221,44 @@ export async function updateBalance(
   if (answers.toTick > 0) await sheet.getByRole('button', { name: 'Tick all' }).click();
   await sheet.getByRole('button', { name: 'Done' }).click();
   await expect(sheet.getByRole('heading', { name: 'Balance updated' })).toBeVisible();
+  await leaveSpendingMoney(sheet);
+  const bankShows = sheet.getByTestId('bank-shows');
+  if (typeof answers.difference === 'string') {
+    await expect(bankShows).toHaveText(bankShowsWords(answers.difference));
+  } else {
+    await expect(bankShows).toHaveCount(0);
+  }
   await sheet.getByRole('button', { name: 'Done' }).click();
   await expect(sheet).toBeHidden();
   await expect(undoBar(page)).toContainText('balance updated');
+}
+
+/** "£600.00" for "600.00", "−£12.00" for "-12.00", as step 2 says what the bank shows. */
+function balanceWords(typed: string): string {
+  return formatMoney(Math.round(Number(typed.replace(/[£,]/g, '')) * 100));
+}
+
+/** The last step's words for '£10.00 less', '£20.00 more' or 'exactly' (D683), since any day or time. */
+function bankShowsWords(difference: string): RegExp {
+  const escaped = (words: string) => words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return difference === 'exactly'
+    ? /^Your bank shows exactly what PrePenny expected since .+\.$/
+    : new RegExp(`^Your bank shows ${escaped(difference)} than PrePenny expected since .+\\.$`);
+}
+
+/**
+ * Update balance's last step (step 4n, D685): once it says what the bank
+ * shows against what PrePenny expected, "No, leave it as it is" when it
+ * offers to take a difference off spending money, so the plan stays exactly
+ * as each person's test plan has it.
+ */
+export async function leaveSpendingMoney(sheet: Locator) {
+  // Worked out, though there may be nothing to say: a phone whose clock was
+  // fast made the plan's first balance look later than this one (D683).
+  await expect(sheet.getByTestId('bank-shows-area')).toHaveAttribute('aria-busy', 'false');
+  await expect(sheet.getByTestId('balance-lowest')).not.toContainText(strings.sheet.working);
+  const no = sheet.getByRole('radio', { name: strings.updateBalance.takeOffNo });
+  if ((await no.count()) > 0) await no.check();
 }
 
 export interface PaymentAnswers {

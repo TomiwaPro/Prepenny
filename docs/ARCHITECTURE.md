@@ -163,6 +163,7 @@ It's built first, in Phase 1, before any screen (brief Part 9).
 | **Overtime** | The payday's linked pay week, the extra hours and rate | How much that payday changes (D5) |
 | **Check my payslip** | A payslip's figures | Each figure that differs from what the calculator expected |
 | **What if** | The real plan and the practice changes | The lowest point and paid-off dates for both, side by side |
+| **What the bank shows** (step 4n) | The records, a balance update | How much less or more the bank shows than PrePenny expected since the update before (D683), and taking it off spending money week by week (D684) |
 | **Dates** | A date, the main pay, the nation's bank holidays | The next main payday (D14), working days, plan periods and budget periods (D29) |
 
 ### 2.2 How payments are worked out without storing them
@@ -252,6 +253,7 @@ Each budget has a period (D29), an amount, a way of leaving the account, and rol
   - "I spent", changing and removing a spend are undoable edits (D115).
   - From the owner's review of step 1g, built in step 2a: Left to spend always counts to the day before the next main payday, however far the plan looks (D143); when the main pay has no more paydays, Left to spend runs to the end of this month and the plan goes by calendar month after the last payday (D144); and an ended pay-later bill with roll-over is estimated at what was spent (D147).
   - **Built in step 4a** (D508, D512 to D517): in a shared plan, a budget's periods follow the main pay of the person who added it on every phone. A budget can name that person (`followsPayOf`), and the records can carry their paydays, the dates only (`otherPaydays`: for each person, their main pay's series as `PaydaySchedule`s with `moved` and `skipped`). `budgetPayOf` gives each budget its `BudgetPay`; `BudgetPlan.followsPaydays` says whether its periods line up with paydays (`packages/engine/src/budgets/paydays.ts`).
+  - **Built in step 4n** (D681 to D687): a week or month of a budget can be taken lower on its own, kept as a one-off change on the budget (`PaymentChange` with the budget's id as `seriesId` and the week's first day as `originalDate`, in `payment_changes.budget_id` on the server, as a pay-later bill's real amount is), replacing that week's own amount; what rolled over stays (`loweredWeeksOf`, `workOutBudget`). Never for a pay-later budget, whose changes are its bills'. A new amount for the budget drops those from this week on (D687). `balanceDifference` (`packages/engine/src/spending/difference.ts`) gives what a balance update moved: the end of today with it and its ticks, minus without. `spendingMoneyOffer` (`packages/engine/src/spending/take-off.ts`) takes an amount off an account's spending money, in the order it leaves, never below 0 in a week, and gives each plan week before and after with the `take-off-spending-money` command, whose cuts lower a Spending money payment just this once or a budget's week (`packages/engine/src/edit/spending.ts`).
   - The owner answered the three questions left at the end of step 1e, and the answers were built in step 1f (D116 to D119): money set aside has its own tick; when even spending nothing goes under the warning level, the line says "You'll go under £20 on Mon 26 Oct, even if you spend nothing."; "Spend no more than" counts only the spending money due by each day; and "I spent" takes only today or an earlier date.
 
 ### 2.6 Debts
@@ -1170,7 +1172,6 @@ Step 2 of 3
 | The plan expected £604.53 by   |
 | the end of today.              |
 | Your bank shows £600.00.       |
-| That's £4.53 less.             |
 | [            Next            ] |
 +--------------------------------+
 
@@ -1202,14 +1203,23 @@ Done
 +================================+
 | Balance updated                |
 | £600.00, Fri 30 Oct, 9:14am    |
+| Your bank shows £4.53 less     |
+| than PrePenny expected since   |
+| Sun 25 Oct.                    |
 |................................|
 | Lowest point ahead     (Tight) |
 | £0.00 on Sun 1 Nov, after Rent |
-| [            Close           ] |
+| Take £4.53 off your spending   |
+| money?                         |
+| ( ) Yes, take it off           |
+| ( ) No, leave it as it is      |
+| [            Done            ] |
 +--------------------------------+
 ```
 
 **Agreed (D46):** "expected" in step 2 is the plan's balance at the end of today, before anything is ticked.
+
+**Since D688:** step 2 no longer says the difference. Once the balance is saved, the last step says it, counting only what was ticked as gone (D683), and asks about spending money when it's less (D681).
 
 **Debts** (brief 4.6), in order of the date each is paid off.
 

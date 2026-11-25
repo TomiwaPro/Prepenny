@@ -234,7 +234,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         account: null,
         balance: '250.00',
         expected: '£267.54',
-        difference: "That's £17.54 less.",
+        difference: '£17.54 less',
         toTick: 0,
       });
       await addPayment(page, { name: 'Car MOT', amount: '54.85', date: '2026-10-26' });

@@ -51,6 +51,7 @@ import {
   tickWrite,
 } from './records.ts';
 import { chooseMainPay, setNation } from './settings.ts';
+import { takeOffSpendingMoney } from './spending.ts';
 import type {
   Edit,
   EditCommand,
@@ -465,6 +466,9 @@ function undo(context: Context, edit: Edit): void {
   for (const write of before) {
     if (write.kind !== 'change' && write.kind !== 'tick') continue;
     if (write.value === null || seriesPutBack.has(write.seriesId)) continue;
+    // A week of a budget taken lower is found by the day it starts, not by
+    // a payment (step 4n, D682): it needs its budget, which is never removed.
+    if (!context.byId.has(write.seriesId) && context.checked.budgets.has(write.seriesId)) continue;
     const series = context.byId.get(write.seriesId) ?? null;
     if (numberIn(series, parseDate(write.originalDate)) === null) {
       refuse(
@@ -626,6 +630,9 @@ function run(context: Context, command: EditCommand): void {
       break;
     case 'remove-pay-adjustment':
       removePayAdjustment(context, command.id);
+      break;
+    case 'take-off-spending-money':
+      takeOffSpendingMoney(context, command);
       break;
     case 'undo':
       undo(context, command.edit);

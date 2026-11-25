@@ -93,6 +93,15 @@ function weekdaysFrom(from: string, to: string): string[] {
 
 /** "£1,187.73" and "Thu 29 Oct", as the screens write them. */
 const money = (pence: number) => formatMoney(pence);
+
+/**
+ * What Update balance's last step says the bank shows against what PrePenny
+ * expected (D683, D688): '£45.00 less', '£20.00 more' or 'exactly'. Step 2's
+ * figure counts a budget's money left today as gone, but it's still in the
+ * bank until it's spent, so the last step takes it off too.
+ */
+const lastStepSays = (pence: number) =>
+  pence === 0 ? 'exactly' : `${money(Math.abs(pence))} ${pence < 0 ? 'less' : 'more'}`;
 const words = (date: string, today: string) => formatDay(date, today);
 
 /** The lowest point on Home, as the engine works it out from the expected balances (D178). */
@@ -174,13 +183,16 @@ async function priyaJourney(page: Page) {
     day('Reached on Fri 28 May 2027'),
   );
 
-  // Update balance: her bank shows £10.00 less than the plan expected.
+  // Update balance: her bank shows £10.00 less than step 2's figure, which
+  // counts as gone this month's £30.00 of Food (£260.00, £230.00 spent) and
+  // this week's £5.00 of Travel (£25.00, £20.00 spent, today its last day).
+  // They're still in the bank, so the last step says £45.00 less.
   const end = expected()['Current account']?.[PRIYA_TODAY] ?? 0;
   await updateBalance(page, {
     account: 'Current account',
     balance: amountForTyping(end - 1000),
     expected: money(end),
-    difference: "That's £10.00 less.",
+    difference: lastStepSays(-1000 - 3000 - 500),
     toTick: 0,
   });
   records = withCommands(records, PRIYA_TODAY, [balanceUpdate('current', end - 1000, PRIYA_TODAY)]);
@@ -266,12 +278,15 @@ async function deeJourney(page: Page) {
   await expectDays(page, expected(), DEE_TODAY, DEE_TO);
 
   // Update balance: childcare has gone today, and her bank shows £330.00.
+  // Step 2's figure counts this week's £60.00 of Food, starting today with
+  // nothing spent, as gone; it's still in the bank, so the last step takes
+  // it off what the bank shows above that figure.
   const end = expected()['Current account']?.[DEE_TODAY] ?? 0;
   await updateBalance(page, {
     account: null,
     balance: '330',
     expected: money(end),
-    difference: `That's ${money(33000 - end)} more.`,
+    difference: lastStepSays(33000 - end - 6000),
     toTick: 1,
   });
   records = withCommands(records, DEE_TODAY, [
@@ -346,13 +361,16 @@ async function kofiJourney(page: Page) {
   await expect(paydayButton(page, '2026-11-02')).toContainText('£153.75 coming in');
   await noAxeProblems(page);
 
-  // Update balance: his bank shows £20.00 more than the plan expected.
+  // Update balance: his bank shows £20.00 more than step 2's figure, which
+  // counts as gone this week's £40.00 of Fuel (£70.00, £30.00 spent) and
+  // £30.00 of Food (£45.00, £15.00 spent). They're still in the bank, so
+  // the last step says £50.00 less.
   const end = expected()['Current account']?.[KOFI_TODAY] ?? 0;
   await updateBalance(page, {
     account: 'Current account',
     balance: amountForTyping(end + 2000),
     expected: money(end),
-    difference: "That's £20.00 more.",
+    difference: lastStepSays(2000 - 4000 - 3000),
     toTick: 0,
   });
   records = withCommands(records, KOFI_TODAY, [balanceUpdate('current', end + 2000, KOFI_TODAY)]);
@@ -438,13 +456,15 @@ async function jessAndTomJourney(page: Page) {
   await expect(rowIn(page, '2026-10-28', 'Jess to joint account')).toContainText('+£600.00');
   await noAxeProblems(page);
 
-  // Update balance: the joint account's bank shows £10.00 less.
+  // Update balance: the joint account's bank shows £10.00 less than step 2's
+  // figure, which counts this month's £300.00 for food, none of it spent, as
+  // gone. It's still in the bank, so the last step says £310.00 less.
   const end = days['Joint account']?.[COUPLE_TODAY] ?? 0;
   await updateBalance(page, {
     account: 'Joint account',
     balance: amountForTyping(end - 1000),
     expected: money(end),
-    difference: "That's £10.00 less.",
+    difference: lastStepSays(-1000 - 30000),
     toTick: 0,
   });
   records = withCommands(records, COUPLE_TODAY, [balanceUpdate('joint', end - 1000, COUPLE_TODAY)]);
@@ -526,13 +546,16 @@ async function aliJourney(page: Page) {
   await expectHomeLowest(page, expected(), 'Student account', ALI_TODAY);
   await noAxeProblems(page);
 
-  // Update balance: he's £310.00 overdrawn, after today's food.
+  // Update balance: he's £310.00 overdrawn. Step 2's figure counts this
+  // week's £35.00 of Food, starting today with nothing spent, as gone; it's
+  // still in the bank, so the last step takes it off what the bank shows
+  // above that figure.
   const end = expected()['Student account']?.[ALI_TODAY] ?? 0;
   await updateBalance(page, {
     account: null,
     balance: '-310',
     expected: money(end),
-    difference: `That's ${money(-31000 - end)} more.`,
+    difference: lastStepSays(-31000 - end - 3500),
     toTick: 0,
   });
   records = withCommands(records, ALI_TODAY, [balanceUpdate('current', -31000, ALI_TODAY)]);
@@ -638,7 +661,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         account: 'Current account',
         balance: '237.54',
         expected: '£237.54',
-        difference: 'They match.',
+        difference: 'exactly',
         toTick: 1,
       });
       await expect(page.getByTestId('balance')).toHaveText('£237.54');

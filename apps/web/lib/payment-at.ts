@@ -99,6 +99,11 @@ export function paymentRefsIn(command: EditCommand): readonly PaymentRef[] {
     case 'update-balance':
     case 'update-from-statement':
       return command.ticks ?? [];
+    case 'take-off-spending-money':
+      // Its payments of the type Spending money; a budget's week has no payment (step 4n).
+      return command.cuts.flatMap((cut) =>
+        cut.kind === 'payment' ? [{ seriesId: cut.seriesId, originalDate: cut.originalDate }] : [],
+      );
     default:
       return [];
   }
@@ -123,6 +128,11 @@ export function withRefs(
     case 'update-balance':
     case 'update-from-statement':
       return command.ticks === undefined ? command : { ...command, ticks: command.ticks.map(move) };
+    case 'take-off-spending-money':
+      return {
+        ...command,
+        cuts: command.cuts.map((cut) => (cut.kind === 'payment' ? move(cut) : cut)),
+      };
     default:
       return command;
   }

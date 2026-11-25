@@ -158,6 +158,21 @@ export function paymentFactsOf(
   }
 }
 
+/**
+ * A budget's own amount for the week or month starting on `start`, from a
+ * copy of the budget as the history keeps it (D152): the amount it had
+ * then, before any change from a later week. Null when it can't be read.
+ */
+function ownBudgetAmount(budget: Copy | null | undefined, start: string | null): number | null {
+  if (budget === null || budget === undefined || start === null) return null;
+  const before = Array.isArray(budget.amounts_before) ? budget.amounts_before : [];
+  for (const one of before as readonly Copy[]) {
+    const until = text(one?.until);
+    if (until !== null && start <= until) return pence(one.amount);
+  }
+  return pence(budget.amount);
+}
+
 /** Who made it, at the start of a sentence: "You", "Tom", or "Your partner". */
 export function whoStarts(person: string, context: ActivityContext): string {
   if (person === SOMEONE_WHO_LEFT) return t.SomeoneWhoLeft;
@@ -511,6 +526,37 @@ class Reader {
     }
   }
 
+  /**
+   * "Take £40.00 off your spending money?" (step 4n, D686): "took £40.00 off
+   * Spending money", from each piece's amount before and after. A payment's
+   * amount before is its one-off amount, or what its series gave; a budget's
+   * week, the budget's own amount for that week, from the copy of the
+   * budget kept with the change. Only pieces this person can read count.
+   */
+  tookOff(): string | null {
+    const records = this.of('payment_changes');
+    const names = this.names();
+    if (records.length === 0 || names.length === 0) return null;
+    const list = namesList(names);
+    if (this.hide) return w.tookOffHidden(list);
+    let total = 0;
+    for (const record of records) {
+      const after = record.after;
+      const copy = copyOf(record) ?? {};
+      const to = after === null || removed(after) ? null : pence(after.amount);
+      let from =
+        record.before === null || removed(record.before) ? null : pence(record.before.amount);
+      if (from === null && text(copy.budget_id) !== null) {
+        from = ownBudgetAmount(record.context, text(copy.original_date));
+      } else if (from === null) {
+        from = paymentAmountOf(record.context, after?.payment_number);
+      }
+      if (from === null || to === null || to > from) return w.tookOffHidden(list);
+      total += from - to;
+    }
+    return w.tookOff(formatMoney(total), list);
+  }
+
   shift(): string {
     const details = this.of('pay_adjustment_details')[0];
     const copy = details === undefined ? null : copyOf(details);
@@ -634,6 +680,8 @@ export function whatItDid(
       case 'missed-shift':
       case 'remove-pay-adjustment':
         return read.shift();
+      case 'take-off-spending-money':
+        return read.tookOff();
       case 'add-pay-profile':
       case 'change-pay-profile':
       case 'add-pay-week':

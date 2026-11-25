@@ -437,6 +437,25 @@ a.outlined {
   border-top: 1px solid var(--divider);
 }
 
+/* Each week of spending money taken off, shown before saving (step 4n,
+   D684): in a note's box, one line a week. */
+.takeOffWeeks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-inner);
+  background: var(--sunk);
+  color: var(--ink);
+}
+
+.takeOffWeek {
+  font-size: var(--size-body);
+  overflow-wrap: anywhere;
+}
+
 /* "Undone since", a word as well as its look (brief Part 6). */
 .historyUndone {
   display: inline-flex;

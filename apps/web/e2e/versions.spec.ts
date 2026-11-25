@@ -109,7 +109,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         account: null,
         balance: '250.00',
         expected: '£267.54',
-        difference: "That's £17.54 less.",
+        difference: '£17.54 less',
         toTick: 0,
       });
       // And a form is half filled in, in a sheet left open.
@@ -186,7 +186,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         account: null,
         balance: '260.00',
         expected: '£267.54',
-        difference: "That's £7.54 less.",
+        difference: { step2: "That's £7.54 less." },
         toTick: 0,
       });
       await addPayment(page, { name: 'Phone bill', amount: '12', date: '2026-10-25' });

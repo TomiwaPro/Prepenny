@@ -81,6 +81,26 @@ function periodIndex(periods: readonly Bounds[], day: Day): number {
   return -1;
 }
 
+/** No week or month of a budget taken lower on its own. */
+export const NO_LOWERED_WEEKS: ReadonlyMap<Day, Pence> = new Map();
+
+/**
+ * The weeks or months of a budget taken lower on their own (step 4n, D682):
+ * the budget's one-off changes with an amount, by the day the period starts.
+ * A pay-later budget's changes are its bills' (D111), so it has none.
+ */
+export function loweredWeeksOf(
+  budget: CheckedBudget,
+  changes: ReadonlyMap<Day, { readonly change: { readonly amount?: Pence } }> | undefined,
+): ReadonlyMap<Day, Pence> {
+  if (changes === undefined || budget.budget.leaves === 'pay-later') return NO_LOWERED_WEEKS;
+  const found = new Map<Day, Pence>();
+  for (const [day, { change }] of changes) {
+    if (change.amount !== undefined) found.set(day, change.amount);
+  }
+  return found;
+}
+
 /** Adds amounts of pence, checking the total still fits. */
 function add(a: Pence, b: Pence, what: string): Pence {
   return checkPence(a + b, what);
@@ -108,6 +128,7 @@ export function workOutBudget(
   pay: BudgetPay,
   today: Day,
   to: Day,
+  lowered: ReadonlyMap<Day, Pence> = NO_LOWERED_WEEKS,
 ): WorkedBudget {
   const { budget } = checked;
   const calendar: BudgetCalendar = calendarOf(checked, pay);
@@ -115,6 +136,10 @@ export function workOutBudget(
   // A period that had ended when the amount changed keeps the amount it had (D152).
   const amountFor = (start: Day): Pence =>
     checked.amountsBefore.find((one) => start <= one.until)?.amount ?? budget.amount;
+  // One week or month taken lower on its own (step 4n, D682), found by the
+  // day it starts. Never for a pay-later budget, whose changes are its bills.
+  const baseFor = (start: Day): Pence =>
+    budget.leaves === 'pay-later' ? amountFor(start) : (lowered.get(start) ?? amountFor(start));
 
   const first = calendar.periodOf(checked.startsOn);
   const lastStart = checked.endsOn === null ? null : calendar.periodOf(checked.endsOn).start;
@@ -145,7 +170,7 @@ export function workOutBudget(
   bounds.forEach((period, i) => {
     const before = periods[i - 1];
     const rolledOver = before?.rollsOn === true ? before.left : 0;
-    const base = amountFor(period.start);
+    const base = baseFor(period.start);
     const amount = add(base, rolledOver, what);
     const spent = spentIn[i] as Pence;
     const left = Math.max(0, amount - spent);

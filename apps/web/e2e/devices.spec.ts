@@ -118,7 +118,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         account: null,
         balance: '250.00',
         expected: '£267.54',
-        difference: "That's £17.54 less.",
+        difference: '£17.54 less',
         toTick: 0,
       });
       await openMore(page);
@@ -159,7 +159,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         account: null,
         balance: '240.00',
         expected: '£267.54',
-        difference: "That's £27.54 less.",
+        difference: '£27.54 less',
         toTick: 0,
       });
       await openMore(iphone.page);

@@ -423,6 +423,38 @@ The reminder, and a shared card:
 
 If something looks different, note the step number and what you saw. Test card and Test food go with the test accounts in the last section.
 
+## Step 4n: your bank shows less (15 minutes)
+
+What the bank shows against what PrePenny expected, taking it off spending money with Undo, "No, leave it as it is", the bank showing more, and "Can view only" on the other phone. Device A is your phone, signed in as `yourname+jess4@gmail.com`, in Tom's plan since step 4f. Device B is the private window signed in as `yourname+tom4@gmail.com`. Do it all on the same day.
+
+Spending money in the joint account:
+
+1. On device A, tap **Add a payment**: **Going out**, name `Test spending`, amount `54`, **Next payment** today, **Every week, or every few weeks**, **Type** **Spending money**, from **Joint account**. Tap **Add payment**.
+
+Less, taken off, then Undo:
+
+2. On device A, tap **Update balance**, choose **Joint account**, type any amount and tap **Next**. Note the figure in "The plan expected £... by the end of today." Tap **Back**, and type that figure plus 14 (if it says £500.00, type `514`): the bank is £40.00 short of what PrePenny expected, with this week's £54.00 still to spend. Tap **Next**: step 2 says only "The plan expected £... by the end of today." and "Your bank shows £....", with no "That's ... more." under them (D688). Tap **Next** again.
+3. Tick everything in the list except **Test spending**, which is still to spend, and tap **Done**.
+4. Under "Balance updated": "Your bank shows £40.00 less than PrePenny expected since [the day of the joint account's last update]." (or "since [its time] today" if that was today), then **Lowest point ahead**, then "Take £40.00 off your spending money?" with **Yes, take it off** and **No, leave it as it is**, neither chosen.
+5. Tap **Done** without choosing: "Choose Yes or No first." Choose **Yes, take it off**: a line such as "This week: £14.00 instead of £54.00." ("This month: ..." if your plan goes by calendar month). Tap **Done**. The bar at the bottom says "£40.00 taken off your spending money."
+6. On device B, within a minute, tap **More**, **Activity**: "Jess took £40.00 off Test spending." **Coming up**, **Joint account**: today's Test spending is −£14.00.
+7. On device A, tap **More**, **Activity**, then **Undo this change** under "You took £40.00 off Test spending.": "Change undone." On device B, within a minute, that line says **Undone**, and Test spending is −£54.00 again.
+
+"No, leave it as it is", and more:
+
+8. On device A, **Update balance** on **Joint account** again: type £10.00 less than in step 2, **Next**, **Next**, leave **Test spending** unticked, **Done**. "Your bank shows £10.00 less than PrePenny expected since [the time] today." Choose **No, leave it as it is**, tap **Done**: the sheet closes and Test spending is still −£54.00.
+9. Again, typing £12.30 more than in step 8: "Your bank shows £12.30 more than PrePenny expected since [the time] today.", with no question. Tap **Done**.
+
+"Can view only" sees the words, but no offer:
+
+10. On device B, tap **More**, **Share with my partner**, **Change what Jess can do**, choose **Can view only**, **Save**.
+11. On device A, wait a minute, then **Update balance** on **Joint account**, typing £10.00 less than in step 9, **Next**, **Next**, leave **Test spending** unticked, **Done**. It says "Your bank shows £10.00 less than PrePenny expected since [the time] today." with the lowest point, and no question. (If it still asks, your phone hasn't heard the change yet: choose **No, leave it as it is**, tap **Done**, then **Got it** when "A change wasn't saved" opens, wait another minute and try again.) Tap **Done**. Within a minute, "A change wasn't saved" opens: "You can look at this plan but not change it." Tap **Got it**.
+12. On device B, set Jess back to **Can edit**.
+
+Clean-up: on device A, **Coming up**, **Joint account**, tap today's **Test spending**, then **Remove this and all later ones**. The balance updates stay in the joint account's history, and go with the test accounts in the last section.
+
+If something looks different, note the step number and what you saw.
+
 ## Last: delete the test accounts (2 minutes)
 
 1. On device B, tap **More**, then **Delete my account and all my data**, then **Send me a code**. Type the code from the email to `yourname+tom4@gmail.com`, type `delete` in **Type delete to confirm**, and tap **Delete my account and all my data**. It says the account and all its data have been deleted, and an email says it's done.
