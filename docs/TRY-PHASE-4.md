@@ -474,7 +474,7 @@ More, the switch's partner:
 Debts:
 
 7. Tap **Debts**: **Owed now** £3,214.86 with **? Why** beside it, "6 debts.", then "Debt-free on Wed 15 Mar 2028" with **Estimate**, and a chart going down to £0.00, with a dot as each debt is paid off. **Show the figures**: Today £3,214.86, then each debt's paid-off day with what's still owed.
-8. Tap **? Why**: "How Owed now adds up to £3,214.86", with the 6 debts, the Family loan's rate, the estimate and the chart in plain words. Tap **Close**.
+8. Tap **? Why**: "Why Owed now is £3,214.86", with the 6 debts, the Family loan's rate, the estimate and the chart in plain words. Tap **Close**.
 
 Budgets (Sam's example has none, so add one):
 

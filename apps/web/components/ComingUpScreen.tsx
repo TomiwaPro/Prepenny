@@ -815,13 +815,14 @@ export function ComingUpScreen({ practice = false }: { readonly practice?: boole
               </p>
             )}
             {practice ? null : (
-              <Link
-                className={`${styles.outlined} ${styles.linkButton}`}
-                href="/app/what-if/?from=coming-up"
-                data-testid="what-if-line"
-              >
-                {t.whatIf}
-              </Link>
+              <div className={styles.whatIf} data-testid="what-if-line">
+                <Link
+                  className={`${styles.outlined} ${styles.linkButton}`}
+                  href="/app/what-if/?from=coming-up"
+                >
+                  {t.whatIf}
+                </Link>
+              </div>
             )}
           </>
         )}

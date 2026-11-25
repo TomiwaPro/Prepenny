@@ -1968,7 +1968,8 @@ export const strings = {
     button: 'Why',
     /** Beside Owed now on Debts (step 4n-2, D628). */
     owed: {
-      title: (amount: string) => `How Owed now adds up to ${amount}`,
+      /** Starts with "Why", the button's own word, so it's what screen readers hear (WCAG 2.5.3). */
+      title: (amount: string) => `Why Owed now is ${amount}`,
       intro: "It's what's left on each of your debts today, added up in pounds.",
       count: (count: number) =>
         count === 1 ? 'You have 1 debt still owed.' : `You have ${count} debts still owed.`,

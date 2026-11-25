@@ -44,7 +44,7 @@ export function DebtFreeChart({ chart }: { readonly chart: Chart }) {
       ? t.stillOwed(formatMoney(chart.stillOwed ?? 0), day(chart.to))
       : t.free(day(chart.debtFreeOn));
   return (
-    <div className={styles.head} data-testid="debt-free-chart">
+    <div className={styles.inCard} data-testid="debt-free-chart">
       <p className={`${styles.headline} num`}>
         <strong>{headline}</strong>
         {chart.isEstimate ? <EstimateTag /> : null}

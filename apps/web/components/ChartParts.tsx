@@ -159,7 +159,7 @@ export function FiguresTable({
               <tr key={row.join('|')}>
                 <th scope="row">{row[0]}</th>
                 {head.slice(1).map((column, index) => (
-                  <td key={column} className="num">
+                  <td key={column} className="num" data-head={column}>
                     {row[index + 1]}
                   </td>
                 ))}

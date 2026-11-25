@@ -31,6 +31,14 @@
   color: var(--ink-muted);
 }
 
+/* The debt-free chart, inside the Owed now card: a chart container of its own. */
+.inCard {
+  container: chart / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
 /* "Debt-free on Wed 15 Mar 2028", with "Estimate" beside it when it is one. */
 .headline {
   display: flex;
@@ -365,6 +373,7 @@
 
 .monthName {
   flex: 1 1 0;
+  min-width: 0;
   text-align: center;
   font-size: var(--size-label);
   font-weight: 600;
@@ -420,6 +429,48 @@
 .table td + td,
 .table th + th {
   padding-left: var(--space-3);
+}
+
+/*
+ * With very large text, three columns don't fit a phone: each row stacks, its
+ * first cell as a line of its own and each figure under it with its heading
+ * beside it, so nothing is cut off or wider than the screen.
+ */
+@container chart (max-width: 13em) {
+  /* Hidden from sight only: screen readers still hear each column's heading. */
+  .table thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .table tr {
+    display: block;
+    padding: var(--space-2) 0;
+    border-top: 1px solid var(--divider);
+  }
+
+  .table th,
+  .table td {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: 0;
+    border-top: 0;
+  }
+
+  .table td + td,
+  .table th + th {
+    padding-left: 0;
+  }
+
+  .table tbody th {
+    font-weight: 600;
+  }
+
+  .table td::before {
+    content: attr(data-head);
+    color: var(--ink-muted);
+  }
 }
 
 /* A budget's bar: what's spent against what it has this week or month. */
