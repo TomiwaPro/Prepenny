@@ -7,6 +7,8 @@
 // phone, which can take minutes on a weak signal, says it's being fetched,
 // and it opens by itself once it is (step 4h, D594).
 
+import { useLayoutEffect } from 'react';
+import { measureBottomNotes } from '../lib/bottom-notes.ts';
 import { loadNewVersion, useUpdateState } from '../lib/update.ts';
 import { strings } from '../strings/en-GB.ts';
 import styles from './UpdateNote.module.css';
@@ -17,6 +19,8 @@ import styles from './UpdateNote.module.css';
  */
 export function UpdateNote() {
   const state = useUpdateState();
+  // The room under the page follows the note as soon as it's drawn (D708).
+  useLayoutEffect(measureBottomNotes);
   return (
     <div role="status">
       {state === 'found' ? (

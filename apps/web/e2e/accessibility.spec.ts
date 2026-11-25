@@ -85,6 +85,7 @@ const CHANGES: readonly {
       await sheet.getByLabel('Amount').fill('25');
       await sheet.getByRole('radio', { name: 'Week', exact: true }).check();
       await sheet.getByRole('button', { name: 'Add budget' }).click();
+      await expect(page.locator('[data-budget="Travel"]')).toBeVisible();
     },
   },
   {
@@ -99,6 +100,26 @@ const CHANGES: readonly {
     },
   },
 ];
+
+/**
+ * Waits until the page has stopped changing height, as the plan's figures
+ * are worked out again after a change, which takes longer on a busy machine.
+ */
+async function pageStill(page: Page) {
+  await expect(page.getByText(/^Working out/)).toHaveCount(0);
+  let last = -1;
+  await expect
+    .poll(
+      async () => {
+        const now = await page.evaluate(() => document.documentElement.scrollHeight);
+        const still = now === last;
+        last = now;
+        return still;
+      },
+      { intervals: [250] },
+    )
+    .toBe(true);
+}
 
 /**
  * Tabs all the way round the page. For each stop, its words, whether all
@@ -171,6 +192,7 @@ test.describe('Item 21: the Tab order with the undo bar showing', () => {
         const bar = page.getByTestId('undo-bar');
         await expect(bar).toBeVisible();
         await expect(page.locator('dialog[open]')).toHaveCount(0);
+        await pageStill(page);
         // The bar and the navigation never cover half the screen (D284, D708).
         expect(await bottomCover(page)).toBeLessThan(0.5);
 

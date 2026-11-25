@@ -8,8 +8,8 @@
 // the bottom navigation.
 
 import { usePathname, useRouter } from 'next/navigation';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { useBottomNotesHeight } from '../lib/bottom-notes.ts';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { measureBottomNotes, useBottomNotesHeight } from '../lib/bottom-notes.ts';
 import { HELP_ROUTES } from '../lib/help-routes.ts';
 import { refusalMessage } from '../lib/refusals.ts';
 import { useUpdateNoteShowing } from '../lib/update.ts';
@@ -90,6 +90,9 @@ function ChangeBar() {
     undoing.current = false;
     holder.current?.querySelector<HTMLElement>('[data-undo-message]')?.focus();
   });
+
+  // The room under the page follows the bar as soon as it's drawn (D708).
+  useLayoutEffect(measureBottomNotes);
 
   const message = refused?.full ?? lastChange?.message ?? null;
   const short = refused?.short ?? lastChange?.short ?? message ?? '';
