@@ -19,6 +19,15 @@ import { useOpenCount } from './useOpenCount.ts';
 
 const t = strings.lock;
 
+/** A PIN's rules, for a browser that suggests a new password: 4 to 8 numbers. */
+const PIN_RULES = 'minlength: 4; maxlength: 8; required: digit; allowed: digit;';
+
+/**
+ * A box for the PIN. A password manager can save a new PIN and fill in the
+ * one already set, and pasting works, so nobody has to remember it (WCAG
+ * 3.3.8, step 4o, D709): "new-password" where a PIN is chosen, and
+ * "current-password" where it's asked for.
+ */
 function PinBox({
   id,
   label,
@@ -26,6 +35,7 @@ function PinBox({
   error,
   value,
   onChange,
+  purpose,
 }: {
   readonly id: string;
   readonly label: string;
@@ -33,6 +43,7 @@ function PinBox({
   readonly error: string | undefined;
   readonly value: string;
   readonly onChange: (value: string) => void;
+  readonly purpose: 'new-password' | 'current-password';
 }) {
   return (
     <Field id={id} label={label} error={error} {...(hint === undefined ? {} : { hint })}>
@@ -41,7 +52,9 @@ function PinBox({
         className={`${formStyles.input} num`}
         type="password"
         inputMode="numeric"
-        autoComplete="off"
+        autoComplete={purpose}
+        // Safari's own password suggestions keep to what a PIN is (D709).
+        {...{ passwordrules: PIN_RULES }}
         pattern="[0-9]*"
         maxLength={8}
         value={value}
@@ -51,6 +64,14 @@ function PinBox({
       />
     </Field>
   );
+}
+
+/**
+ * The name a password manager saves the PIN under, in a box nobody sees or
+ * reaches, as browsers ask of a form with a password (step 4o, D709).
+ */
+export function PinName() {
+  return <input type="text" autoComplete="username" value={t.savedAs} readOnly hidden />;
 }
 
 const pinWords = (checked: Exclude<PinCheck, 'right'>) =>
@@ -142,8 +163,10 @@ export function LockSettingsScreen() {
             changed();
           }}
         >
+          <PinName />
           <p className={styles.line}>{t.isOff}</p>
           <PinBox
+            purpose="new-password"
             id={`${id}-pin`}
             label={t.pinLabel}
             hint={t.pinHint}
@@ -152,6 +175,7 @@ export function LockSettingsScreen() {
             onChange={setPin}
           />
           <PinBox
+            purpose="new-password"
             id={`${id}-again`}
             label={t.againLabel}
             error={errors.again}
@@ -238,7 +262,9 @@ function PinForm({
         setErrors({ now: pinWords(checked) });
       }}
     >
+      <PinName />
       <PinBox
+        purpose="current-password"
         id={`${id}-now`}
         label={kind === 'off' ? t.screenLabel : t.currentLabel}
         error={errors.now}
@@ -247,6 +273,7 @@ function PinForm({
       />
       {kind === 'change' ? (
         <PinBox
+          purpose="new-password"
           id={`${id}-next`}
           label={t.newLabel}
           hint={t.pinHint}

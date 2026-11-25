@@ -97,6 +97,46 @@ export function MoneyInput({
   );
 }
 
+/**
+ * A percentage box: "%" after the number, inside the same border, as "£"
+ * is in an amount box (step 4o, D714). Screen readers hear the box's label,
+ * which says it's a percentage.
+ */
+export function PercentInput({
+  id,
+  value,
+  onChange,
+  invalid,
+  describedBy: described,
+  inputMode = 'decimal',
+}: {
+  readonly id: string;
+  readonly value: string;
+  readonly onChange: (value: string) => void;
+  readonly invalid: boolean;
+  readonly describedBy?: string | undefined;
+  readonly inputMode?: 'decimal' | 'numeric';
+}) {
+  return (
+    <div className={styles.money}>
+      <input
+        id={id}
+        className={`${styles.input} ${styles.beforeUnit} num`}
+        type="text"
+        inputMode={inputMode}
+        autoComplete="off"
+        value={value}
+        aria-invalid={invalid}
+        aria-describedby={described}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      <span className={styles.unit} aria-hidden="true">
+        {strings.form.percent}
+      </span>
+    </div>
+  );
+}
+
 /** "Fri 13 Nov" for a date box, or null for a date that can't be read. */
 export function dateWords(date: string, today: string): string | null {
   if (date === '') return null;

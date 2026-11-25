@@ -18,7 +18,7 @@
 .head {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
 }
 
 .heading {
@@ -184,14 +184,14 @@
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 0;
   min-width: 0;
 }
 
 .figure dt {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   font-size: var(--size-label);
   font-weight: 600;
   color: var(--ink-muted);
@@ -226,7 +226,7 @@
 .key {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .keyDash {
@@ -284,7 +284,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px var(--space-2);
+  gap: var(--space-2);
   padding: var(--space-2) 0;
   border-top: 1px solid var(--divider);
 }
@@ -349,7 +349,7 @@
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  gap: 2px;
+  gap: var(--space-1);
 }
 
 .column {
@@ -477,7 +477,7 @@
 .meter {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 /* The bar sits on a budget's sunk panel, so its empty part is the button border's colour, which stands out on it. */
@@ -499,7 +499,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 2px var(--space-3);
+  gap: var(--space-1) var(--space-3);
   margin: 0;
   font-size: var(--size-second);
   font-variant-numeric: tabular-nums lining-nums;
@@ -533,5 +533,27 @@
   .keyOut,
   .keyDot {
     forced-color-adjust: none;
+  }
+}
+
+/*
+ * Very large text (step 4o, D712): the picture and the words around it stay
+ * as they are at 200% text, the most a chart's labels have room for on a
+ * phone. Every figure is in the words beside the chart and in its table,
+ * which grow with the text.
+ */
+@container prepenny-page (width < 8rem) {
+  .chart {
+    grid-template-rows: min(9rem, 288px) auto;
+  }
+
+  .amounts span,
+  .dates span,
+  .monthName {
+    font-size: min(var(--size-label), 24px);
+  }
+
+  .dates {
+    height: min(1.6em, 38px);
   }
 }

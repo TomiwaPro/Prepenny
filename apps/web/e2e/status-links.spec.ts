@@ -96,17 +96,21 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(sent.filter((url) => url.startsWith('https://stats.uptimerobot.com'))).toEqual([]);
     });
 
-    test("3. The website's help pages end with Contact us and PrePenny's status", async ({
+    test("3. The website's help pages end with Contact us and PrePenny's status, then the help line", async ({
       page,
     }) => {
       for (const path of [HELP_ROUTES.site.index, HELP_ROUTES.site.article('sign-in-problems')]) {
         await page.goto(path);
-        const footer = page.locator('footer');
+        const footer = page.getByTestId('site-contact');
         await expect(footer.getByRole('link')).toHaveText([
           strings.support.contact.cantSignIn,
           s.link,
         ]);
         await statusLink(footer.getByRole('link', { name: NAME }));
+        // Then Help and Something looks wrong, last, as on every screen (step 4o, D711).
+        await expect(
+          page.locator('footer[data-support-footer]').locator(':scope > a, :scope > button'),
+        ).toHaveText([strings.support.help, strings.support.somethingWrong]);
         await noAxeProblems(page);
         if (shoots(page) && path === HELP_ROUTES.site.index) {
           await footer.scrollIntoViewIfNeeded();

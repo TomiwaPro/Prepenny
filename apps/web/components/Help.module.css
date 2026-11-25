@@ -120,7 +120,7 @@
 .found {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--space-1);
 }
 
 /* The website's pages: PrePenny's name at the top, then the same column as the app. */

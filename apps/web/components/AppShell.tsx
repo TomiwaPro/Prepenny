@@ -8,7 +8,8 @@
 // the bottom navigation.
 
 import { usePathname, useRouter } from 'next/navigation';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { measureBottomNotes, useBottomNotesHeight } from '../lib/bottom-notes.ts';
 import { HELP_ROUTES } from '../lib/help-routes.ts';
 import { refusalMessage } from '../lib/refusals.ts';
 import { useUpdateNoteShowing } from '../lib/update.ts';
@@ -90,6 +91,9 @@ function ChangeBar() {
     holder.current?.querySelector<HTMLElement>('[data-undo-message]')?.focus();
   });
 
+  // The room under the page follows the bar as soon as it's drawn (D708).
+  useLayoutEffect(measureBottomNotes);
+
   const message = refused?.full ?? lastChange?.message ?? null;
   const short = refused?.short ?? lastChange?.short ?? message ?? '';
   const canUndo = refused === null && lastChange?.edit !== null && lastChange?.edit !== undefined;
@@ -128,11 +132,12 @@ function Column({ children }: { readonly children: ReactNode }) {
   const { lastChange } = usePlanActions();
   const updated = useUpdateNoteShowing();
   return (
-    <div
-      className={`${styles.column} ${lastChange === null && !updated ? '' : styles.withBar} ${lastChange !== null && updated ? styles.withBoth : ''}`}
-    >
-      <Notes />
-      <main className={styles.main}>{children}</main>
+    <div className={`${styles.column} ${lastChange === null && !updated ? '' : styles.withBar}`}>
+      {/* The notes are the first part of the screen's main part, so screen readers find them there (step 4o, D711). */}
+      <main className={styles.main}>
+        <Notes />
+        {children}
+      </main>
       {/* At the end of every screen, after everything else, in the same place on every screen (D603). */}
       <SupportFooter helpHref={HELP_ROUTES.app.index} />
     </div>
@@ -146,6 +151,7 @@ function Lock() {
 }
 
 export function AppShell({ children }: { readonly children: ReactNode }) {
+  const bottomNotes = useBottomNotesHeight();
   return (
     <PlanProvider>
       <Lock />
@@ -157,7 +163,7 @@ export function AppShell({ children }: { readonly children: ReactNode }) {
         <Column>{children}</Column>
       </ChangedByProvider>
       {/* Above the navigation: the update note, then the undo bar (D186, D202). */}
-      <div className={styles.bottom} data-bottom-notes>
+      <div ref={bottomNotes} className={styles.bottom} data-bottom-notes>
         <UpdateNote />
         <ChangeBar />
       </div>

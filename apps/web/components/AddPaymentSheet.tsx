@@ -313,34 +313,38 @@ function PaymentFields({
       )}
 
       <Field id={`${id}-type`} label={t.type}>
-        <select
-          id={`${id}-type`}
-          className={styles.select}
-          value={form.type}
-          onChange={(event) => set('type', event.target.value as PaymentType)}
-        >
-          {PAYMENT_TYPES.map((type) => (
-            <option key={type} value={type}>
-              {strings.types[type]}
-            </option>
-          ))}
-        </select>
+        <span className={styles.selectBox}>
+          <select
+            id={`${id}-type`}
+            className={styles.select}
+            value={form.type}
+            onChange={(event) => set('type', event.target.value as PaymentType)}
+          >
+            {PAYMENT_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {strings.types[type]}
+              </option>
+            ))}
+          </select>
+        </span>
       </Field>
 
       {links.length > 1 ? (
         <Field id={`${id}-link`} label={t.linked}>
-          <select
-            id={`${id}-link`}
-            className={styles.select}
-            value={link}
-            onChange={(event) => set('link', event.target.value)}
-          >
-            {links.map((one) => (
-              <option key={one.value} value={one.value}>
-                {one.label}
-              </option>
-            ))}
-          </select>
+          <span className={styles.selectBox}>
+            <select
+              id={`${id}-link`}
+              className={styles.select}
+              value={link}
+              onChange={(event) => set('link', event.target.value)}
+            >
+              {links.map((one) => (
+                <option key={one.value} value={one.value}>
+                  {one.label}
+                </option>
+              ))}
+            </select>
+          </span>
         </Field>
       ) : null}
 

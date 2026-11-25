@@ -21,7 +21,7 @@
   display: flex;
   align-items: center;
   min-height: var(--tap);
-  font-size: var(--size-wordmark);
+  font-size: var(--size-page-heading);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -117,7 +117,7 @@
 .tag {
   display: inline-flex;
   align-items: center;
-  padding: 2px var(--space-2);
+  padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-pill);
   background: var(--sunk);
   color: var(--ink);
@@ -154,7 +154,7 @@
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--space-1);
   min-width: 0;
 }
 
@@ -319,4 +319,21 @@
 .stackRow > button,
 .stackRow > a {
   margin-top: var(--space-2);
+}
+
+/* Very large text (step 4o, D712): words that keep together may wrap. */
+@container prepenny-page (width < 8rem) {
+  .tag,
+  .progressWords {
+    white-space: normal;
+  }
+
+  .rowAmount {
+    font-size: min(var(--size-name), 12vw);
+  }
+
+  .labelRow {
+    display: flex;
+    flex-wrap: wrap;
+  }
 }

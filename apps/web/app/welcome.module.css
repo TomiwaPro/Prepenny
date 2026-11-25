@@ -17,7 +17,7 @@
 }
 
 .tagline {
-  font-size: 1.25rem;
+  font-size: var(--size-setup-heading);
   font-weight: 600;
 }
 

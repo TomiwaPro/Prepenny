@@ -28,6 +28,7 @@ import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { CODE_LASTS_MS, sendCode } from '../lib/account.ts';
 import { momentWords } from '../lib/device-words.ts';
+import { HELP_ROUTES } from '../lib/help-routes.ts';
 import { getInWithCode, getInWithLink, sendGetInCode } from '../lib/security.ts';
 import { signInConfig } from '../lib/sign-in-config.ts';
 import { useStarted } from '../lib/started.ts';
@@ -38,6 +39,7 @@ import formStyles from './Form.module.css';
 import screenStyles from './Screens.module.css';
 import { securityWords } from './SecondStepSheet.tsx';
 import styles from './SignInScreen.module.css';
+import { SupportFooter } from './SomethingWrong.tsx';
 
 const t = strings.getBackIn;
 
@@ -317,9 +319,11 @@ export function GetBackInScreen() {
 
   return (
     <div className={styles.page}>
-      <a className={styles.wordmark} href="/">
-        {strings.app.name}
-      </a>
+      <header className={styles.top}>
+        <a className={styles.wordmark} href="/">
+          {strings.app.name}
+        </a>
+      </header>
       <main className={styles.main}>
         <header className={screenStyles.header}>
           {step === 'email' || step === 'link' ? (
@@ -453,6 +457,8 @@ export function GetBackInScreen() {
           {problem === null ? null : <p className={formStyles.problem}>{problem}</p>}
         </div>
       </main>
+      {/* Help in the same place as on every screen (WCAG 3.2.6, D603, D711). */}
+      <SupportFooter helpHref={HELP_ROUTES.site.index} />
     </div>
   );
 }

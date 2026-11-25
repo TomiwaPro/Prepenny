@@ -5,7 +5,7 @@
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--space-1);
 }
 
 .head {

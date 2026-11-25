@@ -46,6 +46,10 @@
   --size-balance: 2.875rem; /* 46px */
   --size-key-figure: 1.875rem; /* 30px */
   --size-wordmark: 1.375rem; /* 22px */
+  /* Each screen's heading, setup's included (step 4o, D713). */
+  --size-page-heading: 1.375rem; /* 22px */
+  /* Setup's first screen: "Plan every penny before payday." (step 4o, D713). */
+  --size-setup-heading: 1.25rem; /* 20px */
   --size-heading: 1.0625rem; /* 17px */
   --size-name: 1rem; /* 16px */
   --size-body: 0.9375rem; /* 15px */
@@ -60,6 +64,7 @@
   --space-4: 16px;
   --space-5: 20px;
   --space-6: 24px;
+  --space-8: 32px;
   --gutter: 16px;
   --card-gap: 12px;
 
@@ -73,7 +78,8 @@
   --button-height: 48px;
   --tap: 44px;
   --column: 30rem;
-  --nav-height: 4.125rem; /* 66px */
+  /* 64px, growing with the text up to its size at 200% text (step 4o, D708). */
+  --nav-height: min(4rem, 128px);
 }
 
 @media (prefers-color-scheme: dark) {

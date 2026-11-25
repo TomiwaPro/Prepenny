@@ -59,7 +59,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 0;
 }
 
 .name {
@@ -75,7 +75,7 @@
 .secondLine {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
 }
 
 .typeIcon {
@@ -99,7 +99,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 1px;
+  gap: 0;
   text-align: right;
 }
 
@@ -117,11 +117,38 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 3px;
+  gap: var(--space-1);
 }
 
 .left {
   font-size: var(--size-small);
   color: var(--ink-muted);
   white-space: nowrap;
+}
+
+/*
+ * Very large text (step 4o, D712): the amount and what's left go under the
+ * name and may wrap, and each amount is as large as fits the phone on one
+ * line, as the balance is (D175).
+ */
+@container prepenny-page (width < 8rem) {
+  .right {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  .amount {
+    font-size: min(var(--size-name), 12vw);
+  }
+
+  .left {
+    font-size: min(var(--size-small), 10vw);
+    white-space: normal;
+  }
+
+  /* The date under the name, such as "Mon 26 Oct", on one line too. */
+  .second,
+  .third {
+    font-size: min(var(--size-small), 10vw);
+  }
 }

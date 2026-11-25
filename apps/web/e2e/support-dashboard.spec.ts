@@ -23,6 +23,8 @@ import { strings } from '../strings/en-GB.ts';
 import { supportStrings } from '../strings/support-en-GB.ts';
 import { layoutProblems } from './coming-up.ts';
 import { DASHBOARD } from './dashboard.ts';
+import { keyboardGoesRound } from './every-screen.ts';
+import { veryLargeTextProblems, widerSpacingProblems, zoomedProblems } from './large-text.ts';
 import { noAxeProblems } from './setup.ts';
 
 const d = supportStrings.supportDashboard;
@@ -119,6 +121,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const style = await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
       expect(await layoutProblems(page)).toEqual([]);
       await style.evaluate((element) => (element as HTMLStyleElement).remove());
+      // Step 4o (D712): the keyboard all the way round, and with text at 400%,
+      // wider spacing and zoomed to 400%, nothing outside the screen or cut off.
+      await keyboardGoesRound(page);
+      expect(await veryLargeTextProblems(page), 'with text at 400%').toEqual([]);
+      expect(await widerSpacingProblems(page), 'with wider spacing').toEqual([]);
+      expect(await zoomedProblems(page), 'zoomed to 400%').toEqual([]);
       if (colorScheme === 'light' && page.viewportSize()?.width === 320) {
         await page.screenshot({
           path: '../../docs/screens/4j/dashboard-sign-in-320-light.png',

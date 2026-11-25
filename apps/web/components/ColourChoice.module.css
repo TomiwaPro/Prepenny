@@ -3,7 +3,7 @@
   border: 0;
   background: var(--card);
   border-radius: var(--radius-card);
-  padding: 14px 16px 6px;
+  padding: 14px 16px var(--space-2);
   min-width: 0;
 }
 

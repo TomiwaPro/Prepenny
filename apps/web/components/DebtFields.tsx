@@ -17,7 +17,7 @@ import {
 } from '../lib/setup-forms.ts';
 import { strings } from '../strings/en-GB.ts';
 import { ChoiceList } from './ChoiceList.tsx';
-import { DateField, describedBy, Field, MoneyInput } from './Fields.tsx';
+import { DateField, describedBy, Field, MoneyInput, PercentInput } from './Fields.tsx';
 import styles from './Form.module.css';
 
 const t = strings.setup.debts;
@@ -93,7 +93,7 @@ export function DebtFields({
   const error = (field: keyof DebtErrors) => debtMistakeWords(field, errors[field]);
   const sign = (t.signs as Readonly<Record<DebtCurrency, string>>)[form.currency];
   const text = (
-    field: 'rate' | 'interest' | 'statementDay' | 'minimumPercent',
+    field: 'rate' | 'statementDay',
     label: string,
     hint: string | null,
     inputMode: 'decimal' | 'numeric',
@@ -111,6 +111,20 @@ export function DebtFields({
           hint === null ? null : `${base}-${field}-hint`,
         ])}
         onChange={(event) => set({ [field]: event.target.value })}
+      />
+    </Field>
+  );
+  // A percentage, with "%" inside its box (step 4o, D714).
+  const percent = (field: 'interest' | 'minimumPercent', label: string, hint: string | null) => (
+    <Field id={`${base}-${field}`} label={label} error={error(field)} hint={hint}>
+      <PercentInput
+        id={`${base}-${field}`}
+        value={form[field]}
+        onChange={(value) => set({ [field]: value })}
+        invalid={error(field) !== undefined}
+        describedBy={describedBy(`${base}-${field}`, error(field), [
+          hint === null ? null : `${base}-${field}-hint`,
+        ])}
       />
     </Field>
   );
@@ -181,7 +195,7 @@ export function DebtFields({
       {showLimit && isCard(form.kind) ? money('limit', sheet.limit, sheet.limitHint) : null}
       {form.kind === 'credit-card' ? (
         <>
-          {text('interest', t.interest, t.interestHint, 'decimal')}
+          {percent('interest', t.interest, t.interestHint)}
           <DateField
             id={`${base}-zeroUntil`}
             label={sheet.zeroUntil}
@@ -206,7 +220,7 @@ export function DebtFields({
           {form.minimum === 'typed' ? money('minimumAmount', sheet.minimumAmount, null) : null}
           {form.minimum === 'rule' ? (
             <>
-              {text('minimumPercent', sheet.minimumPercent, sheet.minimumPercentHint, 'decimal')}
+              {percent('minimumPercent', sheet.minimumPercent, sheet.minimumPercentHint)}
               {money('minimumAtLeast', sheet.minimumAtLeast, null)}
             </>
           ) : null}

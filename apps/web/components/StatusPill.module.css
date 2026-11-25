@@ -1,7 +1,7 @@
 .pill {
   display: inline-block;
   border-radius: var(--radius-pill);
-  padding: 0.1875rem 0.625rem;
+  padding: 0.25rem 0.5rem;
   font-size: var(--size-small);
   font-weight: 700;
   line-height: 1.3;

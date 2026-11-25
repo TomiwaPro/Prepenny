@@ -4,8 +4,10 @@
 // help as in the app, in the same column.
 
 import type { ReactNode } from 'react';
+import { HELP_ROUTES } from '../lib/help-routes.ts';
 import { strings } from '../strings/en-GB.ts';
 import styles from './Help.module.css';
+import { SupportFooter } from './SomethingWrong.tsx';
 import { StatusLink } from './StatusLink.tsx';
 import supportStyles from './Support.module.css';
 
@@ -23,7 +25,7 @@ export function HelpSite({
 }) {
   return (
     <div className={styles.site}>
-      <div className={styles.siteTop}>
+      <header className={styles.siteTop}>
         {/* Plain links, so nothing is fetched ahead of a tap. */}
         <a className={styles.wordmark} href="/">
           {strings.help.siteHome}
@@ -31,17 +33,20 @@ export function HelpSite({
         <a className={styles.openApp} href="/app/">
           {strings.help.openApp}
         </a>
-      </div>
+      </header>
       <main className={styles.main}>{children}</main>
+      {/* A plain block, not a footer: the line under it is the page's one footer (D711). */}
       {contact ? (
-        <footer className={supportStyles.footer}>
+        <div className={supportStyles.footer} data-testid="site-contact">
           <a className={supportStyles.footerLink} href="/contact/">
             {strings.support.contact.cantSignIn}
           </a>
           {/* PrePenny's status page, at UptimeRobot (step 4k, D643). */}
           <StatusLink className={supportStyles.footerLink} />
-        </footer>
+        </div>
       ) : null}
+      {/* Help in the same place as on every screen (WCAG 3.2.6, D603, D711). */}
+      <SupportFooter helpHref={HELP_ROUTES.site.index} />
     </div>
   );
 }

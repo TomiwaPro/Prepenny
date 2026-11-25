@@ -38,6 +38,7 @@ import { layoutProblems } from './coming-up.ts';
 import { DASHBOARD } from './dashboard.ts';
 import { openOnExample, settingScript } from './fixtures.ts';
 import { addAccount, entries, jessAndTom, openActivity, planOf } from './jess-and-tom.ts';
+import { veryLargeTextProblems, widerSpacingProblems, zoomedProblems } from './large-text.ts';
 import { box, noAxeProblems } from './setup.ts';
 import { makeAPlan, newEmail, TODAY } from './sign-in-helpers.ts';
 import { remindersJobRanJustNow, standInSite } from './status-site.ts';
@@ -317,13 +318,18 @@ const STEP_4K_SHOTS = '../../docs/screens/4k';
 /**
  * A view's checks: axe, then with text at 200% nothing outside the screen
  * or cut off and every tap target 44 by 44px (WCAG 1.4.4, 2.5.8), then the
- * text back as it was. At 320px in light, its screenshot for the owner.
+ * text back as it was; since step 4o the same at 400% text, with wider
+ * spacing and zoomed to 400%. At 320px in light, its screenshot for the owner.
  */
 async function checkView(page: Page, name: string, shots = SHOTS) {
   await noAxeProblems(page);
   const style = await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
   expect(await layoutProblems(page), `${name} at 200% text`).toEqual([]);
   await style.evaluate((element) => (element as HTMLStyleElement).remove());
+  // Step 4o (D712): text at 400%, wider spacing and zoomed to 400%.
+  expect(await veryLargeTextProblems(page), `${name} at 400% text`).toEqual([]);
+  expect(await widerSpacingProblems(page), `${name} with wider spacing`).toEqual([]);
+  expect(await zoomedProblems(page), `${name} zoomed to 400%`).toEqual([]);
   const light = await page.evaluate(() => matchMedia('(prefers-color-scheme: light)').matches);
   if (light && page.viewportSize()?.width === 320) {
     mkdirSync(shots, { recursive: true });

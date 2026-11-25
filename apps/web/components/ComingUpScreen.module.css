@@ -16,7 +16,7 @@
 }
 
 .heading {
-  font-size: var(--size-wordmark);
+  font-size: var(--size-page-heading);
   font-weight: 700;
 }
 
@@ -179,7 +179,7 @@ section.card {
 .accountWords {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
   min-width: 0;
 }
 
@@ -286,7 +286,7 @@ section.card {
 .laterCard {
   background: var(--card);
   border-radius: var(--radius-card);
-  padding: 2px 16px;
+  padding: var(--space-1) 16px;
 }
 
 .later + .later {
@@ -325,7 +325,7 @@ section.card {
 .laterLeft {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
 }
 
 .laterName {
@@ -338,7 +338,7 @@ section.card {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 3px;
+  gap: var(--space-1);
   text-align: right;
 }
 
@@ -428,7 +428,7 @@ section.card {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: var(--space-1);
   width: 100%;
   min-height: var(--button-height);
   padding: var(--space-3) var(--space-4);
@@ -485,4 +485,16 @@ section.card {
 .whatIf {
   display: flex;
   flex-direction: column;
+}
+
+/* Very large text (step 4o, D712): the help button and a payday's lowest point may wrap. */
+@container prepenny-page (width < 8rem) {
+  .helpButton {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  .laterLowest {
+    white-space: normal;
+  }
 }

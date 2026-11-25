@@ -17,6 +17,7 @@ import styles from './AppLock.module.css';
 import { ConfirmSheet } from './ConfirmSheet.tsx';
 import { describedBy, Field } from './Fields.tsx';
 import formStyles from './Form.module.css';
+import { PinName } from './LockSettingsScreen.tsx';
 import type { OwnPlan } from './PlanProvider.tsx';
 import { SignOutSheet } from './SignOutSheet.tsx';
 
@@ -90,6 +91,7 @@ function LockScreen({ ownPlan }: { readonly ownPlan: OwnPlan }) {
           {t.screenPurpose}
         </p>
         <form className={styles.card} onSubmit={open} noValidate>
+          <PinName />
           <Field id={`${id}-pin`} label={t.screenLabel} error={error}>
             <input
               ref={box}
@@ -97,7 +99,8 @@ function LockScreen({ ownPlan }: { readonly ownPlan: OwnPlan }) {
               className={`${formStyles.input} num`}
               type="password"
               inputMode="numeric"
-              autoComplete="off"
+              // A password manager can fill it in, and pasting works (WCAG 3.3.8, D709).
+              autoComplete="current-password"
               pattern="[0-9]*"
               maxLength={8}
               value={pin}

@@ -36,7 +36,14 @@ import {
 } from '../../lib/setup-forms.ts';
 import { strings } from '../../strings/en-GB.ts';
 import { ChoiceList } from '../ChoiceList.tsx';
-import { CheckOption, DateField, describedBy, Field, MoneyInput } from '../Fields.tsx';
+import {
+  CheckOption,
+  DateField,
+  describedBy,
+  Field,
+  MoneyInput,
+  PercentInput,
+} from '../Fields.tsx';
 import formStyles from '../Form.module.css';
 import { focusLater } from '../focusLater.ts';
 import { ChosenDates, isDate, monthlyLabel, useWhenRefs } from '../WhenFields.tsx';
@@ -736,18 +743,14 @@ function IncomeFields({
                 error={error('percent')}
                 hint={t.percentHint}
               >
-                <input
+                <PercentInput
                   id={fieldId('percent')}
-                  className={`${formStyles.input} num`}
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
                   value={form.percent}
-                  aria-invalid={error('percent') !== undefined}
-                  aria-describedby={describedBy(fieldId('percent'), error('percent'), [
+                  invalid={error('percent') !== undefined}
+                  describedBy={describedBy(fieldId('percent'), error('percent'), [
                     `${fieldId('percent')}-hint`,
                   ])}
-                  onChange={(event) => setForm({ percent: event.target.value })}
+                  onChange={(percent) => setForm({ percent })}
                 />
               </Field>
               <div id={fieldId('setAsideTo')}>

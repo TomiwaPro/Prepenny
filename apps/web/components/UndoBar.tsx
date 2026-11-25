@@ -7,9 +7,11 @@
 // reliably. Without `onUndo` it's a message only, such as "Change undone.".
 //
 // With very large text the bar shows shorter words, such as "Rent changed.",
-// so the bar and the navigation never cover half the screen (D284).
+// so the bar and the navigation never cover half the screen (D284). When
+// even those would, as with a long name at 200% text on a small phone, it
+// says "Change made." instead (step 4o, D708).
 
-import { useSyncExternalStore } from 'react';
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { strings } from '../strings/en-GB.ts';
 import styles from './UndoBar.module.css';
 
@@ -48,8 +50,41 @@ export function UndoBar({
   announce = true,
 }: UndoBarProps) {
   const shortWords = useSyncExternalStore(onResize, isShortForItsText, () => false);
+  const bar = useRef<HTMLDivElement>(null);
+  // Whether the shorter words still cover half the screen with what's under
+  // the bar: worked out after each drawing, and again whenever the screen or
+  // its text size changes, starting from the shorter words each time.
+  const [tooTall, setTooTall] = useState(false);
+  const [size, setSize] = useState(0);
+  useLayoutEffect(() => {
+    const again = () => {
+      setTooTall(false);
+      setSize((one) => one + 1);
+    };
+    window.addEventListener('resize', again);
+    return () => window.removeEventListener('resize', again);
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: measured again on each resize.
+  useLayoutEffect(() => {
+    const element = bar.current;
+    if (element === null || !shortWords || tooTall || onUndo === undefined) return;
+    // The top of whatever sits above the navigation with the bar, such as
+    // the update note, or the bar's own.
+    const together = element.closest('[data-bottom-notes]');
+    const tops = [
+      element.getBoundingClientRect().top,
+      ...[...(together?.querySelectorAll('[data-update-note]') ?? [])].map(
+        (one) => one.getBoundingClientRect().top,
+      ),
+    ];
+    if ((window.innerHeight - Math.min(...tops)) * 2 >= window.innerHeight) {
+      setTooTall(true);
+    }
+  }, [shortWords, tooTall, onUndo, size, short]);
+  const words = !shortWords ? message : tooTall ? strings.undo.short.made : short;
   return (
     <div
+      ref={bar}
       className={`${styles.bar} ${placement === 'floating' ? styles.floating : ''}`}
       role={announce ? 'status' : undefined}
       data-testid="undo-bar"
@@ -57,7 +92,7 @@ export function UndoBar({
       data-words={message}
     >
       <p className={styles.message} tabIndex={-1} data-undo-message>
-        {shortWords ? short : message}
+        {words}
       </p>
       {onUndo === undefined ? null : (
         <button type="button" className={styles.undo} onClick={onUndo}>

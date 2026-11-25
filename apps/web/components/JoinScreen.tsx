@@ -37,6 +37,7 @@ import {
 } from 'react';
 import { connectPlan, phoneHasOwnPlan, sendEverythingThen } from '../data/sync.ts';
 import { checkSignIn, useAccount } from '../lib/account.ts';
+import { HELP_ROUTES } from '../lib/help-routes.ts';
 import {
   askToJoin,
   type Done,
@@ -56,6 +57,7 @@ import { describedBy, Field, Problem } from './Fields.tsx';
 import formStyles from './Form.module.css';
 import screenStyles from './Screens.module.css';
 import styles from './SignInScreen.module.css';
+import { SupportFooter } from './SomethingWrong.tsx';
 
 const t = strings.join;
 const nations = strings.setup.account.nations;
@@ -511,9 +513,11 @@ export function JoinScreen() {
 
   return (
     <div className={styles.page}>
-      <a className={styles.wordmark} href="/">
-        {strings.app.name}
-      </a>
+      <header className={styles.top}>
+        <a className={styles.wordmark} href="/">
+          {strings.app.name}
+        </a>
+      </header>
       <main className={styles.main}>
         <header className={screenStyles.header}>
           <h1 className={screenStyles.heading}>{t.heading}</h1>
@@ -523,6 +527,8 @@ export function JoinScreen() {
           {body()}
         </section>
       </main>
+      {/* Help in the same place as on every screen (WCAG 3.2.6, D603, D711). */}
+      <SupportFooter helpHref={HELP_ROUTES.site.index} />
     </div>
   );
 }

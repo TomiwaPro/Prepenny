@@ -661,6 +661,8 @@ export const strings = {
   /** Shared by the sheets' boxes. */
   form: {
     pound: '£',
+    /** After the number in a percentage box (step 4o, D714). */
+    percent: '%',
     amountError: 'Type an amount, for example 25.',
     dateError: 'Choose a date.',
     optional: (label: string) => `${label}, if any`,
@@ -901,6 +903,8 @@ export const strings = {
       kept: 'Kept in your plan.',
       notKept: 'Not saved on this phone.',
       cantUndo: "This can't be undone now.",
+      /** When even the shorter words would cover half the screen (step 4o, D708). */
+      made: 'Change made.',
     },
   },
 
@@ -2614,6 +2618,11 @@ export const strings = {
 
   /** Signing up and signing in (brief 4.13, D20, step 3b). */
   signIn: {
+    /**
+     * The page's title, which is both, as the page is (step 4o, D710): its
+     * heading says which, "Sign in" or "Sign up".
+     */
+    pageTitle: 'Sign up or sign in',
     signInHeading: 'Sign in',
     signUpHeading: 'Sign up',
     signInPurpose: 'Sign in with your email address or Google. No password needed.',
@@ -3308,6 +3317,11 @@ export const strings = {
     changed: 'Your PIN is changed.',
     preview:
       'When you switch apps, PrePenny covers your plan, but your phone may still show an older picture of it. Phone apps from the app stores will hide it fully.',
+    /**
+     * The name a password manager keeps the PIN under, in a box nobody sees
+     * (step 4o, D709). Never the person's own details.
+     */
+    savedAs: 'PrePenny app lock',
     /** The lock screen (D35: "Open with your PIN", never "unlock"). */
     screenHeading: 'Open with your PIN',
     screenPurpose: 'Type your PIN to see your plan.',

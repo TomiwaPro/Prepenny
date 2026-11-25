@@ -43,7 +43,15 @@ import {
 } from '../lib/pay-calculator.ts';
 import { strings } from '../strings/en-GB.ts';
 import { ChoiceList } from './ChoiceList.tsx';
-import { CheckOption, DateField, describedBy, Field, MoneyInput, Problem } from './Fields.tsx';
+import {
+  CheckOption,
+  DateField,
+  describedBy,
+  Field,
+  MoneyInput,
+  PercentInput,
+  Problem,
+} from './Fields.tsx';
 import formStyles from './Form.module.css';
 import { focusLater } from './focusLater.ts';
 import styles from './PayCalculator.module.css';
@@ -422,20 +430,13 @@ export function TaxBoxes({ id, form, errors, today, set }: BoxesProps) {
             label={t.pensionPercent}
             error={error('pensionPercent')}
           >
-            <span className={styles.percentBox}>
-              <input
-                id={`${id}-pensionPercent`}
-                className={`${formStyles.input} num`}
-                type="text"
-                inputMode="decimal"
-                autoComplete="off"
-                value={form.pensionPercent}
-                aria-invalid={error('pensionPercent') !== undefined}
-                aria-describedby={describedBy(`${id}-pensionPercent`, error('pensionPercent'))}
-                onChange={(event) => set({ pensionPercent: event.target.value })}
-              />
-              <span aria-hidden="true">%</span>
-            </span>
+            <PercentInput
+              id={`${id}-pensionPercent`}
+              value={form.pensionPercent}
+              invalid={error('pensionPercent') !== undefined}
+              describedBy={describedBy(`${id}-pensionPercent`, error('pensionPercent'))}
+              onChange={(pensionPercent) => set({ pensionPercent })}
+            />
           </Field>
           <p id={`${id}-band-hint`} className={formStyles.hint}>
             {t.pensionBandHint}
@@ -739,20 +740,22 @@ export function PayCalculator({
               <fieldset key={line.key} className={styles.line} data-testid="pay-line">
                 <legend className={styles.lineLegend}>{t.line(index + 1)}</legend>
                 <Field id={`${id}-kind-${line.key}`} label={t.kind}>
-                  <select
-                    id={`${id}-kind-${line.key}`}
-                    className={formStyles.select}
-                    value={line.kind}
-                    onChange={(event) =>
-                      setLine(line.key, { kind: event.target.value as PayLineKind })
-                    }
-                  >
-                    {PAY_LINE_KINDS.map((kind) => (
-                      <option key={kind} value={kind}>
-                        {t.kinds[kind]}
-                      </option>
-                    ))}
-                  </select>
+                  <span className={formStyles.selectBox}>
+                    <select
+                      id={`${id}-kind-${line.key}`}
+                      className={formStyles.select}
+                      value={line.kind}
+                      onChange={(event) =>
+                        setLine(line.key, { kind: event.target.value as PayLineKind })
+                      }
+                    >
+                      {PAY_LINE_KINDS.map((kind) => (
+                        <option key={kind} value={kind}>
+                          {t.kinds[kind]}
+                        </option>
+                      ))}
+                    </select>
+                  </span>
                 </Field>
                 <div className={styles.pair}>
                   <Field id={`${id}-hours-${line.key}`} label={t.hours} error={hoursError}>

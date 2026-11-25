@@ -20,11 +20,16 @@
   margin: 0 auto;
 }
 
+/*
+ * The words grow with the phone's text size up to twice their size, as at
+ * 200% text, and no further, so with larger text still the bar never covers
+ * the screen (step 4o, D708).
+ */
 .message {
-  flex: 1 1 10rem;
+  flex: 1 1 min(10rem, 320px);
   border-radius: 4px;
   padding: var(--space-2) 0;
-  font-size: var(--size-second);
+  font-size: min(var(--size-second), 28px);
 }
 
 .undo {
@@ -36,6 +41,7 @@
   border-radius: var(--radius-inner);
   background: transparent;
   color: var(--on-navy);
+  font-size: min(var(--size-body), 30px);
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
