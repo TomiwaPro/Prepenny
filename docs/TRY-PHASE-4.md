@@ -455,6 +455,38 @@ Clean-up: on device A, **Coming up**, **Joint account**, tap today's **Test spen
 
 If something looks different, note the step number and what you saw.
 
+## Step 4n-2, part 1: the new look, before it's finished (10 minutes)
+
+On the pull request's preview, on your phone, with Sam's example plan. Nothing here needs an account, so there's nothing to clean up afterwards. The preview link is in the pull request's comment from **github-actions**, such as `https://pr-54-prepenny.prepenny.workers.dev/app/`. Open it and tap **Look at an example plan**.
+
+Home:
+
+1. The top is as it was: the balance card, **Lowest point ahead** £4.53, the example note, **This pay has to cover**, **Next due**, the four buttons and **+ Add an account**.
+2. At the top right, beside **PrePenny**: **Dark** and a switch. It shows dark if your phone is in dark mode, light if not. Tap it: every colour changes at once. Close the preview and open it again: it stays as you chose.
+3. Scroll down under **+ Add an account**: **Your balance, next 8 weeks**, a line with a dot at £4.53 on Sun 1 Nov and a dashed line marked "Warn me under £20". Under it: **Now** £237.54, **Lowest** £4.53, Sun 1 Nov, **Tight**, and the last day's figure. Tap **Show the figures**: a table of each week. Tap **Hide the figures**.
+4. **Where this pay goes**: "£721.07 going out by Thu 29 Oct.", then Debt £591.07, Other £100.00, Spending money £30.00, each with a small picture and a bar, then **Left at the end** £46.47, the same as **This pay has to cover** above and **Left at the end** on Coming up.
+5. **Next 6 months, in and out**: "More coming in than going out every month.", green and navy columns for October (from today) to March. **Show the figures** gives each month's figures.
+
+More, the switch's partner:
+
+6. Tap **More**, scroll to **Colours**: the one you chose on Home is chosen. Choose **Match this phone**, go back to **Home**: the switch matches your phone again.
+
+Debts:
+
+7. Tap **Debts**: **Owed now** £3,214.86 with **? Why** beside it, "6 debts.", then "Debt-free on Wed 15 Mar 2028" with **Estimate**, and a chart going down to £0.00, with a dot as each debt is paid off. **Show the figures**: Today £3,214.86, then each debt's paid-off day with what's still owed.
+8. Tap **? Why**: "How Owed now adds up to £3,214.86", with the 6 debts, the Family loan's rate, the estimate and the chart in plain words. Tap **Close**.
+
+Budgets (Sam's example has none, so add one):
+
+9. Tap **More**, **Budgets**, **Add a budget**: name `Travel`, amount `25`, each week, and tap **Add budget**. Its card has a bar under "This week, to Thu 29 Oct", with "£0.00 spent" and "£25.00 left". Tap **Home**, **I spent**, choose **Travel**, type `4`, and save: back on **More**, **Budgets**, the bar is a little filled, with "£4.00 spent" and "£21.00 left". To put the example back as it was: **More**, **Start again with the example**.
+
+Coming up and More, with fewer words:
+
+10. Tap **Coming up**: under the heading, one short line. "How to read this" no longer opens by itself: tap **? How to read this** and it rises from the bottom with the longer explanation; tap **Got it**. Each payment has a small picture at the start of the line under its name. **Try a change in practice** is at the end, under the months.
+11. Tap **More**: each row has one short line, and the cards have no sentence under their headings.
+
+If something looks different, or you'd like something changed, note the step number and what you'd like.
+
 ## Last: delete the test accounts (2 minutes)
 
 1. On device B, tap **More**, then **Delete my account and all my data**, then **Send me a code**. Type the code from the email to `yourname+tom4@gmail.com`, type `delete` in **Type delete to confirm**, and tap **Delete my account and all my data**. It says the account and all its data have been deleted, and an email says it's done.
