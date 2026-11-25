@@ -26,7 +26,7 @@ const links = [
 
 export function MoreLinks() {
   return (
-    <nav className={styles.card} aria-labelledby="your-plan">
+    <nav className={styles.card} aria-labelledby="your-plan" data-testid="more-links">
       <h2 id="your-plan" className={styles.cardTitle}>
         {t.yourPlan}
       </h2>

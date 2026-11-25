@@ -58,9 +58,6 @@ const t = strings.comingUp;
 /** By payday or by calendar month is kept on this phone, like Light or Dark (D173, D187). */
 const GROUPING_KEY = 'prepenny-plan-by';
 
-/** "How to read this" has been closed on this phone, so it doesn't come back by itself (D212). */
-const HELP_SEEN_KEY = 'prepenny-coming-up-help-seen';
-
 function storedGrouping(): Grouping {
   try {
     return localStorage.getItem(GROUPING_KEY) === 'months' ? 'months' : 'pay';
@@ -75,22 +72,6 @@ function saveGrouping(grouping: Grouping) {
     else localStorage.setItem(GROUPING_KEY, grouping);
   } catch {
     // The choice still applies until PrePenny closes.
-  }
-}
-
-function helpSeen(): boolean {
-  try {
-    return localStorage.getItem(HELP_SEEN_KEY) !== null;
-  } catch {
-    return false;
-  }
-}
-
-function saveHelpSeen() {
-  try {
-    localStorage.setItem(HELP_SEEN_KEY, 'yes');
-  } catch {
-    // It shows again next time PrePenny opens, which does no harm.
   }
 }
 
@@ -131,34 +112,38 @@ function periodName(period: PeriodView, today: string): string {
   return period.byMonth ? formatMonth(period.start, today) : formatDay(period.start, today);
 }
 
+/**
+ * "How to read this", as a sheet from the "?" beside the heading (D212,
+ * D628): what the page is for in full, then how to read it, with the
+ * explanations that used to sit under each part of the page.
+ */
 function HowToRead({
-  id,
+  open,
   grouping,
-  onGotIt,
+  onClose,
 }: {
-  readonly id: string;
+  readonly open: boolean;
   readonly grouping: Grouping;
-  readonly onGotIt: () => void;
+  readonly onClose: () => void;
 }) {
-  const headingId = useId();
   const points = [
     ...(grouping === 'months' ? t.howToReadMonths : t.howToReadPay),
     ...t.howToReadAll,
   ];
   return (
-    <section id={id} className={styles.help} aria-labelledby={headingId} data-testid="how-to-read">
-      <h2 id={headingId} className={styles.sectionHeading}>
-        {t.howToRead}
-      </h2>
-      <ul className={styles.points}>
+    <Sheet
+      open={open}
+      title={t.howToRead}
+      intro={t.howToReadIntro}
+      closeLabel={t.gotIt}
+      onClose={onClose}
+    >
+      <ul className={styles.points} data-testid="how-to-read">
         {points.map((point) => (
           <li key={point}>{point}</li>
         ))}
       </ul>
-      <button type="button" className={`${styles.main} ${styles.gotIt}`} onClick={onGotIt}>
-        {t.gotIt}
-      </button>
-    </section>
+    </Sheet>
   );
 }
 
@@ -313,7 +298,7 @@ function PeriodRows({
       {rows.length > 0 ? (
         <ul className={styles.rows}>
           {rows.map((row) => (
-            <RowItem key={row.key} row={row} today={today} onOpen={onOpen} />
+            <RowItem key={row.key} row={row} today={today} onOpen={onOpen} icon />
           ))}
         </ul>
       ) : (
@@ -605,11 +590,8 @@ export function ComingUpScreen({ practice = false }: { readonly practice?: boole
   const [failed, setFailed] = useState(false);
   const [viewOpen, setViewOpen] = useState(false);
   const [switchOpen, setSwitchOpen] = useState(false);
-  // Null until this phone has been asked whether "How to read this" was closed before.
-  const [help, setHelp] = useState<boolean | null>(null);
-  const helpId = useId();
+  const [help, setHelp] = useState(false);
   const laterId = useId();
-  const helpButton = useRef<HTMLButtonElement>(null);
   const furthest = useRef<HTMLParagraphElement>(null);
   const showMore = useRef(false);
   // Tapping the lowest point: the period to focus in once it's drawn open, or
@@ -619,8 +601,7 @@ export function ComingUpScreen({ practice = false }: { readonly practice?: boole
 
   useEffect(() => {
     setGrouping(storedGrouping());
-    if (!practice) setHelp(!helpSeen());
-  }, [practice]);
+  }, []);
 
   useEffect(() => {
     if (!practice) remembered = { filters, months, accountId: chosenAccount, opened };
@@ -706,11 +687,6 @@ export function ComingUpScreen({ practice = false }: { readonly practice?: boole
     openLowest(account, place.period);
   };
 
-  const closeHelp = () => {
-    saveHelpSeen();
-    setHelp(false);
-  };
-
   const groupWords = (view?.grouping ?? grouping) === 'months' ? t.byMonth : t.byPayday;
   const [first, ...later] = account?.periods ?? [];
 
@@ -721,15 +697,10 @@ export function ComingUpScreen({ practice = false }: { readonly practice?: boole
           <div className={styles.titleLine}>
             <h1 className={styles.heading}>{t.heading}</h1>
             <button
-              ref={helpButton}
               type="button"
               className={styles.helpButton}
-              aria-expanded={help === true}
-              aria-controls={helpId}
-              onClick={() => {
-                if (help === true) closeHelp();
-                else setHelp(true);
-              }}
+              aria-haspopup="dialog"
+              onClick={() => setHelp(true)}
             >
               {/* The "?" mark, then what the button does in words (D213, D216). */}
               <span className={styles.helpMark} aria-hidden="true">
@@ -741,18 +712,6 @@ export function ComingUpScreen({ practice = false }: { readonly practice?: boole
           <p className={styles.purpose}>{t.purpose}</p>
         </header>
       )}
-
-      {help === true ? (
-        <HowToRead
-          id={helpId}
-          grouping={view?.grouping ?? grouping}
-          onGotIt={() => {
-            closeHelp();
-            // The card goes, so focus moves to the "?" that brings it back (WCAG 2.4.3).
-            helpButton.current?.focus();
-          }}
-        />
-      ) : null}
 
       <div className={styles.plan} aria-busy={view === null}>
         {view === null || account === null || first === undefined ? (
@@ -786,17 +745,6 @@ export function ComingUpScreen({ practice = false }: { readonly practice?: boole
               </button>
             </div>
             <LowestLine account={account} view={view} onTap={tapLowest} />
-            {practice ? null : (
-              <div className={styles.viewLine} data-testid="what-if-line">
-                <p className={styles.viewWords}>{t.whatIfLine}</p>
-                <Link
-                  className={`${styles.outlined} ${styles.linkButton}`}
-                  href="/app/what-if/?from=coming-up"
-                >
-                  {t.whatIf}
-                </Link>
-              </div>
-            )}
             {failed ? (
               // The figures below are from before the last change: say so plainly.
               <p className={styles.card} role="alert">
@@ -813,10 +761,9 @@ export function ComingUpScreen({ practice = false }: { readonly practice?: boole
                   {/* Why they still count, in this account's figures (step 4h, D596). */}
                   <NotTickedWhy account={account} today={today} />
                 </div>
-                <p className={styles.second}>{t.notTickedYetIntro}</p>
                 <ul className={styles.rows}>
                   {account.notTickedYet.map((row) => (
-                    <RowItem key={row.key} row={row} today={today} onOpen={sheet.open} />
+                    <RowItem key={row.key} row={row} today={today} onOpen={sheet.open} icon />
                   ))}
                 </ul>
               </section>
@@ -829,7 +776,6 @@ export function ComingUpScreen({ practice = false }: { readonly practice?: boole
                 <Heading level={2} id={laterId} className={styles.periodHeading}>
                   {view.grouping === 'months' ? t.nextMonths : t.nextPaydays}
                 </Heading>
-                <p className={styles.tapOne}>{t.tapOne}</p>
                 <ul className={styles.laterCard}>
                   {later.map((period) => (
                     <LaterPeriod
@@ -868,10 +814,26 @@ export function ComingUpScreen({ practice = false }: { readonly practice?: boole
                 {t.showingMost}
               </p>
             )}
+            {practice ? null : (
+              <Link
+                className={`${styles.outlined} ${styles.linkButton}`}
+                href="/app/what-if/?from=coming-up"
+                data-testid="what-if-line"
+              >
+                {t.whatIf}
+              </Link>
+            )}
           </>
         )}
       </div>
 
+      {practice ? null : (
+        <HowToRead
+          open={help}
+          grouping={view?.grouping ?? grouping}
+          onClose={() => setHelp(false)}
+        />
+      )}
       <ViewSheet
         open={viewOpen}
         view={view}

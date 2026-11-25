@@ -40,7 +40,6 @@ export function YourDataCard() {
       <h2 id="your-data-heading" className={styles.cardTitle}>
         {t.heading}
       </h2>
-      <p className={styles.second}>{t.purpose}</p>
       <ul className={styles.list}>
         <Row href="/app/download/" label={t.download} line={t.downloadLine} />
         <Row href="/app/import/" label={t.import} line={t.importLine} />
