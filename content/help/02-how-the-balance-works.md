@@ -12,6 +12,16 @@ Every payment on **Coming up** has what's left after it under its amount, such a
 
 **Lowest point ahead** on Home is the lowest your balance will be at the end of any day, looking 12 months ahead, with the payment that takes it there. It's the one number to watch. Home shows the account your main pay goes into; **Coming up** shows each account's own, with **Switch account**.
 
+## The charts on Home
+
+Under the four buttons on Home, three charts show the same figures as everywhere else in PrePenny:
+
+- **Your balance, next 8 weeks**: what's left at the end of each day, with a dot at the lowest point and a dashed line at the amount you chose in **Warn me when it goes under**.
+- **Where this pay goes**: what goes out before your next payday, by type, and what's left at the end.
+- **Next 6 months, in and out**: money coming in against money going out, each month.
+
+Each has its figures in words beside it, and **Show the figures** opens them as a table.
+
 ## Tight and Short
 
 - **Tight** means your balance will be under the amount you chose in **Warn me when it goes under**. You can change it in **More**, then **Accounts**.
