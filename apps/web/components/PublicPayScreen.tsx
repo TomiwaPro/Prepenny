@@ -7,6 +7,7 @@
 // free plan with this pay" opens setup with the pay filled in.
 
 import { useEffect, useState } from 'react';
+import { HELP_ROUTES } from '../lib/help-routes.ts';
 import { formatMoney } from '../lib/money.ts';
 import { blankCalculator } from '../lib/pay-calculator.ts';
 import { savePayDraft } from '../lib/pay-draft.ts';
@@ -17,6 +18,7 @@ import formStyles from './Form.module.css';
 import styles from './PayCalculator.module.css';
 import { PayCalculator } from './PayCalculator.tsx';
 import screenStyles from './Screens.module.css';
+import { SupportFooter } from './SomethingWrong.tsx';
 
 const t = strings.pay;
 
@@ -26,10 +28,12 @@ export function PublicPayScreen() {
   useEffect(() => setToday(testSetting()?.today ?? localToday()), []);
   return (
     <div className={styles.page}>
-      {/* A plain link, so nothing is fetched ahead of a tap. */}
-      <a className={styles.wordmark} href="/">
-        {t.homeLink}
-      </a>
+      <header className={styles.top}>
+        {/* A plain link, so nothing is fetched ahead of a tap. */}
+        <a className={styles.wordmark} href="/">
+          {t.homeLink}
+        </a>
+      </header>
       <main className={styles.calculator}>
         <header className={screenStyles.header}>
           <h1 className={screenStyles.heading}>{t.publicHeading}</h1>
@@ -69,6 +73,8 @@ export function PublicPayScreen() {
           />
         )}
       </main>
+      {/* Help in the same place as on every screen (WCAG 3.2.6, D603, D711). */}
+      <SupportFooter helpHref={HELP_ROUTES.site.index} />
     </div>
   );
 }

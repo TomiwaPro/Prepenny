@@ -12,6 +12,11 @@
   gap: var(--space-3);
 }
 
+/* PrePenny's name at the top, a landmark of its own for screen readers (step 4o, D711). */
+.top {
+  display: flex;
+}
+
 .wordmark {
   display: inline-flex;
   align-self: flex-start;

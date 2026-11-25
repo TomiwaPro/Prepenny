@@ -5,7 +5,6 @@
 // can't sign in. Suggest a feature (brief 4.16) is the same form for ideas,
 // under More.
 
-import { HELP_ROUTES } from '../lib/help-routes.ts';
 import { statusPageUrl } from '../lib/status-page.ts';
 import { strings } from '../strings/en-GB.ts';
 import { HelpSite } from './HelpSite.tsx';
@@ -73,11 +72,6 @@ export function ContactSite() {
         <StatusLine />
         <ContactForm />
       </section>
-      <p>
-        <a className={styles.footerLink} href={HELP_ROUTES.site.index}>
-          {strings.support.help}
-        </a>
-      </p>
     </HelpSite>
   );
 }

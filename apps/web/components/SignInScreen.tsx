@@ -47,6 +47,7 @@ import {
   startGoogle,
 } from '../lib/account.ts';
 import { formatDay } from '../lib/dates.ts';
+import { HELP_ROUTES } from '../lib/help-routes.ts';
 import { passSecondStep, twoStep } from '../lib/security.ts';
 import { keptToken } from '../lib/sharing.ts';
 import { signInConfig } from '../lib/sign-in-config.ts';
@@ -61,6 +62,7 @@ import formStyles from './Form.module.css';
 import screenStyles from './Screens.module.css';
 import { SignedInLine } from './SignedInLine.tsx';
 import styles from './SignInScreen.module.css';
+import { SupportFooter } from './SomethingWrong.tsx';
 
 const t = strings.signIn;
 
@@ -497,10 +499,12 @@ export function SignInScreen() {
 
   return (
     <div className={styles.page}>
-      {/* Plain links, so nothing is fetched ahead of a tap. */}
-      <a className={styles.wordmark} href="/">
-        {strings.app.name}
-      </a>
+      <header className={styles.top}>
+        {/* Plain links, so nothing is fetched ahead of a tap. */}
+        <a className={styles.wordmark} href="/">
+          {strings.app.name}
+        </a>
+      </header>
       <main className={styles.main}>
         <header className={screenStyles.header}>
           {step === 'choose' || step === 'second-step' ? null : step === 'code' ? (
@@ -771,6 +775,8 @@ export function SignInScreen() {
         {/* Signing out, instead of choosing now, is always there too (D353). */}
         {(step === 'choose' && choice !== null) || step === 'second-step' ? <SignedInLine /> : null}
       </main>
+      {/* Help in the same place as on every screen (WCAG 3.2.6, D603, D711). */}
+      <SupportFooter helpHref={HELP_ROUTES.site.index} />
       <ConfirmSheet
         open={confirming && keep === 'bring'}
         title={t.shared.title}
