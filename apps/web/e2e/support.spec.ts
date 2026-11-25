@@ -324,11 +324,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(main(page).getByRole('alert')).toHaveText(
         /^You can ask for a new code in \d+ seconds?\.$/,
       );
-      for (const _ of [2, 3]) {
+      for (const sent of [2, 3]) {
         sql(
           `update app.support_codes set sent_at = sent_at - interval '61 seconds' where email = ${quoted(address)}`,
         );
         await main(page).getByRole('button', { name: t.newCode }).click();
+        // The tap clears the words at once, before the answer: wait for the new code to be
+        // kept, so the next minute is moved back from it too (D705).
+        await expect
+          .poll(() =>
+            sql(`select count(*) from app.support_codes where email = ${quoted(address)}`),
+          )
+          .toBe(String(sent));
         await expect(main(page).getByRole('alert')).toBeEmpty();
       }
       sql(
