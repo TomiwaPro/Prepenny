@@ -473,9 +473,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       }
       await expect(what.getByRole('radio', { name: 'I worked extra hours' })).toBeChecked();
       await expect(
-        sheet.getByText(
-          'Tell PrePenny about extra hours or a missed shift, and it works out your new pay.',
-        ),
+        sheet.getByText('Extra hours or a missed shift, and what it does to your pay.'),
       ).toBeVisible();
       await sheet.getByRole('button', { name: 'Save' }).click();
       await expect(sheet.getByText('Type the hours, for example 11.5.')).toBeVisible();

@@ -52,11 +52,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }) => {
       await openComingUp(page);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Coming up');
+      // One short line since step 4n-2 (D695); the longer one opens "How to read this".
       await expect(
-        page.getByText(
-          "Your bank shows money that's gone. This shows money that's going to go, and what you'll have left each time.",
-          { exact: true },
-        ),
+        page.getByText("Every payment ahead, and what you'll have left after each.", {
+          exact: true,
+        }),
       ).toBeVisible();
       await expect(page.getByTestId('example-banner').locator('p')).toHaveText(
         'This is an example plan. Nothing here is yours.',
@@ -97,7 +97,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }) => {
       await openComingUp(page);
       await expect(page.getByRole('heading', { name: 'Next paydays' })).toBeVisible();
-      await expect(page.getByText('Tap one to see every payment in it.')).toBeVisible();
+      // What a tap does is in "How to read this" since step 4n-2 (D695), and the arrow shows it.
+      await expect(page.getByText('Tap one to see every payment in it.')).toHaveCount(0);
       await expectLine(page, '2026-10-30', [
         'Fri 30 Oct',
         'Pay £603.06 in',
@@ -184,9 +185,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await openPeriod(page, '2026-11-01');
       await expect(leftAtEnd(page, '2026-11-01')).toHaveText('£732.91');
       // How to read this follows the months too.
-      await expect(page.getByTestId('how-to-read')).toContainText(
+      await page.getByRole('button', { name: 'How to read this' }).click();
+      const help = page.getByRole('dialog', { name: 'How to read this' });
+      await expect(help.getByTestId('how-to-read')).toContainText(
         'This month shows every payment from today until the end of the month.',
       );
+      await help.getByRole('button', { name: 'Got it' }).click();
+      await expect(help).toBeHidden();
       // By calendar month stays picked on this phone.
       await page.reload();
       await expect(page.getByTestId('plan-showing')).toHaveText(
@@ -240,42 +245,43 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(await rents()).toEqual(before);
     });
 
-    test('test 7: How to read this shows on the first visit, goes after Got it, and comes back from “?”', async ({
+    test('test 7: How to read this is a sheet from “?”, which never opens by itself (D695)', async ({
       page,
     }) => {
       await openComingUp(page);
-      const help = page.getByTestId('how-to-read');
       const question = page.getByRole('button', { name: 'How to read this' });
-      await expect(help).toBeVisible();
+      // Since step 4n-2 it doesn't open by itself on the first visit.
+      await expect(page.getByRole('dialog', { name: 'How to read this' })).toBeHidden();
       // The button says what it does in words, after its "?" (D216).
       await expect(question).toHaveText('?How to read this');
-      await expect(question).toHaveAttribute('aria-expanded', 'true');
-      await expect(help.getByRole('heading')).toHaveText('How to read this');
-      await expect(help.getByRole('listitem')).toHaveText([
+      await expect(question).toHaveAttribute('aria-haspopup', 'dialog');
+      await question.click();
+      const help = page.getByRole('dialog', { name: 'How to read this' });
+      await expect(help).toBeVisible();
+      // What the page is for, in full, first (D209).
+      await expect(
+        help.getByText(
+          "Your bank shows money that's gone. This shows money that's going to go, and what you'll have left each time.",
+        ),
+      ).toBeVisible();
+      await expect(help.getByTestId('how-to-read').getByRole('listitem')).toHaveText([
         'This pay shows every payment from today until the day before your next payday.',
         'Each line under Next paydays is one later pay. Tap it to see its payments.',
         `A minus (${MINUS}£30.00) is money going out. A plus (+£500.00) is money coming in.`,
         '"Left" is what will be in your account after that payment.',
         '"Tight" means under the amount you want to keep. "Short" means you\'d run out of money.',
         'Tap any payment to change it, move it or skip it.',
+        'Try a change in practice opens What if: make changes, then keep them or throw them away.',
       ]);
       await noAxeProblems(page);
 
       await help.getByRole('button', { name: 'Got it' }).click();
-      await expect(help).toHaveCount(0);
+      await expect(help).toBeHidden();
       await expect(question).toBeFocused();
-      await expect(question).toHaveAttribute('aria-expanded', 'false');
       // It doesn't come back by itself.
       await page.reload();
       await expect(page.getByTestId('period').first()).toBeVisible();
-      await expect(page.getByTestId('how-to-read')).toHaveCount(0);
-
-      await page.getByRole('button', { name: 'How to read this' }).click();
-      await expect(page.getByTestId('how-to-read')).toBeVisible();
-      await expect(page.getByRole('button', { name: 'How to read this' })).toHaveAttribute(
-        'aria-expanded',
-        'true',
-      );
+      await expect(page.getByRole('dialog', { name: 'How to read this' })).toBeHidden();
     });
 
     test('test 8: every line that opens and closes is a button that says whether it’s open', async ({
@@ -303,10 +309,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.keyboard.press('Space');
       await expect(line).toHaveAttribute('aria-expanded', 'false');
       await expect(region).toBeHidden();
-      // The "?" says so too.
+      // The "?" says it opens a sheet (D695).
       await expect(page.getByRole('button', { name: 'How to read this' })).toHaveAttribute(
-        'aria-expanded',
-        'true',
+        'aria-haspopup',
+        'dialog',
       );
       await noAxeProblems(page);
     });

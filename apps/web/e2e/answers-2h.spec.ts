@@ -93,7 +93,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(view).toBeHidden();
       const line = page.getByTestId('what-if-line');
       await expect(line.getByRole('link', { name: 'What if', exact: true })).toHaveCount(0);
-      await line.getByRole('link', { name: 'Try a change' }).click();
+      // "Try a change in practice" since step 4n-2 (D695).
+      await line.getByRole('link', { name: 'Try a change in practice' }).click();
       // The page it opens is still called What if.
       await expect(page.getByRole('heading', { level: 1, name: 'What if' })).toBeVisible();
       expect(await layoutProblems(page)).toEqual([]);

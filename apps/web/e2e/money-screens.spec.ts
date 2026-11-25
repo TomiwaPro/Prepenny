@@ -157,12 +157,17 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }) => {
       await openDebts(page);
       await expect(nav(page, 'Debts')).toHaveAttribute('aria-current', 'page');
-      await expect(
-        page.getByText('What you owe, and the date each debt will be paid off.'),
-      ).toBeVisible();
+      await expect(page.getByText('What you owe, and when each debt is paid off.')).toBeVisible();
       const owed = page.getByTestId('owed-now');
       await expect(owed).toContainText('£3,214.86');
-      await expect(owed).toContainText('6 debts. Family loan is counted at €1.1612 to £1.');
+      await expect(owed).toContainText('6 debts.');
+      // The rate is in Owed now's "? Why" since step 4n-2 (D695), and the chart is under it (D696).
+      await expect(owed).toContainText('Debt-free on Wed\u00a015\u00a0Mar\u00a02028');
+      await page.getByTestId('owed-why').click();
+      const why = page.getByRole('dialog', { name: 'Why Owed now is £3,214.86' });
+      await expect(why).toContainText('Family loan is counted at €1.1612 to £1.');
+      await why.getByRole('button', { name: 'Close' }).click();
+      await expect(why).toBeHidden();
       const debts = page.getByTestId('debt');
       await expect(debts.locator('[class*="rowName"]')).toHaveText([
         'Pay-later card',

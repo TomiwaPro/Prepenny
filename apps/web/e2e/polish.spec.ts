@@ -270,7 +270,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         .click();
       const week = page.getByRole('dialog', { name: 'Save as a usual week' });
       await expect(week).toContainText(
-        'Save these hours and rates as a usual week. You can start from it again here, and "Overtime or missed shift" uses it to work out your pay.',
+        'Save these hours and rates as a usual week. "Overtime or missed shift" uses it too.',
       );
       await expect(page.getByText(/Extra\/Missed/)).toHaveCount(0);
     });
