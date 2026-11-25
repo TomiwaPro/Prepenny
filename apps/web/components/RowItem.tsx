@@ -16,10 +16,13 @@ export function RowItem({
   row,
   today,
   onOpen,
+  icon = false,
 }: {
   readonly row: RowView;
   readonly today: string;
   readonly onOpen: (row: RowView) => void;
+  /** Show the type's small picture before the name (step 4n-2, D628); Home's top stays as it was (D442). */
+  readonly icon?: boolean;
 }) {
   const changedBy = useRowChangedBy(row);
   return (
@@ -27,6 +30,7 @@ export function RowItem({
       rowKey={row.key}
       tile={dateTile(row.date)}
       name={row.name}
+      type={icon ? row.type : null}
       second={secondLine(row, today)}
       third={row.isLowest ? strings.rows.lowestPoint : null}
       changedBy={changedBy}

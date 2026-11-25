@@ -18,6 +18,7 @@ import { formatDay } from '../lib/dates.ts';
 import { formatMoney } from '../lib/money.ts';
 import type { BudgetCard } from '../lib/money-views.ts';
 import { strings } from '../strings/en-GB.ts';
+import { BudgetMeter } from './BudgetMeter.tsx';
 import { BudgetSheet } from './BudgetSheet.tsx';
 import { useShared } from './ChangedBy.tsx';
 import formStyles from './Form.module.css';
@@ -97,16 +98,7 @@ function Budget({
             ? t.startsOn(day(current.start))
             : (budget.every === 'week' ? t.thisWeek : t.thisMonth)(day(current.end))}
         </h3>
-        <dl className={styles.totals}>
-          <div className={styles.total}>
-            <dt>{t.spent}</dt>
-            <dd className="num">{formatMoney(current.spent)}</dd>
-          </div>
-          <div className={styles.total}>
-            <dt>{t.left}</dt>
-            <dd className="num">{formatMoney(current.left)}</dd>
-          </div>
-        </dl>
+        <BudgetMeter amount={current.amount} spent={current.spent} left={current.left} />
         {current.rolledOver === 0 ? null : (
           <p className={`${styles.second} num`} data-testid="rolled-over">
             {(budget.every === 'week' ? t.rolledOverWeek : t.rolledOverMonth)(

@@ -1,0 +1,537 @@
+/*
+ * PrePenny's charts (step 4n-2, D626): drawn by PrePenny itself, in the
+ * design's own colours and font, on the card colour. Thin lines, hairline
+ * grid, no shadows or gradients (DESIGN.md). The picture is only a picture:
+ * the words beside it carry every figure.
+ */
+
+.card {
+  container: chart / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 14px 16px;
+  border-radius: var(--radius-card);
+  background: var(--card);
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.heading {
+  font-size: var(--size-heading);
+  font-weight: 700;
+}
+
+.lead {
+  font-size: var(--size-second);
+  color: var(--ink-muted);
+}
+
+/* The debt-free chart, inside the Owed now card: a chart container of its own. */
+.inCard {
+  container: chart / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* "Debt-free on Wed 15 Mar 2028", with "Estimate" beside it when it is one. */
+.headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--size-name);
+}
+
+.headline strong {
+  font-weight: 600;
+}
+
+/* Amounts down the left, then the plot, then the dates under it. */
+.chart {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 9rem auto;
+  column-gap: var(--space-2);
+  padding-top: 0.5em;
+}
+
+.amounts {
+  position: relative;
+  min-width: 2.5em;
+}
+
+.amounts span,
+.dates span {
+  position: absolute;
+  font-size: var(--size-label);
+  font-weight: 600;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.amounts span {
+  right: 0;
+  transform: translateY(-50%);
+}
+
+.plot {
+  position: relative;
+  min-width: 0;
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.grid {
+  stroke: var(--divider);
+  stroke-width: 1;
+}
+
+.zero {
+  stroke: var(--card-edge);
+  stroke-width: 1.5;
+}
+
+.line {
+  fill: none;
+  stroke: var(--accent-text);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* The soft wash under a line: its own colour, faint. */
+.wash {
+  fill: var(--accent-text);
+  opacity: 0.08;
+}
+
+/* "Warn me under £20": a dashed brass line, as brass is for lines (DESIGN.md). */
+.warn {
+  stroke: var(--brass);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+/* "Short under −£1,000", for an overdraft. */
+.floor {
+  stroke: var(--short-text);
+  stroke-width: 1;
+}
+
+.dates {
+  grid-column: 2;
+  position: relative;
+  height: 1.6em;
+  margin-top: var(--space-1);
+}
+
+.dates .middle {
+  transform: translateX(-50%);
+}
+
+.dates .end {
+  transform: translateX(-100%);
+}
+
+/* A dot on the line: the lowest point, or a debt paid off, ringed in the card colour. */
+.dot {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  background: var(--accent-text);
+  transform: translate(-50%, -50%);
+}
+
+.dotSmall {
+  width: 10px;
+  height: 10px;
+}
+
+.dot.tight {
+  background: var(--tight-text);
+}
+
+.dot.short {
+  background: var(--short-text);
+}
+
+/* The figures beside a chart: a short row of what it shows, in words. */
+/* Side by side where they fit, each as wide as its figure, so no amount is ever cut. */
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+
+.figure {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.figure dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--size-label);
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.figure dd {
+  margin: 0;
+  font-size: var(--size-name);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.figure .when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--size-small);
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+/* A key: a small mark with its words, for a line or a colour in the chart. */
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--size-small);
+  color: var(--ink-muted);
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.keyDash {
+  width: 18px;
+  height: 0;
+  border-top: 1.5px dashed var(--brass);
+}
+
+.keyFloor {
+  width: 18px;
+  height: 0;
+  border-top: 1px solid var(--short-text);
+}
+
+.keyIn,
+.keyOut {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.keyIn {
+  background: var(--money-in);
+}
+
+.keyOut {
+  background: var(--accent-text);
+}
+
+.keyDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent-text);
+}
+
+.keyDot.tight {
+  background: var(--tight-text);
+}
+
+.keyDot.short {
+  background: var(--short-text);
+}
+
+/* Where this pay goes: one row per kind of payment, with a thin bar under it. */
+.parts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.part {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px var(--space-2);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--divider);
+}
+
+.part:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.partName {
+  grid-column: 1 / 3;
+  font-size: var(--size-body);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.partAmount {
+  font-size: var(--size-name);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+  text-align: right;
+}
+
+.partBar {
+  grid-column: 1 / -1;
+  height: 8px;
+}
+
+.partFill {
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  border-radius: 4px;
+  background: var(--accent-text);
+}
+
+/* What's left at the end: ruled off like a total, its bar an outline, as money not spent. */
+.left {
+  border-top: 1px solid var(--brass);
+}
+
+.left .partName {
+  font-weight: 600;
+}
+
+.left .partFill {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--accent-text);
+}
+
+/* Next 6 months: two thin columns a month, money in then money out. */
+.columns {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.month {
+  flex: 1 1 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.column {
+  width: min(14px, 30%);
+  border-radius: 4px 4px 0 0;
+}
+
+.columnIn {
+  background: var(--money-in);
+}
+
+.columnOut {
+  background: var(--accent-text);
+}
+
+.monthNames {
+  grid-column: 2;
+  display: flex;
+  margin-top: var(--space-1);
+}
+
+.monthName {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  font-size: var(--size-label);
+  font-weight: 600;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+/* "Show the figures": a link-style button, 44px to tap. */
+.toggle {
+  align-self: flex-start;
+  min-height: var(--tap);
+  margin: calc(-1 * var(--space-2)) 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-text);
+  font-size: var(--size-second);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--size-second);
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--divider);
+  text-align: right;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.table th:first-child,
+.table td:first-child {
+  text-align: left;
+}
+
+.table thead th {
+  font-size: var(--size-label);
+  font-weight: 600;
+  color: var(--ink-muted);
+  border-top: 0;
+}
+
+.table tbody th {
+  font-weight: 400;
+}
+
+.table td + td,
+.table th + th {
+  padding-left: var(--space-3);
+}
+
+/*
+ * With very large text, three columns don't fit a phone: each row stacks, its
+ * first cell as a line of its own and each figure under it with its heading
+ * beside it, so nothing is cut off or wider than the screen.
+ */
+@container chart (max-width: 13em) {
+  /* Hidden from sight only: screen readers still hear each column's heading. */
+  .table thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .table tr {
+    display: block;
+    padding: var(--space-2) 0;
+    border-top: 1px solid var(--divider);
+  }
+
+  .table th,
+  .table td {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: 0;
+    border-top: 0;
+  }
+
+  .table td + td,
+  .table th + th {
+    padding-left: 0;
+  }
+
+  .table tbody th {
+    font-weight: 600;
+  }
+
+  .table td::before {
+    content: attr(data-head);
+    color: var(--ink-muted);
+  }
+}
+
+/* A budget's bar: what's spent against what it has this week or month. */
+.meter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* The bar sits on a budget's sunk panel, so its empty part is the button border's colour, which stands out on it. */
+.track {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--button-border);
+  overflow: hidden;
+}
+
+.trackFill {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--accent-text);
+}
+
+.meterWords {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px var(--space-3);
+  margin: 0;
+  font-size: var(--size-second);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.meterLeft {
+  color: var(--ink-muted);
+}
+
+/*
+ * With very large text on a narrow phone, dates under a chart would run into
+ * each other: only the first and last stay, and the table has every figure.
+ */
+@container chart (max-width: 15em) {
+  .dates .middle {
+    display: none;
+  }
+
+  .monthNames .every2 {
+    visibility: hidden;
+  }
+}
+
+@media (forced-colors: active) {
+  .line,
+  .partFill,
+  .column,
+  .trackFill,
+  .dot,
+  .keyIn,
+  .keyOut,
+  .keyDot {
+    forced-color-adjust: none;
+  }
+}

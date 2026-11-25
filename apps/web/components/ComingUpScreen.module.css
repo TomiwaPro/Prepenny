@@ -480,3 +480,9 @@ section.card {
     }
   }
 }
+
+/* "Try a change in practice", at the end under the months (step 4n-2, D695). */
+.whatIf {
+  display: flex;
+  flex-direction: column;
+}

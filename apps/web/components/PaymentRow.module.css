@@ -67,6 +67,22 @@
   font-weight: 600;
 }
 
+/*
+ * The line under the name with its type's small picture first (step 4n-2,
+ * D628), there rather than before the name, so a name keeps its whole width
+ * on a 320px phone.
+ */
+.secondLine {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.typeIcon {
+  width: 15px;
+  height: 15px;
+}
+
 .second,
 .third {
   font-size: var(--size-small);

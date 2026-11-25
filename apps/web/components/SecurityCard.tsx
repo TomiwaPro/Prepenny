@@ -48,7 +48,6 @@ export function SecurityCard() {
       <h2 id="security-heading" className={styles.cardTitle}>
         {t.heading}
       </h2>
-      <p className={styles.second}>{t.purpose}</p>
       <ul className={styles.list}>
         <Row href="/app/lock/" label={t.lock} line={locked ? t.lockOn : t.lockOff} />
         {account.status === 'signed-in' ? (

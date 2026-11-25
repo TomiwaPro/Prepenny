@@ -35,7 +35,7 @@ async function undo(page: Page) {
 async function openJob(page: Page): Promise<Locator> {
   await page.goto('/app/more/');
   const link = page.getByRole('link', { name: /^Your job/ });
-  await expect(link).toContainText('Tax code, pension and overtime rate, from your payslip');
+  await expect(link).toContainText('Tax code, pension and overtime');
   await link.click();
   await expect(page.getByRole('heading', { level: 1, name: 'Your job' })).toBeVisible();
   const job = page.getByTestId('job');
@@ -89,7 +89,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }) => {
       const job = await openJob(page);
       await expect(
-        page.getByText('The details from your payslip that PrePenny uses'),
+        page.getByText("Your payslip's details, for overtime and missed shifts."),
       ).toBeVisible();
       await expect(job.getByRole('heading', { name: 'Warehouse job' })).toBeVisible();
       await expect(job).toContainText('In your plan as Pay.');

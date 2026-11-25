@@ -13,6 +13,7 @@ import {
   workOutPayments,
 } from '@prepenny/engine';
 import { holidaysOf } from './holidays.ts';
+import { type HomeCharts, homeChartsOf } from './home-charts.ts';
 import { shortDaysRunning } from './money-tight.ts';
 import { HOME_MONTHS_AHEAD, planLookAhead, settingsOf, workOutPlanTo } from './plan-input.ts';
 import { type RowView, rowMaker } from './rows.ts';
@@ -77,6 +78,11 @@ export interface HomeView {
    * help (step 4g, D592).
    */
   readonly shortRunning: readonly string[] | null;
+  /**
+   * The three charts under Next due (step 4n-2, D626), read off the same
+   * plan as every figure above them, so they never disagree.
+   */
+  readonly charts: HomeCharts;
 }
 
 /** Lowest point ahead, with its warning (brief 5.5, D8, D82). */
@@ -254,5 +260,6 @@ export function workOutHome(records: PlanRecords, today: string): HomeView {
       .slice(0, 3)
       .map((row) => makeRow(row, null)),
     shortRunning: shortDaysRunning(plan, records),
+    charts: homeChartsOf(plan, account),
   };
 }

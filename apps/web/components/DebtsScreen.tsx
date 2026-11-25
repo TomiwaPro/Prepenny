@@ -14,15 +14,18 @@ import { useState } from 'react';
 import { hasPartner, partnerOf } from '../data/shared-plan.ts';
 import { formatDay } from '../lib/dates.ts';
 import type { DebtsView, DebtView, LimitView } from '../lib/debts-view.ts';
-import { formatIn, formatMoney, perPoundWords } from '../lib/money.ts';
+import { formatIn, formatMoney } from '../lib/money.ts';
 import { recordAddress } from '../lib/record-id.ts';
+import { owedWhy } from '../lib/why.ts';
 import { strings } from '../strings/en-GB.ts';
 import { useShared } from './ChangedBy.tsx';
+import { DebtFreeChart } from './DebtFreeChart.tsx';
 import { DebtSheet } from './DebtSheet.tsx';
 import formStyles from './Form.module.css';
 import { EstimateTag, ProgressBar, ScreenHeader } from './ScreenParts.tsx';
 import styles from './Screens.module.css';
 import { useScreenView } from './useScreenView.ts';
+import { WhyButton, WhySheet } from './Why.tsx';
 
 const t = strings.debts;
 
@@ -109,6 +112,30 @@ function DebtItem({ debt, view }: { readonly debt: DebtView; readonly view: Debt
   );
 }
 
+/**
+ * Owed now, with "? Why" for how it adds up (D628), and the debt-free chart
+ * under it (D626): the figure, how many debts, then the chart.
+ */
+function OwedNow({ view }: { readonly view: DebtsView }) {
+  const [why, setWhy] = useState(false);
+  const sheet = owedWhy(view);
+  return (
+    <section className={styles.card} data-testid="owed-now">
+      <div className={styles.cardHead}>
+        <span className={styles.labelRow}>
+          <h2 className={styles.label}>{t.owedNow}</h2>
+          <WhyButton title={sheet.title} testId="owed-why" onOpen={() => setWhy(true)} />
+        </span>
+        {view.owedNowIsEstimate ? <EstimateTag /> : null}
+      </div>
+      <p className={`${styles.figure} num`}>{formatMoney(view.owedNow)}</p>
+      <p className={styles.second}>{t.count(view.debts.length)}</p>
+      {view.freeChart === null ? null : <DebtFreeChart chart={view.freeChart} />}
+      <WhySheet open={why} {...sheet} onClose={() => setWhy(false)} />
+    </section>
+  );
+}
+
 export function DebtsScreen() {
   const { view, failed } = useScreenView('debts');
   const [adding, setAdding] = useState(false);
@@ -126,27 +153,12 @@ export function DebtsScreen() {
         </section>
       ) : (
         <>
-          <section className={styles.card} data-testid="owed-now">
-            <div className={styles.cardHead}>
-              <h2 className={styles.label}>{t.owedNow}</h2>
-              {view.owedNowIsEstimate ? <EstimateTag /> : null}
-            </div>
-            <p className={`${styles.figure} num`}>{formatMoney(view.owedNow)}</p>
-            <p className={styles.second}>
-              {[
-                t.count(view.debts.length),
-                ...view.rates.map((one) =>
-                  t.countedAt(one.name, perPoundWords(one.rate, one.currency)),
-                ),
-              ].join(' ')}
-            </p>
-          </section>
+          <OwedNow view={view} />
           {view.debts.length === 0 ? null : (
             <section className={styles.card} aria-labelledby="each-debt">
               <h2 id="each-debt" className={styles.cardTitle}>
                 {t.eachDebt}
               </h2>
-              <p className={styles.second}>{t.eachDebtIntro}</p>
               <ul className={styles.list} data-testid="debts">
                 {view.debts.map((debt) => (
                   <DebtItem key={debt.id} debt={debt} view={view} />

@@ -5,13 +5,17 @@
 // With `onOpen`, the whole row is a button that opens the edit sheet (brief
 // 4.4): the row is the "first tap" of brief Part 3, principle 4.
 
+import type { PaymentType } from '@prepenny/engine';
 import type { ReactNode } from 'react';
+import { TypeIcon } from './icons.tsx';
 import styles from './PaymentRow.module.css';
 import { type Status, StatusPill } from './StatusPill.tsx';
 
 export interface PaymentRowProps {
   readonly tile: { readonly day: string; readonly month: string };
   readonly name: string;
+  /** The type's small picture, at the start of the line under the name (step 4n-2, D628), or none. */
+  readonly type?: PaymentType | null;
   /** "Sun 25 Oct", and "estimate" or "paid" when it is one. */
   readonly second: string;
   /** A third line under the name, such as "Lowest point ahead". */
@@ -35,6 +39,7 @@ export interface PaymentRowProps {
 export function PaymentRow({
   tile,
   name,
+  type = null,
   second,
   third = null,
   changedBy = null,
@@ -55,7 +60,14 @@ export function PaymentRow({
       </span>
       <span className={styles.middle}>
         <span className={styles.name}>{name}</span>
-        <span className={styles.second}>{second}</span>
+        {type === null ? (
+          <span className={styles.second}>{second}</span>
+        ) : (
+          <span className={`${styles.second} ${styles.secondLine}`}>
+            <TypeIcon type={type} className={styles.typeIcon} />
+            {second}
+          </span>
+        )}
         {third === null ? null : <span className={styles.third}>{third}</span>}
         {changedBy === null ? null : (
           <span className={styles.second} data-testid="changed-by">

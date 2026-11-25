@@ -661,9 +661,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expectStep(page, 6, "Here's your plan");
       await expect(page.getByTestId('setup-first-goal')).toHaveCount(0);
       const card = page.getByTestId('add-goal');
-      await expect(card).toContainText(
-        "Set a target and see the date you'll get there. You can also add one later from More, under Savings goals.",
-      );
+      await expect(card).toContainText("Set a target and see the date you'll get there.");
       // With one account, the goal is kept in a new savings account, as before (D226).
       await addGoalOnPlan(page, { name: 'New phone', target: '300', move: '50' }, async (sheet) => {
         await expect(

@@ -5,8 +5,9 @@
 import type { Pence } from '@prepenny/engine';
 import { strings } from '../strings/en-GB.ts';
 import { formatDay } from './dates.ts';
+import type { DebtsView } from './debts-view.ts';
 import type { HomeView } from './home.ts';
-import { formatMoney } from './money.ts';
+import { formatMoney, perPoundWords } from './money.ts';
 import type { AccountView } from './plan-view.ts';
 import type { RowView } from './rows.ts';
 
@@ -21,6 +22,10 @@ export const WHY_ARTICLES = {
   updating: {
     slug: 'updating-your-balance',
     title: 'Updating your balance keeps your plan true to your bank',
+  },
+  debts: {
+    slug: 'debts',
+    title: "Each debt shows what's left and when it's paid off",
   },
 } as const;
 
@@ -94,4 +99,27 @@ export function tickingWhy(balance: Pence, account: string, toTick: readonly Row
     lines.push(first.change > 0 ? k.in(first.name, amount) : k.out(first.name, amount));
   }
   return { title: k.title, intro: k.intro, lines, article: WHY_ARTICLES.updating };
+}
+
+/**
+ * Debts' Owed now (step 4n-2, D628): what's left on each open debt, added up
+ * in pounds, each in another currency at its own rate (D99); an estimate when
+ * a credit card's interest is in it (D104). The chart under it goes down by
+ * each planned payment to the day the last debt is paid off (D626).
+ */
+export function owedWhy(view: DebtsView): WhyWords {
+  const o = w.owed;
+  // Only debts still owed: one paid off now is open, but owes nothing.
+  const lines = [o.count(view.debts.filter((debt) => !debt.paidOffNow).length)];
+  for (const one of view.rates) {
+    lines.push(strings.debts.countedAt(one.name, perPoundWords(one.rate, one.currency)));
+  }
+  if (view.owedNowIsEstimate) lines.push(o.estimate);
+  if (view.freeChart !== null) lines.push(o.chart);
+  return {
+    title: o.title(formatMoney(view.owedNow)),
+    intro: o.intro,
+    lines,
+    article: WHY_ARTICLES.debts,
+  };
 }
