@@ -22,7 +22,7 @@ Results: **found and fixed** (with the decision), **passes**, or **not used** wh
 | --- | --- | --- |
 | 1.1.1 Non-text content (A) | axe on every screen and sheet; every icon, chart picture and the colour switch's sun and moon are hidden from screen readers, and each has words beside it | Passes. Charts' figures are in words and in **Show the figures** (D697) |
 | 1.2.1 to 1.2.5 Audio and video (A, AA) | PrePenny has no audio or video | Not used |
-| 1.3.1 Info and relationships (A) | axe; every box has its label, every group of choices its question, every mistake is linked to its box; headings in order on every screen | Passes. Found with axe's extra rules: the notes at the top of a screen were outside the screen's main part, and the website's top line was in no landmark. Fixed (D711) |
+| 1.3.1 Info and relationships (A) | axe; every box has its label, every group of choices its question, every mistake is linked to its box; headings in order on every screen | Passes. Found with axe's extra rules: the notes at the top of a screen were outside the screen's main part, and the website's top line was in no landmark. Found by the outside review: the help centre's pages had two footers. Fixed (D711) |
 | 1.3.2 Meaningful sequence (A) | The order screen readers read in, from the page's structure, against what's on screen | Passes |
 | 1.3.3 Sensory characteristics (A) | Read every instruction: none says "the button on the right" or "the green one" | Passes |
 | 1.3.4 Orientation (AA) | Every screen in a phone turned sideways (740 by 360), and the home-screen app's details don't lock it | Passes |
@@ -54,7 +54,7 @@ Results: **found and fixed** (with the decision), **passes**, or **not used** wh
 | 2.4.5 Multiple ways (AA) | The bottom bar, More's list, and the help centre's search | Passes |
 | 2.4.6 Headings and labels (AA) | Every screen's heading and every box's label describe them | Passes |
 | 2.4.7 Focus visible (AA) | A 3px outline at every Tab stop on every screen and sheet | Passes |
-| 2.4.11 Focus not obscured (AA, new in 2.2) | Every Tab stop on four screens after a change, at the usual size, 200% and 400% text and zoomed: is any of it under the undo bar or the bottom bar? | Found and fixed: at 400% text the bars covered 85% to 99% of the screen, and the room kept under a page for the undo bar was a guess, so a long name could hide the last line under it (D708). Now nothing the keyboard reaches is under them |
+| 2.4.11 Focus not obscured (AA, new in 2.2) | Every Tab stop on four screens after a change, at the usual size, 200% and 400% text and zoomed: is any of it under the undo bar or the bottom bar? And with the update note showing too | Found and fixed: at 400% text the bars covered 85% to 99% of the screen, and the room kept under a page for the undo bar was a guess, so a long name could hide the last line under it. With very large text the update note now waits while the undo bar shows (D708). Now nothing the keyboard reaches is under them |
 | 2.5.1 Pointer gestures (A) | No swipes, pinches or paths: everything is a tap | Passes |
 | 2.5.2 Pointer cancellation (A) | Every control acts when the finger lifts, as buttons and links do | Passes |
 | 2.5.3 Label in name (A) | axe; every "?" button's name starts with "Why", the word on it (D700) | Passes |
@@ -78,7 +78,7 @@ Results: **found and fixed** (with the decision), **passes**, or **not used** wh
 | 3.3.3 Error suggestion (AA) | Every mistake says what to do: "Type an amount, for example 25." | Passes |
 | 3.3.4 Error prevention, legal, financial, data (AA) | Every change can be undone; deleting the account needs a code and typing "delete"; importing a backup asks first | Passes |
 | 3.3.7 Redundant entry (A, new in 2.2) | Setup, signing up and every form: nothing asked twice, apart from a new PIN typed again, which is for safety | Passes |
-| 3.3.8 Accessible authentication, minimum (AA, new in 2.2) | Signing in, two-step sign-in, getting back in and the app lock: nothing to remember unless a password manager or pasting can help | Found and fixed: the PIN boxes told password managers not to fill them in (D709). Signing in needs nothing remembered: an email code, its link, or Google |
+| 3.3.8 Accessible authentication, minimum (AA, new in 2.2) | Signing in, two-step sign-in, getting back in and the app lock: nothing to remember unless a password manager or pasting can help | Found and fixed: the PIN boxes told password managers not to fill them in (D709); and so a password manager never suggests letters, the boxes say a PIN is 4 to 8 numbers. Signing in needs nothing remembered: an email code, its link, or Google |
 
 ## 4. Robust
 

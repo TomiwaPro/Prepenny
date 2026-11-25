@@ -35,14 +35,15 @@ export function HelpSite({
         </a>
       </header>
       <main className={styles.main}>{children}</main>
+      {/* A plain block, not a footer: the line under it is the page's one footer (D711). */}
       {contact ? (
-        <footer className={supportStyles.footer}>
+        <div className={supportStyles.footer}>
           <a className={supportStyles.footerLink} href="/contact/">
             {strings.support.contact.cantSignIn}
           </a>
           {/* PrePenny's status page, at UptimeRobot (step 4k, D643). */}
           <StatusLink className={supportStyles.footerLink} />
-        </footer>
+        </div>
       ) : null}
       {/* Help in the same place as on every screen (WCAG 3.2.6, D603, D711). */}
       <SupportFooter helpHref={HELP_ROUTES.site.index} />

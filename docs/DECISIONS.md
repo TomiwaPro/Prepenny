@@ -8822,7 +8822,7 @@ Why: the owner's answer.
 
 ## Made during step 4o
 
-D708 to D716 were decided on 25 Nov 2026 while building step 4o, from the check of every screen and sheet against WCAG 2.2 AA (`docs/ACCESSIBILITY-CHECK.md`).
+D708 to D716 were decided on 25 Nov 2026 while building step 4o, from the check of every screen and sheet against WCAG 2.2 AA (`docs/ACCESSIBILITY-CHECK.md`) and the outside review of its code, which found three things more, each fixed with a test (in D708, D709 and D711).
 
 ### D708. The undo bar and the navigation never cover half the screen, at any text size
 
@@ -8834,10 +8834,11 @@ Decided 25 Nov 2026 in step 4o. Answers `PLAN.md` item 21. Adds to D186, D202 an
   - The navigation's words, the undo bar's words and the update note's words grow with the phone's text size up to twice their size, as at 200% text, and no further, so at 400% they take no more of the screen than at 200%.
   - Each place in the navigation is at least as wide as its longest word; at the usual text size the four are still the same width. The navigation is 64px tall, 2px less, with 4px above its icons (D713).
   - The page keeps clear under its last line exactly the height of the undo bar and the update note, measured as soon as they're drawn and again whenever their size changes, and the keyboard scrolls each control clear of them by the same amount (WCAG 2.4.11). The full end-to-end run on a busy building computer found a key pressed in the moment between the bar appearing and the browser's next frame could still find the old room, so the height is written as the bar is drawn.
+  - With very large text there's room above the navigation for one note at a time: the update note, "PrePenny has been updated. Tap to reload." (D202), waits while the undo bar shows, and comes back as soon as it's gone. On a laptop zoomed to 400% the navigation, the bar and the note together could never fit under half the window. PrePenny still loads the new version by itself at the first safe moment. At the usual text size both show, as before.
 - **The Tab order with the bar showing stays as it is:** the page, then **Help** and **Something looks wrong**, then **Undo**, then the navigation. It's the order they're in on the screen, top to bottom (WCAG 2.4.3). Where a change takes away what was tapped, focus already goes to the bar (D186).
 - **Measured since:** at 200% text the bar and the navigation cover at most 45% of a 320 by 640 phone, at 400% text the same, and on a laptop zoomed to 400% 48%. Nothing the keyboard reaches is ever under them.
 
-Test: `e2e/accessibility.spec.ts` ("Item 21", four changes at the usual size, 200% and 400% text and zoomed to 400%, in light and dark, and "Change made." on the small phone), `e2e/accessibility.spec.ts` ("The navigation with large text").
+Test: `e2e/accessibility.spec.ts` ("Item 21", four changes at the usual size, 200% and 400% text and zoomed to 400%, in light and dark, "Change made." on the small phone, and a new version waiting at three sizes), `e2e/accessibility.spec.ts` ("The navigation with large text"). The update note behind the bar was found by the outside review.
 
 Why: the owner's rule in D284, and WCAG 2.4.11: what the keyboard is on is never hidden.
 
@@ -8846,7 +8847,7 @@ Why: the owner's rule in D284, and WCAG 2.4.11: what the keyboard is on is never
 Decided 25 Nov 2026 in step 4o. Adds to D35 and the app lock (step 3e).
 
 - **What the check found.** The PIN boxes told the browser not to fill them in (`autocomplete="off"`). WCAG 3.3.8 asks that nobody has to remember something to get in, unless a password manager or pasting can help. Pasting already worked.
-- **Now** the boxes where a PIN is chosen say they're a new password, and the box on the lock screen, and where the PIN is typed to change it or turn it off, says it's the current one, so a password manager offers to save it and fills it in. Each form has a box nobody sees, "PrePenny app lock", the name the password manager saves it under, as Chrome asks of a form with a password. It's never the person's own details.
+- **Now** the boxes where a PIN is chosen say they're a new password, and the box on the lock screen, and where the PIN is typed to change it or turn it off, says it's the current one, so a password manager offers to save it and fills it in. Each form has a box nobody sees, "PrePenny app lock", the name the password manager saves it under, as Chrome asks of a form with a password. It's never the person's own details. A browser that offers to make up a new password, as Safari does, is told a PIN is 4 to 8 numbers, so it never fills in letters the person can't see (found by the outside review).
 - **Checked and fine:** signing in needs nothing remembered: an email code, or the link in the same email, or Google; the email box says it's an email address; the code boxes say they're a one-time code, so an iPhone offers the code from Mail; and pasting works in every box. Codes can't be filled in from a text message, as PrePenny sends none (D379).
 
 Test: `e2e/accessibility.spec.ts` ("The app lock"), and Chrome's own check, which wrote "Password forms should have (optionally hidden) username fields" to the console until the hidden name was added (`e2e/checks.spec.ts`, App lock).
@@ -8869,10 +8870,10 @@ Why: WCAG 2.4.2.
 Decided 25 Nov 2026 in step 4o. Adds to D603.
 
 - **What the check found.** Help and Something looks wrong were the last thing on every screen of the app and setup (D603), but not on the website's pages: the pay calculator, Join, and the two "Stop" pages had none, and the help centre, Contact us and signing in each had different links at the end. The not-found page had none either.
-- **Now** every page of the website, the not-found page and the help centre end with the same line as the app, **Help** then **Something looks wrong**, in the same place. Contact us's own "Help" link at its end gives way to it. "Can't sign in? Contact us" and PrePenny's status stay where they were, above it.
+- **Now** every page of the website, the not-found page and the help centre end with the same line as the app, **Help** then **Something looks wrong**, in the same place. Contact us's own "Help" link at its end gives way to it. "Can't sign in? Contact us" and PrePenny's status stay where they were, above it, no longer a footer of their own, so a page has one footer for screen readers (found by the outside review).
 - **Landmarks.** The notes at the top of a screen in the app, such as "This is an example plan.", were outside the screen's main part, so a screen reader moving by landmarks could miss them. They're its first part now, with nothing on screen moved. On the website, PrePenny's name at the top is in a header of its own. Found by axe's best-practice rules, which the checks didn't run.
 
-Test: `e2e/accessibility.spec.ts` ("Help in the same place on every screen": every screen of the app and the website, and setup's six).
+Test: `e2e/accessibility.spec.ts` ("Help in the same place on every screen": every screen of the app and the website, and setup's six; and every page has one main part, and at most one header and one footer).
 
 Why: WCAG 3.2.6, and the owner's "help in the same place on every screen".
 

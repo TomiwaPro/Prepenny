@@ -3317,12 +3317,12 @@ export const strings = {
     changed: 'Your PIN is changed.',
     preview:
       'When you switch apps, PrePenny covers your plan, but your phone may still show an older picture of it. Phone apps from the app stores will hide it fully.',
-    /** The lock screen (D35: "Open with your PIN", never "unlock"). */
     /**
      * The name a password manager keeps the PIN under, in a box nobody sees
      * (step 4o, D709). Never the person's own details.
      */
     savedAs: 'PrePenny app lock',
+    /** The lock screen (D35: "Open with your PIN", never "unlock"). */
     screenHeading: 'Open with your PIN',
     screenPurpose: 'Type your PIN to see your plan.',
     screenLabel: 'PIN',

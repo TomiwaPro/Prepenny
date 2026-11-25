@@ -68,7 +68,16 @@ export function UndoBar({
   useLayoutEffect(() => {
     const element = bar.current;
     if (element === null || !shortWords || tooTall || onUndo === undefined) return;
-    if ((window.innerHeight - element.getBoundingClientRect().top) * 2 >= window.innerHeight) {
+    // The top of whatever sits above the navigation with the bar, such as
+    // the update note, or the bar's own.
+    const together = element.closest('[data-bottom-notes]');
+    const tops = [
+      element.getBoundingClientRect().top,
+      ...[...(together?.querySelectorAll('[data-update-note]') ?? [])].map(
+        (one) => one.getBoundingClientRect().top,
+      ),
+    ];
+    if ((window.innerHeight - Math.min(...tops)) * 2 >= window.innerHeight) {
       setTooTall(true);
     }
   }, [shortWords, tooTall, onUndo, size, short]);

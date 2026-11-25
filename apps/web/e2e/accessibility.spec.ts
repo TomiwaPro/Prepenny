@@ -21,10 +21,11 @@
 
 // Setup starts from a phone with nothing on it, not the example (D201).
 import { expect, test as fresh, type Locator, type Page } from '@playwright/test';
+import { TEST_SETTING_KEY } from '../lib/test-setting.ts';
 import { strings } from '../strings/en-GB.ts';
 import { layoutProblems, openPeriod, period } from './coming-up.ts';
 import { keyboardGoesRound, noAxeProblems, openScreen, SCREENS, SHEETS } from './every-screen.ts';
-import { test } from './fixtures.ts';
+import { settingScript, test } from './fixtures.ts';
 import {
   bottomCover,
   VERY_LARGE_TEXT,
@@ -33,6 +34,7 @@ import {
   ZOOMED,
   zoomedProblems,
 } from './large-text.ts';
+import { helperInCharge } from './offline-helper.ts';
 import { box, expectStep, startSetup } from './setup.ts';
 
 /** The ways the undo bar is checked: the text size, and the window. */
@@ -242,6 +244,43 @@ test.describe('Item 21: the Tab order with the undo bar showing', () => {
     );
   });
 
+  for (const size of SIZES.filter((one) => one.name !== '400% text')) {
+    const usual = size.css === null && size.viewport === null;
+    test(`with a new version waiting, at ${size.name}: the update note ${usual ? 'shows with' : 'waits behind'} the undo bar, and they cover less than half`, async ({
+      page,
+    }) => {
+      if (size.viewport !== null) await page.setViewportSize(size.viewport);
+      await openScreen(page, '/app/', 'Home');
+      if (size.css !== null) await page.addStyleTag({ content: size.css });
+      await helperInCharge(page);
+      // This phone now plays an older version, and PrePenny comes back on screen.
+      await page.evaluate(settingScript, [
+        TEST_SETTING_KEY,
+        { version: { database: '20261121100000', build: 'older' } },
+      ] as const);
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      const note = page.getByTestId('update-note');
+      await expect(note).toBeVisible();
+      await CHANGES[0]?.change(page);
+      await expect(page.getByTestId('undo-bar')).toBeVisible();
+      if (usual) {
+        // At the usual text size there's room for both (D202).
+        await expect(note).toBeVisible();
+      } else {
+        // With very large text, one at a time: the bar first (D708).
+        await expect(note).toHaveCount(0);
+      }
+      expect(await bottomCover(page)).toBeLessThan(0.5);
+      // Once the bar has gone, the note is back.
+      await page
+        .getByRole('navigation', { name: 'Main' })
+        .getByRole('link', { name: strings.nav.comingUp })
+        .click();
+      await expect(page.getByTestId('undo-bar')).toHaveCount(0);
+      await expect(note).toBeVisible();
+    });
+  }
+
   test('at the usual text size, the bar has its full words', async ({ page }) => {
     await openScreen(page, '/app/', 'Home');
     await CHANGES[0]?.change(page);
@@ -390,7 +429,7 @@ test.describe('Help in the same place on every screen', () => {
   });
 });
 
-test('every page has its own title, saying what it is, and is in British English', async ({
+test('every page has its own title, saying what it is, is in British English, and has each landmark once', async ({
   page,
 }) => {
   test.setTimeout(240_000);
@@ -405,6 +444,11 @@ test('every page has its own title, saying what it is, and is in British English
         : strings.app.title(heading ?? '');
     await expect(page, screen.path).toHaveTitle(expected);
     expect(await page.evaluate(() => document.documentElement.lang), screen.path).toBe('en-GB');
+    // One main part, and at most one header and one footer for the whole page,
+    // so a screen reader moving by landmarks finds each once (D711).
+    await expect(page.getByRole('main'), screen.path).toHaveCount(1);
+    expect(await page.getByRole('contentinfo').count(), screen.path).toBeLessThanOrEqual(1);
+    expect(await page.getByRole('banner').count(), screen.path).toBeLessThanOrEqual(1);
   }
 });
 
@@ -497,6 +541,11 @@ test.describe('The app lock: a password manager can fill in the PIN, and pasting
     const settings = page.getByTestId('lock-settings');
     await expect(settings.getByLabel(t.pinLabel)).toHaveAttribute('autocomplete', 'new-password');
     await expect(settings.getByLabel(t.againLabel)).toHaveAttribute('autocomplete', 'new-password');
+    // A browser that suggests a new password keeps to 4 to 8 numbers.
+    await expect(settings.getByLabel(t.pinLabel)).toHaveAttribute(
+      'passwordrules',
+      /minlength: 4; maxlength: 8;.*allowed: digit/,
+    );
     // The name a password manager saves it under, which nobody sees.
     const name = settings.locator('input[autocomplete="username"]');
     await expect(name).toHaveValue(t.savedAs);

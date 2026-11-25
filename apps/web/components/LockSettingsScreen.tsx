@@ -19,6 +19,9 @@ import { useOpenCount } from './useOpenCount.ts';
 
 const t = strings.lock;
 
+/** A PIN's rules, for a browser that suggests a new password: 4 to 8 numbers. */
+const PIN_RULES = 'minlength: 4; maxlength: 8; required: digit; allowed: digit;';
+
 /**
  * A box for the PIN. A password manager can save a new PIN and fill in the
  * one already set, and pasting works, so nobody has to remember it (WCAG
@@ -50,6 +53,8 @@ function PinBox({
         type="password"
         inputMode="numeric"
         autoComplete={purpose}
+        // Safari's own password suggestions keep to what a PIN is (D709).
+        {...{ passwordrules: PIN_RULES }}
         pattern="[0-9]*"
         maxLength={8}
         value={value}
