@@ -8873,7 +8873,7 @@ Decided 25 Nov 2026 in step 4o. Adds to D603.
 - **Now** every page of the website, the not-found page and the help centre end with the same line as the app, **Help** then **Something looks wrong**, in the same place. Contact us's own "Help" link at its end gives way to it. "Can't sign in? Contact us" and PrePenny's status stay where they were, above it, no longer a footer of their own, so a page has one footer for screen readers (found by the outside review).
 - **Landmarks.** The notes at the top of a screen in the app, such as "This is an example plan.", were outside the screen's main part, so a screen reader moving by landmarks could miss them. They're its first part now, with nothing on screen moved. On the website, PrePenny's name at the top is in a header of its own. Found by axe's best-practice rules, which the checks didn't run.
 
-Test: `e2e/accessibility.spec.ts` ("Help in the same place on every screen": every screen of the app and the website, and setup's six; and every page has one main part, and at most one header and one footer).
+Test: `e2e/accessibility.spec.ts` ("Help in the same place on every screen": every screen of the app and the website, and setup's six; and every page has one main part, and at most one header and one footer); `e2e/status-links.spec.ts` test 3, which now has the help line after "Can't sign in? Contact us" and PrePenny's status on the help centre's pages.
 
 Why: WCAG 3.2.6, and the owner's "help in the same place on every screen".
 

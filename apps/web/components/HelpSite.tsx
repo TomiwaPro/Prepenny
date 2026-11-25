@@ -37,7 +37,7 @@ export function HelpSite({
       <main className={styles.main}>{children}</main>
       {/* A plain block, not a footer: the line under it is the page's one footer (D711). */}
       {contact ? (
-        <div className={supportStyles.footer}>
+        <div className={supportStyles.footer} data-testid="site-contact">
           <a className={supportStyles.footerLink} href="/contact/">
             {strings.support.contact.cantSignIn}
           </a>
