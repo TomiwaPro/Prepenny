@@ -13,6 +13,16 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(30);
 
+-- When the database starts, it asks PrePenny's site for its list (the
+-- reminders migration), and a job every minute keeps the answer. On a test
+-- database that can land before this file runs, as it did on main after
+-- step 4n-2 (D704), so this starts from no list. First the requests still
+-- waiting: deleting them also holds back an answer being kept right now
+-- until this test is over. Then any list already kept. Everything here is
+-- rolled back at the end.
+delete from app.bank_holiday_fetches;
+delete from app.bank_holiday_lists;
+
 select tests.make_jess_and_tom();
 
 create function pg_temp.refusal(statement text) returns text language plpgsql as $$

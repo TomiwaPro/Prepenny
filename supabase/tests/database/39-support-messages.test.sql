@@ -617,6 +617,10 @@ select set_eq($$ select email from app.support_messages $$, array['b@example.tes
   || 'not one sent a day short of 12 months ago, or one replied to 11 months ago');
 
 -- The working day to answer by: the next one, past weekends and bank holidays.
+-- Only this list: one the database fetched by itself when it started could be
+-- newer, and the newest is the one used (D704). Rolled back at the end.
+delete from app.bank_holiday_fetches;
+delete from app.bank_holiday_lists;
 insert into app.bank_holiday_lists (list_version, list) values ('2026-11-01:' || repeat('a', 64),
   '{"england-and-wales": {"division": "england-and-wales", "events": [
      {"title": "Christmas Day", "date": "2026-12-25"}, {"title": "Boxing Day", "date": "2026-12-28"}]},
