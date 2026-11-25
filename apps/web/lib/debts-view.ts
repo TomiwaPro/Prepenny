@@ -196,6 +196,32 @@ export interface DebtView {
   readonly planned: PlannedPayments | null;
 }
 
+/**
+ * The debt-free chart on Debts (step 4n-2, D626): what's owed across every
+ * open debt, in pounds, from Owed now to the day the last one is paid off,
+ * read off the same rows as each debt's "Paid off on", so the two never
+ * disagree.
+ */
+export interface DebtFreeChart {
+  readonly from: string;
+  /** A little after the debt-free day, so the line is seen at £0.00, or the last day looked at. */
+  readonly to: string;
+  /** Owed now, then what's owed at the end of each day it changes, in pounds. */
+  readonly points: readonly { readonly date: string; readonly owed: Pence }[];
+  /** The day the last open debt is paid off, or null when one is still owed on the last day looked at. */
+  readonly debtFreeOn: string | null;
+  /** What's still owed on the last day looked at, when it isn't all paid off by then. */
+  readonly stillOwed: Pence | null;
+  /** Each open debt paid off by the last day looked at, in order, with what's still owed across the rest that day. */
+  readonly paidOff: readonly {
+    readonly date: string;
+    readonly name: string;
+    readonly owedAfter: Pence;
+  }[];
+  /** Some of it depends on an estimate: interest, or a payment marked as one (D100). */
+  readonly isEstimate: boolean;
+}
+
 export interface DebtsView {
   readonly today: string;
   /** The last day looked at: 24 months ahead (D43). */
@@ -211,6 +237,8 @@ export interface DebtsView {
   /** Open debts, in the order they're paid off; those still owed at the end come last. */
   readonly debts: readonly DebtView[];
   readonly closed: readonly DebtView[];
+  /** Null with no open debt still owed. */
+  readonly freeChart: DebtFreeChart | null;
 }
 
 /** 1p, or 1 cent, or less left counts as paid off (D34, D42). */
@@ -569,7 +597,16 @@ export function workOutDebtsView(records: PlanRecords, today: string): DebtsView
   const to = debtsLookAhead(today);
   const debts = records.debts ?? [];
   if (debts.length === 0) {
-    return { today, to, owedNow: 0, owedNowIsEstimate: false, rates: [], debts: [], closed: [] };
+    return {
+      today,
+      to,
+      owedNow: 0,
+      owedNowIsEstimate: false,
+      rates: [],
+      debts: [],
+      closed: [],
+      freeChart: null,
+    };
   }
   const plan = workOutDebts({
     ...records,
@@ -606,6 +643,83 @@ export function workOutDebtsView(records: PlanRecords, today: string): DebtsView
     // A stable sort keeps the order they were added among debts paid off the same day.
     debts: [...open].sort(byPaidOff),
     closed: views.filter((one) => one.closed),
+    freeChart: debtFreeChartOf(open, plan.owedNow, today, to),
+  };
+}
+
+/** What's left on a debt in pounds: its own currency converted at its rate, as Owed now does (D99). */
+function inPounds(debt: DebtView, left: MinorUnits): Pence {
+  return debt.rate === null ? left : fromOtherCurrency(left, debt.rate);
+}
+
+/**
+ * The debt-free chart's figures (step 4n-2, D626): Owed now, then at the end
+ * of each day from today that any open debt's rows change what's left, the
+ * sum of what's left on each, in pounds. A debt's figure at the end of a day
+ * is what's left after its last row that day or before, from today, or Left
+ * now before its first; its last figure is £0.00 on its "Paid off on" day.
+ */
+export function debtFreeChartOf(
+  open: readonly DebtView[],
+  owedNow: Pence,
+  today: string,
+  to: string,
+): DebtFreeChart | null {
+  const owing = open.filter((debt) => !debt.paidOffNow);
+  if (owing.length === 0) return null;
+  const left = new Map(owing.map((debt) => [debt.id, inPounds(debt, debt.leftNow)]));
+  const changes = owing
+    .flatMap((debt) =>
+      debt.rows
+        .filter((row) => row.date >= today)
+        .map((row) => ({ debt, date: row.date, left: inPounds(debt, row.leftAfter) })),
+    )
+    // A stable sort keeps each debt's own order within a day: the last of the day is its figure.
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  const points: { date: string; owed: Pence }[] = [{ date: today, owed: owedNow }];
+  for (let index = 0; index < changes.length; index += 1) {
+    const change = changes[index] as (typeof changes)[number];
+    left.set(change.debt.id, change.left);
+    if (changes[index + 1]?.date === change.date) continue;
+    let owed = 0;
+    for (const value of left.values()) owed += value;
+    points.push({ date: change.date, owed });
+  }
+  const owedOn = (date: string) => {
+    let owed = owedNow;
+    for (const point of points) {
+      if (point.date > date) break;
+      owed = point.owed;
+    }
+    return owed;
+  };
+  const allPaidOff = owing.every((debt) => debt.paidOffOn !== null);
+  const debtFreeOn = allPaidOff
+    ? owing.reduce(
+        (last, debt) => ((debt.paidOffOn as string) > last ? (debt.paidOffOn as string) : last),
+        today,
+      )
+    : null;
+  let end = to;
+  if (debtFreeOn !== null) {
+    // A little room after the last one, a tenth of the way again, so £0.00 shows.
+    const span = parseDate(debtFreeOn) - parseDate(today);
+    end = formatDate(addDays(parseDate(debtFreeOn), Math.max(7, Math.round(span / 10))));
+  }
+  return {
+    from: today,
+    to: end,
+    points,
+    debtFreeOn,
+    stillOwed: debtFreeOn === null ? owedOn(to) : null,
+    paidOff: owing
+      .flatMap((debt) =>
+        debt.paidOffOn === null
+          ? []
+          : [{ date: debt.paidOffOn, name: debt.name, owedAfter: owedOn(debt.paidOffOn) }],
+      )
+      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)),
+    isEstimate: owing.some((debt) => debt.isEstimate),
   };
 }
 

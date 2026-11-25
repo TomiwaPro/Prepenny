@@ -20,10 +20,12 @@ import { strings } from '../strings/en-GB.ts';
 import { AccountSheet } from './AccountSheet.tsx';
 import { Actions } from './Actions.tsx';
 import { BalanceCard } from './BalanceCard.tsx';
+import { ColourSwitch } from './ColourSwitch.tsx';
 import { EditSheet } from './EditSheet.tsx';
 import { ExampleNote } from './ExampleNote.tsx';
 import { FigureCard } from './FigureCard.tsx';
 import { HolidayNote } from './HolidayNote.tsx';
+import { HomeCharts } from './HomeCharts.tsx';
 import styles from './HomeScreen.module.css';
 import { HomeSkeleton } from './HomeSkeleton.tsx';
 import { InstallSuggestion } from './InstallSuggestion.tsx';
@@ -188,7 +190,11 @@ export function HomeScreen() {
   return (
     <>
       <header className={styles.header}>
-        <p className={styles.wordmark}>{strings.app.name}</p>
+        <div className={styles.top}>
+          <p className={styles.wordmark}>{strings.app.name}</p>
+          {/* Light or dark, at the top right (D627). */}
+          <ColourSwitch />
+        </div>
         <h1 id={HOME_HEADING_ID} className="visually-hidden" tabIndex={-1}>
           {t.heading}
         </h1>
@@ -217,6 +223,12 @@ export function HomeScreen() {
           >
             {t.addAccount}
           </button>
+          {/*
+           * The charts, under Next due and the four buttons, so nothing above
+           * moves (D442, D626): the balance over the coming weeks, where this
+           * pay goes and the next 6 months.
+           */}
+          <HomeCharts home={state.home} />
           <EditSheet row={sheet.editing} today={state.home.today} onClose={sheet.close} />
           {/* The 60-second tour of Home, from the card or from More (D597). */}
           <Tour home={state.home} />

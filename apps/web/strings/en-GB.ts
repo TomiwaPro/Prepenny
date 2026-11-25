@@ -464,7 +464,7 @@ export const strings = {
     /** The link's words, on More, Contact us and the website's help pages. */
     link: "PrePenny's status",
     /** Under the link on More (D213). */
-    moreLine: 'Whether the app, signing in, saving changes and reminders are working now',
+    moreLine: 'Whether PrePenny is working now',
     /** What screen readers hear after the link's words: it opens a page of its own. */
     opensPage: 'Opens the status page',
     /** On Contact us, in the app and on the website. */
@@ -501,6 +501,8 @@ export const strings = {
     heading: 'Home',
     /** What Home is for, in one plain sentence (D213). */
     purpose: "How much you have, how much you can spend, and what's due next.",
+    /** The light and dark switch at the top right (step 4n-2, D627): on is dark. */
+    darkSwitch: 'Dark',
     checkedToday: (date: string) => `Checked today, ${date}`,
     checked: (date: string) => `Checked ${date}`,
     /**
@@ -565,6 +567,67 @@ export const strings = {
     /** After the first 3. */
     holidayMovedMore: (count: number) => (count === 1 ? 'And 1 more.' : `And ${count} more.`),
     holidayGotIt: 'Got it',
+  },
+
+  /**
+   * The charts (step 4n-2, D626): three on Home under Next due, the
+   * debt-free chart on Debts and a bar for each budget. Each chart is only a
+   * picture; the words beside it say the same in figures, for screen
+   * readers and for anyone who can't tell its colours apart.
+   */
+  charts: {
+    /** Opens and closes a chart's figures as a table. */
+    showFigures: 'Show the figures',
+    hideFigures: 'Hide the figures',
+    balance: {
+      heading: 'Your balance, next 8 weeks',
+      /** When the lowest point ahead is later than 8 weeks, the chart goes as far as it. */
+      headingTo: (date: string) => `Your balance up to ${date}`,
+      now: 'Now',
+      lowest: 'Lowest',
+      warnUnder: (amount: string) => `Warn me under ${amount}`,
+      shortUnder: (amount: string) => `Short under ${amount}`,
+      /** The table's headings. */
+      weekFrom: 'Week from',
+      atEnd: 'At the end',
+    },
+    pay: {
+      heading: 'Where this pay goes',
+      /** With no main pay, or once it has stopped (D84). */
+      headingMonth: "Where this month's money goes",
+      goingOutBy: (amount: string, date: string) => `${amount} going out by ${date}.`,
+      leftAtEnd: 'Left at the end',
+      shortAtEnd: 'Short at the end',
+      nothing: 'Nothing going out.',
+    },
+    months: {
+      heading: 'Next 6 months, in and out',
+      comingIn: 'Coming in',
+      goingOut: 'Going out',
+      /** This month is counted from today. */
+      fromToday: (month: string, date: string) => `${month}, from ${date}`,
+      month: 'Month',
+      moreInEvery: 'More coming in than going out every month.',
+      moreInSome: (count: number, of: number) =>
+        count === 1
+          ? `More coming in than going out in 1 of ${of} months.`
+          : `More coming in than going out in ${count} of ${of} months.`,
+      moreOutEvery: 'More going out than coming in every month.',
+    },
+    debts: {
+      free: (date: string) => `Debt-free on ${date}`,
+      stillOwed: (amount: string, date: string) => `${amount} still owed on ${date}`,
+      /** The table's headings. */
+      date: 'Date',
+      paidOff: 'Paid off',
+      stillOwedHead: 'Still owed',
+      today: 'Today',
+    },
+    budget: {
+      spent: (amount: string) => `${amount} spent`,
+      left: (amount: string) => `${amount} left`,
+      over: (amount: string) => `${amount} over`,
+    },
   },
 
   actions: {
@@ -929,10 +992,12 @@ export const strings = {
   /** The Coming up page (brief 4.8, D208 to D212). */
   comingUp: {
     heading: 'Coming up',
-    /** What the page is for, in one plain sentence (D209, D213). */
-    purpose:
-      "Your bank shows money that's gone. This shows money that's going to go, and what you'll have left each time.",
+    /** What the page is for, in one plain sentence (D209, D213), short since step 4n-2 (D628). */
+    purpose: "Every payment ahead, and what you'll have left after each.",
     howToRead: 'How to read this',
+    /** Under the sheet's title: what the page is for, in full (D209). */
+    howToReadIntro:
+      "Your bank shows money that's gone. This shows money that's going to go, and what you'll have left each time.",
     /** The button beside the heading, in words, after a "?" mark (D212, D216). */
     howToReadButton: 'How to read this',
     /** The mark before the button's words. Screen readers skip it. */
@@ -950,6 +1015,7 @@ export const strings = {
       '"Left" is what will be in your account after that payment.',
       '"Tight" means under the amount you want to keep. "Short" means you\'d run out of money.',
       'Tap any payment to change it, move it or skip it.',
+      'Try a change in practice opens What if: make changes, then keep them or throw them away.',
     ],
     gotIt: 'Got it',
     checkedToday: (amount: string) => `${amount}, checked today`,
@@ -1012,7 +1078,7 @@ export const strings = {
     /** The way into What if (brief 4.10, step 2g). */
     whatIfLine: 'Try changes in practice, then keep them or throw them away.',
     /** Opens What if (D277). */
-    whatIf: 'Try a change',
+    whatIf: 'Try a change in practice',
     loading: 'Working out your plan.',
   },
 
@@ -1085,7 +1151,7 @@ export const strings = {
 
   debts: {
     heading: 'Debts',
-    purpose: 'What you owe, and the date each debt will be paid off.',
+    purpose: 'What you owe, and when each debt is paid off.',
     loading: 'Working out your debts.',
     owedNow: 'Owed now',
     estimate: 'Estimate',
@@ -1830,28 +1896,28 @@ export const strings = {
 
   more: {
     heading: 'More',
-    purpose:
-      'Your accounts, budgets, savings goals and pay, and settings for PrePenny on this phone.',
+    /** Short since step 4n-2 (D628). */
+    purpose: 'The rest of your plan, and settings for this phone.',
     yourPlan: 'Your plan',
     accounts: 'Accounts',
     accountsLine: 'Balances, overdrafts and bank holidays',
     budgets: 'Budgets',
-    budgetsLine: "Spending money, with what's spent and left",
+    budgetsLine: "What's spent and left",
     goals: 'Savings goals',
-    goalsLine: "What you're saving for, and when you'll get there",
+    goalsLine: "What you're saving for",
     whatIf: 'What if',
-    whatIfLine: 'Try changes in practice before you make them',
+    whatIfLine: 'Try changes in practice',
     payCalculator: 'Pay calculator',
-    payCalculatorLine: 'Work out take-home pay from your hours, or check a payslip',
+    payCalculatorLine: 'Take-home pay and payslips',
     job: 'Your job',
-    jobLine: 'Tax code, pension and overtime rate, from your payslip',
+    jobLine: 'Tax code, pension and overtime',
     colours: 'Colours',
     coloursHint: 'Dark colours are easier on the eyes at night.',
     matchPhone: 'Match this phone',
     light: 'Light',
     dark: 'Dark',
     example: 'Example plan',
-    exampleLine: 'You can change the example to try things out. Your changes stay on this phone.',
+    exampleLine: 'Try things out. Your changes stay on this phone.',
     startAgain: 'Start again with the example',
     /** With the person's own plan showing (step 2e). */
     lookLine: 'See how PrePenny works with a made-up plan. Your own plan stays as it is.',
@@ -1889,9 +1955,9 @@ export const strings = {
     /** The Help card on More. */
     moreHeading: 'Help',
     centre: 'Help centre',
-    centreLine: 'Short answers about how PrePenny works',
+    centreLine: 'Short answers about PrePenny',
     moneyTight: 'Help when money is tight',
-    moneyTightLine: 'Free, confidential advice from debt charities',
+    moneyTightLine: 'Free advice from debt charities',
   },
 
   /**
@@ -1915,6 +1981,16 @@ export const strings = {
   why: {
     mark: '?',
     button: 'Why',
+    /** Beside Owed now on Debts (step 4n-2, D628). */
+    owed: {
+      title: (amount: string) => `How Owed now adds up to ${amount}`,
+      intro: "It's what's left on each of your debts today, added up in pounds.",
+      count: (count: number) =>
+        count === 1 ? 'You have 1 debt still owed.' : `You have ${count} debts still owed.`,
+      estimate: "It's an estimate, because a credit card's interest is worked out in it.",
+      chart:
+        'The chart under it goes down by each planned payment, until the day the last debt is paid off.',
+    },
     /** Before the link to the article, at the end of each sheet. */
     readMore: 'More in Help:',
     lowest: {
@@ -1980,7 +2056,7 @@ export const strings = {
     end: 'End tour',
     /** Under More, Help. */
     moreLabel: 'Take the tour',
-    moreLine: '60 seconds around Home, step by step',
+    moreLine: '60 seconds around Home',
     balance: {
       title: 'Your account',
       text: (account: string) =>
@@ -2087,7 +2163,7 @@ export const strings = {
       wordsLabel: 'Your idea',
       wordsHint: 'For example: remind me the day before my phone bill goes out.',
       wordsMissing: "Type your idea, for example what you'd like PrePenny to do.",
-      moreLine: 'Ideas for what PrePenny could do',
+      moreLine: 'Ideas for PrePenny',
     },
 
     /** Something looks wrong, a sheet from the end of every screen (D602, D603). */
@@ -2267,7 +2343,7 @@ export const strings = {
     more: {
       heading: 'Home screen',
       link: 'Add to home screen',
-      line: 'Steps for Android and iPhone, so PrePenny opens like an app',
+      line: 'Open PrePenny like an app',
       lineAdded: "PrePenny is on this phone's home screen",
     },
   },
@@ -2286,7 +2362,7 @@ export const strings = {
     more: {
       heading: 'Reminders',
       link: 'Reminders',
-      line: "On payday, before money goes out, and when you'd be short",
+      line: 'Payday, money going out, and short days',
     },
     /** Each reminder, with what it does and when. Every one is off until it's turned on (D560). */
     choose: 'Which reminders do you want?',
@@ -2679,7 +2755,7 @@ export const strings = {
     purpose: 'Keep your account and this phone safe.',
     lock: 'App lock',
     lockOn: 'On. PrePenny asks for your PIN when it opens.',
-    lockOff: 'Ask for a PIN when PrePenny opens on this phone',
+    lockOff: 'A PIN when PrePenny opens',
     devices: 'Signed-in devices',
     devicesLine: "See where you're signed in, and sign out of any of them",
     twoStep: 'Two-step sign-in',
@@ -2776,7 +2852,7 @@ export const strings = {
    */
   share: {
     moreLink: 'Share with my partner',
-    moreLine: 'Plan together, each on your own phone',
+    moreLine: 'Plan together on two phones',
     heading: 'Share with my partner',
     purpose:
       'Plan money together, each on your own phone. You choose which accounts your partner sees, and the rest stay private.',
@@ -3285,7 +3361,7 @@ export const strings = {
 
     /** Activity, under More (brief 4.12, 4.14). */
     activityLink: 'Activity',
-    activityLine: 'Every change, and undo for your own',
+    activityLine: 'Every change, with undo',
     heading: 'Activity',
     purpose: 'Every change to your plan, newest first. You can undo your own.',
     purposeShared: (partner: string) =>
@@ -3599,12 +3675,12 @@ export const strings = {
     heading: 'Your data',
     purpose: 'Keep a copy of your plan, bring one back, or delete everything.',
     download: 'Download my data',
-    downloadLine: 'Your plan as a spreadsheet and as a backup file',
+    downloadLine: 'A spreadsheet and a backup file',
     import: 'Import a backup',
-    importLine: 'Put a backup file in place of your plan',
+    importLine: 'Replace your plan with a backup',
     delete: 'Delete my account and all my data',
-    deleteLine: 'Delete your account and everything in it for good',
-    deleteLineHere: 'Remove your plan and everything else from this phone',
+    deleteLine: 'Everything, for good',
+    deleteLineHere: 'Everything on this phone',
     backToMore: 'Back to More',
 
     /** Download my data. */

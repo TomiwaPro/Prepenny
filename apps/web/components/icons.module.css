@@ -7,3 +7,12 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* A type of payment's picture (step 4n-2, D628): small, in the muted ink, beside its name. */
+.type {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  color: var(--ink-muted);
+  stroke-width: 1.6;
+}
