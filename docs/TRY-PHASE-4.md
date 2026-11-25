@@ -509,6 +509,85 @@ With your phone's screen reader (TalkBack on Android, VoiceOver on iPhone), if y
 
 If something looks different, note the step number and what you saw.
 
+## Step 4o: the accessibility check, and the design tidy-ups (35 minutes)
+
+Most of this step can't be seen: the full list of what was checked, and how, is in `docs/ACCESSIBILITY-CHECK.md`. Part 1 is the few things you can see (5 minutes). Part 2 is your 30 minutes with TalkBack. Do both on your Android phone, in Chrome, in an incognito tab (⋮ menu, then **New Incognito tab**), so your own plan isn't touched and there's nothing to clean up. On the pull request's preview, or on https://prepenny.co.uk/app/ once it's merged. Open it and tap **Look at an example plan**.
+
+### Part 1: what you can see (5 minutes)
+
+1. Tap **More**, then **Pay calculator**. Under **Pay**, **Kind of hours** has a small arrow pointing down at its right, drawn like the arrows on More's rows, not your phone's own. Tick **I pay into a workplace pension**: **Percentage that comes off** has "%" inside its box, after the number, as "£" sits inside **Pay an hour**.
+2. Tap **Debts**, then **Credit card**, then **Change its details**. **Interest rate a year, if any** has "%" inside its box. Tap **Close**.
+3. Make the text as large as it goes: open your phone's **Settings**, search for **Font size**, and drag its slider all the way to the right. On Home, tap **Spending money until payday**, then **Mark as paid**. The bar at the bottom says it's marked as paid (on a small phone, just "Change made."), with **Undo**, and it and the bar of four places under it cover less than half the screen. "Coming up" in that bar doesn't run into "Home" or "Debts". Tap **Undo**. Put the font size back.
+4. Open https://prepenny.co.uk/pay-calculator/ (or the preview's) and scroll to the end: **Help** and **Something looks wrong**, the same line as at the end of every screen in the app.
+
+### Part 2: TalkBack, your phone's own screen reader (30 minutes)
+
+**Switching TalkBack on.** Before you start, set up the shortcut, so it's easy to switch off again: **Settings**, **Accessibility**, **TalkBack**, then turn on **TalkBack shortcut** (on some phones it's under **Accessibility**, **Volume key shortcut**). Then hold **both volume keys** together for 3 seconds: your phone says "TalkBack on". (Or, in the same place, turn on **Use TalkBack** and tap **Allow**.)
+
+**Switching it off.** Hold **both volume keys** together for 3 seconds again: it says "TalkBack off". Without the shortcut: **Settings**, **Accessibility**, **TalkBack**, double-tap **Use TalkBack**, then double-tap **Stop** or **Turn off**.
+
+**Using it.** With TalkBack on, a tap doesn't press anything: it puts a green box round what you tapped and reads it out.
+
+- **Swipe right** with one finger: the next thing. **Swipe left**: the one before.
+- **Double-tap** anywhere: presses what's in the green box.
+- **Two fingers**: scroll the page.
+
+TalkBack adds its own words after PrePenny's, such as "button", "link", "heading", "switch", "selected" or "double-tap to activate", and some phones say them in a slightly different order. What matters is PrePenny's own words, written below in quotes. A "−" in an amount is read as "minus".
+
+**Home.** Put your finger on the PrePenny name at the top, then swipe right each time:
+
+1. "PrePenny", then "Dark", switch, off (or on, if your phone is in dark mode).
+2. Double-tap: every colour changes, and it says on (or off). Double-tap again to put it back.
+3. Swipe on: "Home", heading. Then "How much you have, how much you can spend, and what's due next."
+4. "Current account", heading. "About £237.54 now". "Bank: £267.54". "Example plan, as on Sun 25 Oct 2026". Then "Left to spend until Fri 30 Oct", heading, "£30.00", and "Spend no more than £22.54 to keep at least £20 until Fri 30 Oct."
+5. "Lowest point ahead", heading. Then "Why your lowest point is on Sun 1 Nov", button. Then "Tight", "£4.53", "Sun 1 Nov, after Rent" and "Under £20 from Mon 26 Oct."
+6. Back on "Why your lowest point is on Sun 1 Nov", double-tap: a sheet rises, and it says "Why your lowest point is on Sun 1 Nov". Swipe right: "Close", button, then "Your lowest point is the least you'll have in Current account at the end of any day, looking 12 months ahead." Swipe left back to **Close**, double-tap: the sheet goes, and you're back on the "Why" button.
+7. Keep swiping right: "This is an example plan. Nothing here is yours." and "Make my plan", button. Then "This pay has to cover", heading, "Going out by Thu 29 Oct", "£721.07", "Coming in", "£500.00".
+8. "Next due", heading. "See everything coming up", link. Then each payment as one button: "Spending money until payday Sun 25 Oct minus £30.00 £237.54 left", then "Family loan Mon 26 Oct minus £125.00 £112.54 left", then "Driving lesson Mon 26 Oct minus £100.00 £12.54 left Tight".
+
+**A change, and Undo.**
+
+9. On "Spending money until payday", double-tap. A sheet: "Spending money until payday", then "Close", then "Change this payment, move it or skip it." Swipe on to "Mark as paid", button, and double-tap.
+10. The sheet goes, and it says "Spending money until payday marked as paid.", with the green box on "Undo", button. Double-tap: it says "Change undone."
+
+**The four buttons and a sheet.**
+
+11. Swipe on from the payments: "Update balance", button, "Add a payment", button, "I spent", button, "Overtime or missed shift", button, then "+ Add an account", button.
+12. On "Add a payment", double-tap. It says "Add a payment", then "Add a payment that's coming up, once or every so often." Swipe right through: "What kind", "Going out", radio button, selected (or checked), "Coming in", radio button, not selected, "Between accounts", radio button, then "Name", edit box, and "Amount", edit box.
+13. Without typing anything, swipe on to **Add payment** (a button near the end) and double-tap. The green box goes to the **Name** box and it says "Name", edit box, then "Type a name, for example Car MOT." On **Amount** it says "Type an amount, for example 25." Swipe back to the top of the sheet and double-tap **Close**.
+
+**The charts.**
+
+14. Keep swiping down Home: "Your balance, next 8 weeks", heading, then "Warn me under £20", "Now", "£237.54", "Lowest", "£4.53 Sun 1 Nov Tight", "Sat 19 Dec", "£1,014.31". It never reads the picture itself.
+15. Then "Show the figures", button, collapsed (or "Show the figures for Your balance, next 8 weeks"). Double-tap: it says expanded, and swiping on reads the table, week by week. Double-tap "Hide the figures".
+16. "Where this pay goes", heading, "£721.07 going out by Thu 29 Oct.", then "Debt £591.07", "Other £100.00", "Spending money £30.00" and "Left at the end £46.47". Then "Next 6 months, in and out", heading, and "More coming in than going out every month."
+
+**The end of the screen, and the bar of four places.**
+
+17. Keep swiping: "Help", link, then "Something looks wrong", button. Then "Home", link, "Coming up", link, "Debts", link, "More", link. Nothing on Home comes after them.
+18. On "Coming up", double-tap.
+
+**Coming up.**
+
+19. Put your finger near the top and swipe right: first the example's note, "This is an example plan. Nothing here is yours." and "Make my plan", as at the top of every screen but Home. Then "Coming up", heading, "How to read this", button, and "Every payment ahead, and what you'll have left after each."
+20. "Current account", heading, "£267.54, as on Sun 25 Oct 2026", "Switch account", button, "By payday, showing everything", "Change view", button.
+21. "Lowest point: £4.53 on Sun 1 Nov, after Rent Tight Under £20 from Mon 26 Oct. Open Fri 30 Oct below", button.
+22. "This pay, until Thu 29 Oct", heading, then each payment, as on Home, ending with "Left at the end", "£46.47".
+23. "Next paydays", heading, then "Fri 30 Oct Pay £603.06 in Lowest £4.53 Tight", button, collapsed. Double-tap: it says expanded, and swiping on reads that payday's payments. Double-tap it again: collapsed.
+
+**Debts.**
+
+24. Tap **Debts** at the bottom (swipe to it and double-tap). "Debts", heading, "What you owe, and when each debt is paid off."
+25. "Owed now", heading, then "Why Owed now is £3,214.86", button, "£3,214.86", "6 debts.", "Debt-free on Wed 15 Mar 2028", "Estimate", and "Show the figures", button.
+26. "Each debt", heading, then each debt as one link: "Pay-later card £466.07 Paid off on Thu 29 Oct 0% paid", and so on, then "Add a debt", button.
+
+**More, and the help centre.**
+
+27. Tap **More**. "More", heading, "The rest of your plan, and settings for this phone." Then "Your plan", heading, and each row as one link, its line under it read with it: "Accounts Balances, overdrafts and bank holidays", "Budgets What's spent and left", and so on.
+28. Swipe to the end of More and double-tap "Help". "Help", heading. Swipe on: a search box, then each article as a link. Double-tap one: its title is read as a heading.
+
+Switch TalkBack off (both volume keys for 3 seconds). If anything said something different, or you couldn't reach something by swiping, note the step number and what it said.
+
 ## Last: delete the test accounts (2 minutes)
 
 1. On device B, tap **More**, then **Delete my account and all my data**, then **Send me a code**. Type the code from the email to `yourname+tom4@gmail.com`, type `delete` in **Type delete to confirm**, and tap **Delete my account and all my data**. It says the account and all its data have been deleted, and an email says it's done.
