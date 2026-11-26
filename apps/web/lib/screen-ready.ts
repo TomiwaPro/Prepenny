@@ -9,6 +9,16 @@ const READY_EVENT = 'prepenny:screen-ready';
 const AT_THE_LATEST_MS = 15_000;
 
 let ready = false;
+let appScreen = false;
+
+/**
+ * The app's screens say they are one as they're first drawn (PlanProvider),
+ * before the helper looks: an address under /app/ that isn't one, such as a
+ * mistyped one showing the not-found page, waits for its load as any page.
+ */
+export function noteAppScreen(): void {
+  appScreen = true;
+}
 
 /** The app's screens call this once the plan's figures are first worked out, or can't be. */
 export function noteScreenReady(): void {
@@ -19,8 +29,8 @@ export function noteScreenReady(): void {
 
 /**
  * Runs `then` once the screen has what it came for: on the app's screens
- * (`/app/`), its first figures; anywhere else, the page's own load. Gives
- * back a way to stop waiting.
+ * (`noteAppScreen`), its first figures; anywhere else, the page's own load.
+ * Gives back a way to stop waiting.
  */
 export function whenScreenReady(then: () => void): () => void {
   let done = false;
@@ -32,7 +42,6 @@ export function whenScreenReady(then: () => void): () => void {
     if (typeof requestIdleCallback === 'function') requestIdleCallback(then, { timeout: 1000 });
     else setTimeout(then, 200);
   };
-  const appScreen = window.location.pathname.startsWith('/app/');
   const event = appScreen ? READY_EVENT : 'load';
   window.addEventListener(event, go);
   const latest = setTimeout(go, AT_THE_LATEST_MS);

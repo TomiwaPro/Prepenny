@@ -14,7 +14,8 @@ import { later } from './Later.tsx';
 import type { SomethingWrongSheet as SheetNow } from './SomethingWrongSheet.tsx';
 import styles from './Support.module.css';
 
-const SomethingWrongSheet = later<ComponentProps<typeof SheetNow>>(
+/** Fetched the first time it's opened, or once Home's figures show (components/LaterSheets.tsx). */
+export const SomethingWrongSheet = later<ComponentProps<typeof SheetNow>>(
   () => import('./SomethingWrongSheet.tsx').then((part) => part.SomethingWrongSheet),
   (props) => props.open,
 );

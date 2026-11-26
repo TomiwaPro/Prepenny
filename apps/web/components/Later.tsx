@@ -11,10 +11,14 @@
 // With the offline helper in charge, every part is on the phone already
 // (serwist.config.js), so it opens with no signal too. If a part can't be
 // fetched (the signal dropped on a very first visit, before the helper had
-// everything), it closes again by itself, as if it had opened and closed,
-// so the next tap tries again.
+// everything), a sheet closes again by itself, as if it had opened and
+// closed, so the next tap tries again; a part that's always wanted, such as
+// the tour, which listens for being started, tries again 5 seconds later.
 
 import { type ComponentType, useEffect, useReducer, useRef, useState } from 'react';
+
+/** How long a part that's still wanted waits before trying again, when it couldn't be fetched. */
+const TRY_AGAIN_MS = 5000;
 
 /** A part fetched the first time it's needed, and `fetch` to get it ahead of a tap. */
 export type LaterPart<P> = ComponentType<P> & { readonly fetch: () => Promise<unknown> };
@@ -49,31 +53,37 @@ export function later<P extends object>(
     const now = needed(props);
     const [wanted, setWanted] = useState(now);
     const [, drawAgain] = useReducer((count: number) => count + 1, 0);
+    const [attempt, tryAgain] = useReducer((count: number) => count + 1, 0);
     useEffect(() => {
       if (now) setWanted(true);
     }, [now]);
     const show = wanted || now;
     const latest = useRef(props);
     latest.current = props;
+    // biome-ignore lint/correctness/useExhaustiveDependencies: each attempt is a reason to fetch again
     useEffect(() => {
       if (!show || part !== null) return;
       let live = true;
+      let later: ReturnType<typeof setTimeout> | undefined;
       fetchPart().then(
         () => {
           if (live) drawAgain();
         },
         () => {
-          // It closes again, so the next tap tries again.
           if (!live) return;
+          // A sheet closes again, so the next tap tries again; a part still
+          // wanted after that, such as the tour, tries again by itself.
           setWanted(false);
           const { onClose } = latest.current as { readonly onClose?: unknown };
           if (typeof onClose === 'function') onClose();
+          later = setTimeout(tryAgain, TRY_AGAIN_MS);
         },
       );
       return () => {
         live = false;
+        clearTimeout(later);
       };
-    }, [show]);
+    }, [show, attempt]);
     const Part = part;
     return show && Part !== null ? <Part {...props} /> : null;
   }

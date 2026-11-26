@@ -27,6 +27,15 @@ interface WorkerScope {
 
 const scope = self as unknown as WorkerScope;
 
+/**
+ * How many times slower to work, in the end-to-end tests only (step 4p,
+ * D718): 1 everywhere else. Chrome slows the page's own work as a slower
+ * phone's would, but can't slow a worker. So, told by a page the tests
+ * drive (D201), the worker stays busy after each answer for as long again
+ * as the slower phone would have taken, before sending it.
+ */
+let slower = 1;
+
 function answer(ask: Exclude<Ask, { kind: 'picture' }>): Answers[Ask['kind']] {
   switch (ask.kind) {
     case 'home':
@@ -71,21 +80,16 @@ function answer(ask: Exclude<Ask, { kind: 'picture' }>): Answers[Ask['kind']] {
       return replacedFacts(ask);
     case 'what-if':
       return workOutWhatIfView(ask.records, ask.today, ask.practice);
-    case 'speed-engine':
-      return timeTheEngine(ask.runs, ask.warmUp);
+    case 'speed-engine': {
+      // Each run timed as the slower phone would take it, in the speed tests
+      // only (D718); 1 everywhere else, so a real phone's times are its own.
+      const timed = timeTheEngine(ask.runs, ask.warmUp);
+      return { ...timed, times: timed.times.map((time) => time * slower) };
+    }
     default:
       throw new EngineInputError('bad-request', 'The worker was asked something it does not know.');
   }
 }
-
-/**
- * How many times slower to work, in the end-to-end tests only (step 4p,
- * D718): 1 everywhere else. Chrome slows the page's own work as a slower
- * phone's would, but can't slow a worker. So, told by a page the tests
- * drive (D201), the worker stays busy after each answer for as long again
- * as the slower phone would have taken, before sending it.
- */
-let slower = 1;
 
 function asSlowAsThePhone(started: number) {
   if (slower <= 1) return;

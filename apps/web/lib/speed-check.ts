@@ -43,10 +43,22 @@ export function middleOf(times: readonly number[]): number {
     : ((sorted[half - 1] as number) + (sorted[half] as number)) / 2;
 }
 
-/** "6.4 milliseconds", "240 milliseconds", "1.2 seconds", "1 second", "2 seconds". */
+/**
+ * A time as it's shown: to a tenth of a millisecond under 100, to the
+ * millisecond under a second, and to a tenth of a second from one, so
+ * "Within the aim" goes by the number on screen.
+ */
+export function shownTime(ms: number): number {
+  if (Math.round(ms * 10) / 10 < 100) return Math.round(ms * 10) / 10;
+  if (Math.round(ms) < 1000) return Math.round(ms);
+  return Math.round(ms / 100) * 100;
+}
+
+/** "6.4 milliseconds", "19 milliseconds", "240 milliseconds", "1 second", "1.2 seconds". */
 export function timeWords(ms: number): string {
-  if (ms >= 1000) return t.seconds(String(Math.round(ms / 100) / 10));
-  return t.milliseconds(ms < 10 ? ms.toFixed(1) : String(Math.round(ms)));
+  const shown = shownTime(ms);
+  if (shown >= 1000) return t.seconds(String(shown / 1000));
+  return t.milliseconds(Number.isInteger(shown) ? String(shown) : shown.toFixed(1));
 }
 
 /** "2,150". */
@@ -62,8 +74,9 @@ export function timesAsFast(score: number): number {
 /** Each line of the results, in order, as the page shows them and as they're copied. */
 export function resultLines(results: SpeedResults): readonly (readonly string[])[] {
   const times = timesAsFast(results.score);
-  const faster = times >= 1;
-  const verdict = (measure: Measure) => (results[measure] < AIMS[measure] ? t.within : t.slower);
+  // By the number on screen, so "50 milliseconds" is never "Within" an aim of 50.
+  const verdict = (measure: Measure) =>
+    shownTime(results[measure]) < AIMS[measure] ? t.within : t.slower;
   const line = (measure: Measure, words: (time: string) => string) => [
     words(timeWords(results[measure])),
     `${t.aim(timeWords(AIMS[measure]))} ${verdict(measure)}`,
@@ -72,7 +85,11 @@ export function resultLines(results: SpeedResults): readonly (readonly string[])
     [
       t.phoneScore(scoreWords(results.score)),
       t.phoneCompared,
-      faster ? t.timesFaster(times.toFixed(1)) : t.timesSlower((1 / times).toFixed(1)),
+      times === 1
+        ? t.aboutTheSame
+        : times > 1
+          ? t.timesFaster(times.toFixed(1))
+          : t.timesSlower((1 / times).toFixed(1)),
     ],
     line('engine', t.engine),
     line('homeFirst', t.homeFirst),

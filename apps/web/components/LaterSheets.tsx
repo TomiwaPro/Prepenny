@@ -12,6 +12,7 @@ import type { BudgetSheet as BudgetSheetNow } from './BudgetSheet.tsx';
 import type { EditSheet as EditSheetNow } from './EditSheet.tsx';
 import { type LaterPart, later } from './Later.tsx';
 import type { OvertimeSheet as OvertimeSheetNow } from './OvertimeSheet.tsx';
+import { SomethingWrongSheet } from './SomethingWrong.tsx';
 import type { SpentSheet as SpentSheetNow } from './SpentSheet.tsx';
 import type { Tour as TourNow } from './Tour.tsx';
 import type { UpdateBalanceSheet as UpdateBalanceSheetNow } from './UpdateBalanceSheet.tsx';
@@ -65,9 +66,14 @@ export const Tour = later<ComponentProps<typeof TourNow>>(
   () => true,
 );
 
-/** Everything Home can open, fetched once its figures are on screen (`useWarmUp`). */
+/**
+ * Everything Home can open, fetched once its figures are on screen
+ * (`useWarmUp`): its own sheets and Something looks wrong's, at the end of
+ * every screen.
+ */
 export const HOME_SHEETS: readonly LaterPart<never>[] = [
   EditSheet,
+  SomethingWrongSheet,
   UpdateBalanceSheet,
   AddPaymentSheet,
   SpentSheet,
@@ -77,6 +83,6 @@ export const HOME_SHEETS: readonly LaterPart<never>[] = [
 ] as unknown as readonly LaterPart<never>[];
 
 /** A payment's sheet alone, for Coming up and a debt's page. */
-export const EDIT_SHEET: readonly LaterPart<never>[] = [
+export const SCREEN_SHEETS: readonly LaterPart<never>[] = [
   EditSheet,
 ] as unknown as readonly LaterPart<never>[];

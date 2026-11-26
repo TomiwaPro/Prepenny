@@ -6,7 +6,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { computeBenchmarkIndex, PHONE_SCORE } from '../../lib/benchmark-index.ts';
 import { EARLY_WORKER_KEY, earlyWorkerScript, takeEarlyWorker } from '../../lib/early-worker.ts';
-import { noteScreenReady, whenScreenReady } from '../../lib/screen-ready.ts';
 import {
   AIMS,
   middleOf,
@@ -14,6 +13,7 @@ import {
   resultText,
   type SpeedResults,
   scoreWords,
+  shownTime,
   timesAsFast,
   timeWords,
 } from '../../lib/speed-check.ts';
@@ -50,12 +50,27 @@ describe('the aims', () => {
 
 describe('the words', () => {
   it('say each time in milliseconds under a second, and in seconds from one', () => {
-    expect(timeWords(6.35)).toBe('6.3 milliseconds');
-    expect(timeWords(57.1)).toBe('57 milliseconds');
+    expect(timeWords(6.35)).toBe('6.4 milliseconds');
+    expect(timeWords(19)).toBe('19 milliseconds');
+    expect(timeWords(57.12)).toBe('57.1 milliseconds');
+    expect(timeWords(240.4)).toBe('240 milliseconds');
     expect(timeWords(999.4)).toBe('999 milliseconds');
+    expect(timeWords(999.6)).toBe('1 second');
     expect(timeWords(1000)).toBe('1 second');
     expect(timeWords(1240)).toBe('1.2 seconds');
     expect(timeWords(2000)).toBe('2 seconds');
+  });
+
+  it('go by the number shown: 49.96 milliseconds shows as 50 and is slower than an aim of 50 (found by the outside review)', () => {
+    expect(shownTime(49.6)).toBe(49.6);
+    expect(shownTime(49.96)).toBe(50);
+    const near = (engine: number) => resultLines({ ...RESULTS, engine })[1]?.join(' ');
+    expect(near(49.6)).toBe(
+      'The engine, 24 months of 100 payments: 49.6 milliseconds. Aim: under 50 milliseconds. Within the aim.',
+    );
+    expect(near(49.96)).toBe(
+      'The engine, 24 months of 100 payments: 50 milliseconds. Aim: under 50 milliseconds. Slower than the aim.',
+    );
   });
 
   it('give the middle of several tries, as the speed tests do', () => {
@@ -75,17 +90,18 @@ describe('the words', () => {
   it('say each result with its aim and whether it was within it, a slower one plainly', () => {
     expect(resultLines(RESULTS).map((group) => group.join(' '))).toEqual([
       "This phone's speed score: 2,070. A £150 to £250 phone, such as a Galaxy A15, scores about 900. So this phone is about 2.3 times as fast, and on that phone each time below would be about 2.3 times longer.",
-      'The engine, 24 months of 100 payments: 6.3 milliseconds. Aim: under 50 milliseconds. Within the aim.',
+      'The engine, 24 months of 100 payments: 6.4 milliseconds. Aim: under 50 milliseconds. Within the aim.',
       'Home opening, charts included, the first time: 226 milliseconds. Aim: under 2 seconds. Within the aim.',
-      'Home opening again: 57 milliseconds. Aim: under 1 second. Within the aim.',
+      'Home opening again: 57.1 milliseconds. Aim: under 1 second. Within the aim.',
       'The three charts drawn: 19 milliseconds. Aim: under 50 milliseconds. Within the aim.',
       'A change, Mark as paid, until the new figures show: 1.2 seconds. Aim: under 1 second. Slower than the aim.',
       'Each time is the middle of several tries.',
     ]);
   });
 
-  it('say a phone slower than a Galaxy A15 is slower', () => {
+  it('say a phone slower than a Galaxy A15 is slower, and one about as fast is about the same', () => {
     expect(resultLines({ ...RESULTS, score: 450 })[0]?.[2]).toBe(t.timesSlower('2.0'));
+    expect(resultLines({ ...RESULTS, score: 920 })[0]?.[2]).toBe(t.aboutTheSame);
   });
 
   it('copy as plain text, with the version and the phone, and nothing of anyone’s plan', () => {
@@ -95,7 +111,7 @@ describe('the words', () => {
       'PrePenny c09a7a3b7d3e, Chrome on an Android phone.',
       '',
     ]);
-    expect(text).toContain('The engine, 24 months of 100 payments: 6.3 milliseconds.');
+    expect(text).toContain('The engine, 24 months of 100 payments: 6.4 milliseconds.');
     // No figure or name from the plan it timed.
     expect(text).not.toContain('£267.54');
     expect(text).not.toContain('Family loan');
@@ -153,10 +169,10 @@ describe('the worker the page starts as it arrives (D721)', () => {
 });
 
 describe('the offline helper waits for the screen (D722)', () => {
-  function page(path: string, readyState: string) {
+  function page(readyState: string) {
     const listeners = new Map<string, Set<() => void>>();
     vi.stubGlobal('window', {
-      location: { pathname: path },
+      location: { pathname: '/app/' },
       addEventListener: (type: string, listener: () => void) => {
         if (!listeners.has(type)) listeners.set(type, new Set());
         listeners.get(type)?.add(listener);
@@ -175,9 +191,16 @@ describe('the offline helper waits for the screen (D722)', () => {
     };
   }
 
-  it("on any page but the app's, once it has loaded", () => {
+  /** The module afresh, as a page that has just opened. */
+  async function fresh() {
+    vi.resetModules();
+    return import('../../lib/screen-ready.ts');
+  }
+
+  it("on any page but the app's screens, once it has loaded, even at an /app/ address that isn't one", async () => {
     vi.useFakeTimers();
-    const fire = page('/pay-calculator/', 'interactive');
+    const { whenScreenReady } = await fresh();
+    const fire = page('interactive');
     const started = vi.fn();
     whenScreenReady(started);
     vi.advanceTimersByTime(5000);
@@ -187,9 +210,11 @@ describe('the offline helper waits for the screen (D722)', () => {
     expect(started).toHaveBeenCalledTimes(1);
   });
 
-  it("on the app's screens, once their figures are worked out, and not at the page's load", () => {
+  it("on the app's screens, once their figures are worked out, and not at the page's load", async () => {
     vi.useFakeTimers();
-    const fire = page('/app/', 'complete');
+    const { noteAppScreen, noteScreenReady, whenScreenReady } = await fresh();
+    const fire = page('complete');
+    noteAppScreen();
     const started = vi.fn();
     whenScreenReady(started);
     fire('load');
@@ -200,9 +225,11 @@ describe('the offline helper waits for the screen (D722)', () => {
     expect(started).toHaveBeenCalledTimes(1);
   });
 
-  it('by 15 seconds at the latest, however the screen gets on, and only once', () => {
+  it('by 15 seconds at the latest, however the screen gets on, and only once', async () => {
     vi.useFakeTimers();
-    const fire = page('/pay-calculator/', 'interactive');
+    const { noteAppScreen, whenScreenReady } = await fresh();
+    const fire = page('interactive');
+    noteAppScreen();
     const started = vi.fn();
     whenScreenReady(started);
     vi.advanceTimersByTime(15_300);

@@ -14,6 +14,10 @@
 // the page has loaded. Its first download is the whole app, 1.8 MB, which
 // on a slow signal would otherwise share it with what the screen still
 // needs.
+//
+// The speed page (step 4p, D724) never puts it on: on a phone that hasn't
+// got PrePenny yet, its download would run while the check is timing, and
+// the page leaves what's kept on the phone as it was.
 
 import { useEffect } from 'react';
 import { whenScreenReady } from '../lib/screen-ready.ts';
@@ -22,6 +26,7 @@ import { TAKE_CHARGE } from '../service-worker/messages.ts';
 export function ServiceWorker() {
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return;
+    if (window.location.pathname.startsWith('/speed/')) return;
     const helpers = navigator.serviceWorker;
     return whenScreenReady(() => {
       helpers

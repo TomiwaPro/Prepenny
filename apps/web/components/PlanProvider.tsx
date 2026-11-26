@@ -19,6 +19,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -50,7 +51,7 @@ import type { PaymentNumbers } from '../lib/edit.ts';
 import type { HomeView } from '../lib/home.ts';
 import { newId } from '../lib/ids.ts';
 import type { PaymentAt } from '../lib/payment-at.ts';
-import { noteScreenReady } from '../lib/screen-ready.ts';
+import { noteAppScreen, noteScreenReady } from '../lib/screen-ready.ts';
 import { setupDone } from '../lib/setup-progress.ts';
 import { testSetting } from '../lib/test-setting.ts';
 import { todayFor } from '../lib/today.ts';
@@ -276,6 +277,9 @@ function kindOf(command: EditCommand | readonly EditCommand[]): string {
 }
 
 export function PlanProvider({ children }: { readonly children: ReactNode }) {
+  // An app screen: the offline helper waits for its first figures (D722).
+  // Before any other page part's effects, so the helper's own looks after it.
+  useLayoutEffect(noteAppScreen, []);
   const [state, setState] = useState<PlanState>({ status: 'loading', plan: null });
   const [loaded, setLoaded] = useState<LoadedPlan | null>(null);
   const [lastChange, setLastChange] = useState<LastChange | null>(null);

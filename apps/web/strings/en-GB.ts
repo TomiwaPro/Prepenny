@@ -3975,6 +3975,8 @@ export const strings = {
       `So this phone is about ${times} times as fast, and on that phone each time below would be about ${times} times longer.`,
     timesSlower: (times: string) =>
       `So this phone is about ${times} times slower, and on that phone each time below would be shorter.`,
+    aboutTheSame:
+      'So this phone is about as fast, and on that phone each time below would be about the same.',
     engine: (time: string) => `The engine, 24 months of 100 payments: ${time}.`,
     homeFirst: (time: string) => `Home opening, charts included, the first time: ${time}.`,
     homeAgain: (time: string) => `Home opening again: ${time}.`,

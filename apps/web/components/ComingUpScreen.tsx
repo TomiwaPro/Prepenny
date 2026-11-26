@@ -47,7 +47,7 @@ import styles from './ComingUpScreen.module.css';
 import { Icon } from './icons.tsx';
 import { useWarmUp } from './Later.tsx';
 // Fetched the first time a payment is opened, or once the screen shows (step 4p, D720).
-import { EDIT_SHEET, EditSheet } from './LaterSheets.tsx';
+import { EditSheet, SCREEN_SHEETS } from './LaterSheets.tsx';
 import { NotTickedWhy } from './NotTickedWhy.tsx';
 import { isSamsExample, usePlanActions } from './PlanProvider.tsx';
 import { RowItem } from './RowItem.tsx';
@@ -582,7 +582,7 @@ const FRESH = { filters: NO_FILTERS, months: PLAN_MONTHS_AHEAD, accountId: null,
 
 export function ComingUpScreen({ practice = false }: { readonly practice?: boolean } = {}) {
   const { loaded } = usePlanActions();
-  useWarmUp(loaded !== null, EDIT_SHEET);
+  useWarmUp(loaded !== null, SCREEN_SHEETS);
   const start = practice ? FRESH : remembered;
   const [grouping, setGrouping] = useState<Grouping>('pay');
   const [months, setMonths] = useState(start.months);
