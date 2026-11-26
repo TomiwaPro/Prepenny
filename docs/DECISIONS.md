@@ -9059,7 +9059,7 @@ Decided 26 Nov 2026 in step 4p. Replaces D271's bounds of 6, 3 and 2 seconds, wh
 | The offline helper's download, on a first visit and after an update | under 1 minute | Brief Part 1: "in under a minute, knows what this pay has to cover": by the end of that minute, PrePenny works with no signal |
 | What Home downloads before its figures | no more than 280 KB of scripts | No standard of its own: what step 4p brought it to, 258 KB, with room for a little more |
 
-**Measured on this computer**, slowed to a Galaxy A15 (D717: the page 2.2 times, the worker 1.4 times on that run) on the one link (D719), in `e2e/speed.spec.ts` on 26 Nov 2026, after the outside review (D726): the first visit's figures at 3.7 s, with 365 KB downloaded; the offline helper starting after them, at 4.0 s, done 25 s later; Home from cold 0.69 s and from warm 0.50 s; a change's new figures 0.41 s, and the slowest tap 64 ms; an update's download 17 s, 177 files and 645 KB; scrolling 95% to 98% of frames on time over four runs, with no long frame of PrePenny's own; and on the speed page, the engine 6.8 ms, Home 133 ms the first time and 38 ms again, the charts 17 ms and a change 16 ms. Before step 4p's fixes, with Chrome's own setting, the first visit was 6.0 s, and the offline helper started before Home's figures.
+**Measured on this computer**, slowed to a Galaxy A15 (D717: the page 2.2 times, the worker 1.4 times on that run) on the one link (D719), in `e2e/speed.spec.ts` on 26 Nov 2026, after the outside review (D726): the first visit's figures at 3.7 s, with 365 KB downloaded; the offline helper starting after them, at 4.0 s, done 25 s later; Home from cold 0.69 s and from warm 0.50 s; a change's new figures 0.41 s, and the slowest tap 64 ms; an update's download 17 s, 177 files and 645 KB; scrolling 95% to 98% of frames on time over four runs, with no long frame of PrePenny's own, and 99% with no long frame at all once the database loop below was fixed (D728); and on the speed page, the engine 6.8 ms, Home 133 ms the first time and 38 ms again, the charts 17 ms and a change 16 ms. Before step 4p's fixes, with Chrome's own setting, the first visit was 6.0 s, and the offline helper started before Home's figures.
 
 Test: `e2e/speed.spec.ts` and `e2e/speed-page.spec.ts` fail when an aim is missed. The engine's own test keeps its 12 ms on this computer (D134, D354).
 
@@ -9084,4 +9084,37 @@ Checked and fine, by the same review: leaving out `__next._full.txt` (the app's 
 Test: `test/unit/speed.test.ts` (the wording, an app screen saying so), `e2e/speed.spec.ts`, `e2e/speed-page.spec.ts`.
 
 Why: an outside review before every stop (CLAUDE.md).
+
+## The owner's change to the light and dark control
+
+### D727. Light and Dark, side by side, at the top right of Home
+
+The owner's instruction, 26 Nov 2026, during step 4p. Replaces D694's look: a switch with "Dark" and a knob. What it does stays as D694 says.
+
+- **Both words with their icons:** **Light** with a sun and **Dark** with a moon. Only the icon of the colours showing sits in a filled circle (navy with a cream sun in light colours, cream with a navy moon in dark); the words stay plain. The owner wrote the icons as "☀" and "☾"; many phones draw those characters as emoji, which VOICE.md and DESIGN.md rule out, so they're PrePenny's own drawn sun and moon, the ones the switch had.
+- **A tap on either side changes to it.** A tap lights up only the icon tapped, in the active navigation pill's colour: no flash or box over the icon and its word together, and the words can't be picked up as text.
+- **It still follows the phone until tapped**, and **Match this phone** stays in More, under Colours. Each side is 44px to tap, and the PrePenny name's line is no taller (D442).
+- **Screen readers** hear a group named "Colours" with two round buttons: "Light, radio button, selected" or "Dark, radio button, selected" (some phones say "checked"). The keyboard reaches it with Tab, shows the 3px focus outline round the side it's on, and changes it with the arrow keys.
+- **As before**, the filled circle follows the same rules as the colours, so it's right before PrePenny's code runs and never jumps when Home opens.
+
+Pictures before and after, at 320px and 360px in light and dark: `docs/screens/4p/colour-switch-before-*.png` and `colour-switch-after-*.png`.
+
+Test: `e2e/colour-choice.spec.ts` (at 320px and 360px, in light and dark, with axe and text at 200%: both words and pictures, the filled circle, a press lighting only the icon, no tap box, words not picked up, a tap on the word, the keyboard and its outline), `e2e/charts.spec.ts` test 3 (following the phone, the choice kept, More the same), `test/unit/spacing.test.ts`.
+
+Why: the owner's instruction.
+
+## Found by the speed tests during step 4p
+
+### D728. No app screen reads the phone's database in a loop any more
+
+Decided 26 Nov 2026 in step 4p, from the scrolling test (D725).
+
+- **What was found.** On one run, Coming up's scrolling had long frames with PrePenny's own work in them: reading the phone's database. Traced, every app screen was opening the database and reading every plan on it about 600 times a second, all the time, whatever the person was doing: 5,757 times in a 9-second scroll. On a phone that's battery and processor spent for nothing, and the reason a scroll or a tap could stutter. It had been so since step 3d.
+- **Why.** The messages about a change another phone made (step 3d, `data/clashes.ts`) gave React a new way to listen on every drawing of the screen, so React stopped and started listening each time; each start was a "first listener", which made the store look again; and each look, finding nothing, kept a new empty list, which counted as a change and drew the screen again.
+- **Now** the store gives React the same way to listen every time, so it listens once while the screen is open, and "nothing to show" is always the same empty list, so a look that finds nothing changes nothing. The other stores React listens to were checked: none starts work when listened to.
+- **Measured since:** scrolling Coming up with a year of paydays open, 99% of frames on time and no long frame at all.
+
+Test: `e2e/speed.spec.ts` ("an app screen at rest doesn't keep reading the phone's database": at most 3 openings in 3 seconds on Home, Coming up, Debts and More), and the scrolling test.
+
+Why: found by step 4p's own measurements; the brief asks for PrePenny to feel instant on a cheap phone (Part 3, principle 9).
 

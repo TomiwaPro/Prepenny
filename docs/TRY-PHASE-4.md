@@ -462,7 +462,7 @@ On the pull request's preview, on your phone, with Sam's example plan. Nothing h
 Home:
 
 1. The top is as it was: the balance card, **Lowest point ahead** £4.53, the example note, **This pay has to cover**, **Next due**, the four buttons and **+ Add an account**.
-2. At the top right, beside **PrePenny**: **Dark** and a switch. It shows dark if your phone is in dark mode, light if not. Tap it: every colour changes at once. Close the preview and open it again: it stays as you chose.
+2. At the top right, beside **PrePenny**: **Light** with a sun and **Dark** with a moon (since step 4p, D727). The icon of the colours showing is in a filled circle: dark if your phone is in dark mode, light if not. Tap the other one: every colour changes at once. Close the preview and open it again: it stays as you chose.
 3. Scroll down under **+ Add an account**: **Your balance, next 8 weeks**, a line with a dot at £4.53 on Sun 1 Nov and a dashed line marked "Warn me under £20". Under it: **Now** £237.54, **Lowest** £4.53, Sun 1 Nov, **Tight**, and the last day's figure. Tap **Show the figures**: a table of each week. Tap **Hide the figures**.
 4. **Where this pay goes**: "£721.07 going out by Thu 29 Oct.", then Debt £591.07, Other £100.00, Spending money £30.00, each with a small picture and a bar, then **Left at the end** £46.47, the same as **This pay has to cover** above and **Left at the end** on Coming up.
 5. **Next 6 months, in and out**: "More coming in than going out every month.", green and navy columns for October (from today) to March. **Show the figures** gives each month's figures.
@@ -499,12 +499,12 @@ Fewer words:
 
 Very large text (your phone's text size at its largest):
 
-4. On **Home**, **Dark** and its switch sit under the PrePenny name if they don't fit beside it. Scroll to the charts and tap **Show the figures** under each: each week or month is a short block of its own, nothing is cut off, and the page never scrolls sideways.
+4. On **Home**, **Light** and **Dark** sit under the PrePenny name if they don't fit beside it. Scroll to the charts and tap **Show the figures** under each: each week or month is a short block of its own, nothing is cut off, and the page never scrolls sideways.
 5. On **Debts**, the same with the debt-free chart's **Show the figures**. Put the text size back.
 
 With your phone's screen reader (TalkBack on Android, VoiceOver on iPhone), if you'd like to:
 
-6. On **Home**, move to the switch: it says "Dark, switch, off" (or "on"). Double-tap: it says the other. Move down to a chart: it reads the heading and the figures in words, never the picture. **Show the figures** says whether it's open.
+6. On **Home**, move to **Light** and **Dark**: it says "Light, radio button, selected" (or "Dark"; some phones say "checked"). Move to the other and double-tap: it says that one is selected. Move down to a chart: it reads the heading and the figures in words, never the picture. **Show the figures** says whether it's open.
 7. On **Debts**, move to **Why** beside **Owed now**: it says "Why Owed now is £3,214.86". Turn the screen reader off.
 
 If something looks different, note the step number and what you saw.
@@ -536,8 +536,8 @@ TalkBack adds its own words after PrePenny's, such as "button", "link", "heading
 
 **Home.** Put your finger on the PrePenny name at the top, then swipe right each time:
 
-1. "PrePenny", then "Dark", switch, off (or on, if your phone is in dark mode).
-2. Double-tap: every colour changes, and it says on (or off). Double-tap again to put it back.
+1. "PrePenny", then "Colours", and "Light", radio button, selected (or "Dark" first, if your phone is in dark mode; some phones say "checked" for "selected"), then the other, not selected.
+2. On the one not selected, double-tap: every colour changes, and it says it's selected. Swipe back to the first and double-tap to put it back.
 3. Swipe on: "Home", heading. Then "How much you have, how much you can spend, and what's due next."
 4. "Current account", heading. "About £237.54 now". "Bank: £267.54". "Example plan, as on Sun 25 Oct 2026". Then "Left to spend until Fri 30 Oct", heading, "£30.00", and "Spend no more than £22.54 to keep at least £20 until Fri 30 Oct."
 5. "Lowest point ahead", heading. Then "Why your lowest point is on Sun 1 Nov", button. Then "Tight", "£4.53", "Sun 1 Nov, after Rent" and "Under £20 from Mon 26 Oct."
@@ -588,7 +588,7 @@ TalkBack adds its own words after PrePenny's, such as "button", "link", "heading
 
 Switch TalkBack off (both volume keys for 3 seconds). If anything said something different, or you couldn't reach something by swiping, note the step number and what it said.
 
-## Step 4p: the speed check on your phone (10 minutes)
+## Step 4p: the speed check on your phone, and Light and Dark (11 minutes)
 
 Most of this step can't be seen: PrePenny was timed on the building computer slowed to match a £150 to £250 phone such as a Galaxy A15, on a slow 4G signal, and every result and its aim is in `docs/DECISIONS.md`, D725. This section is the speed page on your own phone, the Galaxy S24 Ultra. It uses the example plan only, never your own plan, and sends nothing anywhere. There's nothing to clean up after.
 
@@ -606,11 +606,17 @@ Most of this step can't be seen: PrePenny was timed on the building computer slo
 7. Tap **Copy the results**. It says "Copied." Paste them into your next message to Claude Code.
 8. Tap **Check again** and copy the second run's results too. If either run says "Slower than the aim." anywhere, say so.
 
-### Part 3: a first visit on mobile data (3 minutes)
+### Part 3: Light and Dark at the top of Home (1 minute)
 
-9. Turn **Wi-Fi** off, so the phone uses mobile data. In Chrome, tap ⋮, then **New Incognito tab**, and go to https://prepenny.co.uk/app/. Tap **Look at an example plan**. Home's figures show within about 5 seconds, even on a weak signal.
-10. Straight away, tap **Update balance**: its sheet opens at once. Tap **Close**. Tap **Coming up** at the bottom and scroll down and up quickly: it moves smoothly, without jumps.
-11. Close the incognito tab and turn **Wi-Fi** back on.
+9. Go back to https://prepenny.co.uk/app/. At the top right, beside **PrePenny**: **Light** with a sun and **Dark** with a moon. The icon of the colours showing is in a filled circle; the words are plain.
+10. Tap the other one, on its word: every colour changes at once, and only its icon lights up as you press, with no grey box over the word. Press and hold a word: nothing is picked up as text. Tap the first one to go back.
+11. In **More**, under **Colours**, choose **Match this phone**: Home follows your phone again.
+
+### Part 4: a first visit on mobile data (3 minutes)
+
+12. Turn **Wi-Fi** off, so the phone uses mobile data. In Chrome, tap ⋮, then **New Incognito tab**, and go to https://prepenny.co.uk/app/. Tap **Look at an example plan**. Home's figures show within about 5 seconds, even on a weak signal.
+13. Straight away, tap **Update balance**: its sheet opens at once. Tap **Close**. Tap **Coming up** at the bottom and scroll down and up quickly: it moves smoothly, without jumps.
+14. Close the incognito tab and turn **Wi-Fi** back on.
 
 ## Last: delete the test accounts (2 minutes)
 
