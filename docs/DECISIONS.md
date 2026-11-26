@@ -8980,7 +8980,7 @@ Decided 26 Nov 2026 in step 4p.
 
 - **What was found.** On a first visit on slow 4G, Home's figures took 6.0 seconds (Chrome's setting, over HTTP/2), against the 5-second aim (D725). Before them came 20 script files, 326 KB as sent, and in them the whole engine (157 KB before compression), though the page only needs a few of its small helpers, every sheet Home can open, and Something looks wrong's form with the code that reads pictures.
 - **Now:**
-  - Each sheet Home opens (Update balance, Add a payment, I spent, Overtime or missed shift, a budget, Add an account, a payment's sheet) and Something looks wrong's sheet is fetched the first time it's opened, or once Home's figures are on screen, whichever comes first, so a tap a moment later opens it at once, as before (`components/Later.tsx`, `components/LaterSheets.tsx`). Once opened, it stays, as it always did. If it can't be fetched, as when the signal drops on a very first visit, it closes again, so the next tap tries again. With the offline helper in charge, every part is on the phone already.
+  - Each sheet Home opens (Update balance, Add a payment, I spent, Overtime or missed shift, a budget, Add an account, a payment's sheet) and Something looks wrong's sheet is fetched the first time it's opened, or once Home's figures are on screen, whichever comes first, so a tap a moment later opens it at once, as before (`components/Later.tsx`, `components/LaterSheets.tsx`). Coming up and a debt's page fetch a payment's sheet and Something looks wrong's the same way; any other screen fetches Something looks wrong's when it's first opened. The tour is fetched as soon as Home's figures are on screen, as it listens for being started. Once opened, a sheet stays, as it always did. If one can't be fetched, as when the signal drops on a very first visit, it closes again, so the next tap tries again; the tour tries again by itself 5 seconds later. With the offline helper in charge, every part is on the phone already.
   - The engine says it has no side effects (`packages/engine/package.json`), which its purity rule already makes true, and two small helpers move into files of their own (`lib/look-ahead.ts`, `lib/screen-name.ts`), so the sync code no longer brings the whole engine and the support form with it.
   - Home's scripts: 17 files, 258 KB as sent. With D721, the first visit's figures show at 4.8 seconds with Chrome's setting, and at 3.6 seconds on the one link (D719).
 - **Left as it is:** Next.js and React (about 465 KB before compression), the words file (136 KB, one file for every screen, as VOICE.md asks), the phone's database library (96 KB), the sync code (55 KB, which a signed-in phone needs at once; making it later would change step 3c's sync) and the 2026-27 tax year file, which the engine's payment checks bring (about 5 KB as sent).
@@ -9005,7 +9005,7 @@ Why: about a second off the first visit.
 Decided 26 Nov 2026 in step 4p. Adds to the offline helper (brief Part 6, step 2b).
 
 - **What was found.** The offline helper was put on the phone as soon as the app started, 4.7 seconds into a first visit, before Home's figures, and began downloading the whole app, 1.8 MB, while Home was still waiting for its own files. On a phone they share one signal.
-- **Now** it's put on the phone once the screen has what it came for: on the app's screens, once the plan's figures are first worked out (or can't be, or setup takes over); anywhere else, once the page has loaded; and by 15 seconds at the latest (`lib/screen-ready.ts`).
+- **Now** it's put on the phone once the screen has what it came for: on the app's screens, once the plan's figures are first worked out (or can't be, or setup takes over); anywhere else, once the page has loaded; and by 15 seconds at the latest (`lib/screen-ready.ts`). An app screen says it's one as it's first drawn, so a mistyped address under `/app/`, which shows the not-found page, waits only for its load. The speed page never puts it on the phone (D724).
 
 Test: `e2e/speed.spec.ts` (the helper's first download starts after Home's figures), `test/unit/speed.test.ts`.
 
@@ -9027,7 +9027,7 @@ Why: the aim (D725) is that a one-minute visit leaves PrePenny working with no s
 
 Decided 26 Nov 2026 in step 4p, from the owner's instruction.
 
-- **At `/speed/`, linked from nowhere** in the app or the website, and search engines are asked to leave it out. It's not in the offline helper's download.
+- **At `/speed/`, linked from nowhere** in the app or the website, and search engines are asked to leave it out. The page itself isn't in the offline helper's download (its one small file of code is, as every file of the app's code is), and it never puts the offline helper on the phone itself: on a phone that hasn't got PrePenny yet, its 1.8 MB download would run while the check is timing.
 - **Sam's example only, never anyone's own plan.** It holds the example in memory and never opens the phone's database, so it can't read or change a plan, and nothing is sent anywhere: it times the app's own code, on the phone.
 - **"Start the speed check"** times, each the middle of several tries:
   1. This phone's speed score, on the same test Chrome uses to match phones (D717), beside a Galaxy A15's 900, and how many times faster or slower that makes it.
@@ -9055,12 +9055,33 @@ Decided 26 Nov 2026 in step 4p. Replaces D271's bounds of 6, 3 and 2 seconds, wh
 | A change's new figures | under 1 s | The same 1 second |
 | A tap's answer on screen | under 200 ms | Google's Interaction to Next Paint: 200 ms or less is good |
 | The three charts drawn | under 50 ms | A task over 50 ms holds up a tap (W3C Long Tasks; RAIL's 50 ms) |
-| Scrolling Coming up, a year of paydays open | 95% of frames on time for a 60 Hz screen, and no long frame of PrePenny's own work | RAIL: a frame every 16 ms; a frame over 50 ms is long (W3C Long Animation Frames) |
+| Scrolling Coming up, a year of paydays open | 95% of frames on time for a 60 Hz screen, and no long frame of PrePenny's own work | RAIL: a frame every 16 ms; a frame over 50 ms is long (W3C Long Animation Frames). Chrome's slowdown pauses the page itself now and then, which a phone doesn't, so the test fails below 90%, and on any long frame of PrePenny's own |
 | The offline helper's download, on a first visit and after an update | under 1 minute | Brief Part 1: "in under a minute, knows what this pay has to cover": by the end of that minute, PrePenny works with no signal |
 | What Home downloads before its figures | no more than 280 KB of scripts | No standard of its own: what step 4p brought it to, 258 KB, with room for a little more |
 
-**Measured on this computer**, slowed to a Galaxy A15 (D717, about 2 times) on the one link (D719), in `e2e/speed.spec.ts` on 26 Nov 2026: the first visit's figures at 3.6 s, with 366 KB downloaded; the offline helper starting after them, at 4.0 s, done 25 s later; Home from cold 0.50 s and from warm 0.47 s; a change's new figures 0.40 s, and the slowest tap 48 ms; an update's download 17 s; scrolling 97% of frames on time, with no long frame of PrePenny's own; and on the speed page, the engine 11.5 ms, Home 318 ms the first time and 68 ms again, the charts 27 ms and a change 22 ms. Before step 4p's fixes, with Chrome's own setting, the first visit was 6.0 s, and the offline helper started before Home's figures.
+**Measured on this computer**, slowed to a Galaxy A15 (D717: the page 2.2 times, the worker 1.4 times on that run) on the one link (D719), in `e2e/speed.spec.ts` on 26 Nov 2026, after the outside review (D726): the first visit's figures at 3.7 s, with 365 KB downloaded; the offline helper starting after them, at 4.0 s, done 25 s later; Home from cold 0.69 s and from warm 0.50 s; a change's new figures 0.41 s, and the slowest tap 64 ms; an update's download 17 s, 177 files and 645 KB; scrolling 95% to 98% of frames on time over four runs, with no long frame of PrePenny's own; and on the speed page, the engine 6.8 ms, Home 133 ms the first time and 38 ms again, the charts 17 ms and a change 16 ms. Before step 4p's fixes, with Chrome's own setting, the first visit was 6.0 s, and the offline helper started before Home's figures.
 
 Test: `e2e/speed.spec.ts` and `e2e/speed-page.spec.ts` fail when an aim is missed. The engine's own test keeps its 12 ms on this computer (D134, D354).
 
 Why: the owner asked for an aim for each, with where it comes from.
+
+## From the outside review of step 4p
+
+### D726. What the outside review of step 4p changed
+
+Decided 26 Nov 2026 in step 4p, from an outside review of its code. Each is fixed, with a test where one can show it.
+
+- **The speed page's engine time wasn't slowed in the tests.** The worker timed each run itself, before its slowdown (D718) was added, so on the slowed browser the engine's time was the computer's own. Each run is now timed as the slower phone would take it, in the tests only; on a real phone the times are its own. D725's figure for it was measured again.
+- **The tour could never arrive after a failed fetch**, as it's always wanted and has nothing to close: it now tries again by itself 5 seconds later (D720).
+- **Something looks wrong's sheet wasn't fetched ahead**, though D720 said so: it now is, on Home, Coming up and a debt's page.
+- **The speed page put the offline helper on a phone that hadn't got it**, so its download could run while the check was timing: it no longer does (D724). D724 also said the page's code wasn't in the helper's download; its one small file is, and D724 says so now.
+- **A mistyped address under `/app/`** waited 15 seconds before the offline helper started, as only the address said it was an app screen: the app's screens now say so themselves (D722).
+- **The speed tests' own set-up** could leave the site or its front running after a failure, keep a failed calibration for every later test, read an old DevTools port from the phone's profile, and let a download called off on the slow link throw an error or keep its place on the link. Each is fixed.
+- **Three wording edge cases on the speed page**: a phone about as fast as a Galaxy A15 now says so, rather than "about 1.0 times as fast"; a time under 100 ms shows to a tenth of a millisecond, and "Within the aim" goes by the number shown, so "50 milliseconds" is never within an aim of 50; and a time just under a second shows as "1 second", not "1000 milliseconds".
+
+Checked and fine, by the same review: leaving out `__next._full.txt` (the app's code in the browser never asks for one), the worker the page starts (an error before the app takes it over is noticed), the offline helper registering exactly once on every kind of page, the test-only slowdown out of reach of people's browsers, the sheets opening already open with their state kept, and the speed page never opening the phone's database.
+
+Test: `test/unit/speed.test.ts` (the wording, an app screen saying so), `e2e/speed.spec.ts`, `e2e/speed-page.spec.ts`.
+
+Why: an outside review before every stop (CLAUDE.md).
+
