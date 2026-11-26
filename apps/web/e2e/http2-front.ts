@@ -157,6 +157,11 @@ export class Http2Front {
 
   private async pass(stream: ServerHttp2Stream, headers: IncomingHttpHeaders, target: URL) {
     const slow = this.slow4g;
+    // From the start: the browser can call a download off while it waits on
+    // the slow link, and its request to the site goes with it.
+    let upstream: ReturnType<typeof request> | null = null;
+    stream.on('error', () => upstream?.destroy());
+    stream.on('close', () => upstream?.destroy());
     if (slow) {
       await this.ready.get(stream.session as ServerHttp2Session);
       // The request on its way up: about 500 bytes of headers.
@@ -167,7 +172,8 @@ export class Http2Front {
       if (name.startsWith(':') || ONE_CONNECTION_ONLY.has(name) || value === undefined) continue;
       asked[name] = value;
     }
-    const upstream = request(
+    if (stream.destroyed || stream.closed) return;
+    upstream = request(
       {
         host: target.hostname,
         port: target.port,
@@ -196,6 +202,8 @@ export class Http2Front {
           if (!stream.destroyed) stream.respond(back);
         });
         answer.on('data', (piece: Buffer) => {
+          // A download called off takes no more of the link.
+          if (stream.destroyed || stream.closed) return;
           const arrives = this.down.arrival(piece.length);
           sent = sent.then(async () => {
             await wait(arrives - Date.now());
@@ -210,10 +218,10 @@ export class Http2Front {
       },
     );
     upstream.on('error', () => {
-      if (!stream.destroyed && !stream.headersSent) stream.respond({ ':status': 502 });
+      if (stream.destroyed) return;
+      if (!stream.headersSent) stream.respond({ ':status': 502 });
       stream.end();
     });
-    stream.on('error', () => upstream.destroy());
     stream.pipe(upstream);
   }
 

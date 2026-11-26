@@ -26,7 +26,7 @@
 // down, 750 kbps up), as one link for everything the phone downloads, at
 // the HTTP/2 front in front of the site (e2e/http2-front.ts, D719).
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -63,7 +63,11 @@ let calibrated: Promise<Calibration> | null = null;
 
 /** The slowdown for this computer, worked out once for all the speed tests. */
 export function calibration(): Promise<Calibration> {
-  calibrated ??= calibrate();
+  calibrated ??= calibrate().catch((error: unknown) => {
+    // Worked out afresh next time, so one failure doesn't fail every later test.
+    calibrated = null;
+    throw error;
+  });
   return calibrated;
 }
 
@@ -137,7 +141,6 @@ async function calibrate(): Promise<Calibration> {
 export interface Downloads {
   page: number;
   pageFiles: number;
-  worker: number;
   helper: number;
   helperFiles: number;
   /** When the offline helper asked for its first file, in milliseconds since `since`. */
@@ -146,9 +149,9 @@ export interface Downloads {
 }
 
 /**
- * The browser's DevTools connection, for what Playwright can't do: slowing
- * the signal of the engine's worker and the offline helper, and counting
- * their downloads. Chrome treats each as a target of its own.
+ * The browser's DevTools connection, for what Playwright can't do: counting
+ * the offline helper's downloads, and when it starts. Chrome treats it as a
+ * target of its own. (The signal itself is slowed at the HTTP/2 front.)
  */
 class Devtools {
   private next = 1;
@@ -157,7 +160,6 @@ class Devtools {
   readonly downloads: Downloads = {
     page: 0,
     pageFiles: 0,
-    worker: 0,
     helper: 0,
     helperFiles: 0,
     helperFirstAt: null,
@@ -185,8 +187,14 @@ class Devtools {
   }
 
   static async open(context: BrowserContext, folder: string): Promise<Devtools> {
-    // Chrome writes its DevTools port and address into the profile folder.
-    const [port, path] = readFileSync(join(folder, 'DevToolsActivePort'), 'utf8').split('\n');
+    // Chrome writes its DevTools port and address into the profile folder as
+    // it starts (an old one is taken away before each opening).
+    const file = join(folder, 'DevToolsActivePort');
+    for (let waited = 0; !existsSync(file); waited += 50) {
+      if (waited > 10_000) throw new Error('Chrome gave no DevTools port.');
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    const [port, path] = readFileSync(file, 'utf8').split('\n');
     const socket = new WebSocket(`ws://127.0.0.1:${port}${path}`);
     await new Promise((resolve, reject) => {
       socket.addEventListener('open', resolve, { once: true });
@@ -197,11 +205,7 @@ class Devtools {
       autoAttach: true,
       waitForDebuggerOnStart: true,
       flatten: true,
-      filter: [
-        { type: 'service_worker', exclude: false },
-        { type: 'worker', exclude: false },
-        { exclude: true },
-      ],
+      filter: [{ type: 'service_worker', exclude: false }, { exclude: true }],
     });
     void context;
     return devtools;
@@ -241,8 +245,6 @@ class Devtools {
       if (kind === 'service_worker') {
         this.downloads.helper += bytes;
         this.downloads.helperFiles += 1;
-      } else if (kind === 'worker') {
-        this.downloads.worker += bytes;
       }
     }
   }
@@ -293,6 +295,8 @@ export class SlowPhone {
     await this.close();
     this.front.slow4g = slow4g;
     this.front.freshLink();
+    // Chrome doesn't always take its port's file away when it closes.
+    rmSync(join(this.folder, 'DevToolsActivePort'), { force: true });
     const context = await chromium.launchPersistentContext(this.folder, {
       ...launchOptions(),
       // Its own DevTools port, and the HTTP/2 front's own certificate accepted (e2e/http2-front.ts).
@@ -353,7 +357,6 @@ export class SlowPhone {
     Object.assign(this.devtools.downloads, {
       page: 0,
       pageFiles: 0,
-      worker: 0,
       helper: 0,
       helperFiles: 0,
       helperFirstAt: null,
