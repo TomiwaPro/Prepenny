@@ -1,23 +1,64 @@
 /*
- * The light and dark switch (step 4n-2, D627): "Dark" and a small track with
- * a knob, the sun on it in light colours and the moon in dark. No shadow:
- * the track and knob have 1px edges in the text box border's colour. 44px to tap,
- * with padding the wordmark's line doesn't grow for (D442). The knob and its
- * picture follow the same rules as the colours in styles/tokens.css.
+ * The light and dark control (step 4n-2, D627; its look the owner's, D727):
+ * "Light" with a sun and "Dark" with a moon, in 13 / 600, Navy as text. The
+ * icon of the colours showing sits in a filled circle, 24px: navy with a
+ * cream picture in light colours, cream with a navy one in dark. The words
+ * stay plain. Each side is 44px to tap, with padding the wordmark's line
+ * doesn't grow for (D442). A tap lights up only the icon tapped, never a box
+ * over the icon and its word, and the words can't be picked up as text. The
+ * filled circle follows the same rules as the colours in styles/tokens.css,
+ * so it's right before PrePenny's code runs.
  */
 
-.button {
+.group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: -9px calc(-1 * var(--space-1)) -9px 0;
+}
+
+.choice {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   min-height: var(--tap);
-  margin: -9px calc(-1 * var(--space-1)) -9px 0;
   padding: 0 var(--space-1);
-  border: 0;
   border-radius: var(--radius-inner);
-  background: transparent;
   color: var(--accent-text);
-  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* The browser's own round button, there for screen readers and the keyboard, unseen. */
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--accent-text);
+}
+
+.picture {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.8;
 }
 
 .words {
@@ -25,85 +66,49 @@
   font-weight: 600;
 }
 
-.track {
-  position: relative;
-  flex: 0 0 auto;
-  width: 48px;
-  height: 28px;
-  border: 1px solid var(--field-border);
-  border-radius: var(--radius-pill);
-  background: var(--sunk);
+/* The keyboard's place: the 3px focus outline, 2px outside the choice it's on (DESIGN.md). */
+.choice:has(.input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 
-.knob {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 1px solid var(--field-border);
-  background: var(--card);
-  color: var(--ink);
+/* Light colours: the sun in a navy circle; the moon, pressed, lights up in the pill's colour. */
+.light .icon {
+  background: var(--navy);
+  color: var(--on-navy);
 }
 
-.sun,
-.moon {
-  width: 14px;
-  height: 14px;
-  stroke-width: 1.8;
+.dark:active .icon {
+  background: var(--nav-active);
 }
 
-.moon {
-  display: none;
-}
-
-/* Dark: the knob on the right, in the cream of text on navy, on the raised navy track, with the moon. */
+/* Dark colours: the moon in a cream circle, and the sun plain, lit up when pressed. */
 @media (prefers-color-scheme: dark) {
-  :global(:root:not([data-theme="light"])) .track {
-    background: var(--navy-raised);
+  :global(:root:not([data-theme="light"])) .light .icon {
+    background: transparent;
+    color: var(--accent-text);
   }
 
-  :global(:root:not([data-theme="light"])) .knob {
-    left: 22px;
-    border-color: var(--on-navy);
+  :global(:root:not([data-theme="light"])) .dark .icon {
     background: var(--on-navy);
     color: var(--navy);
   }
 
-  :global(:root:not([data-theme="light"])) .sun {
-    display: none;
-  }
-
-  :global(:root:not([data-theme="light"])) .moon {
-    display: block;
+  :global(:root:not([data-theme="light"])) .light:active .icon {
+    background: var(--nav-active);
   }
 }
 
-:global(:root[data-theme="dark"]) .track {
-  background: var(--navy-raised);
+:global(:root[data-theme="dark"]) .light .icon {
+  background: transparent;
+  color: var(--accent-text);
 }
 
-:global(:root[data-theme="dark"]) .knob {
-  left: 22px;
-  border-color: var(--on-navy);
+:global(:root[data-theme="dark"]) .dark .icon {
   background: var(--on-navy);
   color: var(--navy);
 }
 
-:global(:root[data-theme="dark"]) .sun {
-  display: none;
-}
-
-:global(:root[data-theme="dark"]) .moon {
-  display: block;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .knob {
-    transition: left 160ms ease;
-  }
+:global(:root[data-theme="dark"]) .light:active .icon {
+  background: var(--nav-active);
 }

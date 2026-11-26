@@ -173,24 +173,28 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(await layoutProblems(page)).toEqual([]);
     });
 
-    test('3. the switch follows the phone until tapped, and More stays the same as it', async ({
+    test('3. the light and dark control follows the phone until tapped, and More stays the same as it', async ({
       page,
     }) => {
       await openHome(page);
       const dark = colorScheme === 'dark';
-      const toggle = page.getByRole('switch', { name: 'Dark' });
-      await expect(toggle).toHaveAttribute('aria-checked', String(dark));
+      // Its look since the owner's change (D727); what it does is as before (D694).
+      const choice = page.getByRole('radiogroup', { name: 'Colours' });
+      const showing = choice.getByRole('radio', { name: dark ? 'Dark' : 'Light' });
+      const other = choice.getByRole('radio', { name: dark ? 'Light' : 'Dark' });
+      await expect(showing).toBeChecked();
       expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBeUndefined();
-      // The switch doesn't make the line with the PrePenny name taller (D442).
+      // The control doesn't make the line with the PrePenny name taller (D442).
       const wordmark = await page.getByText('PrePenny', { exact: true }).first().boundingBox();
       expect(wordmark?.height ?? 99).toBeLessThanOrEqual(28);
 
-      // By keyboard: Space changes it.
-      await toggle.focus();
-      await page.keyboard.press('Space');
-      const other = dark ? 'light' : 'dark';
-      await expect(toggle).toHaveAttribute('aria-checked', String(!dark));
-      expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(other);
+      // By keyboard: an arrow key changes it.
+      await showing.focus();
+      await page.keyboard.press(dark ? 'ArrowLeft' : 'ArrowRight');
+      await expect(other).toBeChecked();
+      expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(
+        dark ? 'light' : 'dark',
+      );
       const paper = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
       expect(paper).toBe(dark ? 'rgb(244, 239, 230)' : 'rgb(14, 20, 36)');
       await noAxeProblems(page);
@@ -198,19 +202,21 @@ for (const colorScheme of ['light', 'dark'] as const) {
       // It stays, and More shows the same choice.
       await page.reload();
       await expect(page.getByTestId('chart-months')).toBeVisible();
-      await expect(page.getByRole('switch', { name: 'Dark' })).toHaveAttribute(
-        'aria-checked',
-        String(!dark),
-      );
+      await expect(
+        page
+          .getByRole('radiogroup', { name: 'Colours' })
+          .getByRole('radio', { name: dark ? 'Light' : 'Dark' }),
+      ).toBeChecked();
       await nav(page, 'More').click();
       const colours = page.getByRole('group', { name: 'Colours' });
       await expect(colours.getByRole('radio', { name: dark ? 'Light' : 'Dark' })).toBeChecked();
       await colours.getByRole('radio', { name: 'Match this phone' }).check();
       await nav(page, 'Home').click();
-      await expect(page.getByRole('switch', { name: 'Dark' })).toHaveAttribute(
-        'aria-checked',
-        String(dark),
-      );
+      await expect(
+        page
+          .getByRole('radiogroup', { name: 'Colours' })
+          .getByRole('radio', { name: dark ? 'Dark' : 'Light' }),
+      ).toBeChecked();
       expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBeUndefined();
     });
 

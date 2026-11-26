@@ -498,7 +498,9 @@ export const strings = {
     heading: 'Home',
     /** What Home is for, in one plain sentence (D213). */
     purpose: "How much you have, how much you can spend, and what's due next.",
-    /** The light and dark switch at the top right (step 4n-2, D627): on is dark. */
+    /** The light and dark control at the top right (step 4n-2, D627; its look, D727): its name, and its two choices. */
+    colourChoice: 'Colours',
+    lightSwitch: 'Light',
     darkSwitch: 'Dark',
     checkedToday: (date: string) => `Checked today, ${date}`,
     checked: (date: string) => `Checked ${date}`,
