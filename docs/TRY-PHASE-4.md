@@ -588,6 +588,30 @@ TalkBack adds its own words after PrePenny's, such as "button", "link", "heading
 
 Switch TalkBack off (both volume keys for 3 seconds). If anything said something different, or you couldn't reach something by swiping, note the step number and what it said.
 
+## Step 4p: the speed check on your phone (10 minutes)
+
+Most of this step can't be seen: PrePenny was timed on the building computer slowed to match a £150 to £250 phone such as a Galaxy A15, on a slow 4G signal, and every result and its aim is in `docs/DECISIONS.md`, D725. This section is the speed page on your own phone, the Galaxy S24 Ultra. It uses the example plan only, never your own plan, and sends nothing anywhere. There's nothing to clean up after.
+
+### Part 1: before you start (2 minutes)
+
+1. Charge your phone to at least half, or plug it in: a phone low on charge slows itself down. Turn **Power saving** off: open **Settings**, tap **Battery**, and turn off **Power saving** if it's on.
+2. Close your other apps: open the recent apps screen (swipe up from the bottom of the screen and hold, or tap the button with three lines) and tap **Close all**.
+3. Open **Chrome** and go to https://prepenny.co.uk/app/ (or the pull request's preview link, before it's merged). Wait 30 seconds on that screen, so PrePenny's files are on the phone, as they are for someone who uses it. Your own plan shows as usual: the speed page never looks at it.
+
+### Part 2: the speed page (5 minutes)
+
+4. In the same Chrome tab, tap the address bar, type `prepenny.co.uk/speed/` (or the preview's address with `/speed/` at the end) and go. You see **Speed check** and "Times how fast PrePenny is on this phone, using the example plan. Nothing is sent anywhere." Nothing in PrePenny links to this page, so you always type it.
+5. Tap **Start the speed check**. Keep the screen on and stay on this page. The line under the button counts "Step 1 of 5: this phone's speed" up to "Step 5 of 5: the engine", and the example plan's Home shows below while it's timed. It takes about 30 seconds.
+6. **Results** appears, one line for each: this phone's speed score beside a Galaxy A15's 900, then the engine, Home opening the first time and again, the three charts, and a change, each with its aim and "Within the aim." or "Slower than the aim.". On your S24 Ultra the score should be well over 900, and the line under it says how many times longer each time would be on a Galaxy A15.
+7. Tap **Copy the results**. It says "Copied." Paste them into your next message to Claude Code.
+8. Tap **Check again** and copy the second run's results too. If either run says "Slower than the aim." anywhere, say so.
+
+### Part 3: a first visit on mobile data (3 minutes)
+
+9. Turn **Wi-Fi** off, so the phone uses mobile data. In Chrome, tap ⋮, then **New Incognito tab**, and go to https://prepenny.co.uk/app/. Tap **Look at an example plan**. Home's figures show within about 5 seconds, even on a weak signal.
+10. Straight away, tap **Update balance**: its sheet opens at once. Tap **Close**. Tap **Coming up** at the bottom and scroll down and up quickly: it moves smoothly, without jumps.
+11. Close the incognito tab and turn **Wi-Fi** back on.
+
 ## Last: delete the test accounts (2 minutes)
 
 1. On device B, tap **More**, then **Delete my account and all my data**, then **Send me a code**. Type the code from the email to `yourname+tom4@gmail.com`, type `delete` in **Type delete to confirm**, and tap **Delete my account and all my data**. It says the account and all its data have been deleted, and an email says it's done.
