@@ -24,7 +24,13 @@ export interface ClashToShow extends StoredClash {
       };
 }
 
-let showing: readonly ClashToShow[] = [];
+/**
+ * Nothing to show, always the same list, so a look that finds nothing is no
+ * change for the screens (step 4p, D728).
+ */
+const NONE: readonly ClashToShow[] = [];
+
+let showing: readonly ClashToShow[] = NONE;
 const listeners = new Set<() => void>();
 let looking: Promise<void> | null = null;
 let lookAgain = false;
@@ -36,12 +42,16 @@ async function look(): Promise<void> {
     const own = await ownPlanOnPhone(db);
     const link = own === undefined ? undefined : await db.links.get(own.id);
     if (own === undefined || link === undefined) {
-      showing = [];
+      showing = NONE;
       return;
     }
     const kept = await db.clashes.where('planId').equals(own.id).toArray();
-    showing = kept
-      .filter((one) => one.dismissed !== true)
+    const waiting = kept.filter((one) => one.dismissed !== true);
+    if (waiting.length === 0) {
+      showing = NONE;
+      return;
+    }
+    showing = waiting
       .sort((a, b) => a.at - b.at)
       .map((one) => ({
         ...one,
@@ -56,7 +66,7 @@ async function look(): Promise<void> {
       }));
   } catch {
     // No database: nothing to tell.
-    showing = [];
+    showing = NONE;
   } finally {
     db.close();
   }
@@ -78,17 +88,25 @@ export function clashesChanged(): void {
   })();
 }
 
+/**
+ * The first screen to listen starts a look. One function for every screen,
+ * always the same, so React listens once for as long as the screen is open:
+ * a new one on each drawing made React listen afresh each time, each a first
+ * listener starting a look, whose answer drew the screen again, so every app
+ * screen read the phone's database about 600 times a second, all the time
+ * (step 4p, D728).
+ */
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  if (listeners.size === 1) clashesChanged();
+  return () => listeners.delete(listener);
+}
+
+const now = () => showing;
+
 /** The clashes not seen yet, oldest first, kept up to date. */
 export function useClashes(): readonly ClashToShow[] {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      if (listeners.size === 1) clashesChanged();
-      return () => listeners.delete(listener);
-    },
-    () => showing,
-    () => showing,
-  );
+  return useSyncExternalStore(subscribe, now, now);
 }
 
 /** The person has seen it: it isn't shown again, even if the server tells this phone again. */

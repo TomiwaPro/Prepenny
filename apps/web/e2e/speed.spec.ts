@@ -429,3 +429,35 @@ test('the offline helper leaves out what no browser asks for, and fetches 32 fil
   expect(urls).toContain('app/coming-up/index.txt');
   expect(helper).toContain('concurrency:32');
 });
+
+test("an app screen at rest doesn't keep reading the phone's database (D728)", async ({
+  browser,
+}, info) => {
+  test.skip(info.project.name !== 'phone-360', 'Once, at 360px.');
+  const context = await browser.newContext();
+  await context.addInitScript(() => {
+    Reflect.set(window, '__prepennyTestSetting', { example: true });
+    const opened: number[] = [];
+    Reflect.set(window, '__opened', opened);
+    const open = indexedDB.open.bind(indexedDB);
+    indexedDB.open = (name: string, version?: number) => {
+      opened.push(performance.now());
+      return open(name, version);
+    };
+  });
+  const page = await context.newPage();
+  for (const path of ['/app/', '/app/coming-up/', '/app/debts/', '/app/more/']) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeAttached();
+    await page.waitForTimeout(2000);
+    const from = await page.evaluate(() => performance.now());
+    await page.waitForTimeout(3000);
+    const during = await page.evaluate(
+      (start) => (Reflect.get(window, '__opened') as number[]).filter((at) => at >= start).length,
+      from,
+    );
+    // Step 4p found every app screen opening it about 600 times a second, all the time.
+    expect(during, path).toBeLessThanOrEqual(3);
+  }
+  await context.close();
+});
