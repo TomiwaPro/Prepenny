@@ -416,7 +416,8 @@ test('the offline helper leaves out what no browser asks for, and fetches 32 fil
   const urls = [...helper.matchAll(/url:"([^"]+)"/g)].map((match) => match[1] as string);
   expect(urls.length).toBeGreaterThan(200);
   expect(urls.filter((url) => url.endsWith('__next._full.txt'))).toEqual([]);
-  expect(urls.filter((url) => url.startsWith('speed/'))).toEqual([]);
+  // Every page opens with no signal after one visit (D269, D270), the speed page too.
+  expect(urls).toContain('speed/index.html');
   const html = readFileSync(join(APP, 'out', 'app', 'index.html'), 'utf8');
   const oldBrowsers = [...html.matchAll(/<script\b[^>]*\bsrc="\/([^"]+)"[^>]*\bnoModule\b/gi)].map(
     (match) => match[1] as string,

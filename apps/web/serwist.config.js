@@ -62,8 +62,6 @@ export default {
   // out, from the first visit and from every update (step 4p, D723).
   globIgnores: [
     '**/__next._full.txt',
-    // The speed check is opened only to check PrePenny on a phone (step 4p, D724).
-    'speed/**',
     'help/**/*.txt',
     'app/help/**/*.txt',
     'sw.js',
