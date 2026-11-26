@@ -23,6 +23,23 @@ function pagesWithTheirHeaders(entries) {
   return { manifest, warnings: [] };
 }
 
+/**
+ * Next.js's scripts for old browsers, marked `noModule` in every page: the
+ * browsers PrePenny works in never fetch them (step 4p, D723), so the
+ * helper doesn't either, which saves every phone 110 KB on its first visit.
+ * @type {import('@serwist/build').ManifestTransform}
+ */
+function withoutOldBrowserScripts(entries) {
+  const page = readFileSync(new URL('./out/app/index.html', import.meta.url), 'utf8');
+  const old = new Set(
+    [...page.matchAll(/<script\b[^>]*\bsrc="\/([^"]+)"[^>]*\bnoModule\b[^>]*>/gi)].map(
+      (match) => match[1],
+    ),
+  );
+  if (old.size === 0) throw new Error('No script for old browsers found in out/app/index.html.');
+  return { manifest: entries.filter((entry) => !old.has(entry.url)), warnings: [] };
+}
+
 /** @type {import('@serwist/cli').BuildOptions} */
 export default {
   swSrc: 'service-worker/sw.ts',
@@ -38,7 +55,15 @@ export default {
   // The help pages are reached by plain links only, so Next.js's data for
   // moving between pages isn't needed for them: their pages are kept, and
   // about 1.3 MB less is downloaded to every phone (step 4g, D588).
+  // Next.js also writes each page's whole data as __next._full.txt, for a
+  // server to send; its code in the browser never asks for one, as moving
+  // between screens takes __next._tree.txt and the page's own part, and
+  // index.txt for a move made by the app's code. So the helper leaves the 37
+  // out, from the first visit and from every update (step 4p, D723).
   globIgnores: [
+    '**/__next._full.txt',
+    // The speed check is opened only to check PrePenny on a phone (step 4p, D724).
+    'speed/**',
     'help/**/*.txt',
     'app/help/**/*.txt',
     'sw.js',
@@ -51,7 +76,7 @@ export default {
   ],
   // Turbopack's file names already change with their contents.
   dontCacheBustURLsMatching: /^_next\/static\//,
-  manifestTransforms: [pagesWithTheirHeaders],
+  manifestTransforms: [pagesWithTheirHeaders, withoutOldBrowserScripts],
   maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
   esbuildOptions: { minify: true, target: 'es2022', legalComments: 'none' },
 };

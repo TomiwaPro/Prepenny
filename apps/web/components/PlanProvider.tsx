@@ -50,6 +50,7 @@ import type { PaymentNumbers } from '../lib/edit.ts';
 import type { HomeView } from '../lib/home.ts';
 import { newId } from '../lib/ids.ts';
 import type { PaymentAt } from '../lib/payment-at.ts';
+import { noteScreenReady } from '../lib/screen-ready.ts';
 import { setupDone } from '../lib/setup-progress.ts';
 import { testSetting } from '../lib/test-setting.ts';
 import { todayFor } from '../lib/today.ts';
@@ -335,6 +336,8 @@ export function PlanProvider({ children }: { readonly children: ReactNode }) {
       setOwnPlan(found.own);
       if ('needsSetup' in found) {
         setNeedsSetup(true);
+        // Setup's own screens take over from here (step 4p, D722).
+        noteScreenReady();
         return;
       }
       setNeedsSetup(false);
@@ -360,9 +363,12 @@ export function PlanProvider({ children }: { readonly children: ReactNode }) {
       (home) => {
         if (current)
           setState({ status: 'ready', plan: loaded.plan, home, version: loaded.version });
+        // The first figures are worked out: the offline helper can start (step 4p, D722).
+        noteScreenReady();
       },
       () => {
         if (current) setState({ status: 'failed', plan: loaded.plan });
+        noteScreenReady();
       },
     );
     return () => {
@@ -702,6 +708,21 @@ export function PlanActionsOverride({
   readonly children: ReactNode;
 }) {
   return <ActionsContext.Provider value={value}>{children}</ActionsContext.Provider>;
+}
+
+/**
+ * Puts another plan under part of a screen: the speed page draws Home from
+ * the example plan held in memory this way, never from the phone's own
+ * database (step 4p, D724).
+ */
+export function PlanStateOverride({
+  value,
+  children,
+}: {
+  readonly value: PlanState;
+  readonly children: ReactNode;
+}) {
+  return <PlanContext.Provider value={value}>{children}</PlanContext.Provider>;
 }
 
 /** The plan as Home shows it. */

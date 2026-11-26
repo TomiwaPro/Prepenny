@@ -18,6 +18,11 @@ const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
   precacheOptions: {
     cleanupOutdatedCaches: true,
+    // How many files it fetches at once: Serwist's 10 left a first visit's
+    // download on a slow signal at 83 seconds, mostly each file's wait before
+    // it starts. It starts only once the screen has what it came for (D722),
+    // so more at once takes nothing from it (step 4p, D723).
+    concurrency: 32,
     // "/app/" is served by "/app/index.html", and "/app/plan" by "/app/plan/index.html".
     directoryIndex: 'index.html',
     // A screen for one record takes its id after a question mark (ARCHITECTURE.md 5),
