@@ -9,7 +9,7 @@
 // days (note_error_code).
 
 import { signedInClient } from './account.ts';
-import { screenName, thisVersion } from './support.ts';
+import { screenName, thisVersion } from './screen-name.ts';
 
 const CODE = /^[a-z0-9-]{1,40}$/;
 /** The same code from the same screen at most once in this long, from one phone. */

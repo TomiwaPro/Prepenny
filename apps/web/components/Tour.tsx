@@ -22,13 +22,12 @@ import { closeTour, keepTourCardGone, startTour, useTourOpen } from '../lib/tour
 import { NAV_TARGET, tourSteps } from '../lib/tour-steps.ts';
 import { strings } from '../strings/en-GB.ts';
 import styles from './Tour.module.css';
+// Home's heading, which takes focus when the tour ends with nothing else to go back to.
+import { HOME_HEADING_ID } from './tour-heading.ts';
 
 const t = strings.tour;
 /** Room left above a part brought into view. */
 const ABOVE = 16;
-/** Home's heading, which takes focus when the tour ends with nothing else to go back to. */
-export const HOME_HEADING_ID = 'home-heading';
-
 /** Resolves once a smooth scroll has stopped, or after a moment at most. */
 function scrolled(): Promise<void> {
   return new Promise((resolve) => {

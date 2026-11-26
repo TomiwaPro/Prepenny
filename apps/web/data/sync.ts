@@ -48,7 +48,7 @@ import type { ClashFacts, QueuedChange } from '../lib/clash.ts';
 import { noteErrorCode } from '../lib/error-codes.ts';
 import { copyOf, holidayMoves, newerCopy } from '../lib/holidays.ts';
 import { newId } from '../lib/ids.ts';
-import { HOME_MONTHS_AHEAD, planLookAhead } from '../lib/plan-input.ts';
+import { HOME_MONTHS_AHEAD, planLookAhead } from '../lib/look-ahead.ts';
 import { SETUP_LAYOUT, type SetupProgress, setupDone } from '../lib/setup-progress.ts';
 import {
   type DbWrite,

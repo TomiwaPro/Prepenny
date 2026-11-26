@@ -20,9 +20,13 @@
 
 import { signedInClient } from './account.ts';
 import { base64Of, type Picture, type PlanCopy } from './picture.ts';
+import { thisVersion } from './screen-name.ts';
 import { signInConfig } from './sign-in-config.ts';
 import { fetchWithTimeLimit } from './time-limit.ts';
 import { appVersion } from './version.ts';
+
+// Where the screen's name and the version are worked out (step 4p, D720).
+export { screenName, thisVersion } from './screen-name.ts';
 
 export type SupportKind = 'contact' | 'problem' | 'idea';
 
@@ -117,28 +121,6 @@ export function phoneType(description: string, touchPoints = 0): string {
 export function thisPhone(): string {
   if (typeof navigator === 'undefined') return 'Another device, Another browser';
   return phoneType(navigator.userAgent, navigator.maxTouchPoints ?? 0);
-}
-
-/** This copy of PrePenny's version, as support sees it: the build it came from. */
-export function thisVersion(): string {
-  const build = appVersion().build;
-  return /^[A-Za-z0-9._-]{1,40}$/.test(build) ? build : 'unknown';
-}
-
-/**
- * The screen a person is on, as a name support reads, from its address only:
- * "home", "coming-up", "help-sign-in-problems". Never what's after a "#",
- * where a debt's id is (D337), and never anything typed.
- */
-export function screenName(path: string): string {
-  const parts = path
-    .split(/[?#]/)[0]
-    ?.split('/')
-    .filter((part) => part !== '' && part !== 'app')
-    .map((part) => part.toLowerCase().replace(/[^a-z0-9-]/g, ''))
-    .filter((part) => part !== '');
-  const name = (parts ?? []).join('-').slice(0, 60).replace(/-+$/, '');
-  return name === '' ? 'home' : name;
 }
 
 /**

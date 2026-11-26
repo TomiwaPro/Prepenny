@@ -4,6 +4,7 @@
   "private": true,
   "description": "PrePenny's money engine: pure TypeScript, no screens, no network, no clock.",
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
     "./data/bank-holidays.json": "./data/bank-holidays.json",

@@ -12,12 +12,15 @@ import { useLockState } from '../lib/app-lock.ts';
 import { shortcutFor } from '../lib/shortcuts.ts';
 import { strings } from '../strings/en-GB.ts';
 import styles from './Actions.module.css';
-import { AddPaymentSheet } from './AddPaymentSheet.tsx';
-import { BudgetSheet } from './BudgetSheet.tsx';
-import { OvertimeSheet } from './OvertimeSheet.tsx';
+// Each fetched the first time it's opened, or once Home's figures show (step 4p, D720).
+import {
+  AddPaymentSheet,
+  BudgetSheet,
+  OvertimeSheet,
+  SpentSheet,
+  UpdateBalanceSheet,
+} from './LaterSheets.tsx';
 import { usePlan } from './PlanProvider.tsx';
-import { SpentSheet } from './SpentSheet.tsx';
-import { UpdateBalanceSheet } from './UpdateBalanceSheet.tsx';
 
 const actions = [
   { id: 'update-balance', label: strings.actions.updateBalance, main: true },
