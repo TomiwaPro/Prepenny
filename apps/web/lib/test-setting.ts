@@ -27,6 +27,13 @@ export interface TestSetting {
    * the new one (step 4h, lib/version.ts).
    */
   readonly version?: { readonly database: string; readonly build: string };
+  /**
+   * How many times slower the engine's background worker works, from 1 to
+   * 20 (step 4p, D718). The speed tests slow the page with Chrome's own
+   * setting to match a £150 to £250 phone, but Chrome can't slow a worker,
+   * so the worker is told to take as long as that phone would.
+   */
+  readonly workerSlower?: number;
 }
 
 /** Where the tests put the setting, with Playwright's `addInitScript`. */
@@ -40,11 +47,12 @@ export function testSetting(): TestSetting | null {
   if (navigator.webdriver !== true) return null;
   const value: unknown = Reflect.get(window, TEST_SETTING_KEY);
   if (value === null || typeof value !== 'object') return null;
-  const { today, plan, example, version } = value as {
+  const { today, plan, example, version, workerSlower } = value as {
     readonly today?: unknown;
     readonly plan?: unknown;
     readonly example?: unknown;
     readonly version?: { readonly database?: unknown; readonly build?: unknown } | null;
+    readonly workerSlower?: unknown;
   };
   return {
     ...(typeof today === 'string' && DATE.test(today) ? { today } : {}),
@@ -54,6 +62,12 @@ export function testSetting(): TestSetting | null {
     typeof version.build === 'string' &&
     !updatedInTest()
       ? { version: { database: version.database, build: version.build } }
+      : {}),
+    ...(typeof workerSlower === 'number' &&
+    Number.isFinite(workerSlower) &&
+    workerSlower >= 1 &&
+    workerSlower <= 20
+      ? { workerSlower }
       : {}),
   };
 }

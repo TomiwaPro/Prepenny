@@ -15,6 +15,7 @@ import { workOutPayView } from '../lib/pay-view.ts';
 import { preparePicture } from '../lib/picture.ts';
 import { workOutPlanView } from '../lib/plan-view.ts';
 import { workOutSetupView } from '../lib/setup-view.ts';
+import { timeTheEngine } from '../lib/speed-engine.ts';
 import { syncRecords, syncWrites } from '../lib/sync-work.ts';
 import { workOutWhatIfView } from '../lib/what-if-view.ts';
 import type { Answers, Ask, WorkRequest, WorkResponse } from './messages.ts';
@@ -70,13 +71,38 @@ function answer(ask: Exclude<Ask, { kind: 'picture' }>): Answers[Ask['kind']] {
       return replacedFacts(ask);
     case 'what-if':
       return workOutWhatIfView(ask.records, ask.today, ask.practice);
+    case 'speed-engine':
+      return timeTheEngine(ask.runs, ask.warmUp);
     default:
       throw new EngineInputError('bad-request', 'The worker was asked something it does not know.');
   }
 }
 
+/**
+ * How many times slower to work, in the end-to-end tests only (step 4p,
+ * D718): 1 everywhere else. Chrome slows the page's own work as a slower
+ * phone's would, but can't slow a worker. So, told by a page the tests
+ * drive (D201), the worker stays busy after each answer for as long again
+ * as the slower phone would have taken, before sending it.
+ */
+let slower = 1;
+
+function asSlowAsThePhone(started: number) {
+  if (slower <= 1) return;
+  const until = performance.now() + (performance.now() - started) * (slower - 1);
+  while (performance.now() < until) {
+    // Busy, as a slower phone's processor would still be.
+  }
+}
+
 scope.addEventListener('message', (event) => {
   const request = event.data;
+  if (request.kind === 'slower') {
+    if (Number.isFinite(request.times) && request.times >= 1 && request.times <= 20)
+      slower = request.times;
+    return;
+  }
+  const started = performance.now();
   if (request.kind === 'picture') {
     // A picture is drawn and saved here, off the screen, so it never waits for
     // the screen to be idle (step 4k). The engine's questions are answered
@@ -94,10 +120,13 @@ scope.addEventListener('message', (event) => {
     );
     return;
   }
+  let response: WorkResponse;
   try {
-    scope.postMessage({ id: request.id, ok: true, answer: answer(request) });
+    response = { id: request.id, ok: true, answer: answer(request) };
   } catch (error) {
     const code = error instanceof EngineInputError ? error.code : 'unexpected';
-    scope.postMessage({ id: request.id, ok: false, code });
+    response = { id: request.id, ok: false, code };
   }
+  asSlowAsThePhone(started);
+  scope.postMessage(response);
 });

@@ -4,12 +4,15 @@
 import type { EditCommand, PlanRecords } from '@prepenny/engine';
 import type { ActionsView } from '../lib/actions-view.ts';
 import type { BankShowsView } from '../lib/bank-shows.ts';
+import { takeEarlyWorker } from '../lib/early-worker.ts';
 import type { EditResult, PaymentNumbers } from '../lib/edit.ts';
 import type { HomeView } from '../lib/home.ts';
 import type { PayCommand, PayPreview } from '../lib/pay-preview.ts';
 import type { PaymentAt } from '../lib/payment-at.ts';
 import type { PlanView, PlanViewOptions } from '../lib/plan-view.ts';
 import type { SetupView } from '../lib/setup-view.ts';
+import type { EngineTimes } from '../lib/speed-engine.ts';
+import { testSetting } from '../lib/test-setting.ts';
 import type { Answers, Ask, WorkResponse } from './messages.ts';
 
 /** The worker's file, named by scripts/build-worker.ts after its contents (D170). */
@@ -53,7 +56,8 @@ function failAll(code: string) {
 function engineWorker(): Worker {
   if (worker !== null) return worker;
   if (WORKER_FILE === undefined) throw new EngineError('no-worker-file');
-  const started = new Worker(WORKER_FILE);
+  // The one the page started as it arrived, the first time (step 4p, D721).
+  const started = takeEarlyWorker() ?? new Worker(WORKER_FILE);
   started.addEventListener('message', (event: MessageEvent<WorkResponse>) => {
     const response = event.data;
     const request = waiting.get(response.id);
@@ -65,6 +69,9 @@ function engineWorker(): Worker {
   });
   started.addEventListener('messageerror', () => failAll('unreadable-answer'));
   started.addEventListener('error', () => failAll('worker'));
+  // The end-to-end speed tests only: the worker as slow as the phone they play (step 4p, D718).
+  const slower = testSetting()?.workerSlower;
+  if (slower !== undefined) started.postMessage({ kind: 'slower', times: slower });
   worker = started;
   return started;
 }
@@ -97,6 +104,11 @@ function ask<K extends Ask['kind']>(question: Extract<Ask, { kind: K }>): Promis
       reject(error instanceof EngineError ? error : new EngineError('worker'));
     }
   });
+}
+
+/** The speed check's engine part, timed in the background (step 4p). */
+export function timeTheEngineInBackground(runs: number, warmUp: number): Promise<EngineTimes> {
+  return ask({ kind: 'speed-engine', runs, warmUp });
 }
 
 /** Everything Home shows, worked out in the background. */

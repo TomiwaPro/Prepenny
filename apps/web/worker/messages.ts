@@ -18,6 +18,7 @@ import type { Chosen, Picture } from '../lib/picture.ts';
 import type { PlanView, PlanViewOptions } from '../lib/plan-view.ts';
 import type { SetupProgress } from '../lib/setup-progress.ts';
 import type { SetupView } from '../lib/setup-view.ts';
+import type { EngineTimes } from '../lib/speed-engine.ts';
 import type { DbWrite, FromRows, MirrorRow, SyncPlan } from '../lib/sync-rows.ts';
 import type { WhatIfView } from '../lib/what-if-view.ts';
 
@@ -124,6 +125,13 @@ export interface WhatIfAsk {
   readonly practice: readonly EditCommand[];
 }
 
+/** The speed check's engine part (step 4p): 24 months of 100 payments, timed run by run. */
+export interface SpeedEngineAsk {
+  readonly kind: 'speed-engine';
+  readonly runs: number;
+  readonly warmUp: number;
+}
+
 /** What a change to a job's details would do to paydays still to come (D154, step 2h). */
 export interface JobPreviewAsk {
   readonly kind: 'job-preview';
@@ -173,6 +181,7 @@ export type ClashFactsAsk = ReplacedAsk & { readonly kind: 'clash-facts' };
 
 export type Ask =
   | PictureAsk
+  | SpeedEngineAsk
   | SettleChangeAsk
   | ClashFactsAsk
   | SyncWritesAsk
@@ -215,9 +224,21 @@ export interface Answers {
   readonly settle: Settled;
   readonly 'clash-facts': ClashFacts;
   readonly picture: Chosen<Picture>;
+  readonly 'speed-engine': EngineTimes;
 }
 
-export type WorkRequest = Ask & { readonly id: number };
+/**
+ * The end-to-end tests only (step 4p, D718): how many times slower the
+ * worker works, as a slower phone's would. Chrome slows a page's own work
+ * for the tests, but refuses to slow a worker's ("only supported for
+ * pages, not workers"). Sent only by a page the tests drive (D201).
+ */
+export interface SlowerRequest {
+  readonly kind: 'slower';
+  readonly times: number;
+}
+
+export type WorkRequest = (Ask & { readonly id: number }) | SlowerRequest;
 
 export type WorkResponse =
   | { readonly id: number; readonly ok: true; readonly answer: Answers[Ask['kind']] }
