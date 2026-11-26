@@ -38,6 +38,8 @@ export const SCREENS = [
     heading: 'Take-home pay calculator',
     purpose: strings.pay.publicPurpose,
   },
+  // The speed check (step 4p), linked from nowhere: before it's run (e2e/speed-page.spec.ts has it after).
+  { path: '/speed/', heading: strings.speedCheck.heading, purpose: strings.speedCheck.purpose },
   { path: '/sign-in/', heading: 'Sign in', purpose: strings.signIn.signInPurpose },
   {
     path: '/sign-in/?to=sign-up&from=more',
