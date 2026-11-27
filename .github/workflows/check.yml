@@ -99,19 +99,28 @@ jobs:
         # or critical) that this change brings in fails this check, so a pull
         # request can't be merged with a green tick, and on main the live app
         # and the database aren't updated (deploy.yml and database.yml wait
-        # for this workflow). One already in pnpm-lock.yaml before the change
-        # (the pull request's base, or main's commit before this push) is a
-        # warning, as are less serious ones. Last, and even when a check above
-        # failed, so its answer is always there; it takes a few seconds.
+        # for this workflow). One already live is a warning, as are less
+        # serious ones: "already there" is the commit the live site was built
+        # from, as its version.json says, never just the commit before, which
+        # may itself have been stopped by this check (step 4q, D737). If the
+        # live site can't be read, every serious one counts as brought in.
+        # Last, and even when a check above failed, so its answer is always
+        # there; it takes a few seconds.
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        env:
-          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] \
-            && git fetch --quiet --no-tags --depth=1 origin "$BEFORE" \
-            && git show "$BEFORE:pnpm-lock.yaml" > "$RUNNER_TEMP/pnpm-lock-before.yaml"; then
+          live=$(curl --fail --silent --max-time 30 https://prepenny.co.uk/version.json \
+            | jq -r '.build // empty' || true)
+          before=""
+          if [[ "$live" =~ ^[0-9a-f]{7,40}$ ]] \
+            && git fetch --quiet --no-tags --depth=300 origin main \
+            && found=$(git rev-parse --verify --quiet "$live^{commit}"); then
+            before="$found"
+          fi
+          if [ -n "$before" ] && git show "$before:pnpm-lock.yaml" > "$RUNNER_TEMP/pnpm-lock-before.yaml"; then
+            echo "Compared with what's live: ${before::7}."
             node scripts/check-building-blocks.ts --before "$RUNNER_TEMP/pnpm-lock-before.yaml"
           else
+            echo "::warning title=Live version not found::Every serious problem counts as brought in."
             node scripts/check-building-blocks.ts
           fi
 
