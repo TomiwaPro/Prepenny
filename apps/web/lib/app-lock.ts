@@ -27,6 +27,11 @@ const ON_KEY = 'prepenny-app-lock';
 const TRIES_KEY = 'prepenny-app-lock-tries';
 /** For this tab: when the PIN was last typed, so an update that reloads the page straight after doesn't ask again. */
 const OPENED_KEY = 'prepenny-app-lock-opened';
+/**
+ * For this tab: when PrePenny last went into the background, so a page an
+ * update loads afresh there still counts the time away (step 4q).
+ */
+const HIDDEN_KEY = 'prepenny-app-lock-hidden';
 /** In the phone's database (the `device` table): the scrambled PIN. */
 const PIN_KEY = 'app-lock';
 
@@ -96,18 +101,48 @@ function setState(next: LockState) {
   for (const listener of listeners) listener();
 }
 
-/** Locked when PrePenny opens with the lock on, unless the PIN was typed just before an update loaded the page afresh. */
+/** When this tab last went into the background, if it's away now. */
+function hiddenSince(): number | null {
+  try {
+    const at = Number(sessionStorage.getItem(HIDDEN_KEY));
+    return Number.isFinite(at) && at > 0 && at <= Date.now() ? at : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Locked when PrePenny opens with the lock on, unless the PIN was typed just
+ * before an update loaded the page afresh. An update can load it afresh while
+ * PrePenny is in the background (step 4h): then it's covered, as any page
+ * away is, and the time away counts from when it went into the background,
+ * so coming back 5 minutes or more later asks for the PIN (step 4q).
+ */
 function firstState(): LockState {
   if (!lockOn()) return 'open';
   try {
     const opened = Number(sessionStorage.getItem(OPENED_KEY));
     if (updatedWithin(10_000) && Number.isFinite(opened) && Date.now() - opened < AWAY_MS) {
-      return 'open';
+      const away = hiddenSince();
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        hiddenAt = away ?? Date.now();
+        return 'covered';
+      }
+      return away !== null && Date.now() - away >= AWAY_MS ? 'locked' : 'open';
     }
   } catch {
     // Asked for, as on any opening.
   }
   return 'locked';
+}
+
+function noteHidden(at: number | null) {
+  try {
+    if (at === null) sessionStorage.removeItem(HIDDEN_KEY);
+    else sessionStorage.setItem(HIDDEN_KEY, String(at));
+  } catch {
+    // Without it, a page loaded afresh while away counts from its own start.
+  }
 }
 
 function watch() {
@@ -117,12 +152,14 @@ function watch() {
     if (!lockOn()) return;
     if (document.visibilityState === 'hidden') {
       hiddenAt = Date.now();
+      noteHidden(hiddenAt);
       // Covered at once, so the phone's picture of the app shows nothing of the plan.
       if (state === 'open') setState('covered');
       return;
     }
     const away = hiddenAt === null ? 0 : Date.now() - hiddenAt;
     hiddenAt = null;
+    noteHidden(null);
     if (state === 'locked') return;
     setState(away >= AWAY_MS ? 'locked' : 'open');
   });
