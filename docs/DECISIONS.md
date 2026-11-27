@@ -3,7 +3,7 @@
 Decisions made since the brief (`docs/BRIEF.md`). Where this file and the brief disagree, this file wins. Where `docs/VOICE.md` or `docs/DESIGN.md` is stricter than the brief, they win too (D36).
 
 D1 to D26 were agreed by the owner on 27 Oct 2026, before any code was written. D27 to D37 were agreed on 27 Oct 2026 as well, answering the questions left in `PLAN.md`. D38 to D74 were agreed on 27 Oct 2026 too: D38 to D58 are the proposals in `docs/ARCHITECTURE.md`, D59 to D68 answer the Phase 0 questions, and D69 to D74 come from the owner's review of the plan. D75 to D78 were decided while building step 1a, on 29 Oct 2026, and the owner confirmed D75 and D78 the same day. D79 to D85 were decided while building step 1b, on 29 Oct 2026, and the owner confirmed D79 and D81 to D84 the same day. D86 comes from the owner's review of step 1b, on 29 Oct 2026. D87 to D95 were decided while building step 1c, on 29 Oct 2026. D96 and D97 come from the owner's review of step 1c, on 29 Oct 2026, when the owner also confirmed D90 and D92. D98 to D103 were decided while building step 1d, on 29 Oct 2026; D101's minimum rule was set out by the owner. D104 to D106 come from the owner's review of step 1d, on 1 Nov 2026, when the owner also confirmed D98 to D103. D107 to D115 were decided while building step 1e, on 1 Nov 2026. D116 to D119 come from the owner's review of step 1e, on 1 Nov 2026. D120 was agreed by the owner while step 1f was being built, on 1 Nov 2026, and D121 to D128 were decided while building step 1f, the same day. D129 to D133 come from the owner's review of step 1f, on 3 Nov 2026, and D134 to D141 were decided while building step 1g, the same day. D142 to D148 come from the owner's review of step 1g, on 3 Nov 2026, and D149 to D157 were decided while building step 2a, the same day. D158 to D163 come from the owner's review of step 2a, on 3 Nov 2026, and D164 to D175 were decided while building step 2b, the same day. D176 to D182 come from the owner's review of step 2b, on 3 Nov 2026, and D183 to D189 were decided while building step 2c, the same day. D190 to D195 come from the owner's review of step 2c, on 3 Nov 2026, D196 is the owner's instruction for step 2d, and D197 to D203 were decided while building step 2d, the same day. D204 to D207 come from the owner's review of step 2d, on 4 Nov 2026, D208 to D214 are the owner's instructions for step 2d-2, and D215 was decided while building step 2d-2, the same day. D216 to D219 come from the owner's review of step 2d-2, on 4 Nov 2026, and D220 to D229 were decided while building step 2e, the same day. D230 to D233 come from the owner's review of step 2e, on 4 Nov 2026, and D234 to D246 were decided while building step 2f, the same day. D247 to D251 come from the owner's review of step 2f, on 4 Nov 2026, D252 to D260 were decided while building step 2g, the same day, D261 comes from the owner's instruction after step 2g was merged, D262 to D267 come from the owner's review of step 2g, on 4 Nov 2026, and D268 to D275 were decided while building step 2h, the same day. D276 to D287 come from the owner's review of step 2h, on 5 Nov 2026, and D288 to D299 were decided while building step 3a, the same day. D300 to D304 come from the owner's instructions and answers for step 3b, on 6 Nov 2026, D305 to D310 were decided while building step 3b, the same day, D311 to D313 come from the owner's reviewer during step 3b, and D314 from the outside review of step 3b, the same day. D315 to D320 are the owner's answers to step 3b's questions, on 7 Nov 2026, and D321 to D323 come from the owner's message the same day, which also confirmed D315 and D317 to D320 in writing. D324 to D329 are the owner's instructions for step 3c, on 7 Nov 2026, and D330 to D344 were decided while building step 3c, the same day. D345 comes from the owner's reviewer of step 3c, and D346 to D350 are the owner's answers to step 3c's questions, both on 7 Nov 2026. D351 to D354 are the owner's instructions for the step 3c fix, and D355 comes from its outside review, on 8 Nov 2026. D356 and D357 are the owner's decision for the shorter setup and the owner's answer about D352, and D358 to D360 were decided while building the shorter setup, all on 8 Nov 2026. D361 and D362 are the owner's answers about the shorter setup, and D363 and D364 come from the owner's reviewer, the same day. D365 to D374 were decided while building step 3d, offline changes and clashes, on 8 Nov 2026, and D375 comes from its outside review, the same day. D376 to D378 are the owner's answers to step 3d's questions, on 8 Nov 2026. D379 is the owner's answer in the instructions for step 3e, and D380 to D390 were decided while building step 3e, signed-in devices and extra security, on 9 Nov 2026. D391 to D396 are the owner's decisions and answers in the instructions for step 3e hardening, safer recovery, D397 and D398 were decided while building it, D399 comes from its outside review, and D400 from running every test, the same day. D401 and D402 are the owner's answers to step 3e hardening's questions, the same day. D403 to D411 come from step 3e-2 and the owner's change of plan, on 9 and 10 Nov 2026, and D412 to D425 from step 3f, on 10 Nov 2026. D426 to D434 are the owner's answers and instructions for step 3f-2, on 10 Nov 2026, D435 to D437 were decided while building it, and D438 comes from its outside review, the same day. D439 comes from the owner's review of step 3f-2 before merging, on 11 Nov 2026. D440 to D443 are the owner's decisions for the Home and wording polish, on 12 Nov 2026, and D444 and D445 were decided while building it, the same day. D446 to D452 are the owner's answers to its questions and instructions about the public repository, and D453 was decided while building them, the same day. D454 to D486 come from steps 3g and 3h, on 12 Nov 2026; each section says which are the owner's. D487 to D503 come from step 3i, Phase 3 checks, on 12 and 13 Nov 2026: D488 to D494 from its outside review. D508 and D509 are the owner's answers to step 3i's two questions, on 13 Nov 2026. D510 comes from the checks of the Phase 4 plan's pull request, on 13 and 14 Nov 2026. D511 to D513 are the owner's approval of Phase 4's steps and answers to its first two questions, on 14 Nov 2026. D514 to D524 come from step 4a, on 14 Nov 2026: D514 and D523 are the owner's. D525 and D526 are the owner's answer to question 24 and new rule for what to check by hand, on 14 Nov 2026, with the instructions for step 4b, and D527 to D531 were decided while building step 4b, the same day, and D532 comes from its outside review. D533 and D535 come from GitHub's runs of step 4b, and D534 is the owner's answer to question 25, on 15 Nov 2026. D536 to D544 come from step 4c, on 15 Nov 2026: D539 is the owner's. D545 and D546 are the owner's answers to questions 26 and 5, given with the instructions for step 4d on 16 Nov 2026, D547 to D554 come from building step 4d, and D555 to D557 are the owner's answers to step 4d's questions, on 17 Nov 2026.
-D558 comes from step 4d-2, the Next.js update, on 17 Nov 2026, and D559 from the owner's instruction for the same step, the front page's security policy on the live site. D560 to D565 are the owner's answers to questions 6, 7, 29 and 30 and instructions for step 4e, reminders, on 17 Nov 2026, and D566 to D573 were decided while building it, and D574 comes from its outside review, the same day. D575 is the owner's answer to question 8 with step 4f's instructions, on 18 Nov 2026, D576 to D582 were decided while building step 4f, and D583 comes from its outside review, the same day. D584 is the owner's answer to question 9 with step 4g's instructions, on 18 Nov 2026, and D585 to D591 were decided while building step 4g, the help centre, the same day. D592 and D593 are the owner's change to D585 and answer to question 31, on 19 Nov 2026. D594 to D600 come from step 4h, on 19 Nov 2026. D601 to D604, D611 and D612 are the owner's answers to questions 10, 11, 12 and 32 and instructions for step 4i, on 19 Nov 2026, and D605 to D610, D613 and D614 were decided while building it, and D615 comes from its outside review, and D616 from GitHub's end-to-end run on its pull request, the same day. D617 to D625 are the owner's answers to questions 13 and 14 and instructions for step 4j, support tools, on 20 Nov 2026, D626 to D629 the owner's answers for the new step 4n-2, the same day, and D630 to D636 were decided while building step 4j, and D637 and D638 come from its outside review, and D639 from its full end-to-end run, the same day. D640 to D642 are the owner's changes to step 4j before it was merged, on 21 Nov 2026. D643 to D651 come from step 4k, service status and four fixes from step 4j, on 21 Nov 2026, and D652 and D653 from GitHub's runs of its pull request. D654 to D665 come from step 4l, shared plans tidying up, on 22 Nov 2026, and D666 is the owner's answer to question 33, on 23 Nov 2026. D667 and D668 are the owner's answers to questions 17 and 18 with the instructions for step 4m, card limits, on 23 Nov 2026, and D669 to D675 were decided while building it, and D676 comes from its outside review, the same day. D677 to D679 are the owner's answers to questions 34, 35 and 36, on 24 Nov 2026, and D680 comes from GitHub's run of the same pull request. D681 is the owner's answer to question 19 with the instructions for step 4n, "Your bank shows less than PrePenny expected", on 24 Nov 2026, and D682 to D687 were decided while building it, the same day. D688 to D690 are the owner's answers to step 4n's questions 37 to 39, the same day. D691 was decided while running its tests again, the same day. D692 to D697 were decided while building part 1 of step 4n-2, Home charts, fewer words and the colour switch, on 25 Nov 2026, for the owner's approval. D698 is the owner's answer to question 40, the same day, and D699 to D701 were decided while building part 2, and D702 and D703 come from its outside review. D704 comes from the Check run on main after it was merged, and D705 from the end-to-end run of D704's pull request. D706 and D707 are the owner's answers to questions 20 and 21 with the instructions for step 4o, the accessibility check and design tidy-ups, on 25 Nov 2026, and D708 to D716 were decided while building it, the same day. Add new decisions at the end with the next number, the date and the reason. Never renumber or delete an entry; if a decision changes, add a new one that says which entry it replaces.
+D558 comes from step 4d-2, the Next.js update, on 17 Nov 2026, and D559 from the owner's instruction for the same step, the front page's security policy on the live site. D560 to D565 are the owner's answers to questions 6, 7, 29 and 30 and instructions for step 4e, reminders, on 17 Nov 2026, and D566 to D573 were decided while building it, and D574 comes from its outside review, the same day. D575 is the owner's answer to question 8 with step 4f's instructions, on 18 Nov 2026, D576 to D582 were decided while building step 4f, and D583 comes from its outside review, the same day. D584 is the owner's answer to question 9 with step 4g's instructions, on 18 Nov 2026, and D585 to D591 were decided while building step 4g, the help centre, the same day. D592 and D593 are the owner's change to D585 and answer to question 31, on 19 Nov 2026. D594 to D600 come from step 4h, on 19 Nov 2026. D601 to D604, D611 and D612 are the owner's answers to questions 10, 11, 12 and 32 and instructions for step 4i, on 19 Nov 2026, and D605 to D610, D613 and D614 were decided while building it, and D615 comes from its outside review, and D616 from GitHub's end-to-end run on its pull request, the same day. D617 to D625 are the owner's answers to questions 13 and 14 and instructions for step 4j, support tools, on 20 Nov 2026, D626 to D629 the owner's answers for the new step 4n-2, the same day, and D630 to D636 were decided while building step 4j, and D637 and D638 come from its outside review, and D639 from its full end-to-end run, the same day. D640 to D642 are the owner's changes to step 4j before it was merged, on 21 Nov 2026. D643 to D651 come from step 4k, service status and four fixes from step 4j, on 21 Nov 2026, and D652 and D653 from GitHub's runs of its pull request. D654 to D665 come from step 4l, shared plans tidying up, on 22 Nov 2026, and D666 is the owner's answer to question 33, on 23 Nov 2026. D667 and D668 are the owner's answers to questions 17 and 18 with the instructions for step 4m, card limits, on 23 Nov 2026, and D669 to D675 were decided while building it, and D676 comes from its outside review, the same day. D677 to D679 are the owner's answers to questions 34, 35 and 36, on 24 Nov 2026, and D680 comes from GitHub's run of the same pull request. D681 is the owner's answer to question 19 with the instructions for step 4n, "Your bank shows less than PrePenny expected", on 24 Nov 2026, and D682 to D687 were decided while building it, the same day. D688 to D690 are the owner's answers to step 4n's questions 37 to 39, the same day. D691 was decided while running its tests again, the same day. D692 to D697 were decided while building part 1 of step 4n-2, Home charts, fewer words and the colour switch, on 25 Nov 2026, for the owner's approval. D698 is the owner's answer to question 40, the same day, and D699 to D701 were decided while building part 2, and D702 and D703 come from its outside review. D704 comes from the Check run on main after it was merged, and D705 from the end-to-end run of D704's pull request. D706 and D707 are the owner's answers to questions 20 and 21 with the instructions for step 4o, the accessibility check and design tidy-ups, on 25 Nov 2026, and D708 to D716 were decided while building it, the same day. D717 is the owner's answer to question 22 with the instructions for step 4p, the speed check, on 26 Nov 2026, D718 to D725 were decided while building it, D726 comes from its outside review, D727 is the owner's change to the light and dark control, D728 was found by its speed tests, and D729 to D731 come from GitHub's checks on its pull request, on 27 Nov 2026. D732 to D748 come from step 4q, Phase 4 checks, on 27 Nov 2026: D732 to D740 from its outside review, and D748 is Phase 5's plan, proposed for the owner's approval. Add new decisions at the end with the next number, the date and the reason. Never renumber or delete an entry; if a decision changes, add a new one that says which entry it replaces.
 
 ## Money rules
 
@@ -9159,3 +9159,222 @@ Decided 27 Nov 2026 in step 4p, from the same pull request's end-to-end checks.
 Test: `scripts/workflows.test.ts`: every workflow that starts the local Supabase with its function runner builds the reminders file before `supabase start`. It fails on the workflow as it was.
 
 Why: a check that fails because of how fast GitHub's machine happens to be that day can stop the live app updating after a merge (D297).
+
+## Step 4q: Phase 4 checks
+
+D732 to D740 come from the outside review of everything Phase 4 added (steps 4a to 4p), on 27 Nov 2026: four reviewers, each reading one part of the code fresh (the database and server functions; the app's code that isn't screens; the screens, words and help articles; the engine and GitHub's workflows). They found 16 things. 15 are fixed, each with a test that fails without its fix; the 16th is a money rule, so it's question 41 for the owner. D741 and D742 are PLAN.md items 105 and 23, D743 and D744 the security test and the six journeys, and D745 to D748 the rest of the step.
+
+### D732. A shared budget's paydays come only from pay the person can read
+
+Decided 27 Nov 2026 in step 4q, from the outside review. Adds to D512.
+
+- **What was found.** A person's settings are theirs to write, their main pay included, and the step that works out a shared budget's paydays runs with the database's own rights. So Tom could name Jess's private pay as his own main pay, add a shared budget, and get a paydays row in his own name with the dates of her private pay: when it starts, how often, when it ends, and every payday she moved or removed. "Can view only" didn't stop it. Nothing else of her pay (no amount, name or note) was in it, and nothing was shown on Tom's screen, but the rows could be read through the Data API.
+- **Now** only series and one-off changes that are shared, or private to the person whose paydays they are, count. A family that isn't theirs to read gives no paydays at all. Jess's own paydays still reach Tom, the dates only, for a budget that follows her pay (D512).
+
+Test: `supabase/tests/database/52-phase-4-checks.test.sql` part 1 (2 of its checks fail without the fix), with `33-shared-budget-paydays.test.sql`'s 82 still passing.
+
+Why: CLAUDE.md's privacy rule: a partner never reads anything of the other's that wasn't shared.
+
+### D733. Support access ends as someone joins, and never goes to a plan on its way in
+
+Decided 27 Nov 2026 in step 4q, from the outside review. Adds to D617, D637 and D656.
+
+- **Giving support access holds the plan's own row** until it's saved. A new member's row names the plan, so a join being saved at the same moment waits for it, then ends it as D637 says; or access is given after the join, and Activity tells the person who joined. Before, access given while someone else's join was being saved could survive the join.
+- **The plan a person is in now is never one on its way into a shared plan** (step 4l's bringing a phone's plan in, D656). For those seconds the person was also a member of the plan being brought, joined last, so support access given then went to it and was deleted with it: the phone said support could see the plan, support saw nothing, and the partner wasn't told. Reminders and a partner's notifications go by the same plan, so they follow too.
+
+Test: `supabase/tests/database/52-phase-4-checks.test.sql` parts 2 and 3 (3 checks fail without the fixes). Two requests at the very same moment can't be made inside one database test, so part 2 checks the lock that makes them take turns.
+
+Why: D637: the plan support would see isn't the one it was given for.
+
+### D734. "? Why" over a form being filled in names its article, without a link
+
+Decided 27 Nov 2026 in step 4q, from the outside review. Changes D596 for one sheet.
+
+- The "? Why" over Update balance's ticking step linked to its help article. Following the link loaded another page, so the balance typed in and every tick were lost.
+- There, the sheet ends "More in Help: Updating your balance keeps your plan true to your bank", the article named, not linked. The other two "? Why" sheets, on Home and Coming up, keep their link: nothing is typed there.
+
+Test: `e2e/why.spec.ts` test 4 (the sheet has no link; it fails on the old build).
+
+Why: nothing typed is ever lost (brief Part 3, principle 4).
+
+### D735. A new day while PrePenny stays open
+
+Decided 27 Nov 2026 in step 4q, from the outside review.
+
+- **What was found.** PrePenny worked out "today" only when it opened. Left open overnight, as after a late shift, Update balance next morning offered only yesterday's payments to tick and saved the balance as checked yesterday, so a payday's pay that was already in the bank could be counted again, and the next update said "since" the wrong day. It had been so since Phase 2.
+- **Now** the plan is worked out again from the new today when PrePenny comes back on screen and once a minute while it's showing. Sam's example keeps Sun 25 Oct 2026 (D133).
+
+Test: `e2e/phase-4-checks.spec.ts` test 1 (opened at 11:57pm on Thu 26 Nov, then midnight passes: "Checked Thu 26 Nov", and the balance saved as checked on Fri 27 Nov); it fails on the old build.
+
+Why: always true to the bank (brief Part 3, principle 1).
+
+### D736. The app lock through an update, Light and Dark and updates, and notifications on signing out
+
+Decided 27 Nov 2026 in step 4q, from the outside review.
+
+- **The app lock holds when an update loads PrePenny afresh in the background** (step 4h, D594). The new page opened the plan if the PIN had been typed in the last 5 minutes, and never counted the time away, so a phone picked up hours later showed the plan without the PIN. Now the plan is covered, and the time away counts from when PrePenny went into the background (kept for the tab, in the browser's session store, holding a time only); back after 5 minutes or more, it asks for the PIN.
+- **A tick box or round button outside any form doesn't hold an update back.** Light and Dark on Home, More's colours and the Reminders screen's boxes save the moment they're tapped, but counted as "something typed and not sent", so after one tap an update never loaded by itself while Home was open. One inside a form, as in setup, still waits for its form.
+- **Signing out, deleting the account and forgetting the PIN close every notification PrePenny has shown on the phone**, as they can name payments and amounts. Brief 4.13: a shared or borrowed phone keeps nothing behind.
+
+Test: `test/unit/update-and-lock.test.ts` (5 of its 7 checks fail without the fixes).
+
+Why: the app lock and signing out are there so nobody else sees the plan (brief 4.13).
+
+### D737. The building-block check counts a problem as "already there" only if it's live
+
+Decided 27 Nov 2026 in step 4q, from the outside review. Replaces the part of D527 that compared with the commit before.
+
+- **What was found.** A serious known problem already in the commit before a push was only a warning (D527, D534). But that commit could itself have been stopped by this check, so the next, unrelated push let the problem go live.
+- **Now** "already there" is the commit the live site was built from, as its own `/version.json` says. If the live site can't be read, every serious problem counts as brought in, and the check says so.
+
+Test: `scripts/workflows.test.ts` (fails on the workflow as it was).
+
+Why: D527's reason for letting an existing problem through, that holding a change back wouldn't take it off the live site, only holds for one that's live.
+
+### D738. The Monday bank holiday job puts back the commit that's live
+
+Decided 27 Nov 2026 in step 4q, from the outside review. Changes D537.
+
+- When GOV.UK's list changes, the Monday job puts the live app online again with it. It took the newest commit whose checks passed, but Deploy can put an older commit online by hand to go back to it, which this would have undone.
+- Now it takes the commit the live site says it's built from, in its `/version.json`, and fails with a plain message if the site doesn't say.
+
+Test: `scripts/workflows.test.ts` (fails on the workflow as it was).
+
+Why: the job only refreshes the list; it never changes which version is live.
+
+### D739. "Take £40.00 off" is refused when the spending money changed before Done
+
+Decided 27 Nov 2026 in step 4q, from the outside review. Builds D682 and D685.
+
+- **What was found.** The offer is worked out when the balance is saved, and saved when **Done** is tapped. If another phone changed the spending money in between, the old change still went through, and the plan moved by a different amount from the one shown, while the bar said "£40.00 taken off your spending money." On Sam's plan: a partner changing Fri 6 Nov's £54.00 to £100.00 just this once made it take £86.00 off. And a week could be brought below what's spent in it, which D682 says never happens.
+- **Now** each part of the change carries the amount it was worked out from, and is refused if that's different now; and a week can't come down below what's spent in it, less what rolled over into it. Either refusal says D685's words: "Your spending money has changed since, so nothing was taken off. Update your balance again to see it."
+- The six engine tests that compare the offer's parts now name the amount each came from too. No expected figure changed.
+
+Test: `packages/engine/test/unit/bank-shows-less.test.ts`, "an offer worked out before the plan changed is refused" (its 3 tests fail without the fix).
+
+Why: never guess with people's money: the plan moves by exactly what the person was shown, or not at all.
+
+### D740. Four smaller things on screen
+
+Decided 27 Nov 2026 in step 4q, from the outside review.
+
+- **"Let support see my plan"**, when it's off, said "They never see amounts, payment names or notes without this.", but a screenshot or plan copy sent with Something looks wrong shows them. It says "PrePenny support can't see your plan now. Without this, they see only a screenshot or a copy of your plan that you send them."
+- **The help article on updating your balance** said someone who can view only is never asked to take money off; it's only a shared account's spending money. It says "With **Can view only**, PrePenny says what your bank shows for a shared account, but doesn't ask. For an account of your own, it asks as usual."
+- **Debts' Owed now** counted every open debt, and its "? Why" only those still owed, so a paid-off card still listed gave "6 debts." beside "You have 5 debts still owed." Both count the debts still owed, which are what the figure adds up.
+- **Help's search box** told screen readers it controlled the heading, not the list of articles, and the list was still called "Every article" while searching. It controls the list, called "Articles found" while searching.
+
+Test: `test/unit/phase-4-checks.test.ts` (the words), `e2e/phase-4-checks.spec.ts` tests 2 and 3; each fails without its fix.
+
+Why: VOICE.md: promises nobody can check are out, and words say exactly what the app does.
+
+### D741. PLAN.md item 105: a plan made on a phone whose clock was fast
+
+Decided 27 Nov 2026 in step 4q. Builds D366, D378 and D387, as item 105 suggested.
+
+- **What it was.** A plan made before signing in had its times (when a balance was updated, a payment ticked, a spend recorded, a record made) by the phone's own clock, as it hadn't heard the server's yet. On a phone an hour fast, a balance updated just after signing in looked older than the first, so Home kept showing the first balance for an hour, and Update balance's last step couldn't say what the bank showed.
+- **Now** the first time a phone hears the server's time, each plan on it that has never gone up to an account has its times moved by the difference, in the same save as keeping the difference, so it's done once. The whole plan moves by one amount, so its times keep their order, and never so far that its latest time passes the server's own time now, as the server never keeps a later time (D366): a backup imported from another phone, whose times were right, isn't pushed into the future by a slow clock. Sending the first copy, and bringing a phone's plan in (D656), ask the server's time first, so the times are put right before anything is sent. Sam's example is never sent, so it's left as it is. Forgetting everything on the phone forgets the difference too.
+- With the plan's times right, Update balance's step 2 no longer needs D688's exception on such a phone: the last step compares, as everywhere.
+
+Test: `test/unit/plan-times.test.ts` (fails without the fix), and `e2e/versions.spec.ts` ("D378"): an hour fast, the first balance is written by the server's clock, the update after signing in is the one Home shows, and the last step says "£7.54 less". All four runs pass, at 320px and 360px in light and dark.
+
+Why: item 105; always true to the bank.
+
+### D742. PLAN.md item 23: Jess's What if test checks the joint account too
+
+Decided 27 Nov 2026 in step 4q, the owner's answer to question 16 (D659).
+
+- Jess and Tom's What if test skips Jess's pay on Fri 27 Nov. The practice plan is now worked out by the engine from the same records with that payday skipped, every account, every day: Jess's account has £2,100.00 less from then on, the joint account £300.00 more, as no food month starts on that payday (D29, D108), and Tom's is unchanged. On the practice list, the joint account's Fri 27 Nov has the £600.00 from Jess and no food month, and what's left after Broadband, the day's last payment, is the practice plan's end of that day.
+- It found a question for the owner (question 42): What if lists only accounts whose lowest point or shortfall changes (D267), and then says "Your other accounts don't change." Here the joint account's balances change by £300.00 from Fri 27 Nov, but its lowest point, on Tue 10 Nov, doesn't, so the line isn't true for it.
+
+Test: `e2e/people.spec.ts`, Jess and Tom, in light and dark at 320px and 360px.
+
+Why: item 23.
+
+### D743. The security test covers everything Phase 4 added, each rule broken on purpose
+
+Decided 27 Nov 2026 in step 4q.
+
+- **New: steps 4i to 4k.** Jess writes to support three ways, signed in: Contact us, and Something looks wrong with a screenshot and with a copy of her plan, each naming her private account and payment. Then Tom, Alex (in no plan), someone signed out, Jess herself, and Tom once he can view only try every support step with her real ids and address, every part of the database that keeps support's records, through the Data API and as its own part, the status function and its own steps. Only support's own account, with two-step sign-in passed, reads her messages and files; support sees her plan only while she lets it, exactly as she sees it, never Tom's private records, and nothing once 7 days are over; Tom's choice changes only his own access; nobody else can act on her account; and the status function says only whether four parts work. It takes about a minute.
+- **Each Phase 4 rule broken on purpose**, in the local database, one at a time, with its security part run against it, then put back:
+
+| Rule broken | Part | What failed |
+| --- | --- | --- |
+| A phone's push address can be taken by someone else (step 4e) | step 4e | Tom took Jess's push address: 200, not refused |
+| Activity shows a partner what was private to the other (step 4f) | step 4f | Tom's notification named Jess's private change |
+| A budget can go on a card its readers can't see (step 4m) | step 4m | "Tom: a shared budget on her card is refused" got 200 |
+| One-off changes without their privacy rules (step 4n) | step 4n | Tom read Jess's private one-off changes |
+| Support's steps don't check it's support (step 4j) | steps 4i to 4k | "Tom: support_inbox" got 200 |
+| A picture or plan copy without support's check (step 4i) | steps 4i to 4k | "Tom: support_file" got 200 |
+| Support sees a plan without leave (step 4j) | steps 4i to 4k | "support sees no plan without leave" got 200 |
+| The status function's own step for anyone (step 4k) | steps 4i to 4k | "Tom: service_status" got 200 |
+
+  Activity's first break, taking off only the filter on which changes are listed, didn't make its check fail: each change's records keep a privacy filter of their own, so nothing private reached Tom. With every privacy condition in Activity taken off, it failed at once, as above.
+- Support's sign-in helpers for the tests move into `e2e/support-account.ts`, with a sign-in that has passed two-step sign-in, shared by the support tools' tests and the security test.
+
+Test: `e2e/security.spec.ts`, "steps 4i to 4k", at 360px against the local Supabase.
+
+Why: the owner's instruction for step 4q, and brief 8.7 test 2 for everything Phase 4 added.
+
+### D744. The six journeys go on with what Phase 4 added
+
+Decided 27 Nov 2026 in step 4q.
+
+After step 3i's journey (set up, signed up, two phones, a change made offline), each of the six people goes on, signed in, on the same two phones:
+
+- **Reminders:** the weekly summary is turned on, and the real reminders function, started as its scheduled job does on the next Sunday at 6pm, sends exactly the words the plan on the phone gives, worked out by the app's own reminder code. For Jess, with **When Tom changes something** on, Tom's payment from his phone arrives as "Tom added Window cleaner, −£12.00 on ...", a few minutes later, in Activity's words.
+- **Help:** searched and an article opened.
+- **Contact us** from the second phone, kept for support with its person and words.
+- **"Let support see my plan":** support sees every account in the plan while it's on, Tom is told in Activity for Jess's, and support sees nothing once it's ended.
+- **Card limits:** Sam types a £1,200.00 limit on his credit card, and both phones say "£420.99 of £1,200.00 used".
+- **"Your bank shows less":** on the second phone, the bank shows £10.00 less than the plan's end of today; what the last step says moved is taken off the spending money when there's any; every balance from today moves by what the bank shows, what was taken off is back by the end of the year ahead, and the first phone then shows exactly the second phone's balances, every day.
+
+Test: `e2e/journeys-signed-in.spec.ts`, each person at 320px in light and 360px in dark (D497).
+
+Why: the owner's instruction for step 4q: the six people's journeys again, with what Phase 4 added.
+
+### D745. The app's bank holiday files are read as JSON in every tool
+
+Decided 27 Nov 2026 in step 4q.
+
+- `lib/holidays.ts` reads the built-in copy of GOV.UK's list and its source note from two JSON files. Next.js and Vitest read them as they were, but Node, which runs the end-to-end tests, needs a JSON file's import marked `with { type: 'json' }`, so no end-to-end test could use the app's own plan code. Both imports are marked now. Nothing a phone gets changes: the build is the same.
+- So the journeys (D744) check the weekly summary against the words the app's own reminder code gives for the plan on the phone, rather than words written into the test by hand.
+
+Test: `e2e/journeys-signed-in.spec.ts`; `pnpm build`, the type checks and every app test pass with it.
+
+Why: the test should check what the app says, worked out the app's own way.
+
+### D746. `docs/TRY-PHASE-4.md` in one order
+
+Decided 27 Nov 2026 in step 4q, from the owner's instruction. Builds D526.
+
+- One walkthrough in five parts, each with its time and a good place to stop: **A**, on GitHub and Supabase (15 minutes); **B**, on the owner's own phone with Sam's example and no account (80 minutes); **C**, Jess and Tom with two test accounts, step by step from 4a to 4n, then step 4q's own checks (3 hours); **D**, what needs an evening, a morning, a second day or the next update (25 minutes over a few days); **E**, deleting the test accounts (2 minutes). About 5 hours in all.
+- Steps that said the same thing in different steps are there once: the Deploy run's live page check, Dependabot's list and alerts, the building-block check, and opening each screen with no signal. Steps written for a pull request's preview now say the live app, as every step is merged. Two details had changed since they were written, and are put right: the reminders job runs every minute since step 4f, and Update balance's "? Why" names its article without a link (D734).
+
+Why: the owner's instruction for step 4q: one sensible order, a time for each part, no duplicates, and the clean-up last.
+
+### D747. Every Phase 4 item is done, or has a named phase
+
+Decided 27 Nov 2026 in step 4q, from the owner's instruction.
+
+Every item in `PLAN.md`'s "Left for later phases" that named Phase 4, step 4q or "any time":
+
+- **Done in step 4q:** item 23 (D742) and item 105 (D741). Item 68 too: resend.com/pricing, read on 27 Nov 2026, says "30-day data retention" on the Free and Pro plans, so "gone within 30 days" stays, and launch checklist item 9 is done.
+- **Done in an earlier Phase 4 step, now marked:** item 97 (step 4p, D723).
+- **Step 4r**, the one Phase 4 step left: item 19, which waits for GOV.UK's 2027-28 rates.
+- **Moved to Phase 5:** item 51 (the preview job's minutes, with the preview database in step 5a); item 101 (two database test files that count the whole database, in step 5i: they pass on GitHub's fresh database).
+- **Moved to the owner's walkthrough:** item 99 (a real screenshot sent to the live app, Part C7).
+- **Closed, as they haven't happened again in any run Phase 4 recorded, here or on GitHub:** items 72, 81 and 92. If one happens again, it comes back with GitHub's trace.
+- **Accepted for good:** item 56 (Google can't be tried on the building computer's network; GitHub runs it) and item 84 (a copy of the site left running on the building computer).
+- Items 59 and 67 have Cloudflare's and Supabase's figures read on 27 Nov 2026 added, and stay with Phase 5 (steps 5h and 5a).
+
+Why: the owner's instruction for step 4q.
+
+### D748. Phase 5's plan, for the owner's approval
+
+Proposed 27 Nov 2026 in step 4q, from the owner's instruction. Waits for question 43.
+
+- Phase 5, ready to launch, in nine steps, written in `PLAN.md`: **5a** Supabase's paid plan and the preview database; **5b** subscriptions with Stripe in test mode; **5c** founders, referrals and a free month when money's tight; **5d** places for organisations; **5e** the front page, the Payday check and search engines; **5f** the privacy notice, terms and accessibility statement for a legal check; **5g** error reports, monitoring and counts; **5h** the real cheap-phone check, testing with three people and the launch checklist; **5i** Phase 5 checks. Each says what it builds and "You:" for what the owner does.
+- **Its costs** were read on each service's own page on 27 Nov 2026, and are in pounds at the Bank of England's spot rate for 26 Nov 2026, US$1.3110 to £1: Supabase Pro "From $25 / month" (£19.07) and a second project "from $10/mo" (£7.63), its custom domain "$10 per domain per month" (£7.63); Stripe "1.5% + 20p for standard UK cards" and Billing "0.7% of Billing volume"; Resend's Pro "$20/mo" (£15.26), only past 100 emails a day; Sentry's Developer plan free, Team "$26.00 /mo" (£19.83); UptimeRobot's Solo "$13" a month (£9.92), optional; Cloudflare's Workers Paid "a minimum charge of $5 USD per month" (£3.81), only if needed; the ICO's tier 1 fee £52 a year; a company £100 online; a trade mark £205 for one class and £60 for each more; a Samsung Galaxy A17 5G £219, only if none can be borrowed. Phase 6 adds Apple's "99 USD per membership year" (£75.51) and Google Play's "US$25 one-time registration fee" (£19.07). About £34 a month more once Phase 5 is done, plus Stripe's share of each payment.
+- **Questions 41 to 46** are in `PLAN.md`, each with a recommended answer and an example.
+
+Why: the owner's instruction for step 4q, from brief 4.17 and Part 9's Phase 5, the items marked for Phase 5, and the launch checklist.

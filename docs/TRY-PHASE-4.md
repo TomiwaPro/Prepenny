@@ -609,7 +609,7 @@ The steps, and adding it, device A:
 ### D4. A new day while PrePenny stays open (step 4q, 2 minutes)
 
 1. On device A, with your own plan, open PrePenny in the evening and leave it open on **Home**, with the phone locked, until the next morning.
-2. Unlock the phone. Within a minute, the balance card says "Checked" and yesterday's date, no longer "Checked today" (D735). Tap **Update balance**: step 3 lists anything due today to tick, and once saved, Home says "Checked today". If you don't want to save, tap **Close**.
+2. Pick up the phone and open PrePenny. Within a minute, the balance card says "Checked" and yesterday's date, no longer "Checked today" (D735). Tap **Update balance**: step 3 lists anything due today to tick, and once saved, Home says "Checked today". If you don't want to save, tap **Close**.
 
 ### D5. An open PrePenny updating itself (steps 4h and 4q, after the next merge, 10 minutes)
 
