@@ -24,7 +24,7 @@ import { quoted, signUpFromMore, sql } from './two-phones.ts';
 
 const t = strings.support;
 const p = t.problem;
-const INBOX = 'http://127.0.0.1:54324';
+const INBOX = 'http://127.0.0.1:24324';
 const CODE_SUBJECT = 'Your PrePenny code to send your message';
 const REPLY_SUBJECT = 'PrePenny has your message';
 const NOTICE_SUBJECT = "A message is waiting in PrePenny's support inbox";

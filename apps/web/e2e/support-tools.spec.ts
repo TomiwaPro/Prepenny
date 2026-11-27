@@ -56,7 +56,7 @@ import {
 const t = supportStrings.supportTools;
 const a = strings.supportAccess;
 const d = supportStrings.supportDashboard;
-const INBOX = 'http://127.0.0.1:54324';
+const INBOX = 'http://127.0.0.1:24324';
 /** Support's own account in these tests: one for every test, as there's one support (D617). */
 const SUPPORT = 'prepenny-support@example.com';
 

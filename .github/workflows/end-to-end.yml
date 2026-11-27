@@ -41,14 +41,6 @@ jobs:
       - name: Set up the Supabase command line (2.122.0, ARCHITECTURE.md 1.2)
         run: npm install --global supabase@2.122.0
 
-      - name: Keep the local Supabase's ports for it alone
-        # Linux gives outgoing connections, and servers that ask for any free
-        # port, a number from 32768 to 60999, which includes the local
-        # Supabase's 54320 to 54329. On step 3i's pull request one was taken
-        # just as the database started in the background, and it couldn't
-        # ("address already in use", D503). From 60000 up only, it never can be.
-        run: sudo sysctl -w net.ipv4.ip_local_port_range="60000 65000"
-
       - name: Start a local Supabase for the sign-in tests, in the background
         # The database, sign-in, its web address (kong), the test inbox
         # (mailpit), and from step 3c the Data API (postgrest) and the live
@@ -57,6 +49,8 @@ jobs:
         # are shared between the parts, as the others are, so no part runs
         # past its time (D389). Since step 3e hardening, with Supabase's
         # function runner too (edge-runtime), for the get-back-in function.
+        # Its ports, 24320 to 24329 (supabase/config.toml), are below 32768, so
+        # no other connection on the machine can be holding one (D729).
         run: |
           nohup bash -c 'supabase start --exclude postgres-meta,imgproxy,supavisor,studio,storage-api,logflare,vector \
             > "$RUNNER_TEMP/supabase-start.log" 2>&1; echo $? > "$RUNNER_TEMP/supabase-start.exit"' > /dev/null 2>&1 &

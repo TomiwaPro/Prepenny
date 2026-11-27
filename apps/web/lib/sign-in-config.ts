@@ -15,7 +15,7 @@
 
 /** The local Supabase of `supabase start` (supabase/config.toml), as `pnpm build:local` gives it. */
 export const LOCAL_SUPABASE = {
-  url: 'http://127.0.0.1:54321',
+  url: 'http://127.0.0.1:24321',
   key: 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH',
 } as const;
 

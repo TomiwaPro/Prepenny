@@ -6042,7 +6042,7 @@ Why: a person is told exactly what happened (brief 4.14), with the right amounts
 
 ### D503. The local Supabase's ports are kept for it alone on GitHub's machines
 
-Decided 13 Nov 2026 in step 3i, from its pull request's checks once it was marked ready.
+Decided 13 Nov 2026 in step 3i, from its pull request's checks once it was marked ready. **Replaced by D729 (27 Nov 2026): the local Supabase's ports are below any Linux hands out, as narrowing the range part-way through a job left connections made before it holding theirs.**
 
 - "Lint, type checks, tests and the database" failed on GitHub with lint, type checks and every test passed: the local database couldn't start, as port 54322 was "already in use" on GitHub's machine.
 - The cause: the database starts in the background while the install and the tests run (D300). Linux hands every outgoing connection, and every test server that asks for any free port, a number from 32768 to 60999, and the local Supabase's ports, 54320 to 54329, are in that range. So once in a while one is taken at the very moment the database starts. The earlier pushes of this pull request didn't meet it; this one did.
@@ -9118,3 +9118,18 @@ Test: `e2e/speed.spec.ts` ("an app screen at rest doesn't keep reading the phone
 
 Why: found by step 4p's own measurements; the brief asks for PrePenny to feel instant on a cheap phone (Part 3, principle 9).
 
+
+## Found by GitHub's checks on step 4p's pull request
+
+### D729. The local Supabase's ports are below any Linux hands out
+
+Decided 27 Nov 2026 in step 4p, from its pull request's end-to-end checks once it was marked ready. Replaces D503's way of keeping the ports clear.
+
+- **What failed.** Part 2 of 4: the local database on GitHub's machine couldn't start, as port 54322 was "already in use", so 103 of its sign-in tests couldn't reach Supabase. Every test that doesn't sign in passed, and parts 1, 3 and 4 started Supabase as usual.
+- **Why D503 didn't stop it.** Linux hands any outgoing connection a port from 32768 to 60999, and Supabase's usual ports, 54320 to 54329, are in that range. D503 narrowed the range to 60000 to 65000 from its own step on, but connections opened before that step (by GitHub's runner, the checkout and the Supabase download) keep the ports they were given, and one of them can still be holding 54322 when the database starts.
+- **Played on the building computer:** an ordinary outgoing connection holding port 54322, then `supabase start` with the old ports: "failed to bind host port 0.0.0.0:54322/tcp: address already in use", the same words as on GitHub. With the new ports and 54322 still held, it starts as usual.
+- **Now** the local Supabase uses 24320 to 24329 (`supabase/config.toml`): the API 24321, the database 24322, the inbox 24324. Below 32768, nothing is ever handed one, whenever it was opened, so the step that narrowed the range is gone from both workflows. The local build's address (`package.json`, `lib/sign-in-config.ts`) and the tests' inbox follow. Nothing is tried a second time, and nothing on a phone, on the live site or in the real database changes: these ports are only ever on GitHub's machines and the building computer.
+
+Test: `scripts/workflows.test.ts`: every port in `supabase/config.toml` is below 32768, and no workflow's own range takes one in. It fails on the ports as they were.
+
+Why: a check that fails because of what else the machine happens to be doing can stop the live app updating after a merge (D297).

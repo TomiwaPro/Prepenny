@@ -18,7 +18,7 @@ import {
 } from './setup.ts';
 
 /** The local test inbox's own address (supabase/config.toml, [local_smtp]). */
-const INBOX = 'http://127.0.0.1:54324';
+const INBOX = 'http://127.0.0.1:24324';
 
 /** The local database's container, from the project's name in supabase/config.toml. */
 const DATABASE_CONTAINER = 'supabase_db_prepenny';
