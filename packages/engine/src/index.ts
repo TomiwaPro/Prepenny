@@ -11,6 +11,7 @@
 // Step 1g: What if, the last day of work a payday covers, and speed.
 // Step 2a: commands for adding and changing records, and the owner's answers to step 1g.
 // Step 4n: "Your bank shows less than PrePenny expected", and taking it off spending money.
+// Step 4p: the speed check's plan, shared by the engine's speed test and the app's speed page.
 
 export { balanceAtEndOf, workOutPlan } from './balance/plan.ts';
 export { paidDate } from './balance/ticks.ts';
@@ -295,6 +296,12 @@ export {
   type Series,
   type SetAside,
 } from './schedule/types.ts';
+export {
+  SPEED_CHECK_MONTHS,
+  SPEED_CHECK_SERIES,
+  SPEED_CHECK_TODAY,
+  speedCheckPlan,
+} from './speed/speed-check-plan.ts';
 export { type BalanceDifference, balanceDifference } from './spending/difference.ts';
 export {
   isSpendingMoney,

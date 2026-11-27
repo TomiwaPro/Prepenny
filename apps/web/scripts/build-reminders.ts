@@ -9,7 +9,7 @@
 //
 // Usage: node scripts/build-reminders.ts
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { build } from 'esbuild';
 
@@ -30,7 +30,13 @@ const result = await build({
 const code = result.outputFiles[0]?.contents;
 if (code === undefined) throw new Error('esbuild gave no file for the reminders function.');
 mkdirSync(folder, { recursive: true });
+// Written whole, then put in place, so a local Supabase starting meanwhile
+// sees the old file or the new one, never half of one: the end-to-end
+// workflow builds it before starting Supabase, and building the app builds
+// it again while Supabase starts (D731).
+const writing = join(folder, `run.js.${process.pid}.tmp`);
 writeFileSync(
-  join(folder, 'run.js'),
+  writing,
   `// Built by apps/web/scripts/build-reminders.ts from apps/web/server/reminders.ts. Not edited by hand.\n${new TextDecoder().decode(code)}`,
 );
+renameSync(writing, join(folder, 'run.js'));

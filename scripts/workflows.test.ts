@@ -37,18 +37,59 @@ for (const name of workflows) {
   });
 }
 
-// Every workflow that starts the local Supabase first keeps its ports, 54320
-// to 54329, out of the range the machine hands out to other connections, so
-// none can be taken just as it starts (step 3i, D503).
+// The local Supabase's ports are ones no other connection on the machine can
+// be holding as it starts (step 4p, D729, in place of D503). Linux hands any
+// outgoing connection, and any server that asks for a free port, a port from
+// its "ip_local_port_range", 32768 to 60999 unless changed (the kernel's
+// Documentation/networking/ip-sysctl.rst). Narrowing that range part-way
+// through a job, as D503 did, leaves connections made before it as they are:
+// on step 4p's pull request one still held 54322, and the database couldn't
+// start. Below 32768, nothing is ever handed one.
+const LINUX_FIRST_PORT_HANDED_OUT = 32768;
+const settings = readFileSync(join(import.meta.dirname, '..', 'supabase', 'config.toml'), 'utf8');
+const supabasePorts = [...settings.matchAll(/^\s*[a-z_]*port\s*=\s*(\d+)/gm)].map((found) =>
+  Number(found[1]),
+);
+
+test('the local Supabase has ports to check', () => {
+  // The API, the database, its shadow, the pooler, Studio, the inbox,
+  // analytics and the function runner's inspector.
+  assert.ok(supabasePorts.length >= 8, `found ${supabasePorts.length}`);
+  assert.ok(supabasePorts.includes(24321), 'the API is on 24321');
+  assert.ok(supabasePorts.includes(24322), 'the database is on 24322');
+});
+
+test("the local Supabase's ports are below the ones Linux hands out", () => {
+  const handedOut = supabasePorts.filter((port) => port >= LINUX_FIRST_PORT_HANDED_OUT);
+  assert.deepEqual(handedOut, [], 'every port is below 32768');
+});
+
 for (const name of workflows) {
-  test(`${name} keeps the local Supabase's ports clear before starting it`, () => {
+  test(`${name} hands out none of the local Supabase's ports to other connections`, () => {
     const text = readFileSync(join(folder, name), 'utf8');
-    const starts = text.indexOf('supabase start');
-    if (starts < 0) return;
-    const range = /ip_local_port_range="(\d+) (\d+)"/.exec(text.slice(0, starts));
-    assert.ok(range !== null, `${name} sets the range before \`supabase start\``);
-    const [low, high] = [Number(range[1]), Number(range[2])];
-    assert.ok(low > 54329 || high < 54320, `${name}'s range leaves 54320 to 54329 out`);
+    for (const range of text.matchAll(/ip_local_port_range="(\d+) (\d+)"/g)) {
+      const [low, high] = [Number(range[1]), Number(range[2])];
+      const inside = supabasePorts.filter((port) => port >= low && port <= high);
+      assert.deepEqual(inside, [], `${name}'s range ${low} to ${high} leaves them out`);
+    }
+  });
+}
+
+// Every workflow that starts the local Supabase with its function runner
+// builds the reminders function's file first (step 4p, D731):
+// supabase/functions/reminders imports _built/run.js, and the function runner
+// won't start without it. Building the app builds it too, but only after the
+// local Supabase has started in the background, and on step 4p's pull request
+// a slow set-up let Supabase reach the function runner first.
+for (const name of workflows) {
+  test(`${name} builds the reminders function's file before starting the local Supabase`, () => {
+    const text = readFileSync(join(folder, name), 'utf8');
+    for (const start of text.matchAll(/supabase start --exclude ([a-z,-]+)/g)) {
+      if ((start[1] ?? '').split(',').includes('edge-runtime')) continue;
+      const built = text.search(/run: node (apps\/web\/)?scripts\/build-reminders\.ts/);
+      assert.ok(built >= 0, `${name} builds it`);
+      assert.ok(built < (start.index ?? 0), `${name} builds it before \`supabase start\``);
+    }
   });
 }
 

@@ -32,10 +32,10 @@ const NOT_GAPS: readonly (readonly [string, string, string])[] = [
   // The "?" button's tap area, 44px, which the words around it don't move for (D596).
   ['components/Why.module.css', '.button {', 'padding: 0 11px;'],
   ['components/Why.module.css', '.button {', 'margin: calc((var(--tap) - 1.375rem) / -2) -11px;'],
-  // The light and dark switch's tap area, 44px, which the PrePenny name's line doesn't grow for (D694).
+  // The light and dark control's tap area, 44px, which the PrePenny name's line doesn't grow for (D694, D727).
   [
     'components/ColourSwitch.module.css',
-    '.button {',
+    '.group {',
     'margin: -9px calc(-1 * var(--space-1)) -9px 0;',
   ],
   // Lines a round button up with the middle of its first line of words.

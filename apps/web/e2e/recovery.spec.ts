@@ -95,14 +95,14 @@ async function stopLinkTo(address: string): Promise<string> {
     .poll(
       async () => {
         const found = await fetch(
-          `http://127.0.0.1:54324/api/v1/search?query=${encodeURIComponent(`to:"${address}"`)}`,
+          `http://127.0.0.1:24324/api/v1/search?query=${encodeURIComponent(`to:"${address}"`)}`,
         );
         const { messages } = (await found.json()) as {
           messages: { ID: string; Subject: string }[];
         };
         for (const message of messages) {
           if (message.Subject !== ASKED_SUBJECT) continue;
-          const read = await fetch(`http://127.0.0.1:54324/api/v1/message/${message.ID}`);
+          const read = await fetch(`http://127.0.0.1:24324/api/v1/message/${message.ID}`);
           const { HTML } = (await read.json()) as { HTML: string };
           link = /href="([^"]*\/stop-get-back-in\/#[A-Za-z0-9_-]{43})"/.exec(HTML)?.[1];
           if (link !== undefined) return true;

@@ -441,7 +441,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       // Supabase's answer is kept, and the browser stops there, before Google.
       let toGoogle: URL | null = null;
       let authorize: URL | null = null;
-      await page.route('http://127.0.0.1:54321/auth/v1/authorize**', async (route) => {
+      await page.route('http://127.0.0.1:24321/auth/v1/authorize**', async (route) => {
         authorize = new URL(route.request().url());
         const response = await route.fetch({ maxRedirects: 0 });
         toGoogle = new URL(response.headers().location ?? 'about:blank');
@@ -476,7 +476,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         'prepenny-local-test.apps.googleusercontent.com',
       );
       expect(google2.searchParams.get('redirect_uri')).toBe(
-        'http://127.0.0.1:54321/auth/v1/callback',
+        'http://127.0.0.1:24321/auth/v1/callback',
       );
       expect(google2.searchParams.get('response_type')).toBe('code');
       expect(google2.searchParams.get('scope')?.split(' ')).toContain('email');
@@ -495,7 +495,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       page,
     }) => {
       // Supabase's public settings, as before the owner has done README.md's part C.
-      await page.route('http://127.0.0.1:54321/auth/v1/settings', async (route) => {
+      await page.route('http://127.0.0.1:24321/auth/v1/settings', async (route) => {
         const response = await route.fetch();
         const settings = (await response.json()) as { external: Record<string, boolean> };
         await route.fulfill({

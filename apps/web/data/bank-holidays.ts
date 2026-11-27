@@ -23,7 +23,7 @@ import {
   type PlanRecords,
 } from '@prepenny/engine';
 import { builtInCopy, copyOf, holidayMoves, newerCopy } from '../lib/holidays.ts';
-import { HOME_MONTHS_AHEAD, planLookAhead } from '../lib/plan-input.ts';
+import { HOME_MONTHS_AHEAD, planLookAhead } from '../lib/look-ahead.ts';
 import { fetchWithTimeLimit } from '../lib/time-limit.ts';
 import { type PrePennyDb, type StoredPlan, saveBankHolidays } from './db.ts';
 

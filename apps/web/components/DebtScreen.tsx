@@ -32,10 +32,12 @@ import { CompareCard } from './CompareCard.tsx';
 import { ConfirmSheet } from './ConfirmSheet.tsx';
 import { DebtSheet } from './DebtSheet.tsx';
 import { overLimitWords, paidOffWords, usedWords } from './DebtsScreen.tsx';
-import { EditSheet } from './EditSheet.tsx';
 import { Problem } from './Fields.tsx';
 import formStyles from './Form.module.css';
 import { focusUndoBar } from './focusUndo.ts';
+import { useWarmUp } from './Later.tsx';
+// Fetched the first time a payment is opened, or once the screen shows (step 4p, D720).
+import { EditSheet, SCREEN_SHEETS } from './LaterSheets.tsx';
 import { PaymentRow } from './PaymentRow.tsx';
 import { usePlanActions } from './PlanProvider.tsx';
 import { RateSheet } from './RateSheet.tsx';
@@ -419,6 +421,7 @@ function OneDebt({
 export function DebtScreen() {
   const id = useRecordId();
   const { view, version, failed } = useScreenView('debts');
+  useWarmUp(view !== null, SCREEN_SHEETS);
   const debt =
     view === null ? null : ([...view.debts, ...view.closed].find((one) => one.id === id) ?? null);
   const back = { label: t.back, href: '/app/debts/' };

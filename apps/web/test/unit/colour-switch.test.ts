@@ -1,6 +1,7 @@
-// Step 4n-2 (D627, D694): the switch at the top right of Home follows the
-// phone until it's tapped, then keeps Light or Dark on this phone, exactly as
-// the choice on More does, and "Match this phone" goes back to the phone.
+// Step 4n-2 (D627, D694, D727): the light and dark control at the top right
+// of Home follows the phone until it's tapped, then keeps Light or Dark on
+// this phone, exactly as the choice on More does, and "Match this phone" goes
+// back to the phone.
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {

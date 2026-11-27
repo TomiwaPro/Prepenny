@@ -498,7 +498,9 @@ export const strings = {
     heading: 'Home',
     /** What Home is for, in one plain sentence (D213). */
     purpose: "How much you have, how much you can spend, and what's due next.",
-    /** The light and dark switch at the top right (step 4n-2, D627): on is dark. */
+    /** The light and dark control at the top right (step 4n-2, D627; its look, D727): its name, and its two choices. */
+    colourChoice: 'Colours',
+    lightSwitch: 'Light',
     darkSwitch: 'Dark',
     checkedToday: (date: string) => `Checked today, ${date}`,
     checked: (date: string) => `Checked ${date}`,
@@ -3944,6 +3946,57 @@ export const strings = {
     undoMessage: 'Rent changed for this and all later ones.',
   },
 
+  /**
+   * The speed check (step 4p, D724): a page linked from nowhere, at
+   * /speed/, that times PrePenny on the phone it's opened on, with the
+   * example plan only, and sends nothing anywhere.
+   */
+  speedCheck: {
+    heading: 'Speed check',
+    /** What it's for, in one plain sentence (D213). */
+    purpose:
+      'Times how fast PrePenny is on this phone, using the example plan. Nothing is sent anywhere.',
+    start: 'Start the speed check',
+    startHint: 'Takes about 30 seconds. Keep this screen open until it finishes.',
+    again: 'Check again',
+    step: (step: number, of: number, what: string) => `Step ${step} of ${of}: ${what}`,
+    steps: {
+      phone: "this phone's speed",
+      engine: 'the engine',
+      home: 'Home opening',
+      charts: 'the charts',
+      change: 'a change',
+    },
+    /** Over the example plan while the check draws it. */
+    drawing: 'The example plan, as the check draws it',
+    resultsHeading: 'Results',
+    /** The phone's own score on the speed test Chrome uses to match phones (D717). */
+    phoneScore: (score: string) => `This phone's speed score: ${score}.`,
+    phoneCompared: 'A £150 to £250 phone, such as a Galaxy A15, scores about 900.',
+    timesFaster: (times: string) =>
+      `So this phone is about ${times} times as fast, and on that phone each time below would be about ${times} times longer.`,
+    timesSlower: (times: string) =>
+      `So this phone is about ${times} times slower, and on that phone each time below would be shorter.`,
+    aboutTheSame:
+      'So this phone is about as fast, and on that phone each time below would be about the same.',
+    engine: (time: string) => `The engine, 24 months of 100 payments: ${time}.`,
+    homeFirst: (time: string) => `Home opening, charts included, the first time: ${time}.`,
+    homeAgain: (time: string) => `Home opening again: ${time}.`,
+    charts: (time: string) => `The three charts drawn: ${time}.`,
+    change: (time: string) => `A change, Mark as paid, until the new figures show: ${time}.`,
+    aim: (time: string) => `Aim: under ${time}.`,
+    within: 'Within the aim.',
+    slower: 'Slower than the aim.',
+    middle: 'Each time is the middle of several tries.',
+    milliseconds: (count: string) => `${count} milliseconds`,
+    seconds: (count: string) => (count === '1' ? '1 second' : `${count} seconds`),
+    about: (version: string, phone: string) => `PrePenny ${version}, ${phone}.`,
+    copy: 'Copy the results',
+    copied: 'Copied.',
+    cantCopy: "Couldn't copy. Press and hold the results to copy them.",
+    failed:
+      "The check couldn't finish. Close this page, open it again and tap Start the speed check.",
+  },
   notFound: {
     heading: "This page isn't here",
     /** What it's for, in one plain sentence (D213, step 2h). */

@@ -102,7 +102,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const policy = headers['content-security-policy'] ?? '';
       expect(policy).not.toContain(',');
       expect(policy).toContain("script-src 'self' 'sha256-");
-      expect(policy).toContain("connect-src 'self' http://127.0.0.1:54321 ws://127.0.0.1:54321;");
+      expect(policy).toContain("connect-src 'self' http://127.0.0.1:24321 ws://127.0.0.1:24321;");
       expect(policy).toContain("worker-src 'none'");
       expect(policy).toContain("manifest-src 'none'");
 

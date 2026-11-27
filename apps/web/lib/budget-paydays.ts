@@ -15,7 +15,7 @@ import {
   parseDate,
 } from '@prepenny/engine';
 import { strings } from '../strings/en-GB.ts';
-import { settingsOf } from './plan-input.ts';
+import { settingsOf } from './look-ahead.ts';
 
 const t = strings.budgets;
 

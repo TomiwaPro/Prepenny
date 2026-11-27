@@ -31,7 +31,7 @@ const s = strings.share;
 const j = strings.join;
 const SCREENS = '../../docs/screens/3f';
 const SCREENS_2 = '../../docs/screens/3f-2';
-const INBOX = 'http://127.0.0.1:54324';
+const INBOX = 'http://127.0.0.1:24324';
 
 /** True for the one run that saves the screenshots: 360px, light. */
 const shoots = (info: TestInfo, colorScheme: string) =>

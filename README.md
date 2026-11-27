@@ -38,7 +38,7 @@ PrePenny is built from about 330 packages other people wrote: Next.js, React, Su
 
 GitHub's minutes cost money once the free ones are used, so the end-to-end tests wait until a pull request is ready. Claude Code opens each step's pull request as a **draft**, which gets the first set on every push, and marks it **Ready for review** when the step is done, which starts the end-to-end tests and the preview link. Every push after that runs both, and so does `main`, always, before anything goes live. A newer push stops the older checks on a pull request, never on `main`.
 
-To run them on a computer, install Node 24, pnpm 12, Docker and the Supabase command line (version 2.122.0), then run:
+To run them on a computer, install Node 24, pnpm 12, Docker and the Supabase command line (version 2.122.0), and openssl, which the speed tests use for their own test certificate (most computers have it already), then run:
 
 ```
 pnpm install

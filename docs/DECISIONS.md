@@ -6042,7 +6042,7 @@ Why: a person is told exactly what happened (brief 4.14), with the right amounts
 
 ### D503. The local Supabase's ports are kept for it alone on GitHub's machines
 
-Decided 13 Nov 2026 in step 3i, from its pull request's checks once it was marked ready.
+Decided 13 Nov 2026 in step 3i, from its pull request's checks once it was marked ready. **Replaced by D729 (27 Nov 2026): the local Supabase's ports are below any Linux hands out, as narrowing the range part-way through a job left connections made before it holding theirs.**
 
 - "Lint, type checks, tests and the database" failed on GitHub with lint, type checks and every test passed: the local database couldn't start, as port 54322 was "already in use" on GitHub's machine.
 - The cause: the database starts in the background while the install and the tests run (D300). Linux hands every outgoing connection, and every test server that asks for any free port, a number from 32768 to 60999, and the local Supabase's ports, 54320 to 54329, are in that range. So once in a while one is taken at the very moment the database starts. The earlier pushes of this pull request didn't meet it; this one did.
@@ -8929,3 +8929,233 @@ Decided 25 Nov 2026 in step 4o.
 - A budget bar's empty part, in the button border colour, is 1.2 to 1.5 to 1 against its panel, also kept: what's spent is the filled part, at 10.6 to 1 against it, with "£4.00 spent" and "£21.00 left" in words.
 
 Why: WCAG 1.4.11; the figures are never only in the picture (D697).
+
+## Step 4p: the speed check
+
+D717 is the owner's answer to question 22, given with the instructions for step 4p on 26 Nov 2026. D718 to D725 were decided while building it the same day, from measuring PrePenny on this computer's slowed browser.
+
+### D717. Question 22: this computer plays a £150 to £250 phone, and a speed page for the owner's own
+
+The owner's answer to question 22, 26 Nov 2026. Replaces D271's "4 times slower".
+
+- **The owner has a Samsung Galaxy S24 Ultra only**, a top phone, not a mid-range one. So:
+  - On the building computer, everything is timed with the browser slowed to match a typical mid-range Android, a £150 to £250 phone such as a Galaxy A15 or a Moto G, on a slow 4G signal (D719).
+  - The speed page (D724) is for a real phone: the owner runs it on the S24 Ultra, following `docs/TRY-PHASE-4.md`, step 4p.
+  - A run on a real mid-range phone moves to Phase 5, before launch (PLAN.md).
+- **How much the browser is slowed: Chrome's own calibration, aimed at a Galaxy A15.** Chrome's DevTools has a "Calibrate" button (Settings, Throttling, since Chrome 134) that runs Lighthouse's speed test, BenchmarkIndex, then slows the page step by step until it scores what a phone scores. Chrome's own code gives the phones: 1,000 for its "mid-tier mobile", a Pixel 5, and 264 for its "low-tier mobile", a Moto G Power (`front_end/panels/mobile_throttling/CalibrationController.ts`, in the `chrome-devtools-frontend` package). On Geekbench 6's single-core test a Galaxy A15 5G scores 664 (its listing reported by GSMArena and Notebookcheck), a Pixel 5 737 (Geekbench's own chart) and a Moto G55, £179 to £199 in the UK, 1,017 (Tech Advisor). So a £150 to £250 phone is from about 10% slower than Chrome's mid-tier phone to 40% faster. The browser is slowed to the slower end, the Galaxy A15: a score of 900, 10% under the Pixel 5's 1,000.
+- **On this computer**, which scores about 2,000, that's about 2 times slower. The calibration runs on whichever computer runs the tests, so GitHub's machines get their own slowdown. Two changes to DevTools' way, for a busy computer: each rate is the middle of three runs, as one 250 ms run varied by up to 40%, and the rate kept is the closest to 900 of those tried, within 5%.
+- **The old "4 times slower" (D271)** scored 420 here, a phone about half as fast as a Galaxy A15, and never slowed the engine at all (D718).
+- **For comparison, the S24 Ultra** scores about 2,300 on Geekbench 6 (Tom's Guide), about 3.5 times a Galaxy A15. The speed page measures the phone's own score and says how it compares.
+
+Test: `e2e/slow-phone.ts`, used by `e2e/speed.spec.ts`; each run writes the slowdown it chose to its notes.
+
+Why: the owner's answer. A slowdown worked out for the computer it runs on, against Chrome's own phones, can be checked; a fixed one can't.
+
+### D718. The engine's worker is slowed too, for the speed tests only
+
+Decided 26 Nov 2026 in step 4p.
+
+- **What was found.** Chrome slows a page, but refuses to slow a worker: "Operation is only supported for pages, not workers". The engine works in one (D170), so in every slowed timing since step 2h the engine ran at the computer's full speed.
+- **Now** the speed tests measure a worker's own score too, and tell the app's worker, through the tests' setting (D201), how many times slower to be. After each answer it stays busy for as long again as that phone would have taken. It's read only in a browser driven by test software, from 1 to 20 times, and nothing on screen, no address and nothing kept on the phone can turn it on.
+
+Test: `test/unit/speed.test.ts` (only test software reaches it, only from 1 to 20).
+
+Why: the engine's time is most of what a change waits for, so it must be slowed as the page is.
+
+### D719. Slow 4G as one link, over HTTP/2 as Cloudflare serves the site
+
+Decided 26 Nov 2026 in step 4p.
+
+- **The signal: Lighthouse's slow 4G**: 150 ms there and back, 1.6 Mbps down and 750 kbps up, which Lighthouse's documentation says is "roughly the bottom 25% of 4G connections and top 25% of 3G connections".
+- **As one link for everything the phone downloads.** Chrome's own setting applies it to each request on its own, delaying each by 562.5 ms. Lighthouse's documentation says this "isn't highly accurate", as a real signal delays packets, not requests, and that throttling the link itself is the most accurate. Chrome's setting also treats the page, the engine's worker and the offline helper as three separate connections, so they never compete for the signal as they do on a phone, and it made the offline helper's 301 small files take 72 seconds where the link itself allows about 10. So the speed tests put a small front in front of the site (`e2e/http2-front.ts`): a new connection waits two round trips for its handshakes (TCP's and TLS 1.3's), each request reaches the site half a round trip after it's sent, and every byte back shares one 1.6 Mbps link.
+- **Over HTTP/2.** The site on this computer (Wrangler) speaks HTTP/1.1, where a browser fetches 6 files at a time; Cloudflare speaks HTTP/2, where it asks for all of them at once. With Chrome's setting, that alone made the first visit 7.3 seconds instead of 6.0. The front speaks HTTP/2, with a certificate made by openssl for the test and thrown away after.
+
+Test: `e2e/speed.spec.ts`.
+
+Why: the owner asked for slow 4G, and for the times a real phone would see. A link shared as a phone's is shared also shows when one download holds up another, which is what step 4p found and fixed (D722).
+
+### D720. Home downloads less before it can show its figures
+
+Decided 26 Nov 2026 in step 4p.
+
+- **What was found.** On a first visit on slow 4G, Home's figures took 6.0 seconds (Chrome's setting, over HTTP/2), against the 5-second aim (D725). Before them came 20 script files, 326 KB as sent, and in them the whole engine (157 KB before compression), though the page only needs a few of its small helpers, every sheet Home can open, and Something looks wrong's form with the code that reads pictures.
+- **Now:**
+  - Each sheet Home opens (Update balance, Add a payment, I spent, Overtime or missed shift, a budget, Add an account, a payment's sheet) and Something looks wrong's sheet is fetched the first time it's opened, or once Home's figures are on screen, whichever comes first, so a tap a moment later opens it at once, as before (`components/Later.tsx`, `components/LaterSheets.tsx`). Coming up and a debt's page fetch a payment's sheet and Something looks wrong's the same way; any other screen fetches Something looks wrong's when it's first opened. The tour is fetched as soon as Home's figures are on screen, as it listens for being started. Once opened, a sheet stays, as it always did. If one can't be fetched, as when the signal drops on a very first visit, it closes again, so the next tap tries again; the tour tries again by itself 5 seconds later. With the offline helper in charge, every part is on the phone already.
+  - The engine says it has no side effects (`packages/engine/package.json`), which its purity rule already makes true, and two small helpers move into files of their own (`lib/look-ahead.ts`, `lib/screen-name.ts`), so the sync code no longer brings the whole engine and the support form with it.
+  - Home's scripts: 17 files, 258 KB as sent. With D721, the first visit's figures show at 4.8 seconds with Chrome's setting, and at 3.6 seconds on the one link (D719).
+- **Left as it is:** Next.js and React (about 465 KB before compression), the words file (136 KB, one file for every screen, as VOICE.md asks), the phone's database library (96 KB), the sync code (55 KB, which a signed-in phone needs at once; making it later would change step 3c's sync) and the 2026-27 tax year file, which the engine's payment checks bring (about 5 KB as sent).
+
+Test: `e2e/speed.spec.ts` ("what Home downloads before its figures stays small"): Home's scripts at most 280 KB as sent, and none of the engine's editing or Something looks wrong's form in them; and the first visit within its 5 seconds.
+
+Why: on a slow signal, every byte before the figures is time before the figures.
+
+### D721. The engine's worker starts as the page arrives
+
+Decided 26 Nov 2026 in step 4p.
+
+- **What was found.** On a first visit, the app asked for the engine's worker only once all its own scripts had arrived and it had read the phone's database, 4.8 seconds in, and its file took another second to arrive.
+- **Now** the app's pages start the worker themselves, with a few words of script written into each, as the page is read (`lib/early-worker.ts`, `app/app/layout.tsx`), so its file downloads alongside the app's own. The app takes it over when it first needs one; one that failed before then is ended, and the app starts its own, as before. Only the app's screens (`/app/`) start one.
+
+Test: `e2e/speed.spec.ts` (the worker's file is asked for before the page has finished loading), `test/unit/speed.test.ts`.
+
+Why: about a second off the first visit.
+
+### D722. The offline helper waits until the screen has what it came for
+
+Decided 26 Nov 2026 in step 4p. Adds to the offline helper (brief Part 6, step 2b).
+
+- **What was found.** The offline helper was put on the phone as soon as the app started, 4.7 seconds into a first visit, before Home's figures, and began downloading the whole app, 1.8 MB, while Home was still waiting for its own files. On a phone they share one signal.
+- **Now** it's put on the phone once the screen has what it came for: on the app's screens, once the plan's figures are first worked out (or can't be, or setup takes over); anywhere else, once the page has loaded; and by 15 seconds at the latest (`lib/screen-ready.ts`). An app screen says it's one as it's first drawn, so a mistyped address under `/app/`, which shows the not-found page, waits only for its load. The speed page never puts it on the phone (D724).
+
+Test: `e2e/speed.spec.ts` (the helper's first download starts after Home's figures), `test/unit/speed.test.ts`.
+
+Why: what the person came for comes first; offline use follows a few seconds later.
+
+### D723. The offline helper keeps 37 fewer files, and fetches 32 at once
+
+Decided 26 Nov 2026 in step 4p.
+
+- **Left out:** Next.js's `__next._full.txt` for each of the 37 screens, which it writes for a server to send: its code in the browser never asks for one, as moving between screens takes `__next._tree.txt` and the screen's own part, and `index.txt` for a move made by the app's code (checked by watching every request while moving between screens, and in Next.js's own code). Next.js's scripts for old browsers, marked `noModule` in every page, which the browsers PrePenny works in never fetch (110 KB).
+- **32 files at once**, where Serwist fetches 10: as it starts only once Home is usable (D722), more at once takes nothing from it.
+- **Measured on the one link (D719):** the first visit's download, about 300 files and 1.8 MB, takes 25 seconds once it starts; an update, 177 files and 646 KB, takes 17 seconds. Each update still downloads every page again, as each page names the build it belongs to; making the build's name stay the same would lose Next.js's own check that a page and its scripts are the same version, so it's kept.
+
+Test: `e2e/speed.spec.ts` ("the offline helper leaves out what no browser asks for", the first visit's and the update's downloads within a minute); every screen still works with no signal (`e2e/offline.spec.ts`).
+
+Why: the aim (D725) is that a one-minute visit leaves PrePenny working with no signal, on a first visit and after an update.
+
+### D724. The speed page
+
+Decided 26 Nov 2026 in step 4p, from the owner's instruction.
+
+- **At `/speed/`, linked from nowhere** in the app or the website, and search engines are asked to leave it out. Like every page, it's in the offline helper's download, so it opens with no signal too (D269, D270), but it never puts the offline helper on the phone itself: on a phone that hasn't got PrePenny yet, its 1.8 MB download would run while the check is timing.
+- **Sam's example only, never anyone's own plan.** It holds the example in memory and never opens the phone's database, so it can't read or change a plan, and nothing is sent anywhere: it times the app's own code, on the phone.
+- **"Start the speed check"** times, each the middle of several tries:
+  1. This phone's speed score, on the same test Chrome uses to match phones (D717), beside a Galaxy A15's 900, and how many times faster or slower that makes it.
+  2. Home opening, charts included: the real Home, drawn from the example, worked out in the app's own worker, from its skeleton until its figures and charts are on screen. The first time includes starting the worker; then again.
+  3. The three charts drawn on their own.
+  4. A change: Mark as paid on Family loan, made by the engine as the app makes it, until Home's new figures are on screen.
+  5. The engine: brief 5.8's 24 months of 100 payments, in the app's own worker, the middle of 20 runs after 5 to warm up. It's the same plan the engine's own test times (`speedCheckPlan`, in the engine).
+- **The results in plain words**, each with its aim and "Within the aim." or "Slower than the aim.", and **Copy the results**, which copies them as text with PrePenny's version and the kind of phone.
+- While it runs, the example's Home is drawn where it can't be tapped or read out, as it's only there to be timed; when it's done, it goes.
+
+Test: `e2e/speed-page.spec.ts` (at 320px and 360px, in light and dark, with axe and very large text; it never opens the phone's database, leaves what's kept on the phone as it was, sends nothing, copies its results, and is linked from nowhere), the every-screen checks (`e2e/every-screen.ts`), `e2e/speed.spec.ts` (each time within its aim on a slowed phone), `test/unit/speed.test.ts`.
+
+Why: the owner's instruction, for a real phone.
+
+### D725. The aims, and where each comes from
+
+Decided 26 Nov 2026 in step 4p. Replaces D271's bounds of 6, 3 and 2 seconds, which left room for GitHub's machines rather than saying what a person needs; the calibration (D717) now does that.
+
+| What | Aim | Where it comes from |
+| --- | --- | --- |
+| The engine, 24 months of 100 payments | under 50 ms | Brief 5.8 |
+| First visit on slow 4G, until Home's figures show | under 5 s | Google's RAIL model: interactive within 5 seconds on a mid-range phone, on an even slower 3G signal |
+| Home from cold (the browser closed, PrePenny opened from the phone) | under 2 s | RAIL: "for subsequent loads, a good target is to load the page in under 2 seconds" |
+| Home from warm (opened again while the browser is running) | under 1 s | Nielsen, "Response Times: The 3 Important Limits": 1 second keeps someone's train of thought |
+| A change's new figures | under 1 s | The same 1 second |
+| A tap's answer on screen | under 200 ms | Google's Interaction to Next Paint: 200 ms or less is good |
+| The three charts drawn | under 50 ms | A task over 50 ms holds up a tap (W3C Long Tasks; RAIL's 50 ms) |
+| Scrolling Coming up, a year of paydays open | 95% of frames on time for a 60 Hz screen, and no long frame of PrePenny's own work | RAIL: a frame every 16 ms; a frame over 50 ms is long (W3C Long Animation Frames). Chrome's slowdown pauses the page itself now and then, which a phone doesn't, so the test fails below 90%, and on any long frame of PrePenny's own |
+| The offline helper's download, on a first visit and after an update | under 1 minute | Brief Part 1: "in under a minute, knows what this pay has to cover": by the end of that minute, PrePenny works with no signal |
+| What Home downloads before its figures | no more than 280 KB of scripts | No standard of its own: what step 4p brought it to, 258 KB, with room for a little more |
+
+**Measured on this computer**, slowed to a Galaxy A15 (D717: the page 2.2 times, the worker 1.4 times on that run) on the one link (D719), in `e2e/speed.spec.ts` on 26 Nov 2026, after the outside review (D726): the first visit's figures at 3.7 s, with 365 KB downloaded; the offline helper starting after them, at 4.0 s, done 25 s later; Home from cold 0.69 s and from warm 0.50 s; a change's new figures 0.41 s, and the slowest tap 64 ms; an update's download 17 s, 177 files and 645 KB; scrolling 95% to 98% of frames on time over four runs, with no long frame of PrePenny's own, and 99% with no long frame at all once the database loop below was fixed (D728); and on the speed page, the engine 6.8 ms, Home 133 ms the first time and 38 ms again, the charts 17 ms and a change 16 ms. Before step 4p's fixes, with Chrome's own setting, the first visit was 6.0 s, and the offline helper started before Home's figures.
+
+Test: `e2e/speed.spec.ts` and `e2e/speed-page.spec.ts` fail when an aim is missed. The engine's own test keeps its 12 ms on this computer (D134, D354).
+
+Why: the owner asked for an aim for each, with where it comes from.
+
+## From the outside review of step 4p
+
+### D726. What the outside review of step 4p changed
+
+Decided 26 Nov 2026 in step 4p, from an outside review of its code. Each is fixed, with a test where one can show it.
+
+- **The speed page's engine time wasn't slowed in the tests.** The worker timed each run itself, before its slowdown (D718) was added, so on the slowed browser the engine's time was the computer's own. Each run is now timed as the slower phone would take it, in the tests only; on a real phone the times are its own. D725's figure for it was measured again.
+- **The tour could never arrive after a failed fetch**, as it's always wanted and has nothing to close: it now tries again by itself 5 seconds later (D720).
+- **Something looks wrong's sheet wasn't fetched ahead**, though D720 said so: it now is, on Home, Coming up and a debt's page.
+- **The speed page put the offline helper on a phone that hadn't got it**, so its download could run while the check was timing: it no longer does (D724). D724 also said the page wasn't in the helper's download, though its code was. The end-to-end run then found that leaving the page out broke the rule that every page opens with no signal after one visit (D269, D270), so the page is in the download, about 12 KB as sent, and D723 and D724 say so.
+- **A mistyped address under `/app/`** waited 15 seconds before the offline helper started, as only the address said it was an app screen: the app's screens now say so themselves (D722).
+- **The speed tests' own set-up** could leave the site or its front running after a failure, keep a failed calibration for every later test, read an old DevTools port from the phone's profile, and let a download called off on the slow link throw an error or keep its place on the link. Each is fixed.
+- **Three wording edge cases on the speed page**: a phone about as fast as a Galaxy A15 now says so, rather than "about 1.0 times as fast"; a time under 100 ms shows to a tenth of a millisecond, and "Within the aim" goes by the number shown, so "50 milliseconds" is never within an aim of 50; and a time just under a second shows as "1 second", not "1000 milliseconds".
+
+Checked and fine, by the same review: leaving out `__next._full.txt` (the app's code in the browser never asks for one), the worker the page starts (an error before the app takes it over is noticed), the offline helper registering exactly once on every kind of page, the test-only slowdown out of reach of people's browsers, the sheets opening already open with their state kept, and the speed page never opening the phone's database.
+
+Test: `test/unit/speed.test.ts` (the wording, an app screen saying so), `e2e/speed.spec.ts`, `e2e/speed-page.spec.ts`.
+
+Why: an outside review before every stop (CLAUDE.md).
+
+## The owner's change to the light and dark control
+
+### D727. Light and Dark, side by side, at the top right of Home
+
+The owner's instruction, 26 Nov 2026, during step 4p. Replaces D694's look: a switch with "Dark" and a knob. What it does stays as D694 says.
+
+- **Both words with their icons:** **Light** with a sun and **Dark** with a moon. Only the icon of the colours showing sits in a filled circle (navy with a cream sun in light colours, cream with a navy moon in dark); the words stay plain. The owner wrote the icons as "☀" and "☾"; many phones draw those characters as emoji, which VOICE.md and DESIGN.md rule out, so they're PrePenny's own drawn sun and moon, the ones the switch had.
+- **A tap on either side changes to it.** A tap lights up only the icon tapped, in the active navigation pill's colour: no flash or box over the icon and its word together, and the words can't be picked up as text.
+- **It still follows the phone until tapped**, and **Match this phone** stays in More, under Colours. Each side is 44px to tap, and the PrePenny name's line is no taller (D442).
+- **Screen readers** hear a group named "Colours" with two round buttons: "Light, radio button, selected" or "Dark, radio button, selected" (some phones say "checked"). The keyboard reaches it with Tab, shows the 3px focus outline round the side it's on, and changes it with the arrow keys.
+- **As before**, the filled circle follows the same rules as the colours, so it's right before PrePenny's code runs and never jumps when Home opens.
+
+Pictures before and after, at 320px and 360px in light and dark: `docs/screens/4p/colour-switch-before-*.png` and `colour-switch-after-*.png`.
+
+Test: `e2e/colour-choice.spec.ts` (at 320px and 360px, in light and dark, with axe and text at 200%: both words and pictures, the filled circle, a press lighting only the icon, no tap box, words not picked up, a tap on the word, the keyboard and its outline), `e2e/charts.spec.ts` test 3 (following the phone, the choice kept, More the same), `test/unit/spacing.test.ts`.
+
+Why: the owner's instruction.
+
+## Found by the speed tests during step 4p
+
+### D728. No app screen reads the phone's database in a loop any more
+
+Decided 26 Nov 2026 in step 4p, from the scrolling test (D725).
+
+- **What was found.** On one run, Coming up's scrolling had long frames with PrePenny's own work in them: reading the phone's database. Traced, every app screen was opening the database and reading every plan on it about 600 times a second, all the time, whatever the person was doing: 5,757 times in a 9-second scroll. On a phone that's battery and processor spent for nothing, and the reason a scroll or a tap could stutter. It had been so since step 3d.
+- **Why.** The messages about a change another phone made (step 3d, `data/clashes.ts`) gave React a new way to listen on every drawing of the screen, so React stopped and started listening each time; each start was a "first listener", which made the store look again; and each look, finding nothing, kept a new empty list, which counted as a change and drew the screen again.
+- **Now** the store gives React the same way to listen every time, so it listens once while the screen is open, and "nothing to show" is always the same empty list, so a look that finds nothing changes nothing. The other stores React listens to were checked: none starts work when listened to.
+- **Measured since:** scrolling Coming up with a year of paydays open, 99% of frames on time and no long frame at all.
+
+Test: `e2e/speed.spec.ts` ("an app screen at rest doesn't keep reading the phone's database": at most 3 openings in 3 seconds on Home, Coming up, Debts and More), and the scrolling test.
+
+Why: found by step 4p's own measurements; the brief asks for PrePenny to feel instant on a cheap phone (Part 3, principle 9).
+
+
+## Found by GitHub's checks on step 4p's pull request
+
+### D729. The local Supabase's ports are below any Linux hands out
+
+Decided 27 Nov 2026 in step 4p, from its pull request's end-to-end checks once it was marked ready. Replaces D503's way of keeping the ports clear.
+
+- **What failed.** Part 2 of 4: the local database on GitHub's machine couldn't start, as port 54322 was "already in use", so 103 of its sign-in tests couldn't reach Supabase. Every test that doesn't sign in passed, and parts 1, 3 and 4 started Supabase as usual.
+- **Why D503 didn't stop it.** Linux hands any outgoing connection a port from 32768 to 60999, and Supabase's usual ports, 54320 to 54329, are in that range. D503 narrowed the range to 60000 to 65000 from its own step on, but connections opened before that step (by GitHub's runner, the checkout and the Supabase download) keep the ports they were given, and one of them can still be holding 54322 when the database starts.
+- **Played on the building computer:** an ordinary outgoing connection holding port 54322, then `supabase start` with the old ports: "failed to bind host port 0.0.0.0:54322/tcp: address already in use", the same words as on GitHub. With the new ports and 54322 still held, it starts as usual.
+- **Now** the local Supabase uses 24320 to 24329 (`supabase/config.toml`): the API 24321, the database 24322, the inbox 24324. Below 32768, nothing is ever handed one, whenever it was opened, so the step that narrowed the range is gone from both workflows. The local build's address (`package.json`, `lib/sign-in-config.ts`) and the tests' inbox follow. Nothing is tried a second time, and nothing on a phone, on the live site or in the real database changes: these ports are only ever on GitHub's machines and the building computer.
+
+Test: `scripts/workflows.test.ts`: every port in `supabase/config.toml` is below 32768, and no workflow's own range takes one in. It fails on the ports as they were.
+
+Why: a check that fails because of what else the machine happens to be doing can stop the live app updating after a merge (D297).
+
+### D730. The test that changes things waits for the offline helper first
+
+Decided 27 Nov 2026 in step 4p, from the same pull request's end-to-end checks.
+
+- **What failed.** Part 1 of 4: "making changes sends nothing anywhere" (`e2e/checks.spec.ts`) counted two requests while the changes were made: PrePenny's own look for a newer version, `/version.json` and `/offline-version.json`, to its own site. Every other test in the part passed, and it had passed on GitHub on this pull request's earlier run.
+- **Why.** PrePenny looks for a newer version whenever an offline helper takes charge of the page (step 4h, D594): nothing to do with the changes, and nothing about the person. The test started counting once the page was first quiet. Until this step, the helper started as the page opened and had taken charge by then. Since D722 it starts once Home's figures show, and Playwright's "quiet" doesn't count the helper's own downloads, so on a busy machine it took charge while the changes were being made.
+- **Played on the building computer** by passing the helper's downloads through the test, which slows them as a busy machine does: the test as it was failed 5 times out of 5, with the same two requests. Traced, the look began as the helper took charge; a first fix that waited for quiet straight after failed too, as Playwright hears of a request a moment after the page starts it.
+- **Now** the test starts counting once the offline helper is in charge and the page has had no request open for half a second after that, as a phone is a moment after PrePenny opens. It still expects nothing at all to be sent while the changes are made. With the slowed helper it passed 5 times out of 5. Nothing in the app changes.
+
+Test: `e2e/checks.spec.ts` ("making changes sends nothing anywhere").
+
+Why: a test that passes or fails with how busy the machine is says nothing about PrePenny (D498: no second tries).
+
+### D731. The reminders function's file is built before the local Supabase starts
+
+Decided 27 Nov 2026 in step 4p, from the same pull request's end-to-end checks.
+
+- **What failed.** Part 4 of 4, on the run after D729 and D730: the local Supabase stopped as it started its function runner, with "failed to read file: open supabase/functions/reminders/_built/run.js: no such file or directory", so the part's sign-in tests couldn't reach it. Its other tests passed, and parts 1 to 3 started Supabase as usual.
+- **Why.** Since step 4e the reminders function imports that file, and Supabase's function runner won't start without it. The file isn't kept in the repository: building the app builds it. But the end-to-end workflow starts Supabase in the background first, while the app is installed and built, so it only works when the build gets there first. On this run setting up pnpm took 44 seconds instead of about 10, so the build started 55 seconds after Supabase, which reached its function runner before that. Nothing in this step changed the order: it has been possible since step 4e and never happened until now.
+- **Played on the building computer:** Supabase started without the file stops with the same words; with the file built first, it starts as usual, and the reminders function answers.
+- **Now** the workflow builds the file (`node scripts/build-reminders.ts`, from `apps/web` as the app's build runs it, so the file is the same byte for byte) straight after installing, and starts Supabase after that, while the app is built. Supabase starts about half a minute later than before; it is still ready before the first test that needs it, as building the app and bringing back the test browser take longer than what's left of its start. `build-reminders.ts` also writes the file whole and then puts it in place, so a Supabase starting while the app's build writes it again sees the old file or the new one, never half of one. Nothing is tried a second time, and nothing on a phone or on the live site changes.
+
+Test: `scripts/workflows.test.ts`: every workflow that starts the local Supabase with its function runner builds the reminders file before `supabase start`. It fails on the workflow as it was.
+
+Why: a check that fails because of how fast GitHub's machine happens to be that day can stop the live app updating after a merge (D297).

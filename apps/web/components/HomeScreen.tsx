@@ -17,11 +17,9 @@ import { formatMoney } from '../lib/money.ts';
 import type { RowView } from '../lib/rows.ts';
 import { lowestWhy } from '../lib/why.ts';
 import { strings } from '../strings/en-GB.ts';
-import { AccountSheet } from './AccountSheet.tsx';
 import { Actions } from './Actions.tsx';
 import { BalanceCard } from './BalanceCard.tsx';
 import { ColourSwitch } from './ColourSwitch.tsx';
-import { EditSheet } from './EditSheet.tsx';
 import { ExampleNote } from './ExampleNote.tsx';
 import { FigureCard } from './FigureCard.tsx';
 import { HolidayNote } from './HolidayNote.tsx';
@@ -29,13 +27,16 @@ import { HomeCharts } from './HomeCharts.tsx';
 import styles from './HomeScreen.module.css';
 import { HomeSkeleton } from './HomeSkeleton.tsx';
 import { InstallSuggestion } from './InstallSuggestion.tsx';
+import { useWarmUp } from './Later.tsx';
+// Fetched the first time each is opened, or once the figures show (step 4p, D720).
+import { AccountSheet, EditSheet, HOME_SHEETS, Tour } from './LaterSheets.tsx';
 import { MoneyHelp } from './MoneyHelp.tsx';
 import { PaymentList } from './PaymentList.tsx';
 import { isSamsExample, usePlan } from './PlanProvider.tsx';
 import { RowItem } from './RowItem.tsx';
 import { TotalsCard } from './TotalsCard.tsx';
-import { HOME_HEADING_ID, Tour } from './Tour.tsx';
 import { TourCard } from './TourCard.tsx';
+import { HOME_HEADING_ID } from './tour-heading.ts';
 import { useEditSheet } from './useEditSheet.ts';
 import { WhyButton, WhySheet } from './Why.tsx';
 
@@ -187,6 +188,8 @@ export function HomeScreen() {
   const sheet = useEditSheet(state.status === 'ready' ? state.version : null);
   // "+ Add an account" opens the same form as More, Accounts (D431).
   const [addingAccount, setAddingAccount] = useState(false);
+  // Once the figures are on screen, the sheets Home opens are fetched, so a tap opens them at once.
+  useWarmUp(state.status === 'ready', HOME_SHEETS);
   return (
     <>
       <header className={styles.header}>
