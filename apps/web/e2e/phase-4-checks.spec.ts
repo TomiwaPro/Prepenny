@@ -98,6 +98,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test('3. Searching help: the box points screen readers at the list it shows, named for what it is', async ({
       page,
     }) => {
+      // On Sam's example, as the help centre's own tests: a phone with no plan
+      // goes from any page of the app to the welcome screen.
+      await page.addInitScript(settingScript, [TEST_SETTING_KEY, { example: true }] as const);
       const h = strings.help;
       await page.goto('/app/help/');
       const box = page.getByTestId('help-search');
