@@ -18,7 +18,7 @@ When your bank shows less, PrePenny asks, for example, "Take £40.00 off your sp
 - **Yes, take it off** shows what each week is left with before anything is saved, such as "This week: £14.00 instead of £54.00." It comes off this week's spending money as far as it goes, then next week's, never below £0.00. Tap **Done** to save it, and **Undo** takes it back.
 - **No, leave it as it is** changes nothing.
 
-In a shared plan, it only takes money off spending money you can change. With **Can view only**, PrePenny says what your bank shows, but doesn't ask.
+In a shared plan, it only takes money off spending money you can change. With **Can view only**, PrePenny says what your bank shows for a shared account, but doesn't ask. For an account of your own, it asks as usual.
 
 ## Why ticking matters
 

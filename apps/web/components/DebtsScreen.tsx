@@ -16,7 +16,7 @@ import { formatDay } from '../lib/dates.ts';
 import type { DebtsView, DebtView, LimitView } from '../lib/debts-view.ts';
 import { formatIn, formatMoney } from '../lib/money.ts';
 import { recordAddress } from '../lib/record-id.ts';
-import { owedWhy } from '../lib/why.ts';
+import { owedWhy, owingCount } from '../lib/why.ts';
 import { strings } from '../strings/en-GB.ts';
 import { useShared } from './ChangedBy.tsx';
 import { DebtFreeChart } from './DebtFreeChart.tsx';
@@ -129,7 +129,8 @@ function OwedNow({ view }: { readonly view: DebtsView }) {
         {view.owedNowIsEstimate ? <EstimateTag /> : null}
       </div>
       <p className={`${styles.figure} num`}>{formatMoney(view.owedNow)}</p>
-      <p className={styles.second}>{t.count(view.debts.length)}</p>
+      {/* The debts in the figure above: still owed, as its "? Why" counts them (step 4q). */}
+      <p className={styles.second}>{t.count(owingCount(view))}</p>
       {view.freeChart === null ? null : <DebtFreeChart chart={view.freeChart} />}
       <WhySheet open={why} {...sheet} onClose={() => setWhy(false)} />
     </section>

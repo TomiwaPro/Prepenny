@@ -1939,6 +1939,8 @@ export const strings = {
     searchHint: 'For example: balance, debt or sign in. What you search for stays on this phone.',
     clear: 'Clear search',
     all: 'Every article',
+    /** The list's name while searching, for screen readers (step 4q). */
+    results: 'Articles found',
     /** As the person types: how many articles have every word. */
     found: (count: number, words: string) =>
       count === 1 ? `1 article has "${words}".` : `${count} articles have "${words}".`,
@@ -2231,7 +2233,7 @@ export const strings = {
     back: 'Back to More',
     shared: (partner: string) =>
       `Support sees what you see: your own accounts and the shared ones, never ${partner}'s private ones. ${partner} is told in Activity.`,
-    off: "PrePenny support can't see your plan now. They never see amounts, payment names or notes without this.",
+    off: "PrePenny support can't see your plan now. Without this, they see only a screenshot or a copy of your plan that you send them.",
     give: 'Let support see it for 7 days',
     giving: 'Letting support see your plan.',
     on: (when: string) => `PrePenny support can see your plan until ${when}.`,

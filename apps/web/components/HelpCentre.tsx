@@ -29,6 +29,7 @@ export function HelpCentre({
   const boxId = useId();
   const hintId = useId();
   const listId = useId();
+  const resultsId = useId();
   const [query, setQuery] = useState('');
   const words = query.trim();
   const results = useMemo(() => searchHelp(entries, words), [entries, words]);
@@ -62,7 +63,7 @@ export function HelpCentre({
               autoCorrect="off"
               spellCheck={false}
               aria-describedby={hintId}
-              aria-controls={listId}
+              aria-controls={shown.length === 0 ? undefined : resultsId}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               data-testid="help-search"
@@ -81,10 +82,10 @@ export function HelpCentre({
           {searching ? (results.length === 0 ? t.none(words) : t.found(results.length, words)) : ''}
         </p>
         <h2 id={listId} className={searching ? 'visually-hidden' : screens.cardTitle}>
-          {t.all}
+          {searching ? t.results : t.all}
         </h2>
         {shown.length === 0 ? null : (
-          <ul className={screens.list} data-testid="help-list">
+          <ul id={resultsId} className={screens.list} data-testid="help-list">
             {shown.map((one) => (
               <li key={one.slug}>
                 <a className={screens.rowLink} href={HELP_ROUTES[place].article(one.slug)}>

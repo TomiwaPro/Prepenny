@@ -3,7 +3,10 @@
 // test fails without its fix.
 
 import { expect, test } from '@playwright/test';
-import { openHome, updateBalance } from './journeys.ts';
+import { TEST_SETTING_KEY } from '../lib/test-setting.ts';
+import { strings } from '../strings/en-GB.ts';
+import { settingScript } from './fixtures.ts';
+import { nav, openHome, updateBalance } from './journeys.ts';
 import {
   expectStep,
   fillAccount,
@@ -66,6 +69,48 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(saved?.checkedOn).toBe('2026-11-27');
       await openHome(page);
       await expect(page.getByText('Checked today, Fri 27 Nov')).toBeVisible();
+    });
+
+    test('2. Debts\' Owed now counts the debts still owed, as its "? Why" does', async ({
+      page,
+    }) => {
+      // Sam's example on Fri 30 Oct, with the pay-later card's Thu 29 Oct payment (Monzo Flex)
+      // marked as paid: it's paid off now, still open and listed, owing nothing.
+      await page.addInitScript(settingScript, [
+        TEST_SETTING_KEY,
+        { example: true, today: '2026-10-30' },
+      ] as const);
+      await page.goto('/app/coming-up/');
+      const notTicked = page.getByTestId('not-ticked-yet');
+      await notTicked.getByRole('button', { name: /^Pay-later card Thu 29 Oct/ }).click();
+      const sheet = page.getByRole('dialog', { name: 'Pay-later card' });
+      await sheet.getByRole('button', { name: 'Mark as paid' }).click();
+      await expect(sheet).toBeHidden();
+      await nav(page, 'Debts').click();
+      const owed = page.getByTestId('owed-now');
+      await expect(owed).toContainText(strings.debts.count(5));
+      await page.getByTestId('owed-why').click();
+      const why = page.getByRole('dialog', { name: /^Why Owed now is/ });
+      await expect(why).toContainText(strings.why.owed.count(5));
+      await noAxeProblems(page);
+    });
+
+    test('3. Searching help: the box points screen readers at the list it shows, named for what it is', async ({
+      page,
+    }) => {
+      const h = strings.help;
+      await page.goto('/app/help/');
+      const box = page.getByTestId('help-search');
+      const list = page.getByTestId('help-list');
+      await expect(page.getByRole('region', { name: h.all })).toBeVisible();
+      await box.fill('balance');
+      await expect(page.getByTestId('help-found')).not.toBeEmpty();
+      const listId = await list.getAttribute('id');
+      expect(listId).not.toBeNull();
+      await expect(box).toHaveAttribute('aria-controls', listId ?? '');
+      await expect(page.getByRole('region', { name: h.results })).toBeVisible();
+      await expect(page.getByRole('region', { name: h.all })).toHaveCount(0);
+      await noAxeProblems(page);
     });
   });
 }
