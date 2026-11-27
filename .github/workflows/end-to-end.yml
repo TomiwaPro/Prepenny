@@ -41,20 +41,6 @@ jobs:
       - name: Set up the Supabase command line (2.122.0, ARCHITECTURE.md 1.2)
         run: npm install --global supabase@2.122.0
 
-      - name: Start a local Supabase for the sign-in tests, in the background
-        # The database, sign-in, its web address (kong), the test inbox
-        # (mailpit), and from step 3c the Data API (postgrest) and the live
-        # nudges (realtime). Started first, while the app is installed and
-        # built, and waited for before any test (D506). Since step 3e, in every part: the sign-in tests
-        # are shared between the parts, as the others are, so no part runs
-        # past its time (D389). Since step 3e hardening, with Supabase's
-        # function runner too (edge-runtime), for the get-back-in function.
-        # Its ports, 24320 to 24329 (supabase/config.toml), are below 32768, so
-        # no other connection on the machine can be holding one (D729).
-        run: |
-          nohup bash -c 'supabase start --exclude postgres-meta,imgproxy,supavisor,studio,storage-api,logflare,vector \
-            > "$RUNNER_TEMP/supabase-start.log" 2>&1; echo $? > "$RUNNER_TEMP/supabase-start.exit"' > /dev/null 2>&1 &
-
       - name: Set up pnpm (the version in package.json)
         uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0, 13 Mar 2026: runs on Node 24
 
@@ -68,6 +54,32 @@ jobs:
         run: pnpm install --frozen-lockfile
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+
+      - name: Build the reminders function's file, which the local Supabase needs to start
+        # supabase/functions/reminders imports _built/run.js (step 4e), and
+        # Supabase's function runner won't start without it. Building the app
+        # builds it too, but after Supabase had started in the background: on
+        # step 4p's pull request a slow set-up let Supabase reach its function
+        # runner first, and it stopped ("no such file", D731). From apps/web,
+        # as the app's build runs it, so that build writes the same file again.
+        working-directory: apps/web
+        run: node scripts/build-reminders.ts
+
+      - name: Start a local Supabase for the sign-in tests, in the background
+        # The database, sign-in, its web address (kong), the test inbox
+        # (mailpit), and from step 3c the Data API (postgrest) and the live
+        # nudges (realtime). Started while the app is built, and waited for
+        # before any test (D506). Since step 3e, in every part: the sign-in tests
+        # are shared between the parts, as the others are, so no part runs
+        # past its time (D389). Since step 3e hardening, with Supabase's
+        # function runner too (edge-runtime), for the get-back-in function,
+        # and since step 4e the reminders function, whose file is built just
+        # before (D731).
+        # Its ports, 24320 to 24329 (supabase/config.toml), are below 32768, so
+        # no other connection on the machine can be holding one (D729).
+        run: |
+          nohup bash -c 'supabase start --exclude postgres-meta,imgproxy,supavisor,studio,storage-api,logflare,vector \
+            > "$RUNNER_TEMP/supabase-start.log" 2>&1; echo $? > "$RUNNER_TEMP/supabase-start.exit"' > /dev/null 2>&1 &
 
       - name: Build the app
         # With the local Supabase's address (apps/web/lib/sign-in-config.ts),

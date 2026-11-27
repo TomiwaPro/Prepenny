@@ -75,6 +75,24 @@ for (const name of workflows) {
   });
 }
 
+// Every workflow that starts the local Supabase with its function runner
+// builds the reminders function's file first (step 4p, D731):
+// supabase/functions/reminders imports _built/run.js, and the function runner
+// won't start without it. Building the app builds it too, but only after the
+// local Supabase has started in the background, and on step 4p's pull request
+// a slow set-up let Supabase reach the function runner first.
+for (const name of workflows) {
+  test(`${name} builds the reminders function's file before starting the local Supabase`, () => {
+    const text = readFileSync(join(folder, name), 'utf8');
+    for (const start of text.matchAll(/supabase start --exclude ([a-z,-]+)/g)) {
+      if ((start[1] ?? '').split(',').includes('edge-runtime')) continue;
+      const built = text.search(/run: node (apps\/web\/)?scripts\/build-reminders\.ts/);
+      assert.ok(built >= 0, `${name} builds it`);
+      assert.ok(built < (start.index ?? 0), `${name} builds it before \`supabase start\``);
+    }
+  });
+}
+
 // Every workflow that starts the local Supabase in the background waits for
 // it before its first end-to-end test, so no test shares the machine with
 // Supabase being downloaded and started (step 3i, D506).

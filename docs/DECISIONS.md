@@ -9146,3 +9146,16 @@ Decided 27 Nov 2026 in step 4p, from the same pull request's end-to-end checks.
 Test: `e2e/checks.spec.ts` ("making changes sends nothing anywhere").
 
 Why: a test that passes or fails with how busy the machine is says nothing about PrePenny (D498: no second tries).
+
+### D731. The reminders function's file is built before the local Supabase starts
+
+Decided 27 Nov 2026 in step 4p, from the same pull request's end-to-end checks.
+
+- **What failed.** Part 4 of 4, on the run after D729 and D730: the local Supabase stopped as it started its function runner, with "failed to read file: open supabase/functions/reminders/_built/run.js: no such file or directory", so the part's sign-in tests couldn't reach it. Its other tests passed, and parts 1 to 3 started Supabase as usual.
+- **Why.** Since step 4e the reminders function imports that file, and Supabase's function runner won't start without it. The file isn't kept in the repository: building the app builds it. But the end-to-end workflow starts Supabase in the background first, while the app is installed and built, so it only works when the build gets there first. On this run setting up pnpm took 44 seconds instead of about 10, so the build started 55 seconds after Supabase, which reached its function runner before that. Nothing in this step changed the order: it has been possible since step 4e and never happened until now.
+- **Played on the building computer:** Supabase started without the file stops with the same words; with the file built first, it starts as usual, and the reminders function answers.
+- **Now** the workflow builds the file (`node scripts/build-reminders.ts`, from `apps/web` as the app's build runs it, so the file is the same byte for byte) straight after installing, and starts Supabase after that, while the app is built. Supabase starts about half a minute later than before; it is still ready before the first test that needs it, as building the app and bringing back the test browser take longer than what's left of its start. `build-reminders.ts` also writes the file whole and then puts it in place, so a Supabase starting while the app's build writes it again sees the old file or the new one, never half of one. Nothing is tried a second time, and nothing on a phone or on the live site changes.
+
+Test: `scripts/workflows.test.ts`: every workflow that starts the local Supabase with its function runner builds the reminders file before `supabase start`. It fails on the workflow as it was.
+
+Why: a check that fails because of how fast GitHub's machine happens to be that day can stop the live app updating after a merge (D297).
