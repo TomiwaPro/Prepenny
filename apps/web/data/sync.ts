@@ -1379,6 +1379,8 @@ export function bringPhonePlan(
       }
       if (moved === null || !moved.ok) {
         await db.device.put({ key, value: edit });
+        // The times inside it by the server's clock before it's sent (item 105).
+        await hearServerTime(client, db, choice.planId);
         const records = await loadRecords(db, own.id);
         const writes = await syncWritesInBackground({
           plan: { planId: own.id, personId: person },
@@ -1456,6 +1458,16 @@ export async function connectPlan(): Promise<Connection> {
 }
 
 /**
+ * Asks the server's time, once, when this phone hasn't heard it yet: the
+ * first answer corrects the times inside any plan made on this phone before
+ * then (data/clock.ts, PLAN.md item 105). `plan` is one the person can read.
+ */
+async function hearServerTime(client: SupabaseClient, db: PrePennyDb, plan: string): Promise<void> {
+  if ((await clockOn(db)) !== null) return;
+  await rpc(client, 'plan_changes', { plan, shared_after: 0, mine_after: 0 }, db);
+}
+
+/**
  * Sends the plan on this phone up as the account's first copy. "has-a-plan"
  * when the account already has a plan of its own, sent by another phone a
  * moment ago (D352).
@@ -1472,6 +1484,9 @@ async function sendFirstCopy(
     nation: records.settings?.nation ?? 'england-and-wales',
   });
   if (!started.ok) return refusedWith(started.failure, 'has-a-plan') ? 'has-a-plan' : false;
+  // A phone that hasn't heard the server's time yet hears it now, which
+  // corrects the times inside the plan before any of it is sent (item 105).
+  await hearServerTime(client, db, own.id);
   // Kept first, so a change made while the first copy goes up joins the
   // queue, and marked as still going up until all of it has arrived: one
   // cut off part-way is sent again, from where it stopped, at the next look.
