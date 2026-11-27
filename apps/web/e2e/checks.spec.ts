@@ -14,6 +14,7 @@ import { layoutProblems, openPeriod, period } from './coming-up.ts';
 import { keyboardGoesRound, noAxeProblems, openScreen, SCREENS, SHEETS } from './every-screen.ts';
 import { openOnExample, test } from './fixtures.ts';
 import { veryLargeTextProblems, widerSpacingProblems, zoomedProblems } from './large-text.ts';
+import { helperInCharge } from './offline-helper.ts';
 
 /**
  * Amounts, names and notes from Sam's example, and what the tests type, that
@@ -191,10 +192,50 @@ test('with reduced motion, nothing on screen moves', async ({ page }) => {
   ).not.toBe('none');
 });
 
+/**
+ * Keeps count of the page's requests still open, from before it opens, so a
+ * test can wait until it has been quiet a while. Playwright's own
+ * "networkidle" is reached once only, on the first load, and doesn't wait
+ * for anything after it.
+ */
+function quietWatch(page: Page) {
+  const open = new Set<Request>();
+  let lastAt = Date.now();
+  page.on('request', (request) => {
+    open.add(request);
+    lastAt = Date.now();
+  });
+  const finished = (request: Request) => {
+    open.delete(request);
+    lastAt = Date.now();
+  };
+  page.on('requestfinished', finished);
+  page.on('requestfailed', finished);
+  /**
+   * Waits until no request has been open for half a second from now: one the
+   * page has just started can reach the test a moment after it starts.
+   */
+  return () => {
+    const from = Date.now();
+    return expect
+      .poll(() => open.size === 0 && Date.now() - Math.max(lastAt, from) >= 500, {
+        intervals: [50],
+      })
+      .toBe(true);
+  };
+}
+
 test('making changes sends nothing anywhere', async ({ page }) => {
+  const quiet = quietWatch(page);
   await page.goto('/app/');
   await expect(page.getByTestId('balance')).toBeVisible();
-  await page.waitForLoadState('networkidle');
+  // At rest first, as a phone is a moment after PrePenny opens: the offline
+  // helper in charge, and the look for a newer version it starts as it takes
+  // charge finished (lib/update.ts). Since step 4p the helper starts once
+  // Home's figures show (D722), so on a busy machine it could take charge
+  // while the changes below were being made, and its look was counted (D730).
+  await helperInCharge(page);
+  await quiet();
   const sent: string[] = [];
   page.on('request', (request) => sent.push(`${request.method()} ${request.url()}`));
   // A new payment, I spent with a new budget, a tick, and an undo.

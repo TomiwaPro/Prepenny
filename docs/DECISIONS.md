@@ -9133,3 +9133,16 @@ Decided 27 Nov 2026 in step 4p, from its pull request's end-to-end checks once i
 Test: `scripts/workflows.test.ts`: every port in `supabase/config.toml` is below 32768, and no workflow's own range takes one in. It fails on the ports as they were.
 
 Why: a check that fails because of what else the machine happens to be doing can stop the live app updating after a merge (D297).
+
+### D730. The test that changes things waits for the offline helper first
+
+Decided 27 Nov 2026 in step 4p, from the same pull request's end-to-end checks.
+
+- **What failed.** Part 1 of 4: "making changes sends nothing anywhere" (`e2e/checks.spec.ts`) counted two requests while the changes were made: PrePenny's own look for a newer version, `/version.json` and `/offline-version.json`, to its own site. Every other test in the part passed, and it had passed on GitHub on this pull request's earlier run.
+- **Why.** PrePenny looks for a newer version whenever an offline helper takes charge of the page (step 4h, D594): nothing to do with the changes, and nothing about the person. The test started counting once the page was first quiet. Until this step, the helper started as the page opened and had taken charge by then. Since D722 it starts once Home's figures show, and Playwright's "quiet" doesn't count the helper's own downloads, so on a busy machine it took charge while the changes were being made.
+- **Played on the building computer** by passing the helper's downloads through the test, which slows them as a busy machine does: the test as it was failed 5 times out of 5, with the same two requests. Traced, the look began as the helper took charge; a first fix that waited for quiet straight after failed too, as Playwright hears of a request a moment after the page starts it.
+- **Now** the test starts counting once the offline helper is in charge and the page has had no request open for half a second after that, as a phone is a moment after PrePenny opens. It still expects nothing at all to be sent while the changes are made. With the slowed helper it passed 5 times out of 5. Nothing in the app changes.
+
+Test: `e2e/checks.spec.ts` ("making changes sends nothing anywhere").
+
+Why: a test that passes or fails with how busy the machine is says nothing about PrePenny (D498: no second tries).
