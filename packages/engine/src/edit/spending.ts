@@ -3,10 +3,11 @@
 // once, and each week or month of a budget taken lower on its own, saved
 // together so one Undo takes all of it back (D87).
 
+import { loweredWeeksOf, workOutBudget } from '../budgets/budgets.ts';
 import type { CheckedBudget } from '../budgets/check.ts';
 import { type Day, formatDate, parseDate } from '../dates/day.ts';
 import { checkPenceNotNegative, type Pence } from '../money/pence.ts';
-import { budgetCalendar, recordNow } from './checks.ts';
+import { budgetCalendar, budgetPayFor, recordNow } from './checks.ts';
 import { type Context, changeOne, findPayment, refuse } from './context.ts';
 import { changeWrite, clean } from './records.ts';
 import type { EditCommand, SpendingCut } from './types.ts';
@@ -38,6 +39,13 @@ function lowerPayment(context: Context, cut: Extract<SpendingCut, { kind: 'payme
   const amount = checkPenceNotNegative(cut.amount, `${what}: the amount`);
   if (amount > found.payment.amount) {
     refuse('not-lower', `${what}: the payment first due on ${found.originalDate} would go up.`);
+  }
+  // Worked out from another amount: it changed since, as on another phone (D685).
+  if (cut.from !== undefined && cut.from !== found.payment.amount) {
+    refuse(
+      'not-lower',
+      `${what}: the payment first due on ${found.originalDate} has changed since.`,
+    );
   }
   changeOne(context, found, { amount });
 }
@@ -73,6 +81,24 @@ function lowerBudgetWeek(context: Context, cut: Extract<SpendingCut, { kind: 'bu
   const amount = checkPenceNotNegative(cut.amount, `${what}: the amount`);
   if (amount > now) {
     refuse('not-lower', `${what}: the week or month from ${cut.periodStart} would go up.`);
+  }
+  if (cut.from !== undefined && cut.from !== now) {
+    refuse('not-lower', `${what}: the week or month from ${cut.periodStart} has changed since.`);
+  }
+  // What's spent stays spent: a week comes down at most to what's been spent
+  // in it, less what rolled over into it, so what's left is never below
+  // £0.00 (D682). A spend recorded since the offer was worked out is refused
+  // here too, as the plan would move by less than the person was shown.
+  const worked = workOutBudget(
+    checked,
+    context.checked.spends.get(id) ?? [],
+    budgetPayFor(context, checked),
+    context.today,
+    period.end,
+    loweredWeeksOf(checked, context.checked.changes.get(id)),
+  ).periods.find((one) => one.start === day);
+  if (worked !== undefined && amount + worked.rolledOver < worked.spent) {
+    refuse('not-lower', `${what}: more is spent in the week or month from ${cut.periodStart}.`);
   }
   context.draft.set(
     changeWrite(
