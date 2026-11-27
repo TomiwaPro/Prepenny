@@ -15,6 +15,16 @@
 // against the person's fixture, with the same changes made by plain
 // arithmetic (journeys.ts). Each person runs at 320px in light and 360px in
 // dark (D497), with axe.
+//
+// Since step 4q, each journey goes on with what Phase 4 added, signed in, on
+// the same two phones: the weekly summary reminder, sent by the real
+// reminders function with the words the person's own plan gives; for Jess
+// and Tom, Jess told when Tom changes something; help, searched and read;
+// Contact us from the second phone, kept for support; "Let support see my
+// plan", seen by support exactly as the person's plan, and ended; for Sam, a
+// limit on his credit card, on both phones; and "your bank shows less" on
+// the second phone, taken off the spending money, with both phones agreeing
+// on every day's balance a year ahead.
 
 import { expect, type Page, test } from '@playwright/test';
 import type { PlanRecords } from '@prepenny/engine';
@@ -26,6 +36,9 @@ import {
   priyaPlan,
 } from '../../../packages/engine/test/fixtures/people.ts';
 import { samPlan } from '../../../packages/engine/test/fixtures/sam.ts';
+import { formatMoney } from '../lib/money.ts';
+import { NO_REMINDERS, workOutReminders } from '../lib/reminders.ts';
+import { LOCAL_SUPABASE } from '../lib/sign-in-config.ts';
 import { strings } from '../strings/en-GB.ts';
 import { allSentOn, inviteTom } from './jess-and-tom.ts';
 import {
@@ -35,12 +48,16 @@ import {
   expectDays,
   noAxeProblems,
   noSidewaysScroll,
+  openAction,
   openHome,
+  phoneDays,
   recordsOfFixture,
   type Shift,
+  undoBar,
   withShifts,
 } from './journeys.ts';
 import { helperInCharge } from './offline-helper.ts';
+import { onTheServer, placeChanges, sayDay, serverNow, uk } from './partner-times.ts';
 import {
   ALI_TODAY,
   COUPLE_TODAY,
@@ -52,7 +69,15 @@ import {
   setUpJessAndTom,
   setUpSam,
 } from './people.ts';
-import { setUpKofi, setUpPriya } from './setup.ts';
+import {
+  givePushAddress,
+  phoneKeys,
+  signingKeyReady,
+  standInPushService,
+  startReminders,
+  wordsFor,
+} from './push-service.ts';
+import { ownRecords, radio, setUpKofi, setUpPriya } from './setup.ts';
 import {
   KOFI_ALREADY_SPENT,
   KOFI_TODAY,
@@ -61,7 +86,16 @@ import {
   withSetupRules,
 } from './setup-answers.ts';
 import { newEmail } from './sign-in-helpers.ts';
-import { openMore, secondPhone, signIn, signUpFromMore } from './two-phones.ts';
+import { supportToken } from './support-account.ts';
+import {
+  openMore,
+  personOn,
+  quoted,
+  secondPhone,
+  signIn,
+  signUpFromMore,
+  sql,
+} from './two-phones.ts';
 
 const t = strings.account;
 
@@ -165,6 +199,47 @@ function after(from: string, days: number): string {
   return new Date(Date.parse(`${from}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
+/** Starts the reminders function as the database's scheduled job does, for one person, at a moment. */
+async function runReminders(person: string, at: Date) {
+  const response = await startReminders(person, at.toISOString());
+  expect(response.status, 'the reminders function ran').toBe(200);
+  expect(((await response.json()) as { problems: number }).problems, 'with no problems').toBe(0);
+}
+
+/** Ticks a reminder on the Reminders screen, and waits for it to be saved. */
+async function turnOn(page: Page, name: string) {
+  await page.goto('/app/reminders/');
+  await expect(
+    page.getByRole('heading', { level: 1, name: strings.reminders.heading }),
+  ).toBeVisible();
+  await page.getByRole('checkbox', { name, exact: true }).check();
+  await expect(page.getByTestId('reminders-said')).toHaveText(strings.reminders.saved);
+}
+
+/** A request to the local Supabase's Data API as someone signed in. */
+async function asSignedIn(token: string, step: string, args: unknown) {
+  const response = await fetch(`${LOCAL_SUPABASE.url}/rest/v1/rpc/${step}`, {
+    method: 'POST',
+    headers: {
+      apikey: LOCAL_SUPABASE.key,
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      'x-prepenny-version': sql('select app.database_version()'),
+    },
+    body: JSON.stringify(args),
+  });
+  return { status: response.status, text: await response.text() };
+}
+
+/** "£310.00" in "Your bank shows £310.00 less than PrePenny expected since ...", in pence, less as minus. */
+function bankShowsPence(words: string): number {
+  if (/shows exactly what/.test(words)) return 0;
+  const found = /shows (£[\d,]+\.\d{2}) (less|more)/.exec(words);
+  if (found === null) throw new Error(`No amount in: ${words}`);
+  const pence = Math.round(Number((found[1] ?? '').replace(/[£,]/g, '')) * 100);
+  return found[2] === 'less' ? -pence : pence;
+}
+
 /** Waits until a phone's plan has these balances, however long the change takes to reach it. */
 async function arrives(page: Page, expected: Days, person: Person) {
   await expect(async () => {
@@ -172,15 +247,24 @@ async function arrives(page: Page, expected: Days, person: Person) {
   }).toPass({ timeout: 70_000 });
 }
 
+test.beforeAll(signingKeyReady);
+
 for (const person of PEOPLE) {
-  test(`${person.name}: set up, signed up, on two phones, with a change made offline`, async ({
+  test(`${person.name}: set up, signed up, on two phones, with a change made offline, then reminders, help, support and Phase 4's money`, async ({
     page,
     context,
     browser,
   }, info) => {
     const colorScheme = info.project.name === 'sign-in-320' ? 'light' : 'dark';
-    test.setTimeout(420_000);
+    test.setTimeout(720_000);
     await page.emulateMedia({ colorScheme });
+    // This phone can get reminders, from a stand-in push service (step 4e).
+    const service = await standInPushService();
+    const keys = await phoneKeys();
+    const endpoint = service.address(
+      `journey-${person.name.replaceAll(' ', '-')}-${info.project.name}`,
+    );
+    await givePushAddress(context, endpoint, keys);
     const records = person.records();
     const shifts: Shift[] = [];
     const expected = () => withShifts(daysOf(records, person.today, person.to), shifts);
@@ -248,6 +332,13 @@ for (const person of PEOPLE) {
     await allSentOn(page);
     await arrives(other.page, otherExpected(), person);
 
+    // Reminders (step 4e): the weekly summary on this phone, and for Jess,
+    // when Tom changes something (step 4f).
+    await turnOn(page, strings.reminders.weekly);
+    const shared = person.name === 'Jess and Tom';
+    if (shared) await turnOn(page, strings.reminders.partner('Tom'));
+    const before = serverNow();
+
     // A payment added on the other phone reaches the first.
     const secondDate = after(person.today, 6);
     await addPayment(other.page, {
@@ -264,6 +355,163 @@ for (const person of PEOPLE) {
     await openHome(page);
     await noAxeProblems(page);
     await noSidewaysScroll(page);
+
+    // -----------------------------------------------------------------------
+    // Phase 4, signed in, on the same two phones.
+    const me = await personOn(page);
+    const theOther = await personOn(other.page);
+
+    // For Jess: Tom's change, a few minutes on, in Activity's words, and only to her (step 4f).
+    if (shared) {
+      await onTheServer(theOther, 'Window cleaner');
+      placeChanges(theOther, before, uk(1, 10));
+      const told = uk(1, 10, 3);
+      await runReminders(me, told);
+      const toJess = (await wordsFor(service, endpoint, keys)).map((one) => one.body);
+      expect(toJess.map((one) => one.replaceAll('\u00a0', ' '))).toContain(
+        `Tom added Window cleaner, ${formatMoney(-1200)} on ${sayDay(secondDate, told.toISOString().slice(0, 10))}.`,
+      );
+    }
+
+    // The weekly summary, on the next Sunday at 6pm, from the real reminders
+    // function, which reads the plan as this phone does (D564): its words are
+    // exactly those the plan on this phone gives.
+    const sunday = uk((7 - new Date().getUTCDay()) % 7 || 7, 18);
+    await runReminders(me, sunday);
+    const expectedSummary = workOutReminders({
+      records: await ownRecords(page),
+      now: sunday.toISOString(),
+      choices: { ...NO_REMINDERS, weekly: true },
+      knownShortfalls: [],
+    }).due.find((one) => one.kind === 'weekly')?.text;
+    expect(expectedSummary, 'the plan gives a weekly summary').toBeDefined();
+    const sent = (await wordsFor(service, endpoint, keys)).map((one) => one.body);
+    expect(sent).toContain(expectedSummary);
+    await service.close();
+
+    // Help (step 4g): searched and read, on this phone.
+    await page.goto('/app/help/');
+    await page.getByTestId('help-search').fill('balance');
+    await expect(page.getByTestId('help-found')).not.toBeEmpty();
+    await page.getByTestId('help-list').getByRole('link').first().click();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await noAxeProblems(page);
+
+    // Contact us from the other phone (step 4i): kept for support, with
+    // its person, and nothing about money from the phone.
+    await other.page.goto('/app/contact/');
+    const contact = other.page.getByRole('main');
+    await contact
+      .getByLabel(strings.support.contact.wordsLabel)
+      .fill(`${person.name} asks about reminders`);
+    await contact.getByRole('button', { name: strings.support.send, exact: true }).click();
+    await expect(contact.getByTestId('support-sent')).toBeVisible();
+    expect(
+      sql(`select count(*) from app.support_messages where person_id = ${quoted(theOther)}
+        and kind = 'contact' and words = ${quoted(`${person.name} asks about reminders`)}`),
+    ).toBe('1');
+
+    // "Let support see my plan" (step 4j): support sees exactly this plan,
+    // every account in it, while it's on, and nothing once it's ended.
+    await page.goto('/app/support-access/');
+    await page.getByRole('button', { name: strings.supportAccess.give }).click();
+    await expect(page.getByTestId('support-access')).toContainText(
+      'PrePenny support can see your plan until',
+    );
+    const support = await supportToken();
+    const seen = await asSignedIn(support, 'support_plan', { person: me });
+    expect(seen.status, seen.text).toBe(200);
+    for (const account of (await ownRecords(page)).accounts) {
+      expect(seen.text, `support sees ${account.name}`).toContain(account.id);
+    }
+    if (shared) {
+      // Tom is told, in Activity (D617).
+      await other.page.goto('/app/activity/');
+      await expect(other.page.getByText(/let PrePenny support see the plan until/)).toBeVisible({
+        timeout: 30_000,
+      });
+    }
+    await page.getByRole('button', { name: strings.supportAccess.end }).click();
+    await expect(page.getByText(strings.supportAccess.ended)).toBeVisible();
+    await expect(page.getByTestId('support-access')).toContainText(strings.supportAccess.off);
+    expect(
+      (await asSignedIn(support, 'support_plan', { person: me })).status,
+      'and nothing once it has ended',
+    ).toBeGreaterThanOrEqual(400);
+
+    // Sam's credit card gets a limit on this phone, and both phones say so (step 4m).
+    if (person.name === 'Sam') {
+      await page.goto('/app/debts/');
+      await page.getByRole('link', { name: /^Credit card/ }).click();
+      await page.getByRole('button', { name: 'Change its details' }).click();
+      const sheet = page.getByRole('dialog', { name: strings.debtSheet.changeTitle });
+      await sheet.getByLabel(strings.debtSheet.limit, { exact: true }).fill('1200');
+      await sheet.getByRole('button', { name: strings.debtSheet.saveChanges }).click();
+      await expect(sheet).toBeHidden();
+      await allSentOn(page);
+      for (const phone of [page, other.page]) {
+        await expect(async () => {
+          await phone.goto('/app/debts/');
+          await expect(phone.getByTestId('card-used')).toContainText(
+            strings.debts.used('£420.99', '£1,200.00'),
+            { timeout: 5_000 },
+          );
+        }).toPass({ timeout: 70_000 });
+      }
+    }
+
+    // "Your bank shows less" on the other phone (step 4n): the bank shows
+    // £10.00 less than the plan's end of today; the money is taken off the
+    // spending money if there's any to take; and both phones then agree on
+    // every day's balance, a year ahead.
+    const daysBefore = await phoneDays(other.page, person.today, person.to);
+    const endOfToday = daysBefore[person.account]?.[person.today] ?? 0;
+    await openHome(other.page);
+    const update = await openAction(other.page, 'Update balance');
+    if (person.chooseAccount) await radio(update, person.account).check();
+    await update
+      .getByLabel('Type what your bank shows now')
+      .fill(((endOfToday - 1000) / 100).toFixed(2).replace(/^-/, ''));
+    if (endOfToday - 1000 < 0) {
+      await update.getByRole('checkbox', { name: "It's overdrawn, below £0.00" }).check();
+    }
+    await update.getByRole('button', { name: 'Next' }).click();
+    await update.getByRole('button', { name: 'Next' }).click();
+    const toTick = update.getByTestId('to-tick').getByRole('checkbox');
+    if ((await toTick.count()) > 0) await update.getByRole('button', { name: 'Tick all' }).click();
+    await update.getByRole('button', { name: 'Done' }).click();
+    await expect(update.getByRole('heading', { name: 'Balance updated' })).toBeVisible();
+    await expect(update.getByTestId('bank-shows-area')).toHaveAttribute('aria-busy', 'false');
+    const moved = bankShowsPence((await update.getByTestId('bank-shows').textContent()) ?? '');
+    expect(moved, 'the bank shows less').toBeLessThan(0);
+    const yes = update.getByRole('radio', { name: strings.updateBalance.takeOffYes });
+    let taken = 0;
+    if ((await yes.count()) > 0) {
+      await yes.check();
+      await expect(update.getByTestId('take-off-weeks')).toBeVisible();
+      await noAxeProblems(other.page);
+      await update.getByRole('button', { name: 'Done' }).click();
+      await expect(update).toBeHidden();
+      const words = (await undoBar(other.page).textContent()) ?? '';
+      const found = /(£[\d,]+\.\d{2}) taken off your spending money/.exec(words);
+      expect(found, words).not.toBeNull();
+      taken = Math.round(Number((found?.[1] ?? '').replace(/[£,]/g, '')) * 100);
+      expect(taken).toBeGreaterThan(0);
+      expect(taken).toBeLessThanOrEqual(-moved);
+    } else {
+      await update.getByRole('button', { name: 'Done' }).click();
+      await expect(update).toBeHidden();
+    }
+    await allSentOn(other.page);
+    const daysAfter = await phoneDays(other.page, person.today, person.to);
+    const last = (days: Days) => {
+      const one = Object.entries(days[person.account] ?? {}).sort(([a], [b]) => (a < b ? -1 : 1));
+      return one.at(-1)?.[1] ?? 0;
+    };
+    // Every balance from today moved by what the bank shows, and what was
+    // taken off the spending money is back by the end.
+    expect(last(daysAfter)).toBe(last(daysBefore) + moved + taken);
+    await arrives(page, daysAfter, person);
     await other.context.close();
   });
 }
