@@ -1996,8 +1996,7 @@ test("steps 4i to 4k: nobody but support reads Jess's messages and files, suppor
     code: null,
   });
   expect(sentCopy.text, 'the plan copy is kept').toContain('"sent": true');
-  const messages =
-    sql(`select string_agg(id::text, ',' order by sent_at) from app.support_messages
+  const messages = sql(`select string_agg(id::text, ',' order by sent_at) from app.support_messages
     where person_id = ${quoted(jess)}`).split(',');
   expect(messages, 'three messages from Jess, two with a file').toHaveLength(3);
   expect(
