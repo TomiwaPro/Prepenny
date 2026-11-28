@@ -496,6 +496,7 @@ export function rowsOf(
         note: orNull(change.note),
         is_estimate: orNull(change.isEstimate),
         skipped: orNull(change.skipped),
+        taken_off: orNull(change.takenOff),
       },
     );
   });
@@ -973,6 +974,7 @@ export function recordsFromRows(rows: readonly MirrorRow[], me?: string): FromRo
       ...some('note', v.note as string | null),
       ...some('isEstimate', v.is_estimate as boolean | null),
       ...some('skipped', v.skipped as boolean | null),
+      ...some('takenOff', v.taken_off as number | null),
     }),
   );
   const ticks = of('ticks').map(

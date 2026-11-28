@@ -531,7 +531,9 @@ class Reader {
    * Spending money", from each piece's amount before and after. A payment's
    * amount before is its one-off amount, or what its series gave; a budget's
    * week, the budget's own amount for that week, from the copy of the
-   * budget kept with the change. Only pieces this person can read count.
+   * budget kept with the change; a day of a budget spread across the days,
+   * how much more is taken off it (step 4q-2, D749). Only pieces this person
+   * can read count.
    */
   tookOff(): string | null {
     const records = this.of('payment_changes');
@@ -542,6 +544,15 @@ class Reader {
     let total = 0;
     for (const record of records) {
       const after = record.after;
+      const now = after === null || removed(after) ? null : after;
+      const was = record.before === null || removed(record.before) ? null : record.before;
+      const taken = (pence(now?.taken_off) ?? 0) - (pence(was?.taken_off) ?? 0);
+      if (taken !== 0 && pence(now?.amount) === pence(was?.amount)) {
+        // A day of a budget spread across the days, taken lower (D749).
+        if (taken < 0) return w.tookOffHidden(list);
+        total += taken;
+        continue;
+      }
       const copy = copyOf(record) ?? {};
       const to = after === null || removed(after) ? null : pence(after.amount);
       let from =

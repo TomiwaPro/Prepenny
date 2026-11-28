@@ -3778,6 +3778,7 @@ export const strings = {
       originalDate: 'Its date before',
       newDate: 'Moved to',
       newAmount: 'New amount (£)',
+      takenOff: 'Taken off that day (£)',
       newName: 'New name',
       skipped: 'Skipped',
       ticks: 'Ticked payments',
