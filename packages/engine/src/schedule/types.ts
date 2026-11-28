@@ -167,6 +167,13 @@ export interface PaymentChange {
   readonly isEstimate?: boolean;
   /** Removed, just this one (D4). It still counts towards "after N payments". */
   readonly skipped?: boolean;
+  /**
+   * A day of a budget spread across the days, taken lower on its own (step
+   * 4q-2, question 41, D749): that day leaves this much less than its share,
+   * and its week or month this much less in all. Only ever on a budget's
+   * change, never a payment's, and never a pay-later card's bill.
+   */
+  readonly takenOff?: Pence;
 }
 
 /** One payment, worked out from its series and any change. Never stored (brief 5.2). */

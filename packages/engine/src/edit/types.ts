@@ -246,10 +246,11 @@ export interface PayWeekEdits {
 
 /**
  * One piece of spending money taken lower (step 4n, D682): a payment of the
- * type Spending money, just this one, or one week or month of a budget
- * that isn't on a pay-later card, found by the day it starts. `amount` is
- * what it's left at: the payment's new amount, or the budget's own amount
- * for that week, never below £0.00 and never more than it is now.
+ * type Spending money, just this one; one week or month of a budget that
+ * leaves all at the start, found by the day it starts; or one day of a
+ * budget spread across the days (step 4q-2, D749). `amount` is what it's
+ * left at: the payment's new amount, the budget's own amount for that week,
+ * or what the day leaves, never below £0.00 and never more than it is now.
  */
 export type SpendingCut =
   | {
@@ -272,6 +273,15 @@ export type SpendingCut =
       readonly periodStart: string;
       readonly amount: Pence;
       /** The week's or month's own amount the cut was worked out from, as for a payment. */
+      readonly from?: Pence;
+    }
+  | {
+      readonly kind: 'budget-day';
+      readonly budgetId: string;
+      /** The day, "YYYY-MM-DD": today or later, in one of the budget's weeks or months. */
+      readonly day: string;
+      readonly amount: Pence;
+      /** What the day left when the cut was worked out, as for a payment. */
       readonly from?: Pence;
     };
 

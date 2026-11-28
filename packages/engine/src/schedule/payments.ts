@@ -6,7 +6,7 @@ import {
   workingDayOnOrBefore,
 } from '../dates/working-days.ts';
 import { EngineInputError } from '../errors.ts';
-import { checkPenceNotNegative, type Pence } from '../money/pence.ts';
+import { checkPence, checkPenceNotNegative, type Pence } from '../money/pence.ts';
 import { checkPay } from '../pay/records.ts';
 import type { PayAdjustment } from '../pay/types.ts';
 import { markFamilies, type PreparedSeries, prepareSeries } from './series.ts';
@@ -57,6 +57,9 @@ export function indexChanges(changes: readonly PaymentChange[]): ChangeIndex {
     }
     if (change.note !== undefined && typeof change.note !== 'string') {
       throw new EngineInputError('bad-change', `${what}: the note must be text.`);
+    }
+    if (change.takenOff !== undefined && checkPence(change.takenOff, `${what}: taken off`) <= 0) {
+      throw new EngineInputError('bad-change', `${what}: what's taken off must be above zero.`);
     }
     for (const flag of ['isEstimate', 'skipped'] as const) {
       if (change[flag] !== undefined && typeof change[flag] !== 'boolean') {

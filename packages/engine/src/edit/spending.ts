@@ -1,12 +1,14 @@
 // "Take £40.00 off your spending money?" as one edit (step 4n, D682,
 // D685): each payment of the type Spending money taken lower just this
-// once, and each week or month of a budget taken lower on its own, saved
-// together so one Undo takes all of it back (D87).
+// once, each week or month of a budget taken lower on its own, and each day
+// of a budget spread across the days (step 4q-2, D749), saved together so
+// one Undo takes all of it back (D87).
 
-import { loweredWeeksOf, workOutBudget } from '../budgets/budgets.ts';
+import { loweredOf, workOutBudget } from '../budgets/budgets.ts';
 import type { CheckedBudget } from '../budgets/check.ts';
 import { type Day, formatDate, parseDate } from '../dates/day.ts';
 import { checkPenceNotNegative, type Pence } from '../money/pence.ts';
+import type { PaymentChange } from '../schedule/types.ts';
 import { budgetCalendar, budgetPayFor, recordNow } from './checks.ts';
 import { type Context, changeOne, findPayment, refuse } from './context.ts';
 import { changeWrite, clean } from './records.ts';
@@ -75,6 +77,11 @@ function lowerBudgetWeek(context: Context, cut: Extract<SpendingCut, { kind: 'bu
   if (day < first || (last !== null && day > last)) {
     refuse('not-a-week', `${what} has no week or month from ${cut.periodStart}.`);
   }
+  if (budget.leaves === 'spread') {
+    // A spread budget comes down day by day (D749): changed on another phone
+    // since the offer was worked out.
+    refuse('not-a-week', `${what} is spread across the days, so it comes down by the day.`);
+  }
   const own = ownAmountFor(checked, day);
   const kept = context.draft.change(id, cut.periodStart);
   const now = kept?.amount ?? own;
@@ -89,22 +96,91 @@ function lowerBudgetWeek(context: Context, cut: Extract<SpendingCut, { kind: 'bu
   // in it, less what rolled over into it, so what's left is never below
   // £0.00 (D682). A spend recorded since the offer was worked out is refused
   // here too, as the plan would move by less than the person was shown.
-  const worked = workOutBudget(
-    checked,
-    context.checked.spends.get(id) ?? [],
-    budgetPayFor(context, checked),
-    context.today,
-    period.end,
-    loweredWeeksOf(checked, context.checked.changes.get(id)),
-  ).periods.find((one) => one.start === day);
-  if (worked !== undefined && amount + worked.rolledOver < worked.spent) {
+  const worked = workedNow(context, checked, period.end).periods.find((one) => one.start === day);
+  // Days taken lower on their own come off it too (D749), as when a spread
+  // budget became one that leaves all at the start.
+  const takenOff = worked?.takenOff ?? 0;
+  if (worked !== undefined && Math.max(0, amount - takenOff) + worked.rolledOver < worked.spent) {
     refuse('not-lower', `${what}: more is spent in the week or month from ${cut.periodStart}.`);
   }
+  const change = clean<PaymentChange>({
+    seriesId: id,
+    originalDate: formatDate(day),
+    amount: amount === own ? undefined : amount,
+    takenOff: kept?.takenOff,
+  });
+  context.draft.set(
+    changeWrite(id, formatDate(day), Object.keys(change).length > 2 ? change : null),
+  );
+}
+
+/** A budget as the plan works it out now, from its stored records, to `to`. */
+function workedNow(context: Context, checked: CheckedBudget, to: Day) {
+  return workOutBudget(
+    checked,
+    context.checked.spends.get(checked.budget.id) ?? [],
+    budgetPayFor(context, checked),
+    context.today,
+    to,
+    loweredOf(checked, context.checked.changes.get(checked.budget.id)),
+  );
+}
+
+/**
+ * One day of a budget spread across the days, taken lower on its own (step
+ * 4q-2, question 41, D749): the day leaves `amount` in place of what it
+ * leaves now, and the budget's week or month that much less in all. What's
+ * taken off is kept on the budget's one-off change for that day, added to
+ * anything taken off it before, so the other days of the week or month go on
+ * leaving what they did.
+ */
+function lowerBudgetDay(context: Context, cut: Extract<SpendingCut, { kind: 'budget-day' }>): void {
+  const id = cut.budgetId;
+  const what = `Budget ${id}`;
+  if (typeof id !== 'string' || id === '') refuse('bad-command', 'The cut needs its budget.');
+  const budget =
+    recordNow(context, 'budget', id) ?? refuse('unknown-budget', `${what} isn't in the plan.`);
+  const checked = context.checked.budgets.get(id);
+  if (checked === undefined) refuse('unknown-budget', `${what} isn't in the plan.`);
+  if (budget.leaves === 'pay-later') {
+    refuse('not-spending-money', `${what} is on a pay-later card, not spent from the account.`);
+  }
+  if (budget.leaves !== 'spread') {
+    // Changed on another phone since the offer was worked out.
+    refuse('not-a-week', `${what} leaves all at the start, so it comes down by the week.`);
+  }
+  const day = parseDate(cut.day, `${what}: the day`);
+  if (day < context.today) refuse('week-ended', `${what}: ${cut.day} has gone.`);
+  const calendar = budgetCalendar(context, checked);
+  const period = calendar.periodOf(day);
+  const first = calendar.periodOf(checked.startsOn).start;
+  const last = checked.endsOn === null ? null : calendar.periodOf(checked.endsOn).start;
+  if (period.start < first || (last !== null && period.start > last)) {
+    refuse('not-a-week', `${what} has no week or month with ${cut.day} in it.`);
+  }
+  // What the day leaves now, as the plan has it.
+  const now =
+    workedNow(context, checked, day).rows.find((row) => row.kind === 'budget' && row.day === day)
+      ?.amount ?? 0;
+  const amount = checkPenceNotNegative(cut.amount, `${what}: the amount`);
+  if (amount > now) refuse('not-lower', `${what}: ${cut.day} would go up.`);
+  // Worked out from another amount: it changed since, as when a spend was
+  // recorded or the budget changed on another phone (D685).
+  if (cut.from !== undefined && cut.from !== now) {
+    refuse('not-lower', `${what}: ${cut.day} has changed since.`);
+  }
+  if (amount === now) return;
+  const kept = context.draft.change(id, cut.day);
   context.draft.set(
     changeWrite(
       id,
       formatDate(day),
-      amount === own ? null : clean({ seriesId: id, originalDate: formatDate(day), amount }),
+      clean<PaymentChange>({
+        seriesId: id,
+        originalDate: formatDate(day),
+        amount: kept?.amount,
+        takenOff: (kept?.takenOff ?? 0) + now - amount,
+      }),
     ),
   );
 }
@@ -131,11 +207,14 @@ export function takeOffSpendingMoney(
     const key =
       cut.kind === 'payment'
         ? `payment|${cut.seriesId}|${cut.originalDate}`
-        : `budget|${cut.budgetId}|${cut.periodStart}`;
+        : cut.kind === 'budget'
+          ? `budget|${cut.budgetId}|${cut.periodStart}`
+          : `budget-day|${cut.budgetId}|${cut.day}`;
     if (seen.has(key)) refuse('bad-command', 'Each piece of spending money comes down once.');
     seen.add(key);
     if (cut.kind === 'payment') lowerPayment(context, cut);
     else if (cut.kind === 'budget') lowerBudgetWeek(context, cut);
-    else refuse('bad-command', 'A cut is a payment or a week of a budget.');
+    else if (cut.kind === 'budget-day') lowerBudgetDay(context, cut);
+    else refuse('bad-command', 'A cut is a payment, a week of a budget or a day of one.');
   }
 }
