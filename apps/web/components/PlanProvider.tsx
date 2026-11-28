@@ -464,6 +464,30 @@ export function PlanProvider({ children }: { readonly children: ReactNode }) {
     };
   }, [loadedPlanId, inTurn, keepLoaded]);
 
+  // A new day while PrePenny stays open, as when it's left open overnight
+  // after a late shift: the plan is worked out again from the new today when
+  // PrePenny comes back on screen, and once a minute while it's showing, so
+  // Update balance offers the new day's payments and saves the balance as
+  // checked today, not on the day PrePenny was opened (step 4q).
+  useEffect(() => {
+    if (loadedPlanId === null) return;
+    const look = () => {
+      if (document.visibilityState !== 'visible') return;
+      void inTurn(async () => {
+        const now = loadedRef.current;
+        if (now === null) return;
+        const today = todayOf(now.plan);
+        if (today !== now.today) keepLoaded({ ...now, today, version: now.version + 1 });
+      }).catch(() => undefined);
+    };
+    document.addEventListener('visibilitychange', look);
+    const everyMinute = setInterval(look, 60_000);
+    return () => {
+      document.removeEventListener('visibilitychange', look);
+      clearInterval(everyMinute);
+    };
+  }, [loadedPlanId, inTurn, keepLoaded]);
+
   /**
    * Makes one edit, saves it on the phone and works the plan out again. When
    * the plan is kept in an account, the change joins the queue to send in

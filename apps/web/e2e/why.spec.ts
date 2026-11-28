@@ -2,7 +2,8 @@
 // 320px and 360px wide, in light and dark, checked by axe: Home's lowest
 // point, Coming up's "Not ticked yet" and Update balance's ticking step.
 // Each opens a short sheet titled with a statement, in the person's own
-// figures, with a link to its help article; never moves Home's lowest point
+// figures, with a link to its help article (named, not linked, over Update
+// balance's form, D734); never moves Home's lowest point
 // (D442); is named for screen readers by its sheet's title; works with the
 // keyboard; and records nothing (D598).
 
@@ -37,6 +38,11 @@ async function sheetSays(
     readonly intro: string;
     readonly lines: readonly string[];
     readonly article: { readonly href: string; readonly title: string };
+    /**
+     * Over a form being filled in, the article is named, not linked: a link
+     * would load another page and lose what's typed (step 4q, D734).
+     */
+    readonly overAForm?: true;
   },
 ) {
   await expect(sheet).toBeVisible();
@@ -45,6 +51,11 @@ async function sheetSays(
     ...words.lines,
     `${w.readMore} ${words.article.title}`,
   ]);
+  if (words.overAForm) {
+    await expect(sheet.getByRole('link')).toHaveCount(0);
+    await noAxeProblems(page);
+    return;
+  }
   const link = sheet.getByRole('link', { name: words.article.title });
   await expect(link).toHaveAttribute('href', words.article.href);
   const box = await link.boundingBox();
@@ -229,6 +240,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
           w.ticking.out('Spending money until payday', '£30.00'),
         ],
         article: UPDATING_ARTICLE,
+        overAForm: true,
       });
       if (shoots(page)) await page.screenshot({ path: `${SCREENS}/why-ticking-sheet.png` });
       // Escape closes only the sheet on top: Update balance is still on step 3.

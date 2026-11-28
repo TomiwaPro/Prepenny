@@ -257,6 +257,13 @@ export type SpendingCut =
       readonly seriesId: string;
       readonly originalDate: string;
       readonly amount: Pence;
+      /**
+       * The payment's amount the cut was worked out from. When it's given and
+       * the payment's amount is different now, as when another phone changed
+       * it in between, the cut is refused, so the plan never moves by an
+       * amount other than the one the person was shown (D685, step 4q).
+       */
+      readonly from?: Pence;
     }
   | {
       readonly kind: 'budget';
@@ -264,6 +271,8 @@ export type SpendingCut =
       /** The first day of the week or month, "YYYY-MM-DD". */
       readonly periodStart: string;
       readonly amount: Pence;
+      /** The week's or month's own amount the cut was worked out from, as for a payment. */
+      readonly from?: Pence;
     };
 
 /** One edit the person makes. */

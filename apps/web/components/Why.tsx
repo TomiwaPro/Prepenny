@@ -54,9 +54,16 @@ export function WhySheet({
   intro,
   lines,
   article,
+  overAForm = false,
   onClose,
 }: WhyWords & {
   readonly open: boolean;
+  /**
+   * Opened over a form being filled in, as Update balance's ticking step is:
+   * the article is named, not linked, as following a link there would load
+   * another page and lose what's typed and ticked (step 4q, D734).
+   */
+  readonly overAForm?: boolean;
   readonly onClose: () => void;
 }) {
   return (
@@ -66,8 +73,13 @@ export function WhySheet({
           <p key={line}>{line}</p>
         ))}
         <p className={styles.readMore}>
-          {t.readMore} {/* A plain link, as every link into help is (D588). */}
-          <a href={HELP_ROUTES.app.article(article.slug)}>{article.title}</a>
+          {t.readMore}{' '}
+          {overAForm ? (
+            article.title
+          ) : (
+            // A plain link, as every link into help is (D588).
+            <a href={HELP_ROUTES.app.article(article.slug)}>{article.title}</a>
+          )}
         </p>
       </div>
     </Sheet>

@@ -20,8 +20,8 @@ import {
   type OfficialBankHolidays,
   type PlanRecords,
 } from '@prepenny/engine';
-import officialList from '@prepenny/engine/data/bank-holidays.json';
-import officialSource from '@prepenny/engine/data/bank-holidays.source.json';
+import officialList from '@prepenny/engine/data/bank-holidays.json' with { type: 'json' };
+import officialSource from '@prepenny/engine/data/bank-holidays.source.json' with { type: 'json' };
 
 /** The copy of GOV.UK's list built into this version of PrePenny. */
 export function builtInCopy(): BankHolidayCopy {

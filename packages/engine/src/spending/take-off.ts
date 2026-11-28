@@ -214,7 +214,8 @@ export function spendingMoneyOffer(
     if (left === 0) break;
     const take = Math.min(left, piece.most);
     left -= take;
-    cuts.push({ ...piece.cut, amount: piece.now - take } as SpendingCut);
+    // With the amount it's worked out from, so it's refused if that changes first (D685).
+    cuts.push({ ...piece.cut, amount: piece.now - take, from: piece.now } as SpendingCut);
   }
   const amount = wanted - left;
   if (cuts.length === 0) {

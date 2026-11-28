@@ -85,13 +85,28 @@ export function useUpdateNoteShowing(): boolean {
 const typedInto = new Set<Element>();
 let watchingTyping = false;
 
+/**
+ * A tick box or round button outside any form, such as Light and Dark on
+ * Home or a reminder's tick box, saves the moment it's tapped, so it holds
+ * nothing waiting to be sent (step 4q). One in a form, as in setup, waits for
+ * its form, as a box typed into does.
+ */
+function savesAtOnce(box: Element): boolean {
+  const input = box as Partial<HTMLInputElement>;
+  return (
+    box.tagName === 'INPUT' && (input.type === 'radio' || input.type === 'checkbox') && !input.form
+  );
+}
+
 function watchTyping() {
   if (watchingTyping || typeof document === 'undefined') return;
   watchingTyping = true;
   document.addEventListener(
     'input',
     (event) => {
-      if (event.target instanceof Element) typedInto.add(event.target);
+      if (event.target instanceof Element && !savesAtOnce(event.target)) {
+        typedInto.add(event.target);
+      }
     },
     true,
   );

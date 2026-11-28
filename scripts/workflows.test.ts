@@ -141,15 +141,24 @@ test('check.yml checks every building block on pull requests and on main, even w
   assert.ok(step.length < text.length, 'the step is in check.yml');
   const until = step.indexOf('\n      - name:', 1);
   const body = until === -1 ? step : step.slice(0, until);
+  // "Already there" is what's live, from the live site's own version.json, so
+  // a serious problem the check stopped on one push can't pass on the next
+  // (step 4q, D737): never the pull request's base or the commit before.
   assert.match(
     body,
-    /BEFORE: \$\{\{ github\.event\.pull_request\.base\.sha \|\| github\.event\.before \}\}/,
+    /curl --fail --silent --max-time 30 https:\/\/prepenny\.co\.uk\/version\.json/,
   );
+  assert.match(body, /jq -r '\.build \/\/ empty'/);
+  assert.match(body, /git rev-parse --verify --quiet "\$live\^\{commit\}"/);
+  assert.doesNotMatch(body, /base\.sha|event\.before/);
   assert.match(
     body,
     /node scripts\/check-building-blocks\.ts --before "\$RUNNER_TEMP\/pnpm-lock-before\.yaml"\n/,
   );
-  assert.match(body, /else\n {12}node scripts\/check-building-blocks\.ts\n {10}fi\n/);
+  assert.match(
+    body,
+    /else\n {12}echo "::warning title=Live version not found::[^\n]*\n {12}node scripts\/check-building-blocks\.ts\n {10}fi\n/,
+  );
   assert.match(body, /if: \$\{\{ !cancelled\(\) && steps\.install\.outcome == 'success' \}\}/);
   assert.doesNotMatch(body, /continue-on-error/);
   assert.match(text, /- name: Install\n {8}id: install\n/);
@@ -258,8 +267,11 @@ test('bank-holidays.yml checks GOV.UK every Monday and puts the live commit onli
   assert.ok(job.length < text.length, 'bank-holidays.yml has the weekly job');
   assert.match(job, /github\.event_name == 'schedule'/);
   assert.match(job, /https:\/\/prepenny\.co\.uk\/bank-holidays\.json/);
-  assert.match(job, /gh run list --repo "\$REPO" --workflow check\.yml --branch main --event push/);
-  assert.match(job, /--status success --limit 1/);
+  // The commit that's live, from the live site itself, so a commit put
+  // online by hand to go back to it stays (step 4q, D738).
+  assert.match(job, /https:\/\/prepenny\.co\.uk\/version\.json/);
+  assert.match(job, /gh api "repos\/\$REPO\/commits\/\$build" --jq '\.sha'/);
+  assert.doesNotMatch(job, /gh run list/);
   assert.match(job, /gh workflow run deploy\.yml --repo "\$REPO" --ref main -f commit="\$commit"/);
   assert.match(job, /\n {6}actions: write\n/);
 });

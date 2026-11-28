@@ -146,12 +146,16 @@ jobs:
             echo "The site already has GOV.UK's list, so there's nothing to do."
             exit 0
           fi
-          # The newest commit on main whose checks passed: the one that's live.
-          commit=$(gh run list --repo "$REPO" --workflow check.yml --branch main --event push \
-            --status success --limit 1 --json headSha --jq '.[0].headSha // empty')
-          if [ -z "$commit" ]; then
-            echo "::error title=Nothing to put online::No commit on main has passed its checks yet."
+          # The commit that's live, as the live site's own version.json says:
+          # not the newest one whose checks passed, as Deploy can put an older
+          # commit online by hand to go back to it, and this mustn't undo that
+          # (step 4q, D738).
+          build=$(curl --fail --silent --max-time 30 https://prepenny.co.uk/version.json \
+            | jq -r '.build // empty' || true)
+          if ! [[ "$build" =~ ^[0-9a-f]{7,40}$ ]]; then
+            echo "::error title=Live version not found::The live site didn't say which commit it's built from."
             exit 1
           fi
+          commit=$(gh api "repos/$REPO/commits/$build" --jq '.sha')
           echo "GOV.UK's list has changed (${live:-none on the site} to $gov). Putting ${commit::7} online again with it."
           gh workflow run deploy.yml --repo "$REPO" --ref main -f commit="$commit"

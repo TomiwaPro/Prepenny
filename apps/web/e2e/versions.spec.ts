@@ -10,7 +10,7 @@
 // step 3e, and is on another build, until it has updated itself.
 //
 // Also D378: a phone an hour fast writes the times inside the plan by the
-// server's clock. And PLAN.md item 39: a change replaced after the phone
+// server's clock, the plan it made before signing in included (item 105). And PLAN.md item 39: a change replaced after the phone
 // that made it signed out is told on another of the person's phones.
 
 import { expect, type Page, test } from '@playwright/test';
@@ -181,14 +181,27 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await makeAPlan(page);
       await signUpFromMore(page, newEmail('sam'));
       const person = await personOn(page);
+      // The plan was made before the phone had heard the server's time, so
+      // its first balance was written an hour ahead. Since step 4q its times
+      // are corrected as it first goes up (PLAN.md item 105): written by the
+      // server's clock, not an hour ahead of it.
+      const first = sql(
+        `select checked_at from public.balance_updates where created_by = ${quoted(person)} and balance = 26754`,
+      );
       // A balance update, and a payment marked as paid, once the phone has heard the server's time.
+      // It's newer than the first, so the last step says what the bank shows
+      // since then (D683), and Home starts from it. Before item 105's fix, the
+      // first balance looked an hour newer: Home kept showing £267.54, and the
+      // last step couldn't compare, so step 2 said the difference instead (D688).
       await updateBalance(page, {
         account: null,
         balance: '260.00',
         expected: '£267.54',
-        difference: { step2: "That's £7.54 less." },
+        difference: '£7.54 less',
         toTick: 0,
       });
+      await openHome(page);
+      await expect(page.getByTestId('balance')).toContainText('£260.00');
       await addPayment(page, { name: 'Phone bill', amount: '12', date: '2026-10-25' });
       await openHome(page);
       await due(page, 'Phone bill').click();
@@ -206,7 +219,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         `select t.ticked_at from public.ticks t where t.created_by = ${quoted(person)}`,
       );
       // Written within the last few minutes by the server's clock, not an hour ahead of it.
-      for (const time of [checked, ticked]) {
+      for (const time of [first, checked, ticked]) {
         expect(behind(time)).toBeGreaterThan(-60);
         expect(behind(time)).toBeLessThan(300);
       }

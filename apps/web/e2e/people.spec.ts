@@ -24,7 +24,7 @@ import { samPlan } from '../../../packages/engine/test/fixtures/sam.ts';
 import { amountForTyping } from '../lib/amount.ts';
 import { formatDay } from '../lib/dates.ts';
 import { formatMoney } from '../lib/money.ts';
-import { MINUS, paydayButton } from './coming-up.ts';
+import { MINUS, openPeriod, paydayButton } from './coming-up.ts';
 import {
   addPayment,
   balanceUpdate,
@@ -501,16 +501,61 @@ async function jessAndTomJourney(page: Page) {
   });
   await expectDays(page, expected(), COUPLE_TODAY, COUPLE_TO);
 
-  // What if: no pay for Jess on Fri 27 Nov.
+  // What if: no pay for Jess on Fri 27 Nov (her pay on the 28th, a Saturday,
+  // comes the working day before). The practice plan is worked out by the
+  // engine from the same records with that payday skipped, every account, every
+  // day (item 23): her account has £2,100.00 less from then on, and so does
+  // nothing else of hers, but the joint account changes too. Its £300.00 food
+  // month runs from Jess's payday (D29, D108), so with no payday on Fri 27 Nov
+  // no new month starts then, and the joint account has £300.00 more from then
+  // on. Tom's account doesn't change.
   await openWhatIf(page);
   await practiceSkip(page, '2026-11-27', 'Jess pay');
-  await expectSides(
-    page,
-    'Jess current account',
-    expected(),
-    shift(expected(), 'Jess current account', '2026-11-27', -210000),
-    COUPLE_TODAY,
+  const practice = withShifts(
+    daysOf(
+      withCommands(records, COUPLE_TODAY, [
+        { kind: 'remove-this-one', seriesId: 'jess-pay', originalDate: '2026-11-28' },
+      ]),
+      COUPLE_TODAY,
+      COUPLE_TO,
+    ),
+    shifts,
   );
+  expect(practice).toEqual(
+    shift(
+      shift(expected(), 'Jess current account', '2026-11-27', -210000),
+      'Joint account',
+      '2026-11-27',
+      30000,
+    ),
+  );
+  await expectSides(page, 'Jess current account', expected(), practice, COUPLE_TODAY);
+  // The joint account's lowest point, Tue 10 Nov, is before the payday, so What
+  // if lists only Jess's account (D267). The practice list shows the joint
+  // account's Fri 27 Nov: the £600.00 still comes in from Jess's account, no
+  // food month leaves, and Broadband, moved there, is the day's last payment,
+  // so what's left after it is the practice plan's end of that day.
+  await page.getByRole('button', { name: 'Switch account' }).click();
+  const accounts = page.getByRole('dialog', { name: 'Switch account' });
+  await accounts.getByRole('button', { name: /^Joint account/ }).click();
+  await expect(accounts).toBeHidden();
+  await expect(page.getByTestId('plan-account').getByRole('heading')).toHaveText('Joint account');
+  const practiceRow = (name: string) =>
+    page.getByRole('button', { name: new RegExp(`^${name} Fri 27 Nov`) });
+  const starts = await page
+    .getByTestId('period')
+    .evaluateAll((all) => all.map((one) => one.getAttribute('data-start') ?? ''));
+  for (const start of starts.filter((one) => one <= '2026-11-27')) await openPeriod(page, start);
+  await expect(practiceRow('Jess to joint account')).toContainText('+£600.00');
+  await expect(practiceRow('Food')).toHaveCount(0);
+  await expect(practiceRow('Broadband')).toContainText(
+    `${money(practice['Joint account']?.['2026-11-27'] ?? 0)} left`,
+  );
+  // The real plan's joint account still has the food month on that day.
+  expect(
+    (practice['Joint account']?.['2026-11-27'] ?? 0) -
+      (expected()['Joint account']?.['2026-11-27'] ?? 0),
+  ).toBe(30000);
   await noAxeProblems(page);
   await throwAway(page, 1);
   await expectDays(page, expected(), COUPLE_TODAY, COUPLE_TO);

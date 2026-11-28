@@ -41,7 +41,9 @@
 // alone; and when Tom brings a phone's own plan in, Jess gets nothing of it
 // (D654, D656). Since step 4n, when Jess takes money off her own spending
 // money, Tom gets nothing of it by any request, can't take any off hers, and
-// once he can view only, can't take any off what's shared (D686).
+// once he can view only, can't take any off what's shared (D686). And since
+// step 4q, steps 4i to 4k: Contact us and its files, support access, the
+// support dashboard's steps and actions, and the status function.
 //
 // Each must give nothing of Jess's private records and change nothing of
 // them, nor of her account. Alex and someone signed out get nothing of the
@@ -87,6 +89,8 @@ import {
 } from './push-service.ts';
 import { radio } from './setup.ts';
 import { makeAPlan, newEmail } from './sign-in-helpers.ts';
+import { supportToken } from './support-account.ts';
+import { jpegWithDetails } from './support-files.ts';
 import {
   everythingOnThePhone,
   openMore,
@@ -1901,5 +1905,312 @@ test("step 4n: nothing of Jess's own spending money taken off reaches Tom, and \
     sql(`select count(*) from public.payment_changes where series_id = ${quoted(sharedSeries)}`),
     'and nothing is saved',
   ).toBe('0');
+  await tom.context.close();
+});
+
+/**
+ * Steps 4i to 4k (step 4q): Contact us and Something looks wrong with their
+ * pictures and plan copies, "Let support see my plan", the support
+ * dashboard's steps and actions, and the status function. Jess writes to
+ * support three ways: Contact us, and Something looks wrong with a
+ * screenshot and with a copy of her plan, whose words, picture and file
+ * name her private account and payment. Then Tom, Alex (in no plan),
+ * someone signed out, Jess herself and Tom once he can view only try every
+ * support step with her real ids and address, every part of the database
+ * that keeps support's records, the status function and its own steps.
+ * Only support's own account, with two-step sign-in passed, reads her
+ * messages; support sees her plan only while she lets it, exactly as she
+ * sees it, and never Tom's private records; no one else can act on her
+ * account; and the status function says only whether four parts work.
+ */
+test("steps 4i to 4k: nobody but support reads Jess's messages and files, support sees her plan only while she lets it, nobody else acts on her account, and the status function names nobody", async ({
+  page,
+  browser,
+}, info) => {
+  test.skip(
+    info.project.name !== 'sign-in-360',
+    'About the server, not the screen: run once, at 360px.',
+  );
+  test.setTimeout(600_000);
+  const s = strings.support;
+  const tom = await jessAndTom(page, browser, info, 'light');
+  // Jess's own private account, with a payment only she sees.
+  await addAccount(page, 'Jess savings', '400');
+  await addPayment(page, {
+    name: 'Jess surprise trip',
+    amount: '43.21',
+    date: '2026-11-04',
+    account: 'Jess savings',
+  });
+  // And Tom's own private account, which support never sees through Jess.
+  await addAccount(tom.page, 'Tom racing fund', '250');
+  await allSentOn(page);
+  await allSentOn(tom.page);
+  const plan = await planOf(page);
+  const jess = await personOn(page);
+  const tomId = await personOn(tom.page);
+  const jessAddress = sql(`select email from auth.users where id = ${quoted(jess)}`);
+  const jessWho: Who = { name: 'Jess', token: await tokenOn(page) };
+
+  // Contact us, signed in.
+  await page.goto('/app/contact/');
+  await page.getByRole('main').getByLabel(s.contact.wordsLabel).fill('Jess contact words 4q');
+  await page.getByRole('main').getByRole('button', { name: s.send, exact: true }).click();
+  await expect(page.getByRole('main').getByTestId('support-sent')).toBeVisible();
+  // Something looks wrong, on Home, with a screenshot of it.
+  await page.goto('/app/');
+  await expect(page.getByTestId('balance')).toBeVisible();
+  const picture = await jpegWithDetails(page);
+  await page.getByRole('button', { name: s.somethingWrong, exact: true }).click();
+  const wrong = page.locator('dialog[open]');
+  await wrong.getByLabel(s.problem.wordsLabel).fill('Jess picture words 4q');
+  await wrong.getByRole('radio', { name: s.problem.picture }).check();
+  const chooser = page.waitForEvent('filechooser');
+  await wrong.getByRole('button', { name: s.problem.choosePicture }).click();
+  await (await chooser).setFiles({ name: 'IMG_4q.jpg', mimeType: 'image/jpeg', buffer: picture });
+  await expect(wrong.getByTestId('file-chosen')).toHaveText(/^Picture chosen: /);
+  await wrong.getByRole('button', { name: s.send, exact: true }).click();
+  await expect(wrong.getByTestId('support-sent')).toBeVisible();
+  // And a copy of her plan, as her phone sends one.
+  const copy = JSON.stringify({
+    app: 'PrePenny',
+    kind: 'backup',
+    version: 1,
+    about: 'A copy',
+    madeAt: '2026-10-25T10:00:00Z',
+    plan: { nation: 'england-and-wales', records: { note: 'Jess plan copy words 4q' } },
+    account: null,
+    people: null,
+    history: null,
+  });
+  const sentCopy = await send(jessWho, 'POST', '/rest/v1/rpc/send_support', {
+    kind: 'problem',
+    words: 'Jess plan copy message 4q',
+    screen: 'home',
+    app_version: 'test',
+    phone_type: 'Android, Chrome 131',
+    file_kind: 'plan',
+    file_data: Buffer.from(copy).toString('base64'),
+    consent: true,
+    email: null,
+    code: null,
+  });
+  expect(sentCopy.text, 'the plan copy is kept').toContain('"sent": true');
+  const messages = sql(`select string_agg(id::text, ',' order by sent_at) from app.support_messages
+    where person_id = ${quoted(jess)}`).split(',');
+  expect(messages, 'three messages from Jess, two with a file').toHaveLength(3);
+  expect(
+    sql(`select count(*) from app.support_files f join app.support_messages m on m.id = f.message_id
+      where m.person_id = ${quoted(jess)}`),
+  ).toBe('2');
+
+  const mine = recordsIn(plan, jess);
+  const tomsOwn = recordsIn(plan, tomId);
+  expect(tomsOwn.length, 'Tom has records of his own').toBeGreaterThan(0);
+  const shared = recordsIn(plan, null);
+  const rent = shared.find((one) => one.table === 'series' && one.name === 'Rent');
+  /** What gives Jess away: her private records, her messages and their files, and her address. */
+  const jessSecrets = [
+    ...mine.map((one) => one.id),
+    'Jess surprise trip',
+    'Jess savings',
+    '4321',
+    'Jess contact words 4q',
+    'Jess picture words 4q',
+    'Jess plan copy',
+    jessAddress,
+    ...messages,
+    // The start of the picture as kept, in base64, as support's own step sends it.
+    sql(`select substr(encode(f.data, 'base64'), 1, 24) from app.support_files f
+      join app.support_messages m on m.id = f.message_id
+      where m.person_id = ${quoted(jess)} and f.content_type = 'image/jpeg'`),
+  ];
+  const tomSecrets = [...tomsOwn.map((one) => one.id), 'Tom racing fund'];
+
+  // Seen to work: support, with two-step sign-in passed, reads each of them.
+  const support: Who = { name: 'support', token: await supportToken() };
+  const inbox = await send(support, 'POST', '/rest/v1/rpc/support_inbox', {});
+  expect(inbox.status, inbox.text).toBe(200);
+  for (const id of messages) expect(inbox.text, 'support sees each message').toContain(id);
+  const file = await send(support, 'POST', '/rest/v1/rpc/support_file', {
+    message: messages[1],
+  });
+  expect(file.status, file.text).toBe(200);
+  // And without Jess's leave, nothing of her plan.
+  const noLeave = await send(support, 'POST', '/rest/v1/rpc/support_plan', { person: jess });
+  expect(noLeave.status, 'support sees no plan without leave').toBeGreaterThanOrEqual(400);
+  givesNothing(noLeave, jessSecrets, 'support, without leave: support_plan');
+
+  /** Everything of Jess's that must not change, with her sessions, her account and support's records of her. */
+  const hers = () =>
+    [
+      fingerprint(plan, jess, true, tomId),
+      sql(`select coalesce(md5(string_agg(to_jsonb(m)::text, '|' order by m.id)), '')
+        from app.support_messages m where m.person_id = ${quoted(jess)}`),
+      sql(`select coalesce(md5(string_agg(md5(f.data) || f.content_type, '|' order by f.message_id)), '')
+        from app.support_files f join app.support_messages m on m.id = f.message_id
+        where m.person_id = ${quoted(jess)}`),
+      sql(`select count(*) from app.support_replies r join app.support_messages m on m.id = r.message_id
+        where m.person_id = ${quoted(jess)}`),
+      sql(`select count(*) from app.support_actions a where a.person_id = ${quoted(jess)}`),
+      sql(`select count(*) from app.two_step_waits w where w.person_id = ${quoted(jess)}`),
+      sql(`select coalesce(md5(string_agg(to_jsonb(a)::text, '|' order by a.granted_at)), '')
+        from app.support_access a where a.person_id = ${quoted(jess)}`),
+    ].join('/');
+
+  /** Every support step, with each of Jess's ids and her address: refused, and nothing of hers in the answer. */
+  const tryEverySupportStep = async (who: Who) => {
+    const fake = crypto.randomUUID();
+    // Whether the person is support: only ever about themselves.
+    const whether = await send(who, 'POST', '/rest/v1/rpc/support_status', {});
+    givesNothing(whether, [...jessSecrets, ...tomSecrets], `${who.name}: support_status`);
+    expect(whether.text, `${who.name} isn't support`).not.toContain('"support"');
+    const steps: [string, Record<string, unknown>][] = [
+      ['support_inbox', {}],
+      ['support_usage', {}],
+      ['support_find', { email: jessAddress }],
+      ...messages.flatMap((message): [string, Record<string, unknown>][] => [
+        ['support_message', { message }],
+        ['support_file', { message }],
+        ['support_reply', { message, words: 'Tom was here' }],
+      ]),
+      ...[jess, fake].flatMap((person): [string, Record<string, unknown>][] => [
+        ['support_account', { person }],
+        ['support_plan', { person }],
+        ['support_sign_out', { person }],
+        ['support_start_two_step_wait', { person }],
+        ['support_stop_two_step_wait', { person }],
+        ['support_send_backup_link', { person }],
+      ]),
+      ['get_back_in_with_link', { token: fake }],
+      ['service_status', {}],
+      ['status_look', { part: 'saving' }],
+      ['status_answer', { part: 'saving', working: false }],
+    ];
+    for (const [step, args] of steps) {
+      const answer = await send(who, 'POST', `/rest/v1/rpc/${step}`, args);
+      expect(answer.status, `${who.name}: ${step}`).toBeGreaterThanOrEqual(400);
+      givesNothing(answer, [...jessSecrets, ...tomSecrets], `${who.name}: ${step}`);
+    }
+    // A made-up link from an email to stop a wait finds nothing and changes nothing.
+    const link = await send(who, 'POST', '/rest/v1/rpc/stop_two_step_off_with_link', {
+      token: fake,
+    });
+    givesNothing(link, jessSecrets, `${who.name}: stop_two_step_off_with_link`);
+    // Support's records aren't shown at all, through the Data API or as its app part.
+    for (const table of [
+      'support_messages',
+      'support_files',
+      'support_codes',
+      'support_replies',
+      'support_access',
+      'support_actions',
+      'support_links',
+      'two_step_waits',
+      'error_codes',
+      'service_checks',
+      'status_answers',
+    ]) {
+      for (const extra of [{}, { 'Accept-Profile': 'app' }]) {
+        const answer = await send(who, 'GET', `/rest/v1/${table}?select=*`, undefined, extra);
+        expect(answer.status, `${who.name}: GET ${table}`).toBeGreaterThanOrEqual(400);
+        givesNothing(answer, jessSecrets, `${who.name}: GET ${table}`);
+      }
+    }
+    // The status function: anyone may ask, and it says only whether four parts work (D644).
+    const status = await fetch(`${LOCAL_SUPABASE.url}/functions/v1/status`, {
+      headers: who.token === null ? {} : { Authorization: `Bearer ${who.token}` },
+    });
+    const said = await status.text();
+    givesNothing(
+      { status: status.status, text: said },
+      [...jessSecrets, jess, tomId, plan],
+      `${who.name}: the status function`,
+    );
+    const answer = JSON.parse(said) as { working?: Record<string, unknown> };
+    expect(Object.keys(answer).sort(), `${who.name}: the status function's answer`).toEqual([
+      'checked_at',
+      'working',
+    ]);
+    expect(Object.keys(answer.working ?? {}).sort()).toEqual([
+      'app',
+      'reminders',
+      'saving',
+      'sign-in',
+    ]);
+  };
+
+  const alex = await secondPhone(browser, info, 'light');
+  await signIn(alex.page, newEmail('alex'));
+  await expect(alex.page).toHaveURL(/\/setup\/$/);
+  const everyone: Who[] = [
+    { name: 'Tom', token: await tokenOn(tom.page) },
+    { name: 'Alex', token: await tokenOn(alex.page) },
+    { name: 'someone signed out', token: null },
+    jessWho,
+  ];
+  const before = hers();
+  for (const who of everyone) await tryEverySupportStep(who);
+  expect(hers(), 'nothing of Jess changed').toBe(before);
+
+  // Support access (D617, D618, D637). Tom lets support see his plan: it's
+  // what he sees, and nothing private of Jess's. Tom's own choice only ever
+  // changes his own access.
+  const tomWho = everyone[0] as Who;
+  const tomGives = await send(tomWho, 'POST', '/rest/v1/rpc/give_support_access', {});
+  expect(tomGives.status, tomGives.text).toBe(200);
+  const tomsPlan = await send(support, 'POST', '/rest/v1/rpc/support_plan', { person: tomId });
+  expect(tomsPlan.status, tomsPlan.text).toBe(200);
+  expect(tomsPlan.text, 'support sees the shared plan through Tom').toContain(rent?.id ?? '');
+  givesNothing(tomsPlan, jessSecrets, "support, with Tom's leave: support_plan");
+  expect(sql(`select count(*) from app.support_access where person_id = ${quoted(jess)}`)).toBe(
+    '0',
+  );
+  // Jess lets it: her own private records and the shared ones, never Tom's.
+  const jessGives = await send(jessWho, 'POST', '/rest/v1/rpc/give_support_access', {});
+  expect(jessGives.status, jessGives.text).toBe(200);
+  const jessPlan = await send(support, 'POST', '/rest/v1/rpc/support_plan', { person: jess });
+  expect(jessPlan.status, jessPlan.text).toBe(200);
+  for (const one of mine.filter((record) => record.table === 'series')) {
+    expect(jessPlan.text, "support sees Jess's own payment while she lets it").toContain(one.id);
+  }
+  givesNothing(jessPlan, tomSecrets, "support, with Jess's leave: support_plan");
+  // Tom can't end hers, or see it: ending is for his own.
+  await send(tomWho, 'POST', '/rest/v1/rpc/end_support_access', {});
+  const tomsAccess = await send(tomWho, 'POST', '/rest/v1/rpc/my_support_access', {});
+  givesNothing(tomsAccess, jessSecrets, 'Tom: my_support_access');
+  expect(
+    (await send(support, 'POST', '/rest/v1/rpc/support_plan', { person: jess })).status,
+    "Jess's leave is still on",
+  ).toBe(200);
+  expect(
+    (await send(support, 'POST', '/rest/v1/rpc/support_plan', { person: tomId })).status,
+    "Tom's has ended",
+  ).toBeGreaterThanOrEqual(400);
+  // After 7 days it ends by itself: support sees nothing more.
+  sql(`update app.support_access set granted_at = granted_at - interval '7 days 1 minute',
+      ends_at = ends_at - interval '7 days 1 minute', last_looked_at = null
+    where person_id = ${quoted(jess)} and ended_at is null`);
+  const ended = await send(support, 'POST', '/rest/v1/rpc/support_plan', { person: jess });
+  expect(ended.status, 'after 7 days, nothing').toBeGreaterThanOrEqual(400);
+  givesNothing(ended, jessSecrets, 'support, after 7 days: support_plan');
+
+  // Tom, once he can view only, gets nothing more than before.
+  const changed = await send(jessWho, 'POST', '/rest/v1/rpc/change_role', {
+    plan,
+    person: tomId,
+    role: 'viewer',
+  });
+  expect(changed.status, changed.text).toBeLessThan(300);
+  const viewing = hers();
+  await tryEverySupportStep({ name: 'Tom, who can view only', token: tomWho.token });
+  expect(hers(), 'nothing of Jess changed').toBe(viewing);
+
+  // So these checks can fail: support itself can act on Jess's account, and
+  // it's recorded.
+  const signedOut = await send(support, 'POST', '/rest/v1/rpc/support_sign_out', { person: jess });
+  expect(signedOut.status, signedOut.text).toBe(200);
+  expect(hers(), 'an action by support is recorded').not.toBe(viewing);
+  await alex.context.close();
   await tom.context.close();
 });

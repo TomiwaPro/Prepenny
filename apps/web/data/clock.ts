@@ -10,6 +10,7 @@
 // signing out removes it too (D308). It holds no money data.
 
 import { setClockOffset } from '../lib/clock-offset.ts';
+import { planTimeShift, shiftedTimes } from '../lib/plan-times.ts';
 import { openDb, type PrePennyDb } from './db.ts';
 
 /** Where the difference is kept, in the phone's own settings (the `device` table). */
@@ -78,11 +79,39 @@ export function betterClock(kept: ServerClock | null, next: ServerClock): boolea
   return Math.abs(next.offsetMs - kept.offsetMs) > (next.roundTripMs + kept.roundTripMs) / 2 + 1000;
 }
 
-/** Keeps the most precise difference, following a phone whose clock is put right. */
+/**
+ * The first time this phone hears the server's time, each plan on it that has
+ * never gone up to an account was written with the phone's own clock, as it
+ * didn't know the difference yet: its times are corrected now (PLAN.md item
+ * 105, lib/plan-times.ts). Sam's example is never sent, so it's left as it is.
+ */
+async function correctPlansNeverSent(db: PrePennyDb, clock: ServerClock): Promise<void> {
+  for (const plan of await db.plans.toArray()) {
+    if (plan.isExample || (await db.links.get(plan.id)) !== undefined) continue;
+    const stored = await db.records.where('planId').equals(plan.id).toArray();
+    const shift = planTimeShift(stored, clock.offsetMs, Date.now() + clock.offsetMs);
+    if (shift === 0) continue;
+    for (const one of stored) {
+      const moved = shiftedTimes(one, shift);
+      if (moved !== null) await db.records.put({ ...one, value: moved });
+    }
+  }
+}
+
+/**
+ * Keeps the most precise difference, following a phone whose clock is put
+ * right. The first one corrects the times of the plans never sent, in the
+ * same go, so they're corrected once, before any of them is sent (item 105).
+ */
 export async function rememberClock(db: PrePennyDb, clock: ServerClock): Promise<void> {
-  if (!betterClock(await clockOn(db), clock)) return;
-  await db.device.put({ key: CLOCK_KEY, value: clock });
-  setClockOffset(clock.offsetMs);
+  const kept = await db.transaction('rw', [db.device, db.plans, db.links, db.records], async () => {
+    const before = await clockOn(db);
+    if (!betterClock(before, clock)) return false;
+    if (before === null) await correctPlansNeverSent(db, clock);
+    await db.device.put({ key: CLOCK_KEY, value: clock });
+    return true;
+  });
+  if (kept) setClockOffset(clock.offsetMs);
 }
 
 /** Loads the difference kept on this phone, when PrePenny opens, for the times written inside the plan (D378). */

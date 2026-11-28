@@ -620,7 +620,7 @@ function TickingWhy({
   return (
     <div className={styles.why}>
       <WhyButton title={words.title} testId="ticking-why" onOpen={onOpen} />
-      <WhySheet open={open} {...words} onClose={onClose} />
+      <WhySheet open={open} {...words} overAForm onClose={onClose} />
     </div>
   );
 }

@@ -9,6 +9,7 @@
 // loaded afresh, straight after.
 
 import { Dexie } from 'dexie';
+import { setClockOffset } from '../lib/clock-offset.ts';
 import { unsubscribeHere } from '../lib/push-here.ts';
 import { openDb, ownPlanOnPhone } from './db.ts';
 
@@ -48,6 +49,10 @@ export async function planSafelyKept(): Promise<boolean> {
 }
 
 export async function forgetEverything(): Promise<void> {
+  // The difference from the server's clock went with the database, so a plan
+  // made from now on is by this phone's own clock until it hears the server's
+  // again, which then corrects it once (PLAN.md item 105).
+  setClockOffset(0);
   // The browser forgets PrePenny's push address, so no reminder reaches this
   // phone any more, even with no signal to tell PrePenny's server (step 4e, D563).
   await unsubscribeHere();

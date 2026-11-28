@@ -4,7 +4,7 @@ Plan every penny before payday.
 
 PrePenny is a money planner for people in the UK who live payday to payday. You type in what your bank shows today and every payment coming up, and it shows the balance left after each one, the lowest point ahead and when each debt is paid off.
 
-Phase 2 is done (4 Nov 2026): the money engine, and the whole app on one phone. Someone can make their own plan in eight steps, or look around Sam's example plan; see Home, Coming up and their debts; update their balance, add, change, move, tick or remove any payment and undo it; record what they spend from a budget; add overtime or a missed shift; keep savings goals; practise changes in What if; and work out take-home pay, in the app or on the free public calculator. Everything is saved on the phone only, and it works with no signal. Phase 3 has started: step 3a built the database in London and its privacy rules (5 Nov 2026), and step 3b added signing up, signing in and signing out (6 Nov 2026), with a code by email or with Google. The plan still stays on the phone: keeping it on the server and sharing it come in the next steps. See `PLAN.md` for progress.
+Phases 1 to 3 are done, and Phase 4 is done apart from step 4r, the 2027-28 tax year, which waits for GOV.UK (27 Nov 2026). Someone can make a plan in 6 screens or look around Sam's example; see what's left after every payment, the lowest point ahead and when each debt is paid off; change anything and undo it, with no signal too; keep the plan in an account on every phone and share it with a partner; get reminders; read the help centre; write to support; and work out take-home pay. `docs/PHASE-4-SUMMARY.md` says what it does, what it costs and what to keep safe; `PLAN.md` has the progress and Phase 5's plan.
 
 ## Where the documents are
 
@@ -67,7 +67,7 @@ You don't need to type any commands. Everything is done on github.com, on a phon
 
 1. **Open the pull request.** Go to https://github.com/TomiwaPro/Prepenny and tap **Pull requests**, then the update's name.
 2. **Try the preview.** A few minutes after the pull request is marked ready, a comment appears on it from **github-actions** with a preview link, such as `https://pr-19-prepenny.prepenny.workers.dev/app/`. Open it on your phone and try the update. It's a separate copy, and says "Test version: don't use real details." at the top: nothing you do there touches the live app or the real database. **What a preview can do for now** (D411): everything kept on the phone, such as the welcome, setup, the example plan, and every screen and change. **What it can't:** signing in is off on previews until the preview database is set up, with Supabase's paid plan before launch, so signing in, saving the plan in an account and keeping two devices in step are tried on the live app after merging, with a spare email address. If no link appears after 15 minutes, see "If something goes wrong" below.
-3. **Check the ticks.** Scroll to the bottom of the pull request. Wait until every check has a green tick. There are five: "Lint, type checks, tests and the database", "Build and end-to-end tests" parts 1, 2 and 3, and "Put the app online". "Get the preview database ready, and try the preview" shows as skipped until the preview database is set up (D411), and is a sixth tick after that. A yellow dot means it's still running (about an hour since step 4h). A red cross means a check failed: don't merge, and see "If something goes wrong". If it still says **Draft**, Claude Code hasn't finished the step yet.
+3. **Check the ticks.** Scroll to the bottom of the pull request. Wait until every check has a green tick. There are six: "Lint, type checks, tests and the database", "Build and end-to-end tests" parts 1 to 4, and "Put the app online". "Get the preview database ready, and try the preview" shows as skipped until the preview database is set up (D411), and is a sixth tick after that. A yellow dot means it's still running (about an hour since step 4h). A red cross means a check failed: don't merge, and see "If something goes wrong". If it still says **Draft**, Claude Code hasn't finished the step yet.
 4. **Merge it.** When you're happy with the preview and every tick is green, tap **Merge pull request**, then **Confirm merge**. GitHub may say **Squash and merge** or **Create a merge commit** instead; either is fine.
 5. **Wait for it to go live.** Merging starts the checks again, on `main` this time. When they pass, the Deploy workflow puts the update on the live app, about an hour after merging in all, then checks every live page is exactly PrePenny's own (step 4b); the Database workflow sends any database changes to the real database; and **Dependabot's list** tells GitHub which building blocks PrePenny now uses. To watch it, tap **Actions**: the newest **Check** run, then the newest **Deploy** run, each get a green tick when they're done.
 6. **See it on your phone.** Open the live app. If PrePenny was already open, a note at the bottom says "PrePenny has been updated. Tap to reload." Tap it. People's plans stay as they were: they're saved on their own phones, and an update never changes them.
@@ -1022,6 +1022,22 @@ What changed (D667 to D675): a credit card or pay-later card can have a limit, t
 
 1. **Actions**, then **Database**: a green tick, with **Put the reminders function online** done.
 2. What to check by hand, with a test card and two people, is in `docs/TRY-PHASE-4.md`, section "Step 4m".
+
+### AA. Step 4q: Phase 4 checks
+
+What changed (D732 to D748): the six people's journeys and the security test cover everything Phase 4 added; an outside review's 15 fixes, among them a partner no longer able to get the dates of the other's private pay, the app lock holding through an update loaded in the background, PrePenny noticing a new day while it stays open, and "Take £40.00 off" refused when the spending money changed before **Done**; PLAN.md items 23 and 105; `docs/PHASE-4-SUMMARY.md`; `docs/TRY-PHASE-4.md` in one order; and Phase 5's plan in `PLAN.md`.
+
+**What you need to set up: nothing.** Checked on 27 Nov 2026:
+
+- **GitHub:** no new secret or variable. Two workflows changed: the building-block check now reads which commit is live from https://prepenny.co.uk/version.json, and the Monday bank holiday job does too (D737, D738). Both need only what they have: the live site is public, and the Monday job's key already has "contents: read".
+- **Supabase:** nothing by hand. The Database workflow sends the new database change after merging (`20261128100000_phase_4_checks.sql`: three steps written again, no table changed).
+- **Cloudflare, Resend, Google, UptimeRobot:** nothing.
+
+**To check it worked, after merging:**
+
+1. **Actions**, then **Database**: a green tick.
+2. **Actions**, then **Check** on `main`: the step **Check every building block for known security problems** says "Compared with what's live:" and a commit.
+3. Then your walkthrough, `docs/TRY-PHASE-4.md`, in its order.
 
 ## Bank holidays
 

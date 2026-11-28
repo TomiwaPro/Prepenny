@@ -107,10 +107,18 @@ export function tickingWhy(balance: Pence, account: string, toTick: readonly Row
  * a credit card's interest is in it (D104). The chart under it goes down by
  * each planned payment to the day the last debt is paid off (D626).
  */
+/**
+ * How many debts are in Owed now: those still owed. One paid off now is open,
+ * and listed on Debts, but owes nothing, so the card's count and its "? Why"
+ * leave it out alike (step 4q).
+ */
+export function owingCount(view: DebtsView): number {
+  return view.debts.filter((debt) => !debt.paidOffNow).length;
+}
+
 export function owedWhy(view: DebtsView): WhyWords {
   const o = w.owed;
-  // Only debts still owed: one paid off now is open, but owes nothing.
-  const lines = [o.count(view.debts.filter((debt) => !debt.paidOffNow).length)];
+  const lines = [o.count(owingCount(view))];
   for (const one of view.rates) {
     lines.push(strings.debts.countedAt(one.name, perPoundWords(one.rate, one.currency)));
   }

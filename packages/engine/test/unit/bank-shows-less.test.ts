@@ -203,6 +203,8 @@ describe('"Take £40.00 off your spending money?" (D684)', () => {
           seriesId: 'spending-money',
           originalDate: FRI_6_NOV,
           amount: pounds('14.00'),
+          // The amount it's worked out from, so it's refused if that changes first (step 4q).
+          from: pounds('54.00'),
         },
       ],
     });
@@ -237,8 +239,20 @@ describe('"Take £40.00 off your spending money?" (D684)', () => {
       },
     ]);
     expect(offer.command?.cuts).toEqual([
-      { kind: 'payment', seriesId: 'spending-money', originalDate: FRI_6_NOV, amount: 0 },
-      { kind: 'payment', seriesId: 'spending-money', originalDate: '2026-11-13', amount: 2800 },
+      {
+        kind: 'payment',
+        seriesId: 'spending-money',
+        originalDate: FRI_6_NOV,
+        amount: 0,
+        from: 5400,
+      },
+      {
+        kind: 'payment',
+        seriesId: 'spending-money',
+        originalDate: '2026-11-13',
+        amount: 2800,
+        from: 5400,
+      },
     ]);
   });
 
@@ -311,8 +325,14 @@ describe('budgets: a week or month taken lower on its own (D682)', () => {
     expect(differenceOf(input)?.difference).toBe(-pounds('40.00'));
     const offer = spendingMoneyOffer(input, 'current', pounds('40.00'));
     expect(offer.command?.cuts).toEqual([
-      { kind: 'budget', budgetId: 'travel', periodStart: FRI_6_NOV, amount: 0 },
-      { kind: 'payment', seriesId: 'spending-money', originalDate: FRI_6_NOV, amount: 3900 },
+      { kind: 'budget', budgetId: 'travel', periodStart: FRI_6_NOV, amount: 0, from: 2500 },
+      {
+        kind: 'payment',
+        seriesId: 'spending-money',
+        originalDate: FRI_6_NOV,
+        amount: 3900,
+        from: 5400,
+      },
     ]);
     expect(offer.weeks).toEqual([
       { start: FRI_6_NOV, end: '2026-11-12', number: 0, current: true, before: 7900, after: 3900 },
@@ -336,8 +356,14 @@ describe('budgets: a week or month taken lower on its own (D682)', () => {
     const input = lessBy40(withTravel({}, [spent]));
     const offer = spendingMoneyOffer(input, 'current', pounds('40.00'));
     expect(offer.command?.cuts).toEqual([
-      { kind: 'budget', budgetId: 'travel', periodStart: FRI_6_NOV, amount: 2000 },
-      { kind: 'payment', seriesId: 'spending-money', originalDate: FRI_6_NOV, amount: 1900 },
+      { kind: 'budget', budgetId: 'travel', periodStart: FRI_6_NOV, amount: 2000, from: 2500 },
+      {
+        kind: 'payment',
+        seriesId: 'spending-money',
+        originalDate: FRI_6_NOV,
+        amount: 1900,
+        from: 5400,
+      },
     ]);
     const travel = workOutPlan(edited(input, offer.command as EditCommand).after).budgets[0];
     expect(travel?.current).toMatchObject({ base: 2000, spent: 2000, left: 0 });
@@ -354,6 +380,7 @@ describe('budgets: a week or month taken lower on its own (D682)', () => {
       budgetId: 'travel',
       periodStart: FRI_6_NOV,
       amount: 0,
+      from: 2500,
     });
     const after = workOutPlan(edited(input, offer.command as EditCommand).after).budgets[0];
     expect(after?.current).toMatchObject({ base: 0, rolledOver: before?.rolledOver });
@@ -365,7 +392,7 @@ describe('budgets: a week or month taken lower on its own (D682)', () => {
     expect(all.unit).toBe('month');
     // Food (added first) leaves today, before Travel's day.
     expect(all.command?.cuts).toEqual([
-      { kind: 'budget', budgetId: 'food', periodStart: '2026-10-30', amount: 22_000 },
+      { kind: 'budget', budgetId: 'food', periodStart: '2026-10-30', amount: 22_000, from: 26_000 },
     ]);
     expect(all.weeks).toHaveLength(1);
     expect(all.weeks[0]).toMatchObject({ start: '2026-10-30', current: true });
@@ -373,7 +400,7 @@ describe('budgets: a week or month taken lower on its own (D682)', () => {
     // Travel alone: £10.00 off this week's £25.00, spread from Wed 4 Nov to Sun 8 Nov.
     const travel = spendingMoneyOffer(priya, 'current', pounds('10.00'), new Set(['food']));
     expect(travel.command?.cuts).toEqual([
-      { kind: 'budget', budgetId: 'travel', periodStart: '2026-11-02', amount: 1500 },
+      { kind: 'budget', budgetId: 'travel', periodStart: '2026-11-02', amount: 1500, from: 2500 },
     ]);
     const after = workOutPlan(edited(priya, travel.command as EditCommand).after);
     expect(after.budgets.find((one) => one.budget.id === 'travel')?.current).toMatchObject({
@@ -505,6 +532,66 @@ describe('the change refuses what it must never do (D682)', () => {
       cuts: [cut, cut],
     } as EditCommand);
     refusedWith('bad-command', travel, { kind: 'take-off-spending-money', cuts: [] });
+  });
+});
+
+describe('an offer worked out before the plan changed is refused (D685, step 4q)', () => {
+  // From the outside review of Phase 4: the offer is worked out once, when
+  // the balance is saved, and Done saves it later. Between the two, another
+  // phone can change the spending money or record a spend.
+  const travelSam = samPlan({ today: FRI_6_NOV, budgets: [samTravel()] });
+  const lessBy40 = (input: PlanInput) => {
+    const expected = accountOf(workOutPlan(input)).expected;
+    return update(input, ((expected + pounds('79.00') - pounds('40.00')) / 100).toFixed(2));
+  };
+  const endOfToday = (input: PlanInput) =>
+    accountOf(workOutPlan(input)).days.find((one) => one.date === FRI_6_NOV)?.balance ?? 0;
+
+  it('refuses it when the payment was changed since, either way, and the plan stays as it is', () => {
+    const less = update(sam, '403.99');
+    const offer = spendingMoneyOffer(less, 'current', pounds('40.00'));
+    expect(offer.command?.cuts).toHaveLength(1);
+    for (const changed of ['100.00', '20.00']) {
+      // Tom's phone changes Fri 6 Nov's spending money just this once.
+      const partner = edited(less, {
+        kind: 'just-this-one',
+        seriesId: 'spending-money',
+        originalDate: FRI_6_NOV,
+        edits: { amount: pounds(changed) },
+      }).after;
+      refusedWith('not-lower', partner, offer.command as EditCommand);
+    }
+    // Worked out afresh, it's the £40.00 shown.
+    const fresh = spendingMoneyOffer(less, 'current', pounds('40.00'));
+    const after = edited(less, fresh.command as EditCommand).after;
+    expect(endOfToday(after) - endOfToday(less)).toBe(pounds('40.00'));
+  });
+
+  it('refuses it when a spend was recorded since, so it never moves the plan by less than shown', () => {
+    const input = lessBy40(travelSam);
+    const offer = spendingMoneyOffer(input, 'current', pounds('40.00'));
+    expect(offer.command?.cuts[0]).toMatchObject({ kind: 'budget', budgetId: 'travel', amount: 0 });
+    // £20.00 of Travel spent on another phone before Done is tapped.
+    const spent = edited(input, {
+      kind: 'spend',
+      spend: samSpend('bus-6-nov', '20.00', FRI_6_NOV, '2026-11-06T10:00:00Z'),
+    }).after;
+    refusedWith('not-lower', spent, offer.command as EditCommand);
+  });
+
+  it('refuses a week brought below what has been spent in it (D682), whoever built the change', () => {
+    const spends = [samSpend('bus-6-nov', '20.00', FRI_6_NOV, '2026-11-06T08:00:00Z')];
+    const input = samPlan({ today: FRI_6_NOV, budgets: [samTravel()], spends });
+    refusedWith('not-lower', input, {
+      kind: 'take-off-spending-money',
+      cuts: [{ kind: 'budget', budgetId: 'travel', periodStart: FRI_6_NOV, amount: 1000 }],
+    });
+    // Down to what's spent is allowed: nothing left, never below £0.00.
+    const after = edited(input, {
+      kind: 'take-off-spending-money',
+      cuts: [{ kind: 'budget', budgetId: 'travel', periodStart: FRI_6_NOV, amount: 2000 }],
+    }).after;
+    expect(workOutPlan(after).budgets[0]?.current).toMatchObject({ base: 2000, left: 0 });
   });
 });
 
