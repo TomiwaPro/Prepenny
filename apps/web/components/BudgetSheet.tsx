@@ -15,12 +15,18 @@
 // their partner's phone those paydays, the dates only, so it leaves on the
 // same days there (D508, D512). The sheet says so before it's saved:
 // "Tom will see this money leave on your paydays." (D514).
+//
+// Typing the budget's usual amount again puts back what was taken off a
+// week or month from this one on (D687, D755), and the sheet says so before
+// it's saved: "£40.00 was taken off this week's Food. Saving puts it back."
+// (the owner's answer, D757).
 
 import { type BudgetEvery, type BudgetLeaves, type EditCommand, isCard } from '@prepenny/engine';
-import { useId, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { partnerOf } from '../data/shared-plan.ts';
 import { amountForTyping, parseAmount } from '../lib/amount.ts';
 import { followsMyPaydays } from '../lib/budget-paydays.ts';
+import { putsBackLine, whatSavingPutsBack } from '../lib/budget-puts-back.ts';
 import { formatDay } from '../lib/dates.ts';
 import { newId, timeNow } from '../lib/ids.ts';
 import type { BudgetCard } from '../lib/money-views.ts';
@@ -124,6 +130,9 @@ function BudgetForm({
     rollOver: stored?.rollOver ?? false,
     alreadySpent: '',
   }));
+  // Typed in, even when it's the amount the box started with: that's how
+  // the usual amount is typed again when only a later week was taken lower.
+  const [amountTyped, setAmountTyped] = useState(false);
   const [errors, setErrors] = useState<Mistakes>({});
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<{ text: string; at: 'save' | 'end' } | null>(null);
@@ -178,6 +187,22 @@ function BudgetForm({
     followsMyPaydays(loaded.records, every, form.leaves)
       ? t.partnerWillSee(partnerOf(shared)?.name ?? strings.share.partnerFallback)
       : null;
+
+  // What saving the usual amount puts back, if anything was taken off from
+  // this week or month on (D757).
+  const records = loaded?.records ?? null;
+  const back = useMemo(
+    () =>
+      records === null || stored === null ? null : whatSavingPutsBack(records, today, stored.id),
+    [records, stored, today],
+  );
+  const typed = parseAmount(form.amount);
+  const puttingBack =
+    back !== null &&
+    budget !== null &&
+    stored !== null &&
+    typed === stored.amount &&
+    (typed !== budget.current.base || amountTyped);
 
   async function change(
     command: EditCommand | readonly EditCommand[],
@@ -269,7 +294,7 @@ function BudgetForm({
       cardId?: string | null;
     } = {};
     if (name !== stored.name) edits.name = name;
-    if (amount !== budget.current.base) edits.amount = amount;
+    if (amount !== budget.current.base || puttingBack) edits.amount = amount;
     if (form.leaves !== stored.leaves) edits.leaves = form.leaves;
     if (form.rollOver !== stored.rollOver) edits.rollOver = form.rollOver;
     if (payLater && billDay !== null && billDay !== stored.billDay) edits.billDay = billDay;
@@ -337,13 +362,27 @@ function BudgetForm({
           <MoneyInput
             id={`${id}-amount`}
             value={form.amount}
-            onChange={(amount) => set({ amount })}
+            onChange={(amount) => {
+              set({ amount });
+              setAmountTyped(true);
+            }}
             invalid={error('amount') !== undefined}
             describedBy={describedBy(`${id}-amount`, error('amount'), [
               budget === null ? null : `${id}-amount-hint`,
+              puttingBack ? `${id}-puts-back` : null,
             ])}
           />
         </Field>
+        {puttingBack && back !== null && stored !== null ? (
+          <p
+            id={`${id}-puts-back`}
+            className={styles.hint}
+            aria-live="polite"
+            data-testid="puts-back"
+          >
+            {putsBackLine(back, stored.name, today)}
+          </p>
+        ) : null}
         {payLater ? (
           <p className={styles.hint}>{words.payLaterHint}</p>
         ) : budget !== null ? null : (

@@ -78,7 +78,7 @@ const openAccounts = (records: PlanRecords) =>
  * budget starts later than that, so its first week or month is always
  * there to show (PLAN.md, left for later 3).
  */
-function budgetsLookAhead(records: PlanRecords, today: string): string {
+export function budgetsLookAhead(records: PlanRecords, today: string): string {
   let to = planLookAhead(today, 3);
   for (const budget of records.budgets ?? []) {
     const past = formatDate(addDays(parseDate(budget.startsOn), 62));
