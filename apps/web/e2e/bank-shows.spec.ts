@@ -14,7 +14,8 @@
 // 5. And £80.00 comes off this week's days of Food, one after another,
 //    so it's all this week: "This week: £7.60 instead of £87.60."
 // 6. Typing Food's own £120.00 back in Change this budget puts back the
-//    day taken off (D755).
+//    day taken off (D755), and says so before saving: "£4.80 was taken off
+//    this month's Food. Saving puts it back." (D757).
 //
 // Two people on two phones are in bank-shows-together.spec.ts.
 
@@ -312,8 +313,20 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(food).toContainText('£115.20 a month, from Current account');
       await food.getByRole('button', { name: 'Change Food' }).click();
       const change = page.getByRole('dialog', { name: 'Change this budget' });
-      await expect(change.getByRole('textbox', { name: 'Amount' })).toHaveValue('115.20');
-      await change.getByRole('textbox', { name: 'Amount' }).fill('120');
+      const amount = change.getByRole('textbox', { name: 'Amount' });
+      const putsBack = change.getByTestId('puts-back');
+      await expect(amount).toHaveValue('115.20');
+      await expect(putsBack).toHaveCount(0);
+      // Said before saving, from the owner's answer (D757).
+      await amount.fill('120');
+      const words = "£4.80 was taken off this month's Food. Saving puts it back.";
+      await expect(putsBack).toHaveText(words);
+      await expect(amount).toHaveAccessibleDescription(`From this month on. ${words}`);
+      await noAxeProblems(page);
+      await amount.fill('115.20');
+      await expect(putsBack).toHaveCount(0);
+      await amount.fill('120');
+      await expect(putsBack).toHaveText(words);
       await change.getByRole('button', { name: 'Save' }).click();
       await expect(change).toBeHidden();
       await expect(food).toContainText('£120.00 a month, from Current account');

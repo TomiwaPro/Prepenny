@@ -215,7 +215,7 @@ Step 4p. PrePenny was timed on the building computer slowed to match a £150 to 
 
 ### B6. A spread budget comes down day by day, and What if's new line (step 4q-2, 10 minutes)
 
-The owner's answers to questions 41 and 42 (D749, D750), in a private or incognito tab on device A with **Look at an example plan**, so nothing of yours changes. Sam's example is always on Sun 25 Oct 2026.
+The owner's answers to questions 41 and 42 (D749, D750), and to the question on D755 (D757), in a private or incognito tab on device A with **Look at an example plan**, so nothing of yours changes. Sam's example is always on Sun 25 Oct 2026.
 
 What if's line (question 42):
 
@@ -228,7 +228,10 @@ A budget spread across the days, taken off day by day (question 41):
 4. Tap **Update balance**, with **Current account** chosen, type `207.54` and tap **Next**: "The plan expected £220.40 by the end of today." and "Your bank shows £207.54." Tap **Next**, leave **Spending money until payday** unticked, as it's still to spend today, and tap **Done**.
 5. Under "Balance updated": "Your bank shows £60.00 less than PrePenny expected since 8:30am today.", and "Take £60.00 off your spending money?". Choose **Yes, take it off**: one line only, "This week: £55.70 instead of £115.70." The £30.00 Spending money until payday, today's £17.14 of Food and £12.86 of Monday's come off, all this week.
 6. Tap **Done**. The bar at the bottom says "£60.00 taken off your spending money.", and Left to spend is £55.70.
-7. Tap **More**, **Budgets**: Food says "£90.00 a month, from Current account", October's £120.00 less what came off its days. Tap **Change Food**, type `120` in **Amount** and tap **Save**: "£120.00 a month" again (D755). On **Home**, Left to spend is £85.70: Food's days are back, and the £30.00 Spending money until payday stays taken off.
+7. Tap **More**, **Budgets**: Food says "£90.00 a month, from Current account", October's £120.00 less what came off its days. Tap **Change Food**: **Amount** shows 90.00, with only "From this month on." under it.
+8. Type `120` in **Amount**. Under "From this month on.", before saving: "£30.00 was taken off this month's Food. Saving puts it back." (D757). Type `100` instead: that line goes, as any other amount replaces what was taken off (D687). Type `120` again, and the line is back.
+9. Tap **Save**: "£120.00 a month" again (D755). On **Home**, Left to spend is £85.70: Food's days are back, and the £30.00 Spending money until payday stays taken off.
+10. Tap **More**, **Budgets**, **Change Food**, and type `120` in **Amount** again: nothing under it but "From this month on.", as nothing is taken off now. Tap **Close**.
 
 Clean-up: close the private tab. Nothing of yours changed.
 
