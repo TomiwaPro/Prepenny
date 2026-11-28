@@ -156,7 +156,8 @@ export interface BudgetPeriod {
   /**
    * A spread budget only (D31, D41): the amount that leaves each day from
    * today, or from the period's first day, rounded down to the penny. The
-   * last day also takes the pennies left over. Null for the other kinds.
+   * last day also takes the pennies left over, and a day taken lower on its
+   * own leaves less (step 4q-2, D749). Null for the other kinds.
    */
   readonly perDay: Pence | null;
   /** A pay-later budget only: the period's bill. Null for the other kinds. */
