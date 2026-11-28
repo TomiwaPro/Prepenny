@@ -3,6 +3,7 @@
 // later one in place, and finding a payment's row in it.
 
 import { expect, type Locator, type Page } from '@playwright/test';
+import { untilStill } from './axe.ts';
 
 export const MINUS = '−';
 export const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -99,6 +100,9 @@ export async function layoutProblems(page: Page): Promise<string[]> {
   // measured the Pay sheet and the tab bar wider than itself. A busy machine
   // could measure before the files had arrived.
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  // A sheet still rising measures its 44px rows a hair under 44px, as Change
+  // a payment's "Just this one" did on this computer in step 4q-2.
+  await untilStill(page);
   return page.evaluate(() => {
     const width = document.documentElement.clientWidth;
     const found: string[] = [];
