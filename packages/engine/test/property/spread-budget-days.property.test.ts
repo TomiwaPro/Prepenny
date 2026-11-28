@@ -31,6 +31,9 @@ const wish = fc.record({
   today: fc.integer({ min: 0, max: 60 }),
   amount: fc.integer({ min: 0, max: 40_000 }),
   weekly: fc.boolean(),
+  // What's left of an ended week or month rolls into the next (D30): that
+  // part stays, only the period's own amount comes down (D682, D749).
+  rollOver: fc.boolean(),
   taken: fc.array(
     fc.record({ day: fc.integer({ min: -10, max: 70 }), off: fc.integer({ min: 1, max: 5_000 }) }),
     {
@@ -57,7 +60,8 @@ function planOf(w: Wish): PlanInput {
     amount: w.amount,
     every: w.weekly ? 'week' : 'month',
     leaves: 'spread',
-    startsOn: '2026-10-25',
+    rollOver: w.rollOver,
+    startsOn: '2026-10-01',
     createdAt: '2026-10-24T09:00:00Z',
   });
   const byDay = new Map<string, number>();
@@ -141,7 +145,15 @@ describe('a spread budget with days taken lower (D749)', () => {
 
 it('the example in the header holds: £120.00 a month is £4.80 a day from Fri 6 Nov', () => {
   const plan = workOutPlan(
-    planOf({ today: 7, amount: pounds('120.00'), weekly: false, taken: [], spends: [], wanted: 1 }),
+    planOf({
+      today: 7,
+      amount: pounds('120.00'),
+      weekly: false,
+      rollOver: false,
+      taken: [],
+      spends: [],
+      wanted: 1,
+    }),
   );
   expect(plan.budgets[0]?.current?.perDay).toBe(480);
 });

@@ -20,6 +20,7 @@ import { spreadsheetOf } from '../../lib/backup-csv.ts';
 import { weekName, workOutBankShows } from '../../lib/bank-shows.ts';
 import { formatMoney } from '../../lib/money.ts';
 import { editInputOf, workOutPlanTo } from '../../lib/plan-input.ts';
+import { refusalMessage } from '../../lib/refusals.ts';
 import { mirrorRowOf, recordsFromRows, rowsOf } from '../../lib/sync-rows.ts';
 import { strings } from '../../strings/en-GB.ts';
 
@@ -285,6 +286,14 @@ describe("Activity's words for a day taken lower (D686, D749)", () => {
   it('with amounts hidden, names what changed only', () => {
     expect(activityWords(edit([foodDay]), context, { hideAmounts: true })).toBe(
       'Tom took money off Food.',
+    );
+  });
+});
+
+describe('a day that has gone by the time it is saved (D755)', () => {
+  it('says so, and what to do', () => {
+    expect(refusalMessage('day-gone')).toBe(
+      'That day has gone, so nothing was taken off. Update your balance again to see it.',
     );
   });
 });

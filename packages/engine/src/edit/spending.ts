@@ -134,7 +134,11 @@ function workedNow(context: Context, checked: CheckedBudget, to: Day) {
  * anything taken off it before, so the other days of the week or month go on
  * leaving what they did.
  */
-function lowerBudgetDay(context: Context, cut: Extract<SpendingCut, { kind: 'budget-day' }>): void {
+function lowerBudgetDay(
+  context: Context,
+  cut: Extract<SpendingCut, { kind: 'budget-day' }>,
+  takenInThisEdit: Map<string, Pence>,
+): void {
   const id = cut.budgetId;
   const what = `Budget ${id}`;
   if (typeof id !== 'string' || id === '') refuse('bad-command', 'The cut needs its budget.');
@@ -150,7 +154,7 @@ function lowerBudgetDay(context: Context, cut: Extract<SpendingCut, { kind: 'bud
     refuse('not-a-week', `${what} leaves all at the start, so it comes down by the week.`);
   }
   const day = parseDate(cut.day, `${what}: the day`);
-  if (day < context.today) refuse('week-ended', `${what}: ${cut.day} has gone.`);
+  if (day < context.today) refuse('day-gone', `${what}: ${cut.day} has gone.`);
   const calendar = budgetCalendar(context, checked);
   const period = calendar.periodOf(day);
   const first = calendar.periodOf(checked.startsOn).start;
@@ -159,9 +163,8 @@ function lowerBudgetDay(context: Context, cut: Extract<SpendingCut, { kind: 'bud
     refuse('not-a-week', `${what} has no week or month with ${cut.day} in it.`);
   }
   // What the day leaves now, as the plan has it.
-  const now =
-    workedNow(context, checked, day).rows.find((row) => row.kind === 'budget' && row.day === day)
-      ?.amount ?? 0;
+  const worked = workedNow(context, checked, day);
+  const now = worked.rows.find((row) => row.kind === 'budget' && row.day === day)?.amount ?? 0;
   const amount = checkPenceNotNegative(cut.amount, `${what}: the amount`);
   if (amount > now) refuse('not-lower', `${what}: ${cut.day} would go up.`);
   // Worked out from another amount: it changed since, as when a spend was
@@ -170,6 +173,16 @@ function lowerBudgetDay(context: Context, cut: Extract<SpendingCut, { kind: 'bud
     refuse('not-lower', `${what}: ${cut.day} has changed since.`);
   }
   if (amount === now) return;
+  // Only the week's or month's own amount comes down, less what's taken off
+  // it already, in this change too: what rolled over into it stays (D682).
+  const key = `${id}|${formatDate(period.start)}`;
+  const room =
+    (worked.periods.find((one) => one.start === period.start)?.base ?? 0) -
+    (takenInThisEdit.get(key) ?? 0);
+  if (now - amount > room) {
+    refuse('not-lower', `${what}: more would come off its week or month than its own amount.`);
+  }
+  takenInThisEdit.set(key, (takenInThisEdit.get(key) ?? 0) + now - amount);
   const kept = context.draft.change(id, cut.day);
   context.draft.set(
     changeWrite(
@@ -200,6 +213,7 @@ export function takeOffSpendingMoney(
     refuse('bad-command', 'The command needs the spending money to take off.');
   }
   const seen = new Set<string>();
+  const takenInThisEdit = new Map<string, Pence>();
   for (const cut of cuts) {
     if (cut === null || typeof cut !== 'object') {
       refuse('bad-command', 'Each cut must say what comes down.');
@@ -214,7 +228,7 @@ export function takeOffSpendingMoney(
     seen.add(key);
     if (cut.kind === 'payment') lowerPayment(context, cut);
     else if (cut.kind === 'budget') lowerBudgetWeek(context, cut);
-    else if (cut.kind === 'budget-day') lowerBudgetDay(context, cut);
+    else if (cut.kind === 'budget-day') lowerBudgetDay(context, cut, takenInThisEdit);
     else refuse('bad-command', 'A cut is a payment, a week of a budget or a day of one.');
   }
 }

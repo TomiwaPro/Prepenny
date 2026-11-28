@@ -156,7 +156,15 @@ function spreadDays(
     amounts[i] = (amounts[i] as Pence) - off;
     toCome -= off;
   }
-  return { perDay, amounts };
+  // "£4.80 a day" is what a day not taken lower leaves. With no such day
+  // left, it's the days' average, as before any was taken lower.
+  const plain = amounts.some(
+    (amount, i) =>
+      !takenOff.has(firstDay + i) &&
+      amount === (i === count - 1 ? pool - perDay * (count - 1) : perDay),
+  );
+  const total = amounts.reduce((sum, amount) => sum + amount, 0);
+  return { perDay: plain ? perDay : Math.floor(total / count), amounts };
 }
 
 /** Adds amounts of pence, checking the total still fits. */

@@ -992,6 +992,8 @@ export const strings = {
     'not-lower':
       'Your spending money has changed since, so nothing was taken off. Update your balance again to see it.',
     'week-ended': 'That week has ended, so its spending money stays as it was.',
+    /** A day of a spread budget that has gone by the time it's saved (step 4q-2, D749). */
+    'day-gone': 'That day has gone, so nothing was taken off. Update your balance again to see it.',
     'not-a-week':
       'That week has changed, so nothing was taken off. Update your balance again to see it.',
     other: "That change couldn't be made, so nothing was changed. Try again.",

@@ -359,6 +359,72 @@ describe('a spread budget that runs out (D749)', () => {
   });
 });
 
+describe("with roll-over, only the week's own amount comes down (D682, D749)", () => {
+  // From the outside review of step 4q-2: Travel, £25.00 a week spread, with
+  // roll-over on and nothing spent, so this week has £25.00 of its own and
+  // £50.00 rolled over from the two weeks before: £10.71 a day, £10.74 on Thu.
+  const input = samPlan({
+    today: FRI_6_NOV,
+    budgets: [samTravel({ leaves: 'spread', rollOver: true })],
+  });
+
+  it("takes this week's Travel days only as far as its own £25.00, then goes on to next week", () => {
+    const offer = spendingMoneyOffer(input, 'current', pounds('100.00'));
+    const travel = workOutPlan(input).budgets[0]?.current;
+    expect(travel).toMatchObject({ base: 2500, rolledOver: 5000, amount: 7500, perDay: 1071 });
+    expect(offer.amount).toBe(pounds('100.00'));
+    expect(offer.command?.cuts).toEqual([
+      { kind: 'budget-day', budgetId: 'travel', day: FRI_6_NOV, amount: 0, from: 1071 },
+      {
+        kind: 'payment',
+        seriesId: 'spending-money',
+        originalDate: FRI_6_NOV,
+        amount: 0,
+        from: 5400,
+      },
+      { kind: 'budget-day', budgetId: 'travel', day: '2026-11-07', amount: 0, from: 1071 },
+      // £3.58 more is all that's left of the week's own £25.00.
+      { kind: 'budget-day', budgetId: 'travel', day: '2026-11-08', amount: 713, from: 1071 },
+      { kind: 'budget-day', budgetId: 'travel', day: '2026-11-13', amount: 0, from: 357 },
+      {
+        kind: 'payment',
+        seriesId: 'spending-money',
+        originalDate: '2026-11-13',
+        amount: 3657,
+        from: 5400,
+      },
+    ]);
+    expect(offer.weeks.map((week) => [week.start, week.before, week.after])).toEqual([
+      [FRI_6_NOV, 12_900, 5000],
+      ['2026-11-13', 7900, 5800],
+    ]);
+  });
+
+  it('saved, the plan moves by exactly what was asked, and what rolled over is still there', () => {
+    const offer = spendingMoneyOffer(input, 'current', pounds('100.00'));
+    const after = edited(input, offer.command as EditCommand).after;
+    const end = (one: PlanInput) => accountOf(workOutPlan(one)).days.at(-1)?.balance ?? 0;
+    expect(end(after) - end(input)).toBe(pounds('100.00'));
+    expect(workOutPlan(after).budgets[0]?.current).toMatchObject({
+      base: 0,
+      rolledOver: 5000,
+      left: 5000,
+    });
+  });
+
+  it("refuses a day cut that would take more than the week's own amount", () => {
+    refusedWith('not-lower', input, {
+      kind: 'take-off-spending-money',
+      cuts: ['2026-11-06', '2026-11-07', '2026-11-08'].map((one) => ({
+        kind: 'budget-day' as const,
+        budgetId: 'travel',
+        day: one,
+        amount: 0,
+      })),
+    });
+  });
+});
+
 describe('the change for a day refuses what it must never do (D749)', () => {
   const input = samPlan({ today: FRI_6_NOV, budgets: [samFood()] });
   const day = (fields: object): EditCommand =>
@@ -368,7 +434,7 @@ describe('the change for a day refuses what it must never do (D749)', () => {
     }) as EditCommand;
 
   it('refuses a day that has gone, a day the budget has no month for, or taking it up', () => {
-    refusedWith('week-ended', input, day({ day: '2026-11-05' }));
+    refusedWith('day-gone', input, day({ day: '2026-11-05' }));
     const ending = samPlan({ today: FRI_6_NOV, budgets: [samFood({ endsOn: '2026-11-30' })] });
     refusedWith('not-a-week', ending, day({ day: '2026-12-01' }));
     refusedWith('not-lower', input, day({ amount: 481 }));
@@ -409,6 +475,29 @@ describe('the change for a day refuses what it must never do (D749)', () => {
       { seriesId: 'food', originalDate: FRI_6_NOV, takenOff: 380 },
     ]);
     expect(budgetDays(workOutPlan(twice), 'food', FRI_6_NOV)).toEqual([[FRI_6_NOV, 100]]);
+  });
+
+  it("typing the budget's own amount back puts back the days taken lower this month (D755)", () => {
+    const lowered = edited(input, day({})).after;
+    expect(foodOf(workOutPlan(lowered))?.current).toMatchObject({ base: 11_520 });
+    const back = edited(lowered, {
+      kind: 'change-budget',
+      budgetId: 'food',
+      edits: { amount: pounds('120.00') },
+    }).after;
+    expect(back.changes?.filter((one) => one.seriesId === 'food')).toEqual([]);
+    expect(foodOf(workOutPlan(back))?.current).toMatchObject({ base: 12_000, perDay: 480 });
+  });
+
+  it('with every day taken off, the month says nothing a day, not £4.80', () => {
+    const offer = spendingMoneyOffer(
+      input,
+      'current',
+      pounds('300.00'),
+      new Set(['spending-money']),
+    );
+    const after = workOutPlan(edited(input, offer.command as EditCommand).after);
+    expect(foodOf(after)?.current).toMatchObject({ base: 0, left: 0, perDay: 0 });
   });
 
   it('a new amount for the budget replaces the days taken lower from this month on (D687)', () => {
