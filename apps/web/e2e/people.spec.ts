@@ -531,7 +531,13 @@ async function jessAndTomJourney(page: Page) {
   );
   await expectSides(page, 'Jess current account', expected(), practice, COUPLE_TODAY);
   // The joint account's lowest point, Tue 10 Nov, is before the payday, so What
-  // if lists only Jess's account (D267). The practice list shows the joint
+  // if lists only Jess's account (D267). Its balances change from Fri 27 Nov,
+  // so the line under it says only what's true of it (question 42, D750).
+  await expect(page.getByTestId('what-if-account')).toHaveCount(1);
+  await expect(page.getByTestId('other-accounts')).toHaveText(
+    "The lowest point in your other accounts doesn't change.",
+  );
+  // The practice list shows the joint
   // account's Fri 27 Nov: the £600.00 still comes in from Jess's account, no
   // food month leaves, and Broadband, moved there, is the day's last payment,
   // so what's left after it is the practice plan's end of that day.
@@ -753,7 +759,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         `In practice, you'd be £95.47 short on ${day('Sun 1 Nov')}.`,
       );
       await expect(page.getByTestId('other-accounts')).toHaveText(
-        "Your other accounts don't change.",
+        "The lowest point in your other accounts doesn't change.",
       );
       await noAxeProblems(page);
       await noSidewaysScroll(page);

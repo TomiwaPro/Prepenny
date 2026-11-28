@@ -1554,8 +1554,13 @@ export const strings = {
     throwAwayCheck: (count: number) =>
       `Throw away ${count === 1 ? '1 practice change' : `${count} practice changes`}? Your real plan stays exactly as it was.`,
     keepPractising: 'Keep practising',
-    /** Under the accounts side by side, when some aren't shown (step 2h). */
-    otherAccounts: "Your other accounts don't change.",
+    /**
+     * Under the accounts side by side, when some aren't shown (step 2h). An
+     * account not shown can still have other balances, as when no food
+     * month starts on a payday skipped, so it says what's true of every one
+     * (question 42, D750).
+     */
+    otherAccounts: "The lowest point in your other accounts doesn't change.",
     kept: (count: number) =>
       count === 1
         ? 'Your practice change is now in your plan.'
