@@ -1,13 +1,13 @@
 # Try Phase 4
 
-What to check by hand in Phase 4, in one walkthrough, on the live app at https://prepenny.co.uk/app/, once step 4q is merged (each step added its own section as it was built, D526; step 4q put them in this order, D746). Your own plan isn't touched: the test accounts are made in Part C and deleted at the very end.
+What to check by hand in Phase 4, in one walkthrough, on the live app at https://prepenny.co.uk/app/, once step 4q is merged (each step added its own section as it was built, D526; step 4q put them in this order, D746). Step 4q-2, the owner's answers to questions 41 and 42, adds Part B6, which can be done on its own at any time. Your own plan isn't touched: the test accounts are made in Part C and deleted at the very end.
 
 It takes about 5 hours in all, so it's in parts, each a good place to stop and come back to:
 
 | Part | What | Time |
 | --- | --- | --- |
 | A | On GitHub and Supabase: nothing to tap in the app | 15 minutes |
-| B | On your own phone, with Sam's example plan and no account | 80 minutes |
+| B | On your own phone, with Sam's example plan and no account | 90 minutes |
 | C | Jess and Tom, two test accounts on two devices, step by step | 3 hours |
 | D | The checks that need a later day or a later update | 25 minutes, over a few days |
 | E | Delete the test accounts | 2 minutes |
@@ -37,9 +37,9 @@ These check that GitHub, Cloudflare and Supabase are doing their part (steps 4b,
 9. On supabase.com, open the project, then **Integrations**, **Cron**: `prepenny-reminders` runs every minute (every 15 minutes until step 4f) and its runs succeed; `prepenny-bank-holidays` runs on Mondays. Under **Edge Functions**, `reminders` is listed.
 10. On github.com, **Actions**, then **Tax year**, then **Run workflow**, keeping **Branch: main**: a green tick, and its last step says "The pay calculator has the tax file for every tax year it needs now." From 1 March it turns red each morning until next year's file is added (step 4r).
 
-## Part B: on your own phone, with Sam's example plan (80 minutes)
+## Part B: on your own phone, with Sam's example plan (90 minutes)
 
-Steps 4b, 4d-2, 4d, 4n-2, 4o and 4p, on device A, with no test account: in your usual browser with your own plan where it says so, and otherwise in a private or incognito tab with **Look at an example plan**, so nothing of yours changes.
+Steps 4b, 4d-2, 4d, 4n-2, 4o, 4p and 4q-2, on device A, with no test account: in your usual browser with your own plan where it says so, and otherwise in a private or incognito tab with **Look at an example plan**, so nothing of yours changes.
 
 ### B1. Every screen with the stricter security policy, and the front page (10 minutes)
 
@@ -212,6 +212,24 @@ Step 4p. PrePenny was timed on the building computer slowed to match a £150 to 
 12. Turn **Wi-Fi** off, so the phone uses mobile data. In Chrome, tap ⋮, then **New Incognito tab**, and go to https://prepenny.co.uk/app/. Tap **Look at an example plan**. Home's figures show within about 5 seconds, even on a weak signal.
 13. Straight away, tap **Update balance**: its sheet opens at once. Tap **Close**. Tap **Coming up** at the bottom and scroll down and up quickly: it moves smoothly, without jumps.
 14. Close the incognito tab and turn **Wi-Fi** back on.
+
+### B6. A spread budget comes down day by day, and What if's new line (step 4q-2, 10 minutes)
+
+The owner's answers to questions 41 and 42 (D749, D750), in a private or incognito tab on device A with **Look at an example plan**, so nothing of yours changes. Sam's example is always on Sun 25 Oct 2026.
+
+What if's line (question 42):
+
+1. Tap **Coming up**, then **What if**. Tap the week that starts Fri 30 Oct to open it, tap that day's **Pay**, type `503.06` in **Amount** and tap **Save**. Under the Current account's two lowest points: "The lowest point in your other accounts doesn't change." (Savings isn't listed.)
+2. Tap **Throw them away**, and **Throw them away** again: "Practice changes thrown away. Your real plan is exactly as it was."
+
+A budget spread across the days, taken off day by day (question 41):
+
+3. Tap **Home**, **More**, **Budgets**, **Add a budget**. Type `Food` in **Name** and `120` in **Amount**, choose **Month**, **Spread across the days** and **Current account**, leave **Already spent this month** empty, and tap **Add budget**. Food says "Spread across the days: £17.14 a day.", as October has 7 days left. On **Home**, Left to spend is £115.70, and the lowest point ahead is short on Thu 29 Oct: that's £120.00 of food for a week.
+4. Tap **Update balance**, with **Current account** chosen, type `207.54` and tap **Next**: "The plan expected £220.40 by the end of today." and "Your bank shows £207.54." Tap **Next**, leave **Spending money until payday** unticked, as it's still to spend today, and tap **Done**.
+5. Under "Balance updated": "Your bank shows £60.00 less than PrePenny expected since 8:30am today.", and "Take £60.00 off your spending money?". Choose **Yes, take it off**: one line only, "This week: £55.70 instead of £115.70." The £30.00 Spending money until payday, today's £17.14 of Food and £12.86 of Monday's come off, all this week.
+6. Tap **Done**. The bar at the bottom says "£60.00 taken off your spending money.", and Left to spend is £55.70. Tap **Undo**: "Change undone.", and Left to spend is £115.70 again.
+
+Clean-up: close the private tab. Nothing of yours changed.
 
 ## Part C: Jess and Tom (3 hours)
 

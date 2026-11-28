@@ -47,7 +47,9 @@ const wish = fc.record({
   wanted: fc.integer({ min: 1, max: 60_000 }),
 });
 
-function planOf(w: fc.RecordValue<typeof wish>): PlanInput {
+type Wish = typeof wish extends fc.Arbitrary<infer T> ? T : never;
+
+function planOf(w: Wish): PlanInput {
   const today = at('2026-10-30', w.today);
   const food = samTravel({
     id: 'food',
