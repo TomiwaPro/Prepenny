@@ -227,7 +227,8 @@ A budget spread across the days, taken off day by day (question 41):
 3. Tap **Home**, **More**, **Budgets**, **Add a budget**. Type `Food` in **Name** and `120` in **Amount**, choose **Month**, **Spread across the days** and **Current account**, leave **Already spent this month** empty, and tap **Add budget**. Food says "Spread across the days: £17.14 a day.", as October has 7 days left. On **Home**, Left to spend is £115.70, and the lowest point ahead is short on Thu 29 Oct: that's £120.00 of food for a week.
 4. Tap **Update balance**, with **Current account** chosen, type `207.54` and tap **Next**: "The plan expected £220.40 by the end of today." and "Your bank shows £207.54." Tap **Next**, leave **Spending money until payday** unticked, as it's still to spend today, and tap **Done**.
 5. Under "Balance updated": "Your bank shows £60.00 less than PrePenny expected since 8:30am today.", and "Take £60.00 off your spending money?". Choose **Yes, take it off**: one line only, "This week: £55.70 instead of £115.70." The £30.00 Spending money until payday, today's £17.14 of Food and £12.86 of Monday's come off, all this week.
-6. Tap **Done**. The bar at the bottom says "£60.00 taken off your spending money.", and Left to spend is £55.70. Tap **Undo**: "Change undone.", and Left to spend is £115.70 again.
+6. Tap **Done**. The bar at the bottom says "£60.00 taken off your spending money.", and Left to spend is £55.70.
+7. Tap **More**, **Budgets**: Food says "£90.00 a month, from Current account", October's £120.00 less what came off its days. Tap **Change Food**, type `120` in **Amount** and tap **Save**: "£120.00 a month" again (D755). On **Home**, Left to spend is £85.70: Food's days are back, and the £30.00 Spending money until payday stays taken off.
 
 Clean-up: close the private tab. Nothing of yours changed.
 

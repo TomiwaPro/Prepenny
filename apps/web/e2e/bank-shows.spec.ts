@@ -13,6 +13,8 @@
 //    the Spending money: "This week: £47.60 instead of £87.60."
 // 5. And £80.00 comes off this week's days of Food, one after another,
 //    so it's all this week: "This week: £7.60 instead of £87.60."
+// 6. Typing Food's own £120.00 back in Change this budget puts back the
+//    day taken off (D755).
 //
 // Two people on two phones are in bank-shows-together.spec.ts.
 
@@ -293,6 +295,33 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await undoBar(page).getByRole('button', { name: 'Undo' }).click();
       await expect(undoBar(page)).toHaveText('Change undone.');
       await expect(page.getByTestId('left-to-spend')).toHaveText('£87.60');
+    });
+
+    test("6. typing Food's own £120.00 back puts back the day taken off (D755)", async ({
+      page,
+    }) => {
+      await openWithFood(page);
+      const sheet = await updateTo(page, '457.99', '£439.19');
+      await question(sheet, '£40.00').getByRole('radio', { name: 'Yes, take it off' }).check();
+      await sheet.getByRole('button', { name: 'Done' }).click();
+      await expect(sheet).toBeHidden();
+      await expect(page.getByTestId('left-to-spend')).toHaveText('£47.60');
+      await page.goto('/app/budgets/');
+      const food = page.getByTestId('budget').and(page.locator('[data-budget="Food"]'));
+      // November's own amount, less Friday's £4.80.
+      await expect(food).toContainText('£115.20 a month, from Current account');
+      await food.getByRole('button', { name: 'Change Food' }).click();
+      const change = page.getByRole('dialog', { name: 'Change this budget' });
+      await expect(change.getByRole('textbox', { name: 'Amount' })).toHaveValue('115.20');
+      await change.getByRole('textbox', { name: 'Amount' }).fill('120');
+      await change.getByRole('button', { name: 'Save' }).click();
+      await expect(change).toBeHidden();
+      await expect(food).toContainText('£120.00 a month, from Current account');
+      await expect(food).toContainText('Spread across the days: £4.80 a day.');
+      await noAxeProblems(page);
+      // Friday's Food is back; the Spending money stays at £18.80.
+      await page.goto('/app/');
+      await expect(page.getByTestId('left-to-spend')).toHaveText('£52.40');
     });
   });
 }
