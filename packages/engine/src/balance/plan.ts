@@ -2,7 +2,7 @@ import {
   type BudgetRow,
   billSeriesOf,
   budgetPlanOf,
-  loweredWeeksOf,
+  loweredOf,
   type WorkedBudget,
   workOutBudget,
 } from '../budgets/budgets.ts';
@@ -949,8 +949,8 @@ function workOutAccounts(
   // Budgets (D2, D29 to D32): their periods follow the main pay.
   const worked = new Map<string, WorkedBudget>();
   for (const [id, budget] of checked.budgets) {
-    // A week or month taken lower on its own is a change on the budget (step 4n, D682).
-    const lowered = loweredWeeksOf(budget, checked.changes.get(id));
+    // A week, month or day taken lower on its own is a change on the budget (D682, D749).
+    const lowered = loweredOf(budget, checked.changes.get(id));
     worked.set(
       id,
       workOutBudget(budget, checked.spends.get(id) ?? [], payOf(budget), today, to, lowered),

@@ -5,11 +5,13 @@
 import { applyWrites, type EditCommand, formatPounds, parsePounds } from '@prepenny/engine';
 import { describe, expect, it } from 'vitest';
 import { fixtureRecords } from '../../../../packages/engine/test/fixtures/from-empty.ts';
-import { kofiPlan } from '../../../../packages/engine/test/fixtures/people.ts';
+import { jessAndTomPlan, kofiPlan } from '../../../../packages/engine/test/fixtures/people.ts';
 import { examplePlan } from '../../data/example-plan.ts';
 import { runEdits } from '../../lib/edit.ts';
 import { workOutHome } from '../../lib/home.ts';
+import { workOutPlanTo } from '../../lib/plan-input.ts';
 import { workOutWhatIfView } from '../../lib/what-if-view.ts';
+import { strings } from '../../strings/en-GB.ts';
 
 const SUNDAY = '2026-10-25';
 const pounds = (amount: number) => formatPounds(amount);
@@ -26,7 +28,7 @@ describe("test 1: Sam's Fri 30 Oct pay at £503.06", () => {
 
   it('shows −£95.47 on Sun 1 Nov, Short, beside the real £4.53, Tight', () => {
     expect(view.accounts.map((one) => one.name)).toEqual(['Current account']);
-    // Savings isn't shown: "Your other accounts don't change." (step 2h)
+    // Savings isn't shown: "The lowest point in your other accounts doesn't change." (D750)
     expect(view.otherAccounts).toBe(1);
     expect([current?.real.balance, current?.real.date, current?.real.status]).toEqual([
       parsePounds('4.53'),
@@ -123,5 +125,38 @@ describe('test 2: Kofi with no work next week', () => {
 
   it('shows only his current account: his Tax account gets less, but its lowest point stays the same', () => {
     expect(view.accounts.map((one) => one.name)).toEqual(['Current account']);
+  });
+});
+
+describe("question 42: an account's balances change, its lowest point doesn't (D750)", () => {
+  // Jess's pay skipped on Fri 27 Nov (item 23, D742): the joint account has
+  // £300.00 more from then on, as no food month starts that day, but its
+  // lowest point is on Tue 10 Nov, so What if lists only Jess's account.
+  const records = fixtureRecords(jessAndTomPlan());
+  const today = '2026-10-25';
+  const skip: EditCommand = {
+    kind: 'remove-this-one',
+    seriesId: 'jess-pay',
+    originalDate: '2026-11-28',
+  };
+  const view = workOutWhatIfView(records, today, [skip]);
+  const practice = runEdits(records, today, [skip]).records;
+  const joint = (plan: typeof records) =>
+    workOutPlanTo(plan, today, '2026-12-31').accounts.find((one) => one.account.id === 'joint');
+
+  it("lists Jess's account only, though the joint account's balances change", () => {
+    expect(view.accounts.map((one) => one.name)).toEqual(['Jess current account']);
+    expect(view.otherAccounts).toBe(2);
+    const day = (plan: typeof records) =>
+      joint(plan)?.days.find((one) => one.date === '2026-11-27')?.balance ?? 0;
+    expect(day(practice) - day(records)).toBe(parsePounds('300.00'));
+    expect(joint(practice)?.lowestPoint).toEqual(joint(records)?.lowestPoint);
+    expect(joint(records)?.lowestPoint.date).toBe('2026-11-10');
+  });
+
+  it('says what is true of every account not shown: its lowest point', () => {
+    expect(strings.whatIf.otherAccounts).toBe(
+      "The lowest point in your other accounts doesn't change.",
+    );
   });
 });

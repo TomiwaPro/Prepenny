@@ -530,11 +530,21 @@ async function jessAndTomJourney(page: Page) {
     ),
   );
   await expectSides(page, 'Jess current account', expected(), practice, COUPLE_TODAY);
-  // The joint account's lowest point, Tue 10 Nov, is before the payday, so What
-  // if lists only Jess's account (D267). The practice list shows the joint
-  // account's Fri 27 Nov: the £600.00 still comes in from Jess's account, no
-  // food month leaves, and Broadband, moved there, is the day's last payment,
-  // so what's left after it is the practice plan's end of that day.
+  // Tom's account isn't listed, as its lowest point doesn't change (D267), and
+  // the line under the accounts listed says so (question 42, D750). The case
+  // the question was about, an account whose balances change but whose
+  // lowest point doesn't, is in test/unit/what-if.test.ts.
+  await expect(page.getByTestId('what-if-account').getByRole('heading', { level: 3 })).toHaveText([
+    'Lowest point ahead, Jess current account',
+    'Lowest point ahead, Joint account',
+  ]);
+  await expect(page.getByTestId('other-accounts')).toHaveText(
+    "The lowest point in your other accounts doesn't change.",
+  );
+  // The practice list shows the joint account's Fri 27 Nov: the £600.00 still
+  // comes in from Jess's account, no food month leaves, and Broadband, moved
+  // there, is the day's last payment, so what's left after it is the practice
+  // plan's end of that day.
   await page.getByRole('button', { name: 'Switch account' }).click();
   const accounts = page.getByRole('dialog', { name: 'Switch account' });
   await accounts.getByRole('button', { name: /^Joint account/ }).click();
@@ -753,7 +763,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         `In practice, you'd be £95.47 short on ${day('Sun 1 Nov')}.`,
       );
       await expect(page.getByTestId('other-accounts')).toHaveText(
-        "Your other accounts don't change.",
+        "The lowest point in your other accounts doesn't change.",
       );
       await noAxeProblems(page);
       await noSidewaysScroll(page);

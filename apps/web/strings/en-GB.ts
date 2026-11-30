@@ -992,6 +992,8 @@ export const strings = {
     'not-lower':
       'Your spending money has changed since, so nothing was taken off. Update your balance again to see it.',
     'week-ended': 'That week has ended, so its spending money stays as it was.',
+    /** A day of a spread budget that has gone by the time it's saved (step 4q-2, D749). */
+    'day-gone': 'That day has gone, so nothing was taken off. Update your balance again to see it.',
     'not-a-week':
       'That week has changed, so nothing was taken off. Update your balance again to see it.',
     other: "That change couldn't be made, so nothing was changed. Try again.",
@@ -1554,8 +1556,13 @@ export const strings = {
     throwAwayCheck: (count: number) =>
       `Throw away ${count === 1 ? '1 practice change' : `${count} practice changes`}? Your real plan stays exactly as it was.`,
     keepPractising: 'Keep practising',
-    /** Under the accounts side by side, when some aren't shown (step 2h). */
-    otherAccounts: "Your other accounts don't change.",
+    /**
+     * Under the accounts side by side, when some aren't shown (step 2h). An
+     * account not shown can still have other balances, as when no food
+     * month starts on a payday skipped, so it says what's true of every one
+     * (question 42, D750).
+     */
+    otherAccounts: "The lowest point in your other accounts doesn't change.",
     kept: (count: number) =>
       count === 1
         ? 'Your practice change is now in your plan.'
@@ -1754,6 +1761,30 @@ export const strings = {
       'To move it to a pay-later card, end it and add a new monthly budget, because a card bill comes once a month and starts afresh.',
     amountFromWeek: 'From this week on.',
     amountFromMonth: 'From this month on.',
+    /**
+     * Before saving the budget's usual amount, when a week or month from this
+     * one on was taken lower on its own: saving puts it back (the owner's
+     * answer on D755, D757). Nothing is said when nothing was taken off.
+     */
+    putsBack: {
+      one: (amount: string, whose: string, name: string) =>
+        `${amount} was taken off ${whose} ${name}. Saving puts it back.`,
+      oneLater: (amount: string, name: string, when: string) =>
+        `${amount} was taken off ${name} for ${when}. Saving puts it back.`,
+      many: (total: string, name: string, each: readonly string[]) =>
+        `${total} was taken off ${name}: ${each.slice(0, -1).join(', ')} and ${each.at(-1)}. Saving puts it all back.`,
+      each: (amount: string, when: string) => `${amount} ${when}`,
+      thisWeeks: "this week's",
+      nextWeeks: "next week's",
+      thisMonths: "this month's",
+      nextMonths: "next month's",
+      thisWeek: 'this week',
+      nextWeek: 'next week',
+      thisMonth: 'this month',
+      nextMonth: 'next month',
+      weekFrom: (date: string) => `the week from ${date}`,
+      monthFrom: (date: string) => `the month from ${date}`,
+    },
     statementDay: "The card's statement day, if you know it",
     statementDayHint: 'Leave it empty and each bill covers spending up to the day before it.',
     statementDayError: 'Type a day, a number from 1 to 31, or leave it empty.',
@@ -3778,6 +3809,7 @@ export const strings = {
       originalDate: 'Its date before',
       newDate: 'Moved to',
       newAmount: 'New amount (£)',
+      takenOff: 'Taken off that day (£)',
       newName: 'New name',
       skipped: 'Skipped',
       ticks: 'Ticked payments',

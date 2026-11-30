@@ -63,6 +63,12 @@ interface Piece {
   readonly day: string;
   /** For the same-day order (D12): when its family or budget was made, then its name. */
   readonly made: Moment;
+  /**
+   * A day of a spread budget: its week or month, and the most all its days
+   * can come down together, its own amount less what's taken off it already.
+   * What rolled over into it stays (D682, D749).
+   */
+  readonly room?: { readonly key: string; readonly most: Pence };
   readonly name: string;
   readonly id: string;
 }
@@ -130,10 +136,12 @@ function unitOf(plan: Plan, input: PlanInput): SpendingUnit {
 /**
  * Every piece of spending money in an account that can come down, from
  * today to the plan's last day, in the order its money leaves: unticked
- * payments of the type Spending money, and each week or month of a budget
- * that isn't on a pay-later card (D684). `leaveOut` names series and
- * budgets the person can't change, such as shared ones for someone who can
- * view only (D686).
+ * payments of the type Spending money, each week or month of a budget that
+ * leaves all at the start (D684), and each day of a budget spread across the
+ * days, as its money leaves day by day (step 4q-2, question 41, D749). A
+ * pay-later card's budget isn't spent from the account. `leaveOut` names
+ * series and budgets the person can't change, such as shared ones for
+ * someone who can view only (D686).
  */
 function piecesOf(
   plan: Plan,
@@ -143,8 +151,28 @@ function piecesOf(
 ): Piece[] {
   const account = accountOf(plan, accountId);
   const seriesById = new Map(input.series.map((one) => [one.id, one]));
+  const budgetsById = new Map(plan.budgets.map((one) => [one.budget.id, one]));
   const pieces: Piece[] = [];
   for (const row of account.rows) {
+    if (row.kind === 'budget' && isSpendingMoney(row, plan.today)) {
+      // A day of a budget spread across the days (D749).
+      const worked = budgetsById.get(row.budgetId ?? '');
+      const budget = worked?.budget;
+      if (budget?.leaves !== 'spread' || leaveOut.has(budget.id)) continue;
+      const period = worked?.periods.find((one) => one.start <= row.date && row.date <= one.end);
+      if (period === undefined) continue;
+      pieces.push({
+        cut: { kind: 'budget-day', budgetId: budget.id, day: row.date },
+        now: -row.change,
+        most: -row.change,
+        day: row.date,
+        made: parseTime(budget.createdAt),
+        room: { key: `${budget.id}|${period.start}`, most: period.base },
+        name: budget.name,
+        id: budget.id,
+      });
+      continue;
+    }
     if (row.kind !== 'payment' || !isSpendingMoney(row, plan.today)) continue;
     const series = seriesById.get(row.payment.seriesId);
     if (series === undefined || leaveOut.has(series.id)) continue;
@@ -158,16 +186,24 @@ function piecesOf(
       id: series.id,
     });
   }
+  const changes = new Map(
+    (input.changes ?? []).map((one) => [`${one.seriesId}|${one.originalDate}`, one]),
+  );
   for (const one of plan.budgets) {
     const { budget } = one;
-    if (budget.accountId !== accountId || budget.leaves === 'pay-later') continue;
+    if (budget.accountId !== accountId || budget.leaves !== 'at-start') continue;
     if (leaveOut.has(budget.id)) continue;
     for (const period of one.periods) {
       if (period.start > plan.to) continue;
       const most = Math.min(period.left, period.base);
+      // The week's own amount: as it was taken lower, or the budget's (D152).
+      const own =
+        changes.get(`${budget.id}|${period.start}`)?.amount ??
+        budget.amountsBefore?.find((before) => period.start <= before.until)?.amount ??
+        budget.amount;
       pieces.push({
         cut: { kind: 'budget', budgetId: budget.id, periodStart: period.start },
-        now: period.base,
+        now: own,
         most,
         day: laterDate(period.start, plan.today),
         made: parseTime(budget.createdAt),
@@ -210,9 +246,17 @@ export function spendingMoneyOffer(
   const unit = unitOf(plan, input);
   let left = wanted;
   const cuts: SpendingCut[] = [];
+  // What each spread budget's week or month can still come down by (D749).
+  const rooms = new Map<string, Pence>();
   for (const piece of piecesOf(plan, input, accountId, leaveOut)) {
     if (left === 0) break;
-    const take = Math.min(left, piece.most);
+    let take = Math.min(left, piece.most);
+    if (piece.room !== undefined) {
+      const room = rooms.get(piece.room.key) ?? piece.room.most;
+      take = Math.min(take, room);
+      rooms.set(piece.room.key, room - take);
+    }
+    if (take === 0) continue;
     left -= take;
     // With the amount it's worked out from, so it's refused if that changes first (D685).
     cuts.push({ ...piece.cut, amount: piece.now - take, from: piece.now } as SpendingCut);

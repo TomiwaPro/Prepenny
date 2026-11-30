@@ -98,7 +98,11 @@ export interface WhatIfView {
    * clutter.
    */
   readonly accounts: readonly AccountSides[];
-  /** Open accounts not shown, because the practice doesn't change them: "Your other accounts don't change." */
+  /**
+   * Open accounts not shown, because the practice doesn't change their
+   * lowest point or shortfall (D267): "The lowest point in your other
+   * accounts doesn't change." (D750).
+   */
   readonly otherAccounts: number;
   readonly debts: readonly DebtSides[];
   readonly goals: readonly GoalSides[];

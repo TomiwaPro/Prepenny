@@ -11,6 +11,7 @@ import {
   type EditInput,
   EngineInputError,
   editPlan,
+  type Plan,
   type PlanInput,
   type PlanRow,
   type Spend,
@@ -170,6 +171,13 @@ describe('Sam on Fri 6 Nov: what PrePenny expected (D683)', () => {
     expect(balanceDifference(second, `update-${AT_9_14}`)).toBeNull();
   });
 });
+
+/** A budget's rows in the current account, to `until`: each day and what it leaves. */
+function budgetDays(plan: Plan, budgetId: string, until: string): [string, number][] {
+  return accountOf(plan)
+    .rows.filter((row) => row.kind === 'budget' && row.budgetId === budgetId && row.date <= until)
+    .map((row) => [row.date, -row.change]);
+}
 
 function sameRow(a: PlanRow, b: PlanRow | undefined): boolean {
   return (
@@ -386,28 +394,37 @@ describe('budgets: a week or month taken lower on its own (D682)', () => {
     expect(after?.current).toMatchObject({ base: 0, rolledOver: before?.rolledOver });
   });
 
-  it('a spread budget is taken lower across its days left (D31); a monthly budget comes off this month', () => {
+  it('a spread budget comes down day by day, today first (D749); a monthly budget comes off this month', () => {
     const priya = { ...priyaPlan(), today: '2026-11-04' };
     const all = spendingMoneyOffer(priya, 'current', pounds('40.00'));
     expect(all.unit).toBe('month');
-    // Food (added first) leaves today, before Travel's day.
+    // Food (added first, all at the start) leaves today, before Travel's day.
     expect(all.command?.cuts).toEqual([
       { kind: 'budget', budgetId: 'food', periodStart: '2026-10-30', amount: 22_000, from: 26_000 },
     ]);
     expect(all.weeks).toHaveLength(1);
     expect(all.weeks[0]).toMatchObject({ start: '2026-10-30', current: true });
     expect((all.weeks[0]?.before ?? 0) - (all.weeks[0]?.after ?? 0)).toBe(4000);
-    // Travel alone: £10.00 off this week's £25.00, spread from Wed 4 Nov to Sun 8 Nov.
+    // Travel alone: £25.00 this week, spread from Wed 4 Nov to Sun 8 Nov at
+    // £5.00 a day. Question 41 (D749): £10.00 comes off Wednesday's £5.00,
+    // then Thursday's, in the order the money leaves; Fri to Sun stay £5.00.
+    // Until step 4q-2 the week came down to £15.00, spread at £3.00 a day (D682).
     const travel = spendingMoneyOffer(priya, 'current', pounds('10.00'), new Set(['food']));
     expect(travel.command?.cuts).toEqual([
-      { kind: 'budget', budgetId: 'travel', periodStart: '2026-11-02', amount: 1500, from: 2500 },
+      { kind: 'budget-day', budgetId: 'travel', day: '2026-11-04', amount: 0, from: 500 },
+      { kind: 'budget-day', budgetId: 'travel', day: '2026-11-05', amount: 0, from: 500 },
     ]);
     const after = workOutPlan(edited(priya, travel.command as EditCommand).after);
     expect(after.budgets.find((one) => one.budget.id === 'travel')?.current).toMatchObject({
       base: 1500,
       left: 1500,
-      perDay: 300,
+      perDay: 500,
     });
+    expect(budgetDays(after, 'travel', '2026-11-08')).toEqual([
+      ['2026-11-06', 500],
+      ['2026-11-07', 500],
+      ['2026-11-08', 500],
+    ]);
   });
 
   it('a new amount for the budget replaces a week taken lower from this week on; earlier ones stay (D687)', () => {

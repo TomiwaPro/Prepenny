@@ -26,6 +26,8 @@ export interface PeriodWork extends Bounds {
   readonly left: Pence;
   /** A spread budget's amount each day, from the first day it leaves (D31). */
   readonly perDay: Pence | null;
+  /** Taken off its days on their own (step 4q-2, D749): already out of `base`. */
+  readonly takenOff: Pence;
   /**
    * It has ended and what's left of it rolls into the next period (D30,
    * D110). A pay-later bill for it is then estimated at what was spent, so
@@ -81,24 +83,88 @@ function periodIndex(periods: readonly Bounds[], day: Day): number {
   return -1;
 }
 
-/** No week or month of a budget taken lower on its own. */
-export const NO_LOWERED_WEEKS: ReadonlyMap<Day, Pence> = new Map();
+/**
+ * A budget's weeks, months and days taken lower on their own: its one-off
+ * changes, by day. A pay-later budget's changes are its bills' (D111), so it
+ * has none.
+ */
+export interface Lowered {
+  /** A week's or month's own amount, by the day it starts (step 4n, D682). */
+  readonly weeks: ReadonlyMap<Day, Pence>;
+  /** How much less a day of a budget spread across the days leaves (step 4q-2, D749). */
+  readonly days: ReadonlyMap<Day, Pence>;
+}
+
+/** Nothing of a budget taken lower on its own. */
+export const NOT_LOWERED: Lowered = { weeks: new Map(), days: new Map() };
 
 /**
- * The weeks or months of a budget taken lower on their own (step 4n, D682):
- * the budget's one-off changes with an amount, by the day the period starts.
- * A pay-later budget's changes are its bills' (D111), so it has none.
+ * The weeks or months of a budget taken lower on their own (step 4n, D682),
+ * and the days (step 4q-2, D749): the budget's one-off changes with an
+ * amount, by the day the period starts, and with something taken off, by
+ * the day.
  */
-export function loweredWeeksOf(
+export function loweredOf(
   budget: CheckedBudget,
-  changes: ReadonlyMap<Day, { readonly change: { readonly amount?: Pence } }> | undefined,
-): ReadonlyMap<Day, Pence> {
-  if (changes === undefined || budget.budget.leaves === 'pay-later') return NO_LOWERED_WEEKS;
-  const found = new Map<Day, Pence>();
+  changes:
+    | ReadonlyMap<Day, { readonly change: { readonly amount?: Pence; readonly takenOff?: Pence } }>
+    | undefined,
+): Lowered {
+  if (changes === undefined || budget.budget.leaves === 'pay-later') return NOT_LOWERED;
+  const weeks = new Map<Day, Pence>();
+  const days = new Map<Day, Pence>();
   for (const [day, { change }] of changes) {
-    if (change.amount !== undefined) found.set(day, change.amount);
+    if (change.amount !== undefined) weeks.set(day, change.amount);
+    if (change.takenOff !== undefined) days.set(day, change.takenOff);
   }
-  return found;
+  return { weeks, days };
+}
+
+/**
+ * A spread budget's days from `firstDay` to the period's last day (D31,
+ * D749). What's left, with what's taken off the days still to come put back
+ * (`pool`), is shared out in equal daily amounts rounded down to the penny,
+ * with the pennies left over on the last day, as always. Then each day taken
+ * lower leaves that much less, never below £0.00: what a day can't take
+ * comes off the days after it, and anything still over, off the days before
+ * it, latest first, so the days always add up to exactly `pool − cut`.
+ */
+function spreadDays(
+  pool: Pence,
+  cut: Pence,
+  firstDay: Day,
+  lastDay: Day,
+  takenOff: ReadonlyMap<Day, Pence>,
+): { readonly perDay: Pence; readonly amounts: Pence[] } {
+  const count = lastDay - firstDay + 1;
+  const perDay = Math.floor(pool / count);
+  const amounts: Pence[] = [];
+  for (let day = firstDay; day <= lastDay; day += 1) {
+    amounts.push(day === lastDay ? pool - perDay * (count - 1) : perDay);
+  }
+  let toCome = Math.min(cut, pool);
+  let owed = 0;
+  amounts.forEach((amount, i) => {
+    owed += takenOff.get(firstDay + i) ?? 0;
+    const off = Math.min(amount, owed, toCome);
+    amounts[i] = amount - off;
+    owed -= off;
+    toCome -= off;
+  });
+  for (let i = amounts.length - 1; i >= 0 && toCome > 0; i -= 1) {
+    const off = Math.min(amounts[i] as Pence, toCome);
+    amounts[i] = (amounts[i] as Pence) - off;
+    toCome -= off;
+  }
+  // "£4.80 a day" is what a day not taken lower leaves. With no such day
+  // left, it's the days' average, as before any was taken lower.
+  const plain = amounts.some(
+    (amount, i) =>
+      !takenOff.has(firstDay + i) &&
+      amount === (i === count - 1 ? pool - perDay * (count - 1) : perDay),
+  );
+  const total = amounts.reduce((sum, amount) => sum + amount, 0);
+  return { perDay: plain ? perDay : Math.floor(total / count), amounts };
 }
 
 /** Adds amounts of pence, checking the total still fits. */
@@ -128,7 +194,7 @@ export function workOutBudget(
   pay: BudgetPay,
   today: Day,
   to: Day,
-  lowered: ReadonlyMap<Day, Pence> = NO_LOWERED_WEEKS,
+  lowered: Lowered = NOT_LOWERED,
 ): WorkedBudget {
   const { budget } = checked;
   const calendar: BudgetCalendar = calendarOf(checked, pay);
@@ -139,7 +205,9 @@ export function workOutBudget(
   // One week or month taken lower on its own (step 4n, D682), found by the
   // day it starts. Never for a pay-later budget, whose changes are its bills.
   const baseFor = (start: Day): Pence =>
-    budget.leaves === 'pay-later' ? amountFor(start) : (lowered.get(start) ?? amountFor(start));
+    budget.leaves === 'pay-later'
+      ? amountFor(start)
+      : (lowered.weeks.get(start) ?? amountFor(start));
 
   const first = calendar.periodOf(checked.startsOn);
   const lastStart = checked.endsOn === null ? null : calendar.periodOf(checked.endsOn).start;
@@ -150,6 +218,13 @@ export function workOutBudget(
     period = calendar.periodOf(addDays(period.end, 1))
   ) {
     bounds.push(period);
+  }
+
+  // Days taken lower on their own count in the period they're in (D749).
+  const takenIn: Pence[] = bounds.map(() => 0);
+  for (const [day, taken] of lowered.days) {
+    const index = periodIndex(bounds, day);
+    if (index >= 0) takenIn[index] = add(takenIn[index] as Pence, taken, what);
   }
 
   const sorted = [...spends].sort(compareSpends);
@@ -167,18 +242,32 @@ export function workOutBudget(
     (checked.rollOverFrom === null || period.end >= checked.rollOverFrom) &&
     (lastStart === null || period.start < lastStart);
   const periods: PeriodWork[] = [];
+  // A spread budget's days, from today or the period's first day (D31, D749).
+  const daysOf = new Map<number, Pence[]>();
   bounds.forEach((period, i) => {
     const before = periods[i - 1];
     const rolledOver = before?.rollsOn === true ? before.left : 0;
-    const base = baseFor(period.start);
+    // Days taken lower on their own come off the week's or month's own amount (D749).
+    const own = baseFor(period.start);
+    const base = Math.max(0, own - (takenIn[i] as Pence));
     const amount = add(base, rolledOver, what);
     const spent = spentIn[i] as Pence;
     const left = Math.max(0, amount - spent);
-    const firstDay = Math.max(today, period.start);
-    const perDay =
-      budget.leaves === 'spread' && period.end >= today
-        ? Math.floor(left / (period.end - firstDay + 1))
-        : null;
+    let perDay: Pence | null = null;
+    if (budget.leaves === 'spread' && period.end >= today) {
+      const firstDay = Math.max(today, period.start);
+      // What's taken off the days still to come is shared out with the rest,
+      // then comes off those days, so every other day leaves what it would.
+      let toCome = 0;
+      for (let day = firstDay; day <= period.end; day += 1) {
+        toCome += lowered.days.get(day) ?? 0;
+      }
+      const cut = Math.min(toCome, own - base);
+      const pool = Math.max(0, amount + cut - spent);
+      const spread = spreadDays(pool, cut, firstDay, period.end, lowered.days);
+      perDay = spread.perDay;
+      daysOf.set(i, spread.amounts);
+    }
     periods.push({
       ...period,
       base,
@@ -187,6 +276,7 @@ export function workOutBudget(
       spent,
       left,
       perDay,
+      takenOff: own - base,
       rollsOn: endsAndRolls(period),
     });
   });
@@ -223,13 +313,11 @@ export function workOutBudget(
         }
         continue;
       }
-      // Spread across the days (D31): equal amounts rounded down, and the
-      // pennies left over on the last day.
-      const days = period.end - firstDay + 1;
-      const perDay = period.perDay as Pence;
-      const extra = period.left - perDay * days;
+      // Spread across the days (D31): equal amounts rounded down, the
+      // pennies left over on the last day, and less on a day taken lower (D749).
+      const amounts = daysOf.get(i) ?? [];
       for (let day = firstDay; day <= Math.min(period.end, to); day += 1) {
-        const amount = day === period.end ? perDay + extra : perDay;
+        const amount = amounts[day - firstDay] ?? 0;
         if (amount > 0) rows.push({ kind: 'budget', day, amount, period: i, within, spend: null });
       }
     }

@@ -317,6 +317,8 @@ const change = z.strictObject({
   note: note.optional(),
   isEstimate: z.boolean().optional(),
   skipped: z.boolean().optional(),
+  // A day of a budget spread across the days, taken lower on its own (D749).
+  takenOff: positive.optional(),
 });
 
 const tick = z.strictObject({

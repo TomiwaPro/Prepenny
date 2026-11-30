@@ -214,9 +214,14 @@ export function changeBudget(context: Context, budgetId: string, raw: BudgetEdit
   const edits = checkEdits(raw, what);
   const next: Draftable<Budget> = { ...budget };
   if (edits.name !== undefined) next.name = checkName(edits.name, what);
-  if (edits.amount !== undefined && checkAmount(edits.amount, what) !== budget.amount) {
-    next.amountsBefore = amountsBefore(context, budget);
-    next.amount = edits.amount;
+  if (edits.amount !== undefined) {
+    if (checkAmount(edits.amount, what) !== budget.amount) {
+      next.amountsBefore = amountsBefore(context, budget);
+      next.amount = edits.amount;
+    }
+    // An amount typed counts from this week or month on, so it replaces any
+    // taken lower on its own (D687), even when it's the budget's own amount,
+    // as when someone types £120.00 back after a day was taken off (D755).
     dropLoweredWeeks(context, budget);
   }
   if (edits.leaves !== undefined && edits.leaves !== budget.leaves) {

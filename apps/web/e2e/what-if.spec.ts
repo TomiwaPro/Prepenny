@@ -112,7 +112,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       // Savings doesn't change, so it isn't shown, and the screen says so (step 2h).
       await expect(page.getByTestId('what-if-account')).toHaveCount(1);
       await expect(page.getByTestId('other-accounts')).toHaveText(
-        "Your other accounts don't change.",
+        "The lowest point in your other accounts doesn't change.",
       );
       await expect(current.getByTestId('real')).toContainText('£4.53');
       await expect(current.getByTestId('real')).toContainText('Sun 1 Nov, after Rent');

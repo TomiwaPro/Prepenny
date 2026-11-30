@@ -1039,6 +1039,21 @@ What changed (D732 to D748): the six people's journeys and the security test cov
 2. **Actions**, then **Check** on `main`: the step **Check every building block for known security problems** says "Compared with what's live:" and a commit.
 3. Then your walkthrough, `docs/TRY-PHASE-4.md`, in its order.
 
+### AB. Step 4q-2: the owner's answers to questions 41 to 46
+
+What changed (D749 to D755): a budget spread across the days comes down day by day when "your bank shows less" is taken off the spending money; What if says "The lowest point in your other accounts doesn't change."; and Phase 5's order, the borrowed phone, no VAT at launch and the free status page are recorded in `PLAN.md`.
+
+**What you need to set up: nothing.** Checked on 28 Nov 2026:
+
+- **GitHub:** no new secret or variable, and no workflow changed.
+- **Supabase:** nothing by hand, and PrePenny stays on the free plan until step 5a (D751). The Database workflow sends the new database change after merging (`20261128200000_spread_budget_days.sql`: one new column on a budget's one-off changes, for how much less a day leaves).
+- **Cloudflare, Resend, Google, UptimeRobot:** nothing.
+
+**To check it worked, after merging:**
+
+1. **Actions**, then **Database**: a green tick.
+2. Then `docs/TRY-PHASE-4.md`, Part B6.
+
 ## Bank holidays
 
 The engine's copy of the UK bank holiday list is `packages/engine/data/bank-holidays.json`, downloaded unchanged from https://www.gov.uk/bank-holidays.json by the **Bank holidays** workflow on GitHub. The file beside it, `bank-holidays.source.json`, says where it came from and when. It's built into PrePenny, so a phone with no signal still knows the bank holidays. To get a fresh copy, open **Actions**, then **Bank holidays**, then **Run workflow** on your branch. It only saves a new commit if the list has changed. A pull request gets one by itself when it's marked ready.

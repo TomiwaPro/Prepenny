@@ -43,6 +43,8 @@
 .title {
   font-size: var(--size-heading);
   font-weight: 700;
+  /* A payment's name or an email address can be one long word (D758). */
+  overflow-wrap: anywhere;
 }
 
 .close {
