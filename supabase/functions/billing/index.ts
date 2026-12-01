@@ -453,12 +453,12 @@ async function forPerson(
                 currency: 'gbp',
                 description: `${change.days} days to your new payment day`,
               }).catch(() => null);
-        if (extra === null || !extra.ok) {
+        if (!extra?.ok) {
           const back = await call('POST', `/v1/subscriptions/${own.id}`, {
             trial_end: String(change.from),
             proration_behavior: 'none',
           }).catch(() => null);
-          if (back !== null && back.ok) await saveAnswer(rpc, back.body, back.at, own.extra_pence);
+          if (back?.ok) await saveAnswer(rpc, back.body, back.at, own.extra_pence);
           return problem(502, 'stripe');
         }
       }
