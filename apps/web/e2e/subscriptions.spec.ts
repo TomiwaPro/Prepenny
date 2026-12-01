@@ -640,7 +640,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       // A third phone, Tom's, with a plan of its own made before signing in.
       const phone = await secondPhone(browser, info, colorScheme);
       try {
-        await planOnPhone(phone.page, 'Tom cash', 'Secret gift');
+        await planOnPhone(phone.page, 'Old phone cash', 'Old phone gift');
         await signIn(phone.page, sql(`select email from auth.users where id = ${quoted(tomId)}`));
         await expect(phone.page.getByRole('heading', { level: 1, name: sh.heading })).toBeVisible({
           timeout: 30_000,
@@ -657,7 +657,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
         expect(await layoutProblems(phone.page)).toEqual([]);
 
         // Nothing of it reached the account, and Tom is still in the one plan.
-        expect(sql(`select count(*) from public.accounts where name = 'Tom cash'`)).toBe('0');
+        expect(
+          sql(`select count(*) from public.accounts a
+            join public.plan_members m on m.plan_id = a.plan_id
+            where m.person_id = ${quoted(tomId)} and a.name = 'Old phone cash'`),
+        ).toBe('0');
         expect(
           sql(
             `select count(*) from public.plan_members where person_id = ${quoted(tomId)} and left_at is null`,
