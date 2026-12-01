@@ -15,7 +15,9 @@ name: Database
 # it says plainly that nothing was changed. For signing in it also uses
 # RESEND_API_KEY, GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET when they're there
 # (README.md, "Signing in"), and since step 4j SUPPORT_EMAIL, the address the
-# owner signs in with, for the support screen (README.md part W), and says
+# owner signs in with, for the support screen (README.md part W), and since
+# step 5b the billing function, with STRIPE_SECRET_KEY and
+# STRIPE_WEBHOOK_SECRET from Stripe's test mode (README.md part AC), and says
 # what's still missing.
 
 on:
@@ -145,6 +147,94 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
         run: supabase functions deploy status --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api
+
+      - name: Put the billing function online
+        # Step 5b (D760): the only part of PrePenny that talks to Stripe:
+        # Checkout, the customer portal, cancelling, the day of the month, and
+        # Stripe's messages. No sign-in token starts it (--no-verify-jwt, as
+        # supabase/config.toml says): it checks Stripe's signature on
+        # Stripe's messages, and the person's own sign-in, through the
+        # database, on the phone's. Supabase gives it the project's own
+        # secret key; Stripe's keys it reads from the Vault (below). Needs
+        # the same Edge Functions: Read-write as get-back-in.
+        if: steps.supabase.outputs.ready == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: supabase functions deploy billing --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api
+
+      - name: Tell the database where the billing function is
+        # Its address is the project's own, a secret here as the repository is
+        # public, so it can't be in the migration. The database asks it to
+        # forget a deleted account's Stripe customer (D769). With "Database:
+        # Read-write", as the reminders function's address below.
+        if: steps.supabase.outputs.ready == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          address="https://$SUPABASE_PROJECT_REF.supabase.co/functions/v1/billing"
+          status=$(jq -n --arg address "$address" '{query: "select app.billing_address($1) as billing", parameters: [$address]}' | curl --silent --show-error \
+            --output "$RUNNER_TEMP/billing.json" --write-out '%{http_code}' --request POST \
+            "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/database/query" \
+            --header "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" --header "Content-Type: application/json" --data @-)
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ] || [ "$(jq -r '.[0].billing // empty' "$RUNNER_TEMP/billing.json")" != "set" ]; then
+            echo "::error title=Billing::Supabase answered $status when told the billing function's address. Run this workflow again; if it fails again, ask Claude Code to look at this step."
+            exit 1
+          fi
+          echo "The database knows where the billing function is."
+
+      - name: Stripe, in test mode
+        # Step 5b (D760, D763): with GitHub's STRIPE_SECRET_KEY and
+        # STRIPE_WEBHOOK_SECRET (README.md, part AC), both from Stripe's test
+        # mode: the keys go straight into Supabase's Vault, as parameters,
+        # never in a query's text (D494); then supabase/prices.json is put
+        # into Stripe (scripts/stripe-prices.ts: a product each for Solo and
+        # Couple, a price for each, and the customer portal's settings), and
+        # the database is told the same prices, so the app shows what Stripe
+        # charges. A live key is refused, here and in the database, so
+        # nothing can take real money. Until both are set, subscribing says
+        # it isn't switched on yet, and this says what's missing.
+        if: steps.supabase.outputs.ready == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+        run: |
+          if [ -z "$STRIPE_SECRET_KEY" ] || [ -z "$STRIPE_WEBHOOK_SECRET" ]; then
+            echo "::warning title=Stripe::STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET aren't both set yet, so subscribing isn't switched on. Follow README.md, part AC."
+            exit 0
+          fi
+          if ! [[ "$STRIPE_SECRET_KEY" =~ ^(sk|rk)_test_[A-Za-z0-9]+$ ]]; then
+            echo "::error title=Stripe::STRIPE_SECRET_KEY isn't a Stripe test key (it starts with sk_test_). PrePenny uses test mode only until launch. Check it in GitHub's secrets."
+            exit 1
+          fi
+          if ! [[ "$STRIPE_WEBHOOK_SECRET" =~ ^whsec_[A-Za-z0-9+/=]+$ ]]; then
+            echo "::error title=Stripe::STRIPE_WEBHOOK_SECRET doesn't look like a webhook signing secret (it starts with whsec_). Check it in GitHub's secrets."
+            exit 1
+          fi
+          query() {
+            curl --silent --show-error --output "$RUNNER_TEMP/stripe.json" --write-out '%{http_code}' --request POST \
+              "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/database/query" \
+              --header "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" --header "Content-Type: application/json" --data @-
+          }
+          status=$(jq -n --arg key "$STRIPE_SECRET_KEY" --arg secret "$STRIPE_WEBHOOK_SECRET" \
+            '{query: "select app.use_stripe($1, $2) as stripe", parameters: [$key, $secret]}' | query)
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ] || [ "$(jq -r '.[0].stripe // empty' "$RUNNER_TEMP/stripe.json")" != "set" ]; then
+            echo "::error title=Stripe::Supabase answered $status when given Stripe's keys. Check both in GitHub's secrets (README.md, part AC)."
+            exit 1
+          fi
+          if ! node scripts/stripe-prices.ts > "$RUNNER_TEMP/prices.json"; then
+            echo "::error title=Stripe::Stripe didn't take the prices. The message above says why; check STRIPE_SECRET_KEY (README.md, part AC)."
+            exit 1
+          fi
+          status=$(jq '{query: "select app.set_prices($1::jsonb, $2) as prices", parameters: [(.prices | tojson), .portal]}' "$RUNNER_TEMP/prices.json" | query)
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ] || [ "$(jq -r '.[0].prices // empty' "$RUNNER_TEMP/stripe.json")" != "set" ]; then
+            echo "::error title=Stripe::Supabase answered $status when given the prices. Run this workflow again."
+            exit 1
+          fi
+          echo "Stripe's test keys are in the Vault, and the prices are in Stripe and the database ($(jq -r '.made' "$RUNNER_TEMP/prices.json") new in Stripe)."
 
       - name: Set up pnpm (the version in package.json)
         # Step 4e: the reminders function's work is built from the app's own

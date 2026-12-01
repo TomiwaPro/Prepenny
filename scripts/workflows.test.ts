@@ -323,6 +323,40 @@ test('database.yml builds the reminders function, puts it online and tells the d
   }
 });
 
+// Step 5b (D760, D763): the billing function goes online after the database
+// changes, the database is told its address, and Stripe's keys go into the
+// Vault as parameters, test keys only, before the prices are put into Stripe
+// and then given to the database. Missing keys are a warning, never a stop.
+test("database.yml puts the billing function online, then Stripe's test keys and the prices", () => {
+  const text = readFileSync(join(folder, 'database.yml'), 'utf8');
+  const changes = text.indexOf('- name: Change the real database');
+  const online = text.indexOf('- name: Put the billing function online');
+  const address = text.indexOf('- name: Tell the database where the billing function is');
+  const stripe = text.indexOf('- name: Stripe, in test mode');
+  assert.ok(changes >= 0 && online > changes && address > online && stripe > address);
+  const step = (at: number) => text.slice(at, text.indexOf('\n      - name:', at + 1));
+  assert.match(
+    step(online),
+    /supabase functions deploy billing --project-ref "\$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api/,
+  );
+  assert.match(step(address), /select app\.billing_address\(\$1\)/);
+  assert.match(step(address), /parameters: \[\$address\]/);
+  const keys = step(stripe);
+  assert.match(keys, /STRIPE_SECRET_KEY: \$\{\{ secrets\.STRIPE_SECRET_KEY \}\}/);
+  assert.match(keys, /STRIPE_WEBHOOK_SECRET: \$\{\{ secrets\.STRIPE_WEBHOOK_SECRET \}\}/);
+  assert.match(keys, /\^\(sk\|rk\)_test_/, 'a live key stops the run');
+  assert.match(keys, /select app\.use_stripe\(\$1, \$2\) as stripe", parameters: \[\$key, \$secret\]/);
+  assert.match(keys, /node scripts\/stripe-prices\.ts/);
+  assert.match(keys, /select app\.set_prices\(\$1::jsonb, \$2\)/);
+  assert.ok(keys.indexOf('select app.use_stripe') < keys.indexOf('node scripts/stripe-prices.ts'));
+  assert.ok(keys.indexOf('node scripts/stripe-prices.ts') < keys.indexOf('select app.set_prices'));
+  assert.match(keys, /::warning title=Stripe::[^\n]*\n\s+exit 0/);
+  assert.doesNotMatch(keys, /echo[^\n]*\$STRIPE_SECRET_KEY/, 'the key is never printed');
+  for (const at of [online, address, stripe]) {
+    assert.match(step(at), /if: steps\.supabase\.outputs\.ready == 'true'\n/);
+  }
+});
+
 // Step 4j (D641): the support dashboard is its own Worker, at
 // admin.prepenny.co.uk only, with no workers.dev address and no preview
 // links, put online from main only, and checked straight after.
