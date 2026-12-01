@@ -9,7 +9,7 @@ You need, for every section:
 
 Each step says what you should see. If something looks different, note the section, the step number and what you saw.
 
-## Step 5b: subscriptions, in Stripe's test mode (40 minutes)
+## Step 5b: subscriptions, in Stripe's test mode (42 minutes)
 
 Before you start: README.md part AC done (a Stripe account in test mode, its two keys in GitHub's secrets, and the webhook), and step 5b merged. Stripe's test mode takes no real money: every card below is one of Stripe's test cards, and no real card ever works there.
 
@@ -71,7 +71,15 @@ On device C, the support dashboard at https://admin.prepenny.co.uk, signed in as
 1. Find `yourname+solo5@gmail.com`. Its account has a **Subscription** card: "Can plan: their own subscription", "Plan type: Solo, paid every month", "State: subscribed, first payment still to come", "Paid on day 1 of the month" (or the day you chose) and "PrePenny never has their card details. Stripe keeps them." Nothing else about the card shows anywhere.
 2. Find `yourname+tom5@gmail.com`: "Can plan: no. They can still see the plan, update the balance and tick payments" and "No subscription".
 
-### 5b-7. Delete the test accounts (3 minutes)
+### 5b-7. The bank holiday list's own pull request (2 minutes)
+
+Since step 5b, the **Bank holidays** workflow never adds anything to another pull request (D779).
+
+1. Open https://github.com/TomiwaPro/Prepenny/actions, tap **Bank holidays** on the left, then **Run workflow**, keeping **Branch: main**, then **Run workflow**.
+2. Open the new run. **Update the built-in list in a pull request of its own** has a green tick and, while GOV.UK's list hasn't changed since, ends "Main's built-in list is GOV.UK's already, so there's nothing to do." **Keep the site's list up to date** has a green tick too.
+3. Whenever GOV.UK changes its list, a Monday run opens a pull request called "Update the bank holiday list from GOV.UK" instead, with its **Check** running. Merge it once that passes. If the run has a yellow warning "Pull request not opened", follow its link, then **Create pull request** (README.md, "Bank holidays").
+
+### 5b-8. Delete the test accounts (3 minutes)
 
 1. On device A, tap **More**, then **Delete my account and all my data**, then **Send me a code**. Type the code from the email to `yourname+solo5@gmail.com`, type `delete`, and tap **Delete my account and all my data**. It says it's deleted.
 2. Within 10 minutes, on stripe.com, **Customers**: that customer has gone, and so has its subscription. That's PrePenny asking Stripe to forget it, so nobody is ever charged for an account that has gone.
