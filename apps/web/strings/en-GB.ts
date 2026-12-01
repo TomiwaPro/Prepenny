@@ -2482,7 +2482,6 @@ export const strings = {
     signInFirst: 'To subscribe, sign up or sign in first. Your plan comes with you.',
     signIn: 'Sign up or sign in',
     notSetUp: "Subscribing isn't switched on yet.",
-    offline: "You're offline. Subscribing needs a signal.",
     onExample: 'This is the example plan. Go back to your own plan to subscribe.',
     waiting: 'Waiting for Stripe to say your payment went through.',
     welcome: (kind: string) => `You've subscribed to ${kind}.`,
@@ -2490,8 +2489,6 @@ export const strings = {
     stillWaiting:
       "Stripe hasn't said yet. If you paid, it will show here soon. Nothing is paid twice.",
     loading: 'Finding your subscription.',
-    couldNotLoad: "PrePenny couldn't reach its server. Try again in a minute.",
-    tryAgain: 'Try again',
 
     /** Subscribing: the sheet. */
     sheet: {
