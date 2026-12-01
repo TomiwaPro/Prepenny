@@ -108,6 +108,9 @@ select ok((select t.ends_at between now() + interval '29 days 23 hours' and now(
   'Someone new has a free trial of 30 days');
 select is(pg_temp.billing('jess') ->> 'access', 'trial', 'Jess''s phone hears she''s in her trial');
 
+-- The local Supabase has made-up prices of its own (seed.sql): none, as on
+-- the real project before the Database workflow sets them.
+delete from app.prices;
 select tests.as_nobody();
 select is(public.prices(), '[]'::jsonb, 'With no prices set, there are none to show, and nothing breaks');
 select tests.as_test();
