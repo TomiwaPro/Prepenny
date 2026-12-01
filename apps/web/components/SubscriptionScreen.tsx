@@ -1,0 +1,508 @@
+'use client';
+
+// The Subscription screen, under More (step 5b, brief 4.17, D760 to D772):
+// where the person is, what they pay and when, and what they can do: in the
+// free trial or after it, Subscribe; once subscribed, change the day of the
+// month they pay, update their card or see receipts on Stripe's own portal,
+// and cancel in two taps; once cancelled, keep it after all. Prices always
+// say what they are in weeks too. Payments happen on Stripe's own pages; no
+// Stripe script runs here.
+//
+// Coming back from Stripe's page (?back=paid), it looks at the account until
+// Stripe's message has arrived, so "You've subscribed to Solo." is true when
+// it shows.
+
+import Link from 'next/link';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { weeklyPence } from '../../../supabase/functions/billing/rules.ts';
+import { lookAgainNow } from '../data/sync.ts';
+import { useAccount } from '../lib/account.ts';
+import {
+  askBilling,
+  type Billing,
+  daysLeft,
+  dayWords,
+  type Every,
+  firstPaymentWords,
+  goTo,
+  type Kind,
+  type Problem,
+  phoneTrialEndsAt,
+  priceWords,
+  problemWords,
+  useBilling,
+} from '../lib/billing.ts';
+import { formatMoney } from '../lib/money.ts';
+import { strings } from '../strings/en-GB.ts';
+import { ChoiceList } from './ChoiceList.tsx';
+import formStyles from './Form.module.css';
+import { usePlan, usePlanActions } from './PlanProvider.tsx';
+import { ScreenHeader } from './ScreenParts.tsx';
+import styles from './Screens.module.css';
+import { Sheet } from './Sheet.tsx';
+import {
+  CancelSheet,
+  DayChoice,
+  DaySheet,
+  kindName,
+  usePartnerName,
+} from './SubscriptionParts.tsx';
+import { useLimit, useNow } from './useLimit.ts';
+
+const t = strings.billing;
+
+type Back = 'paid' | 'not-paid' | 'portal' | null;
+
+/** The day after the next payday, so the payment lands just after pay (brief 4.17); the 1st otherwise. */
+function suggestedDay(until: string | null): number {
+  if (until === null) return 1;
+  const next = Number(until.slice(8, 10)) + 1;
+  return next >= 1 && next <= 28 ? next : 1;
+}
+
+export function SubscriptionScreen() {
+  const account = useAccount();
+  const billing = useBilling();
+  const limit = useLimit();
+  const partner = usePartnerName();
+  const now = useNow();
+  const { loaded } = usePlanActions();
+  const plan = usePlan();
+  const [back, setBack] = useState<Back>(null);
+  const [subscribing, setSubscribing] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [changingDay, setChangingDay] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [waitedLong, setWaitedLong] = useState(false);
+  const saidRef = useRef<HTMLParagraphElement>(null);
+
+  // Where the person came from: Stripe's page, or an ask to subscribe.
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search);
+    const from = asked.get('back');
+    if (from === 'paid' || from === 'not-paid' || from === 'portal') setBack(from);
+    if (asked.has('subscribe')) setSubscribing(true);
+    if (window.location.search !== '')
+      window.history.replaceState(null, '', window.location.pathname);
+  }, []);
+
+  // The account, looked at straight away here, and again every 2 seconds
+  // for a minute after paying, until Stripe's message has arrived.
+  const look = useCallback(() => lookAgainNow(), []);
+  useEffect(() => {
+    void look();
+  }, [look]);
+  const paidAndHeard = billing?.access === 'own' && billing.own !== null;
+  useEffect(() => {
+    if (back !== 'paid' || paidAndHeard) return;
+    let tries = 0;
+    const every = setInterval(() => {
+      tries += 1;
+      if (tries >= 30) {
+        clearInterval(every);
+        setWaitedLong(true);
+        return;
+      }
+      void look();
+    }, 2000);
+    return () => clearInterval(every);
+  }, [back, paidAndHeard, look]);
+
+  useEffect(() => {
+    if (said !== null) saidRef.current?.focus();
+  }, [said]);
+
+  const header = (
+    <ScreenHeader
+      heading={t.heading}
+      purpose={t.purpose}
+      back={{ label: t.back, href: '/app/more/' }}
+    />
+  );
+
+  if (loaded?.plan.isExample) {
+    return (
+      <>
+        {header}
+        <section className={styles.card}>
+          <p className={styles.line}>{t.onExample}</p>
+        </section>
+      </>
+    );
+  }
+
+  const signedIn = account.status === 'signed-in';
+  const until =
+    plan.status === 'ready' && plan.home.leftToSpend !== null ? plan.home.leftToSpend.until : null;
+
+  // What the person has now, in words.
+  const lines: string[] = [];
+  const own = billing?.own ?? null;
+  const going = billing?.access === 'own' && own !== null;
+  if (now !== null) {
+    if (!signedIn) {
+      const ends = phoneTrialEndsAt();
+      if (limit?.why === 'phone-trial-ended') {
+        lines.push(t.phoneTrialEnded, t.stillWorks);
+      } else if (ends !== null) {
+        lines.push(t.phoneTrialLeft(daysLeft(ends, now), dayWords(ends)), t.trialLine);
+      }
+    } else if (billing !== null) {
+      if (limit !== null) {
+        lines.push(
+          limit.why === 'ended'
+            ? t.subscriptionEnded
+            : billing.trialEndsAt === null
+              ? t.trialEndedNoDate
+              : t.trialEnded(dayWords(billing.trialEndsAt)),
+          t.stillWorks,
+          t.toChange,
+        );
+      } else if (going && own !== null) {
+        const kind = kindName(own.kind);
+        if (own.pence !== null && own.every !== null) {
+          lines.push(
+            t.ownLine(
+              kind,
+              priceWords({ kind: own.kind ?? 'solo', every: own.every, pence: own.pence }),
+            ),
+          );
+        }
+        if (own.kind === 'couple')
+          lines.push(partner === null ? t.coversTwo : t.coversYouAnd(partner));
+        if (own.status === 'past_due') {
+          lines.push(t.paymentFailed);
+        } else if (own.endsAt !== null) {
+          lines.push(t.endsOn(kind, dayWords(own.endsAt)), t.untilThen);
+        } else if (own.status === 'trialing' && own.trialEnd !== null) {
+          lines.push(t.firstFree(dayWords(own.trialEnd)));
+          if (own.every === 'month' && own.chargeDay !== null)
+            lines.push(t.paidOn(t.nth(own.chargeDay)));
+        } else if (own.periodEnd !== null && own.pence !== null) {
+          lines.push(
+            own.extraPence > 0
+              ? t.nextWithExtra(
+                  formatMoney(own.pence + own.extraPence),
+                  dayWords(own.periodEnd),
+                  formatMoney(own.pence),
+                  formatMoney(own.extraPence),
+                )
+              : t.next(formatMoney(own.pence), dayWords(own.periodEnd)),
+          );
+          lines.push(
+            own.every === 'month' && own.chargeDay !== null
+              ? t.paidOn(t.nth(own.chargeDay))
+              : t.paidYearly,
+          );
+        }
+        if (billing.payingTwice && partner !== null) lines.push(t.payingTwice(partner));
+        if (own.kind === 'solo' && partner !== null) {
+          const couple = billing.prices.find(
+            (one) => one.kind === 'couple' && one.every === own.every,
+          );
+          if (couple !== undefined) lines.push(t.soloInShared(partner, priceWords(couple)));
+        }
+      } else if (billing.access === 'partner') {
+        lines.push(t.partner(partner ?? strings.together.YourPartner));
+        if (billing.endsAt !== null) lines.push(t.partnerEnds(dayWords(billing.endsAt)));
+      } else if (billing.access === 'grace' && billing.endsAt !== null) {
+        lines.push(t.grace(dayWords(billing.endsAt)), t.graceAfter);
+      } else if (billing.access === 'trial' && billing.endsAt !== null) {
+        lines.push(
+          t.trialLeft(daysLeft(billing.endsAt, now), dayWords(billing.endsAt)),
+          t.trialLine,
+        );
+      }
+    }
+  }
+
+  const backWords =
+    back === 'not-paid'
+      ? t.notPaid
+      : back === 'paid'
+        ? paidAndHeard && own !== null
+          ? t.welcome(kindName(own.kind))
+          : waitedLong
+            ? t.stillWaiting
+            : t.waiting
+        : null;
+
+  const portal = async () => {
+    if (busy) return;
+    setBusy(true);
+    setProblem(null);
+    const done = await askBilling<{ url: string }>({ ask: 'portal' });
+    setBusy(false);
+    if (done.ok) goTo(done.value.url);
+    else setProblem(done.problem);
+  };
+
+  const canSubscribe = signedIn && billing !== null && !going && billing.access !== 'partner';
+  return (
+    <>
+      {header}
+      {backWords === null ? null : (
+        <section className={styles.card}>
+          <p className={styles.line} role="status" data-testid="subscription-back">
+            {backWords}
+          </p>
+        </section>
+      )}
+      <section
+        className={styles.card}
+        aria-labelledby="your-subscription"
+        data-testid="subscription"
+      >
+        <h2 id="your-subscription" className={styles.cardTitle}>
+          {t.yours}
+        </h2>
+        {account.status === 'checking' || (signedIn && billing === null) ? (
+          <p className={styles.line}>{t.loading}</p>
+        ) : null}
+        {lines.map((line) => (
+          <p key={line} className={styles.line}>
+            {line}
+          </p>
+        ))}
+        {said === null ? null : (
+          <p ref={saidRef} className={styles.line} tabIndex={-1} role="status">
+            {said}
+          </p>
+        )}
+        {problem === null ? null : (
+          <p className={formStyles.error} role="alert">
+            {problemWords(problem)}
+          </p>
+        )}
+        <div className={styles.actions}>
+          {!signedIn ? (
+            <>
+              <p className={styles.line}>{t.signInFirst}</p>
+              <Link className={formStyles.main} href="/sign-in/">
+                {t.signIn}
+              </Link>
+            </>
+          ) : null}
+          {canSubscribe ? (
+            billing.prices.length === 0 ? (
+              <p className={styles.line}>{t.notSetUp}</p>
+            ) : (
+              <button
+                type="button"
+                className={formStyles.main}
+                onClick={() => setSubscribing(true)}
+              >
+                {t.subscribe}
+              </button>
+            )
+          ) : null}
+          {going && own !== null && own.endsAt !== null ? (
+            <button
+              type="button"
+              className={formStyles.main}
+              aria-disabled={busy}
+              onClick={async () => {
+                if (busy) return;
+                setBusy(true);
+                setProblem(null);
+                const done = await askBilling<{ done: boolean }>({ ask: 'keep' });
+                if (done.ok) await lookAgainNow();
+                setBusy(false);
+                if (done.ok) setSaid(t.kept(kindName(own.kind)));
+                else setProblem(done.problem);
+              }}
+            >
+              {t.keep}
+            </button>
+          ) : null}
+          {going && own !== null && own.status === 'past_due' ? (
+            <button type="button" className={formStyles.main} aria-disabled={busy} onClick={portal}>
+              {t.updateCard}
+            </button>
+          ) : null}
+          {going && own !== null && own.endsAt === null && own.status !== 'past_due' ? (
+            <button
+              type="button"
+              className={formStyles.outlined}
+              onClick={() => {
+                setSaid(null);
+                setChangingDay(true);
+              }}
+            >
+              {t.changeDay}
+            </button>
+          ) : null}
+          {going && own !== null && own.kind === 'solo' && partner !== null ? (
+            <button
+              type="button"
+              className={formStyles.outlined}
+              aria-disabled={busy}
+              onClick={portal}
+            >
+              {t.changeInStripe}
+            </button>
+          ) : null}
+          {going ? (
+            <button
+              type="button"
+              className={formStyles.outlined}
+              aria-disabled={busy}
+              onClick={portal}
+            >
+              {t.portal}
+            </button>
+          ) : null}
+          {going && own !== null && own.endsAt === null ? (
+            <button
+              type="button"
+              className={formStyles.outlined}
+              onClick={() => {
+                setSaid(null);
+                setCancelling(true);
+              }}
+            >
+              {strings.billing.more.cancel}
+            </button>
+          ) : null}
+        </div>
+        <p className={styles.second}>{t.neverSeesCard}</p>
+      </section>
+      {billing !== null && canSubscribe ? (
+        <SubscribeSheet
+          open={subscribing}
+          billing={billing}
+          day={suggestedDay(until)}
+          onClose={() => setSubscribing(false)}
+        />
+      ) : null}
+      {billing !== null && going ? (
+        <>
+          <CancelSheet
+            open={cancelling}
+            billing={billing}
+            onClose={(words) => {
+              setCancelling(false);
+              if (words !== null) setSaid(words);
+            }}
+          />
+          <DaySheet
+            open={changingDay}
+            billing={billing}
+            onClose={(words) => {
+              setChangingDay(false);
+              if (words !== null) setSaid(words);
+            }}
+          />
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/** Subscribing: Solo or Couple, monthly or yearly, and the day of the month (D764). */
+function SubscribeSheet({
+  open,
+  billing,
+  day: suggested,
+  onClose,
+}: {
+  readonly open: boolean;
+  readonly billing: Billing;
+  readonly day: number;
+  readonly onClose: () => void;
+}) {
+  const base = useId();
+  const now = useNow();
+  const [kind, setKind] = useState<Kind>('solo');
+  const [every, setEvery] = useState<Every>('month');
+  const [day, setDay] = useState(suggested);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<Problem | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      setDay(suggested);
+      setProblem(null);
+    }
+  }, [open, suggested]);
+
+  const priceOf = (k: Kind, e: Every) =>
+    billing.prices.find((one) => one.kind === k && one.every === e) ?? null;
+  const chosen = priceOf(kind, every);
+  const optionPrice = (e: Every) => {
+    const price = priceOf(kind, e);
+    if (price === null) return '';
+    const week = weeklyPence(price.pence, e);
+    return t.sheet.monthPrice(
+      formatMoney(price.pence),
+      week < 100 ? t.pence(week) : formatMoney(week),
+    );
+  };
+  const summary =
+    chosen === null || now === null
+      ? null
+      : firstPaymentWords(chosen, day, billing.trialEndsAt, now);
+
+  return (
+    <Sheet open={open} title={t.sheet.title} intro={t.sheet.intro} onClose={onClose}>
+      <div className={formStyles.form} data-testid="subscribe-sheet">
+        <ChoiceList<Kind>
+          legend={t.sheet.who}
+          name={`${base}-kind`}
+          value={kind}
+          options={[
+            { value: 'solo', label: t.sheet.solo },
+            { value: 'couple', label: t.sheet.couple, hint: t.sheet.coupleHint },
+          ]}
+          onChange={setKind}
+          hintsUnder
+        />
+        <ChoiceList<Every>
+          legend={t.sheet.often}
+          name={`${base}-every`}
+          value={every}
+          options={[
+            { value: 'month', label: t.sheet.month(optionPrice('month')) },
+            { value: 'year', label: t.sheet.year(optionPrice('year')) },
+          ]}
+          onChange={setEvery}
+        />
+        <DayChoice value={day} onChange={setDay} hint={t.sheet.dayHint} />
+        {summary === null ? null : (
+          <p className={formStyles.note} data-testid="first-payment" aria-live="polite">
+            {summary}
+          </p>
+        )}
+        <div className={formStyles.actions}>
+          <button
+            type="button"
+            className={formStyles.main}
+            aria-disabled={busy || chosen === null}
+            onClick={async () => {
+              if (busy || chosen === null) return;
+              setBusy(true);
+              setProblem(null);
+              const done = await askBilling<{ url: string }>({ ask: 'checkout', kind, every, day });
+              if (done.ok) {
+                goTo(done.value.url);
+                return;
+              }
+              setBusy(false);
+              setProblem(done.problem);
+            }}
+          >
+            {busy ? t.sheet.going : t.sheet.go}
+          </button>
+          {problem === null ? null : (
+            <p className={formStyles.error} role="alert">
+              {problemWords(problem)}
+            </p>
+          )}
+          <p className={formStyles.note}>{t.sheet.stripeLine}</p>
+        </div>
+      </div>
+    </Sheet>
+  );
+}

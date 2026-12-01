@@ -420,6 +420,7 @@ begin
     'trial_ends_at', app.utc_exact((select t.ends_at from app.trials t where t.person_id = person)),
     'own', app.subscription_json(own),
     'paying_twice', own.id is not null and partner.id is not null,
+    'had_one', exists (select 1 from app.subscriptions s where s.person_id = person),
     'partner_pays', case when partner.id is null then null else partner.person_id end,
     'prices', app.prices_json());
 end;

@@ -205,6 +205,20 @@ export interface AccountDetail {
   readonly lastSignedInAt: string | null;
   readonly twoStep: boolean;
   readonly plan: 'own' | 'shared' | 'none';
+  /** Their subscription (step 5b, D768): the plan type and its state, never a card. */
+  readonly billing: {
+    readonly access: string | null;
+    readonly trialEndsAt: string | null;
+    readonly subscription: {
+      readonly kind: string | null;
+      readonly every: string | null;
+      readonly status: string | null;
+      readonly periodEnd: string | null;
+      readonly endsAt: string | null;
+      readonly endedAt: string | null;
+      readonly chargeDay: number | null;
+    } | null;
+  };
   readonly devices: number;
   readonly isYou: boolean;
   readonly access: AccessState;
@@ -239,6 +253,30 @@ const list = (value: unknown): Record<string, unknown>[] =>
     ? value.filter((one): one is Record<string, unknown> => one !== null && typeof one === 'object')
     : [];
 
+function billingOf(value: unknown): AccountDetail['billing'] {
+  const one = value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+  const sub =
+    one.subscription !== null && typeof one.subscription === 'object'
+      ? (one.subscription as Record<string, unknown>)
+      : null;
+  return {
+    access: text(one.access),
+    trialEndsAt: text(one.trial_ends_at),
+    subscription:
+      sub === null
+        ? null
+        : {
+            kind: text(sub.kind),
+            every: text(sub.every),
+            status: text(sub.status),
+            periodEnd: text(sub.period_end),
+            endsAt: text(sub.ends_at),
+            endedAt: text(sub.ended_at),
+            chargeDay: typeof sub.charge_day === 'number' ? sub.charge_day : null,
+          },
+  };
+}
+
 export async function supportAccount(person: string): Promise<Done<AccountDetail>> {
   const answer = await call<Record<string, unknown>>('support_account', { person });
   if (!answer.ok) return answer;
@@ -256,6 +294,7 @@ export async function supportAccount(person: string): Promise<Done<AccountDetail
       lastSignedInAt: text(one.last_signed_in_at),
       twoStep: one.two_step === true,
       plan,
+      billing: billingOf(one.billing),
       devices: count(one.devices),
       isYou: one.is_you === true,
       access: accessOf(one.access),

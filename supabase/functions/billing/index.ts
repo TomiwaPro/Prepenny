@@ -298,7 +298,9 @@ async function forPerson(
       if (!isKind(asked.kind) || !isEvery(asked.every) || !isPayDay(asked.day)) {
         return problem(400, 'bad-choice');
       }
-      const price = facts.prices.find((one) => one.kind === asked.kind && one.every === asked.every);
+      const price = facts.prices.find(
+        (one) => one.kind === asked.kind && one.every === asked.every,
+      );
       if (price === undefined) return problem(503, 'not-set-up');
       const first = firstPayment(now, seconds(facts.trial_ends_at), asked.day);
       let customer = facts.customer;

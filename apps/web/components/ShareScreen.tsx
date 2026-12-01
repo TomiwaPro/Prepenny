@@ -35,10 +35,12 @@ import { ChoiceList } from './ChoiceList.tsx';
 import { describedBy, Field, Problem } from './Fields.tsx';
 import formStyles from './Form.module.css';
 import { type Answered, JoinRequestChoice } from './JoinRequest.tsx';
+import { NeedsSubscription } from './NeedsSubscription.tsx';
 import { usePlanActions } from './PlanProvider.tsx';
 import { ScreenHeader } from './ScreenParts.tsx';
 import styles from './Screens.module.css';
 import { Sheet } from './Sheet.tsx';
+import { useLimit } from './useLimit.ts';
 
 const t = strings.share;
 const g = strings.together;
@@ -60,6 +62,7 @@ export function namesList(names: readonly string[]): string {
 const called = (nickname: string) => (nickname === '' ? t.someone : nickname);
 
 export function ShareScreen() {
+  const limit = useLimit();
   const account = useAccount();
   const sync = useSync();
   const { loaded } = usePlanActions();
@@ -299,6 +302,9 @@ export function ShareScreen() {
           <p className={styles.line}>{t.notOwner(called(owner?.nickname ?? ''))}</p>
         ) : full ? (
           <p className={styles.line}>{t.full}</p>
+        ) : limit !== null ? (
+          // Once the trial has ended, sharing asks to subscribe (step 5b, D762).
+          <NeedsSubscription words={strings.billing.ask.titles.share} limit={limit} inCard />
         ) : (
           <Invite
             planId={planId}

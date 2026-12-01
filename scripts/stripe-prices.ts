@@ -58,7 +58,7 @@ export function readPrices(text: string): readonly Price[] | string {
   try {
     parsed = JSON.parse(text);
   } catch {
-    return 'supabase/prices.json isn\'t written as JSON. Compare it with the example in README.md.';
+    return "supabase/prices.json isn't written as JSON. Compare it with the example in README.md.";
   }
   const prices: Price[] = [];
   for (const kind of KINDS) {
@@ -195,7 +195,9 @@ async function portal(
         fields[`features[subscription_update][products][${k}][prices][${p}]`] = one.id;
       });
   });
-  const found = listOf(await call('GET', '/v1/billing_portal/configurations?active=true&limit=100'));
+  const found = listOf(
+    await call('GET', '/v1/billing_portal/configurations?active=true&limit=100'),
+  );
   const mine = found.find((one) => metadataOf(one).prepenny === 'portal');
   const saved =
     mine !== undefined && typeof mine.id === 'string'
@@ -237,5 +239,7 @@ if (import.meta.main) {
   }
   const api = process.env.STRIPE_API ?? STRIPE_API;
   const settled = await settlePrices(stripeCaller(key, api), wanted);
-  console.log(JSON.stringify({ prices: settled.prices, portal: settled.portal, made: settled.made }));
+  console.log(
+    JSON.stringify({ prices: settled.prices, portal: settled.portal, made: settled.made }),
+  );
 }

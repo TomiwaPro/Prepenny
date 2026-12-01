@@ -26,8 +26,12 @@ class FakeStripe {
   products: Made[] = [];
   prices: Made[] = [];
   portals: Made[] = [];
-  requests: { method: string; path: string; key: string | undefined; version: string | undefined }[] =
-    [];
+  requests: {
+    method: string;
+    path: string;
+    key: string | undefined;
+    version: string | undefined;
+  }[] = [];
   private count = 0;
   private server: Server | null = null;
   address = '';
@@ -77,7 +81,12 @@ class FakeStripe {
       return [200, { data: this.products.filter((p) => p.active) }];
     }
     if (request.method === 'POST' && url.pathname === '/v1/products') {
-      const made = { id: this.id('prod'), name: fields.name, active: true, metadata: metadata(fields) };
+      const made = {
+        id: this.id('prod'),
+        name: fields.name,
+        active: true,
+        metadata: metadata(fields),
+      };
       this.products.push(made);
       return [200, made];
     }
@@ -87,7 +96,8 @@ class FakeStripe {
     }
     if (request.method === 'POST' && url.pathname === '/v1/prices') {
       if (fields.transfer_lookup_key === 'true') {
-        for (const old of this.prices) if (old.lookup_key === fields.lookup_key) old.lookup_key = null;
+        for (const old of this.prices)
+          if (old.lookup_key === fields.lookup_key) old.lookup_key = null;
       }
       const made = {
         id: this.id('price'),
@@ -161,7 +171,10 @@ test("the first run makes both products, all four prices and the portal's settin
   const fields = stripe.portals[0]?.fields as Record<string, string>;
   assert.equal(fields['features[subscription_cancel][mode]'], 'at_period_end');
   assert.equal(fields['features[payment_method_update][enabled]'], 'true');
-  assert.equal(fields['features[subscription_update][products][0][prices][1]'], settled.prices[1]?.price);
+  assert.equal(
+    fields['features[subscription_update][products][0][prices][1]'],
+    settled.prices[1]?.price,
+  );
   // Every request names the pinned API version and the test key, nothing else.
   assert.ok(stripe.requests.every((r) => r.version === '2026-11-18.endive'));
 });
@@ -179,7 +192,10 @@ test('a second run with the same prices makes nothing new', async () => {
 test('a new price takes the lookup key over; the old one stays for whoever pays it', async () => {
   const call = stripeCaller('sk_test_stripeprices1234', stripe.address);
   const old = stripe.prices.find((p) => p.lookup_key === 'prepenny_solo_month');
-  const settled = await settlePrices(call, [{ kind: 'solo', every: 'month', pence: 349 }, ...PRICES.slice(1)]);
+  const settled = await settlePrices(call, [
+    { kind: 'solo', every: 'month', pence: 349 },
+    ...PRICES.slice(1),
+  ]);
   assert.equal(settled.made, 1);
   const now = stripe.prices.find((p) => p.lookup_key === 'prepenny_solo_month');
   assert.equal(now?.unit_amount, 349);
@@ -193,7 +209,11 @@ test('a live key is refused before Stripe is asked anything', () => {
   assert.throws(
     () =>
       execFileSync(process.execPath, ['scripts/stripe-prices.ts'], {
-        env: { ...process.env, STRIPE_SECRET_KEY: 'sk_live_51abcdefghijklmn', STRIPE_API: stripe.address },
+        env: {
+          ...process.env,
+          STRIPE_SECRET_KEY: 'sk_live_51abcdefghijklmn',
+          STRIPE_API: stripe.address,
+        },
         stdio: 'pipe',
       }),
     /must be a Stripe test key/,
@@ -203,7 +223,11 @@ test('a live key is refused before Stripe is asked anything', () => {
 
 test('run as the Database workflow runs it, it prints what the database needs and no key', async () => {
   const { stdout } = await promisify(execFile)(process.execPath, ['scripts/stripe-prices.ts'], {
-    env: { ...process.env, STRIPE_SECRET_KEY: 'sk_test_stripeprices1234', STRIPE_API: stripe.address },
+    env: {
+      ...process.env,
+      STRIPE_SECRET_KEY: 'sk_test_stripeprices1234',
+      STRIPE_API: stripe.address,
+    },
     encoding: 'utf8',
   });
   const result = JSON.parse(stdout) as { prices: unknown[]; portal: string };

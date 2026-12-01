@@ -47,6 +47,7 @@ import { PaymentHistory } from './PaymentHistory.tsx';
 import { usePlanActions } from './PlanProvider.tsx';
 import { Sheet } from './Sheet.tsx';
 import { StatusPill } from './StatusPill.tsx';
+import { useLimit } from './useLimit.ts';
 import { focusField, RepeatFields, useWhenRefs } from './WhenFields.tsx';
 
 const t = strings.edit;
@@ -82,6 +83,8 @@ export function EditSheet({ row, today, onClose }: EditSheetProps) {
   const openNow = useRef<number | null>(null);
   openNow.current = row === null ? null : (shown?.opened ?? null);
   const current = row ?? shown?.row ?? null;
+  // Once the trial has ended, ticking still works; changes ask to subscribe (step 5b, D762).
+  const limit = useLimit();
   return (
     <Sheet
       open={row !== null}
@@ -89,6 +92,11 @@ export function EditSheet({ row, today, onClose }: EditSheetProps) {
       intro={introFor(current)}
       onClose={() => onClose(null)}
     >
+      {limit === null ? null : (
+        <p className={styles.note} data-testid="change-needs">
+          {strings.billing.changeNeeds}
+        </p>
+      )}
       {shown === null ? null : (
         <EditForm
           key={shown.opened}

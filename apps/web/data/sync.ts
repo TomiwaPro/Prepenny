@@ -44,6 +44,7 @@ import {
   signInEndedOnServer,
   stillSignedIn,
 } from '../lib/account.ts';
+import { setBilling } from '../lib/billing.ts';
 import type { ClashFacts, QueuedChange } from '../lib/clash.ts';
 import { noteErrorCode } from '../lib/error-codes.ts';
 import { copyOf, holidayMoves, newerCopy } from '../lib/holidays.ts';
@@ -177,6 +178,8 @@ const REFUSALS = new Set([
   // A bank holiday list the server won't take (D543), and "Can view only" sending one.
   'bad-list',
   'view-only',
+  // A change made once the trial had ended, by a phone that hadn't heard yet (step 5b, D762).
+  'subscribe',
 ]);
 
 function failureOf(error: { code?: unknown; message?: unknown } | null): Failure {
@@ -284,10 +287,13 @@ async function lookAtStanding(client: SupabaseClient): Promise<Standing> {
       joining?: unknown;
       two_step_off?: unknown;
       support_account?: unknown;
+      billing?: unknown;
     }>(client, 'hello', { on_screen: onScreen() }, db),
   );
   // A database from before step 3e has no `hello`: it's still being updated.
   if (!answer.ok) return 'wait';
+  // The person's subscription (step 5b), kept on the phone for when there's no signal.
+  if (answer.data.sign_in === 'ok') setBilling(answer.data.billing);
   // Support's own account, which never has a plan: the app shows only a line
   // saying so (step 4j, D640).
   if (answer.data.support_account === true) setSupportAccountHere(true);
@@ -364,6 +370,15 @@ let lookAgain = false;
  * more straight after, and an answer that comes back after the notice was
  * changed meanwhile, as by "Stop it", is left out.
  */
+/**
+ * Looks at the account straight away, as after paying on Stripe's page or
+ * cancelling (step 5b): the subscription comes in the same answer as the
+ * getting-back-in notice, so this is that look.
+ */
+export function lookAgainNow(): Promise<void> {
+  return lookForGetBackIn();
+}
+
 export function lookForGetBackIn(): Promise<void> {
   if (lookingForGetBackIn !== null) {
     lookAgain = true;
@@ -381,8 +396,10 @@ export function lookForGetBackIn(): Promise<void> {
           get_back_in?: unknown;
           join_requests?: unknown;
           two_step_off?: unknown;
+          billing?: unknown;
         }>(client, 'hello', { on_screen: onScreen() });
         if (!answer.ok) continue;
+        if (answer.data.sign_in === 'ok') setBilling(answer.data.billing);
         setJoinRequests(answer.data.sign_in === 'ok' ? answer.data.join_requests : []);
         setTwoStepOffNotice(
           answer.data.sign_in === 'ok' ? (answer.data.two_step_off ?? null) : null,

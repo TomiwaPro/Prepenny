@@ -46,7 +46,16 @@ import {
 } from '../data/example-plan.ts';
 import { forgetPractice } from '../data/practice.ts';
 import { onPlanBroughtDown, syncSoon } from '../data/sync.ts';
+import { accountNow } from '../lib/account.ts';
 import { type BarWords, barWords, type ChangeWords } from '../lib/bar-words.ts';
+import {
+  askToSubscribe,
+  billingNow,
+  limitOf,
+  needsSubscription,
+  notePhoneTrial,
+  phoneTrialEndsAt,
+} from '../lib/billing.ts';
 import type { PaymentNumbers } from '../lib/edit.ts';
 import type { HomeView } from '../lib/home.ts';
 import { newId } from '../lib/ids.ts';
@@ -345,6 +354,8 @@ export function PlanProvider({ children }: { readonly children: ReactNode }) {
         return;
       }
       setNeedsSetup(false);
+      // A plan of the person's own: its free trial on this phone starts now, if it hasn't (D761).
+      if (!found.plan.isExample) notePhoneTrial();
       setState({ status: 'loading', plan: found.plan });
       keepLoaded({
         plan: found.plan,
@@ -520,6 +531,23 @@ export function PlanProvider({ children }: { readonly children: ReactNode }) {
           : await editInBackground(now.records, now.today, command as EditCommand, numbers);
       } catch (error) {
         return { ok: false, code: codeOf(error) };
+      }
+      // Once the trial has ended, only ticks, balance updates and spends
+      // save; anything else asks to subscribe, before anything is saved
+      // (brief 8.7 test 7, D762). The example never asks.
+      if (!now.plan.isExample && needsSubscription(result.edit.writes)) {
+        const account = accountNow();
+        const limit = limitOf({
+          billing: billingNow(),
+          signedIn: account.status === 'signed-in' || account.status === 'checking',
+          isExample: false,
+          now: Date.now(),
+          phoneEndsAt: phoneTrialEndsAt(),
+        });
+        if (limit !== null) {
+          askToSubscribe('change');
+          return { ok: false, code: 'subscribe' };
+        }
       }
       let plan: StoredPlan = now.plan.isExample ? { ...now.plan, edited: true } : now.plan;
       let kept = canSave.current;

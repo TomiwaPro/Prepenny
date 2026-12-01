@@ -5,10 +5,13 @@
 // bottom sheet (brief 4.2, 4.3, 4.5): every change saves at once, updates
 // the plan and shows the undo bar. Closing a sheet puts focus back on its
 // button. A long press of PrePenny's icon on Android opens Update balance
-// or I spent straight away, through the address (step 4d, D551).
+// or I spent straight away, through the address (step 4d, D551). Once the
+// trial has ended, Add a payment and Overtime ask to subscribe; Update
+// balance and I spent still work (step 5b, brief 8.7 test 7).
 
 import { useEffect, useState } from 'react';
 import { useLockState } from '../lib/app-lock.ts';
+import { askToSubscribe } from '../lib/billing.ts';
 import { shortcutFor } from '../lib/shortcuts.ts';
 import { strings } from '../strings/en-GB.ts';
 import styles from './Actions.module.css';
@@ -21,6 +24,10 @@ import {
   UpdateBalanceSheet,
 } from './LaterSheets.tsx';
 import { usePlan } from './PlanProvider.tsx';
+import { useLimit } from './useLimit.ts';
+
+/** The two that change the plan, which ask to subscribe once the trial has ended (step 5b, D762). */
+const PLANNING: ReadonlySet<string> = new Set(['add-payment', 'overtime']);
 
 const actions = [
   { id: 'update-balance', label: strings.actions.updateBalance, main: true },
@@ -34,6 +41,7 @@ type ActionId = (typeof actions)[number]['id'] | 'add-budget';
 export function Actions() {
   const [open, setOpen] = useState<ActionId | null>(null);
   const ready = usePlan().status === 'ready';
+  const limit = useLimit();
   // With the app lock on, only once the PIN is typed: a sheet opened before
   // would sit over the lock screen and show the plan (step 3e, D385).
   const unlocked = useLockState() === 'open';
@@ -64,7 +72,10 @@ export function Actions() {
             type="button"
             className={`${styles.button} ${one.main ? styles.main : styles.outlined}`}
             aria-haspopup="dialog"
-            onClick={() => setOpen(one.id)}
+            onClick={() => {
+              if (limit !== null && PLANNING.has(one.id)) askToSubscribe('change');
+              else setOpen(one.id);
+            }}
           >
             {one.label}
           </button>

@@ -41,7 +41,10 @@ test('a message changed by one character, or signed with another secret, is refu
   const body = '{"id":"evt_1","type":"customer.subscription.updated"}';
   const now = at('2026-12-01T10:00:00Z');
   const header = await signatureFor(body, SECRET, now);
-  assert.equal(await checkSignature(body.replace('updated', 'deleted'), header, SECRET, now), 'wrong');
+  assert.equal(
+    await checkSignature(body.replace('updated', 'deleted'), header, SECRET, now),
+    'wrong',
+  );
   assert.equal(await checkSignature(body, header, `${SECRET}x`, now), 'wrong');
   const other = await signatureFor(body, 'whsec_someoneelsessecretaltogether', now);
   assert.equal(await checkSignature(body, other, SECRET, now), 'wrong');
@@ -70,7 +73,10 @@ test('any one of several signatures will do, as when Stripe rolls its secret', a
   const body = '{"id":"evt_2","type":"invoice.paid"}';
   const now = at('2026-12-01T10:00:00Z');
   const good = (await signatureFor(body, SECRET, now)).split(',v1=')[1];
-  assert.equal(await checkSignature(body, `t=${now},v1=${'b'.repeat(64)},v1=${good}`, SECRET, now), 'ok');
+  assert.equal(
+    await checkSignature(body, `t=${now},v1=${'b'.repeat(64)},v1=${good}`, SECRET, now),
+    'ok',
+  );
 });
 
 test('only a message with an id and a type is read', () => {
@@ -126,7 +132,13 @@ test('subscribing in the free trial: nothing until the chosen day on or after th
   const now = at('2026-12-01T10:00:00Z');
   const first = firstPayment(now, at('2026-12-24T15:00:00Z'), 1);
   assert.deepEqual(first, { how: 'free-until', at: at('2027-01-01T09:00:00Z') });
-  const fields = checkoutFields({ customer: 'cus_a', price: 'price_a', site: 'https://prepenny.co.uk', first, now });
+  const fields = checkoutFields({
+    customer: 'cus_a',
+    price: 'price_a',
+    site: 'https://prepenny.co.uk',
+    first,
+    now,
+  });
   assert.equal(fields['subscription_data[trial_end]'], String(at('2027-01-01T09:00:00Z')));
   assert.equal(fields['subscription_data[billing_cycle_anchor]'], undefined);
   assert.equal(fields.mode, 'subscription');
@@ -152,7 +164,13 @@ test("a first payment less than 48 hours away starts with its days free, as Chec
   const first = firstPayment(now, at('2026-12-24T15:00:00Z'), 24);
   assert.deepEqual(first, { how: 'free-until', at: at('2026-12-24T15:00:00Z') });
   assert.ok(first.at - now < CHECKOUT_TRIAL_AT_LEAST);
-  const fields = checkoutFields({ customer: 'cus_a', price: 'price_a', site: 'https://x.test', first, now });
+  const fields = checkoutFields({
+    customer: 'cus_a',
+    price: 'price_a',
+    site: 'https://x.test',
+    first,
+    now,
+  });
   assert.equal(fields['subscription_data[trial_end]'], undefined);
   assert.equal(fields['subscription_data[billing_cycle_anchor]'], String(first.at));
   assert.equal(fields['subscription_data[proration_behavior]'], 'none');
@@ -162,13 +180,25 @@ test('after the trial: the chosen day today is paid in full now; another day, a 
   const now = at('2027-01-05T10:00:00Z');
   const today = firstPayment(now, at('2026-12-24T15:00:00Z'), 5);
   assert.deepEqual(today, { how: 'today', at: now });
-  const fields = checkoutFields({ customer: 'cus_a', price: 'price_a', site: 'https://x.test', first: today, now });
+  const fields = checkoutFields({
+    customer: 'cus_a',
+    price: 'price_a',
+    site: 'https://x.test',
+    first: today,
+    now,
+  });
   assert.equal(fields['subscription_data[billing_cycle_anchor]'], undefined);
   assert.equal(fields['subscription_data[trial_end]'], undefined);
 
   const later = firstPayment(now, null, 20);
   assert.deepEqual(later, { how: 'part-now', at: at('2027-01-20T09:00:00Z') });
-  const part = checkoutFields({ customer: 'cus_a', price: 'price_a', site: 'https://x.test', first: later, now });
+  const part = checkoutFields({
+    customer: 'cus_a',
+    price: 'price_a',
+    site: 'https://x.test',
+    first: later,
+    now,
+  });
   assert.equal(part['subscription_data[billing_cycle_anchor]'], String(at('2027-01-20T09:00:00Z')));
   assert.equal(part['subscription_data[proration_behavior]'], 'create_prorations');
 });
@@ -233,17 +263,25 @@ test("the day can't change when it's the same, cancelled, or a payment failed", 
   };
   const now = at('2026-12-05T12:00:00Z');
   assert.deepEqual(dayChange(sub, 15, now, null), { ok: false, why: 'same-day' });
-  assert.deepEqual(dayChange({ ...sub, endsAt: sub.periodEnd }, 1, now, null), { ok: false, why: 'cancelled' });
+  assert.deepEqual(dayChange({ ...sub, endsAt: sub.periodEnd }, 1, now, null), {
+    ok: false,
+    why: 'cancelled',
+  });
   assert.deepEqual(dayChange({ ...sub, status: 'past_due' }, 1, now, null), {
     ok: false,
     why: 'payment-failed',
   });
-  assert.deepEqual(dayChange({ ...sub, status: 'canceled' }, 1, now, null), { ok: false, why: 'not-going' });
+  assert.deepEqual(dayChange({ ...sub, status: 'canceled' }, 1, now, null), {
+    ok: false,
+    why: 'not-going',
+  });
 });
 
 test("Stripe's fields go in its form encoding, and its time comes from its Date header", () => {
-  assert.equal(formOf({ 'line_items[0][price]': 'price_a', mode: 'subscription' }),
-    'line_items%5B0%5D%5Bprice%5D=price_a&mode=subscription');
+  assert.equal(
+    formOf({ 'line_items[0][price]': 'price_a', mode: 'subscription' }),
+    'line_items%5B0%5D%5Bprice%5D=price_a&mode=subscription',
+  );
   assert.equal(stripeTime('Tue, 01 Dec 2026 10:00:00 GMT'), at('2026-12-01T10:00:00Z'));
   assert.equal(stripeTime(null), null);
   assert.equal(stripeTime('soon'), null);

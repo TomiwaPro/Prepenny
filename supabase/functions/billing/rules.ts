@@ -204,7 +204,13 @@ export function dayChange(
   if (dayOfMonth(sub.periodEnd) === day) return { ok: false, why: 'same-day' };
   const to = firstOnDay(sub.periodEnd, day);
   const days = Math.round((to - sub.periodEnd) / DAY);
-  return { ok: true, from: sub.periodEnd, to, days, extraPence: daysPence(sub.pence, sub.every, days) };
+  return {
+    ok: true,
+    from: sub.periodEnd,
+    to,
+    days,
+    extraPence: daysPence(sub.pence, sub.every, days),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -270,7 +276,8 @@ export async function checkSignature(
   for (const part of header.split(',')) {
     const [name, value] = part.split('=', 2);
     if (name === 't' && value !== undefined && /^\d{1,12}$/.test(value)) at = Number(value);
-    if (name === 'v1' && value !== undefined && /^[0-9a-f]{64}$/.test(value)) signatures.push(value);
+    if (name === 'v1' && value !== undefined && /^[0-9a-f]{64}$/.test(value))
+      signatures.push(value);
   }
   if (at === null || signatures.length === 0) return 'missing';
   const expected = await hmacHex(secret, `${at}.${body}`);

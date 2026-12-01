@@ -51,6 +51,7 @@ import { Problem } from './Fields.tsx';
 import formStyles from './Form.module.css';
 import { focusLater } from './focusLater.ts';
 import { focusUndoBar } from './focusUndo.ts';
+import { NeedsSubscription } from './NeedsSubscription.tsx';
 import { OvertimeSheet } from './OvertimeSheet.tsx';
 import {
   type ChangeOutcome,
@@ -63,6 +64,7 @@ import { ScreenHeader } from './ScreenParts.tsx';
 import styles from './Screens.module.css';
 import { StatusPill } from './StatusPill.tsx';
 import { UpdateBalanceSheet } from './UpdateBalanceSheet.tsx';
+import { useLimit } from './useLimit.ts';
 import whatIfStyles from './WhatIf.module.css';
 
 const t = strings.whatIf;
@@ -340,6 +342,8 @@ function SideBySide({ view }: { readonly view: WhatIfView }) {
 type Open = 'add-payment' | 'overtime' | 'update-balance' | null;
 
 export function WhatIfScreen() {
+  // Once the trial has ended, What if asks to subscribe (step 5b, D762).
+  const limit = useLimit();
   const real = usePlanActions();
   const loaded = real.loaded;
   const fromComingUp = useSearchParams()?.get('from') === 'coming-up';
@@ -555,17 +559,30 @@ export function WhatIfScreen() {
   const view = shown?.view ?? null;
   const closeIf = (id: Open) => () => setOpen((now) => (now === id ? null : now));
 
+  const header = (
+    <ScreenHeader
+      heading={t.heading}
+      purpose={t.purpose}
+      back={
+        fromComingUp
+          ? { label: t.backToComingUp, href: '/app/coming-up/' }
+          : { label: t.backToMore, href: '/app/more/' }
+      }
+    />
+  );
+
+  if (limit !== null) {
+    return (
+      <>
+        {header}
+        <NeedsSubscription words={strings.billing.whatIfNeeds} limit={limit} />
+      </>
+    );
+  }
+
   return (
     <>
-      <ScreenHeader
-        heading={t.heading}
-        purpose={t.purpose}
-        back={
-          fromComingUp
-            ? { label: t.backToComingUp, href: '/app/coming-up/' }
-            : { label: t.backToMore, href: '/app/more/' }
-        }
-      />
+      {header}
 
       <section
         className={styles.card}

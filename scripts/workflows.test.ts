@@ -345,7 +345,10 @@ test("database.yml puts the billing function online, then Stripe's test keys and
   assert.match(keys, /STRIPE_SECRET_KEY: \$\{\{ secrets\.STRIPE_SECRET_KEY \}\}/);
   assert.match(keys, /STRIPE_WEBHOOK_SECRET: \$\{\{ secrets\.STRIPE_WEBHOOK_SECRET \}\}/);
   assert.match(keys, /\^\(sk\|rk\)_test_/, 'a live key stops the run');
-  assert.match(keys, /select app\.use_stripe\(\$1, \$2\) as stripe", parameters: \[\$key, \$secret\]/);
+  assert.match(
+    keys,
+    /select app\.use_stripe\(\$1, \$2\) as stripe", parameters: \[\$key, \$secret\]/,
+  );
   assert.match(keys, /node scripts\/stripe-prices\.ts/);
   assert.match(keys, /select app\.set_prices\(\$1::jsonb, \$2\)/);
   assert.ok(keys.indexOf('select app.use_stripe') < keys.indexOf('node scripts/stripe-prices.ts'));

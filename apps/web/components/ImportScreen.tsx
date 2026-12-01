@@ -23,16 +23,20 @@ import { localToday } from '../lib/today.ts';
 import { strings } from '../strings/en-GB.ts';
 import { Problem } from './Fields.tsx';
 import formStyles from './Form.module.css';
+import { NeedsSubscription } from './NeedsSubscription.tsx';
 import { todayOf, usePlanActions } from './PlanProvider.tsx';
 import { ScreenHeader } from './ScreenParts.tsx';
 import styles from './Screens.module.css';
 import { Sheet } from './Sheet.tsx';
+import { useLimit } from './useLimit.ts';
 
 const t = strings.yourData;
 
 type Ready = Extract<ReadBackup, { ok: true }>;
 
 export function ImportScreen() {
+  // Once the trial has ended, importing a backup asks to subscribe (step 5b, D762).
+  const limit = useLimit();
   const account = useAccount();
   const { loaded } = usePlanActions();
   const ownId = useOwnPlanId(loaded?.version ?? 0);
@@ -130,6 +134,15 @@ export function ImportScreen() {
       back={{ label: t.backToMore, href: '/app/more/' }}
     />
   );
+
+  if (limit !== null && !done) {
+    return (
+      <>
+        {header}
+        <NeedsSubscription words={strings.billing.ask.titles.import} limit={limit} />
+      </>
+    );
+  }
 
   if (done) {
     return (
