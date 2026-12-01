@@ -558,7 +558,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
         endTrial(tomId);
 
         // Tom's trial has ended too, so adding a payment asks him to subscribe.
+        // Ending it here moves its date sooner, which a real trial never does,
+        // so first his phone hears from the account that it has ended, as Home
+        // then says. Tapping before that, his phone still had the old date.
         await tom.page.goto('/app/');
+        await expect(
+          tom.page.getByTestId('subscribe-note').getByRole('heading', { name: t.home.ended }),
+        ).toBeVisible();
         await tom.page
           .getByRole('button', { name: strings.actions.addPayment, exact: true })
           .click();
