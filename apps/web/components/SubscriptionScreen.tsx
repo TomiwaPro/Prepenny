@@ -344,7 +344,8 @@ export function SubscriptionScreen() {
               {t.changeInStripe}
             </button>
           ) : null}
-          {going ? (
+          {/* After a failed payment, "Update your card" above opens the same page. */}
+          {going && own?.status !== 'past_due' ? (
             <button
               type="button"
               className={formStyles.outlined}

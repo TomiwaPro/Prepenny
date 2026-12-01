@@ -376,7 +376,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(
         sql(`select ends_at is null from app.subscriptions where person_id = ${quoted(person)}`),
       ).toBe('t');
-      const changes = (await askedOf()).filter((one) => one.path.startsWith('/v1/subscriptions/'));
+      const subscriptionId = sql(
+        `select id from app.subscriptions where person_id = ${quoted(person)}`,
+      );
+      const changes = (await askedOf()).filter(
+        (one) => one.path === `/v1/subscriptions/${subscriptionId}`,
+      );
       expect(changes.slice(-2).map((one) => one.fields.cancel_at_period_end)).toEqual([
         'true',
         'false',
@@ -459,8 +464,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
           `select extra_pence || ' ' || extract(epoch from period_end)::bigint from app.subscriptions where person_id = ${quoted(person)}`,
         ),
       ).toBe(`${expected.extraPence} ${expected.to}`);
+      const customer = (await customerOf(email))?.id ?? '';
       const asked = await askedOf();
-      const item = asked.filter((one) => one.path === '/v1/invoiceitems').at(-1);
+      const item = asked
+        .filter((one) => one.path === '/v1/invoiceitems' && one.fields.customer === customer)
+        .at(-1);
       expect(item?.fields.amount).toBe(String(expected.extraPence));
       expect(item?.fields.currency).toBe('gbp');
       await expect(card).toContainText(
@@ -505,7 +513,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(
         sql(`select extra_pence from app.subscriptions where person_id = ${quoted(person)}`),
       ).toBe(String(allExtra));
-      const customer = (await customerOf(email))?.id ?? '';
       expect(await itemsOf(customer)).toEqual([expected.extraPence, second.extraPence]);
 
       // A payment that doesn't go through: only now, cancelling stops it at
@@ -517,7 +524,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await sendNew(subscription, 'customer.subscription.updated', 'past_due');
       await page.reload();
       await expect(card).toContainText(t.paymentFailed);
-      await expect(card.getByRole('button', { name: t.updateCard })).toBeVisible();
+      await expect(card.getByRole('button', { name: t.updateCard, exact: true })).toBeVisible();
+      await expect(card.getByRole('button', { name: t.portal })).toHaveCount(0);
       await openMore(page);
       await expect(page.getByTestId('subscription-line')).toHaveText(t.more.paymentFailed);
       await page
