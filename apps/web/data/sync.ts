@@ -1340,6 +1340,8 @@ export type BringProblem =
   | 'nation-changed'
   /** Something in it couldn't be moved, so nothing was. */
   | 'could-not-move'
+  /** It adds to the shared plan, so it needs a subscription the person hasn't got (D778). */
+  | 'subscribe'
   /** PrePenny's server couldn't be reached, or isn't ready: nothing changed. */
   | 'server';
 
@@ -1373,9 +1375,11 @@ export function bringPhonePlan(
           ok: false,
           problem: refusedWith(failure, 'nation-changed')
             ? 'nation-changed'
-            : failure.kind === 'refused'
-              ? 'could-not-move'
-              : 'server',
+            : refusedWith(failure, 'subscribe')
+              ? 'subscribe'
+              : failure.kind === 'refused'
+                ? 'could-not-move'
+                : 'server',
         }) as const;
       // The move's id is kept on this phone until it's done, so a try after
       // an answer lost on the way back is known as done (D665).

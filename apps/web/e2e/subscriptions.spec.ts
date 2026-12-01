@@ -21,6 +21,9 @@
 // 4. Couple, one payment for a shared plan, on two phones: with both trials
 //    ended, Tom is asked to subscribe; once Jess pays for Couple, it covers
 //    him, his phone says so, and he can change the plan again.
+// 5. With his trial ended, Tom can't bring a phone's own plan into the shared
+//    plan, as it adds to it (D778): the words say it needs a subscription and
+//    how to keep the phone's plan, and nothing of it reaches the account.
 
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
 import {
@@ -35,9 +38,19 @@ import { layoutProblems } from './coming-up.ts';
 import { askedOf, customerOf, itemsOf, sendAgain, sendNew, sentTo } from './fake-stripe.ts';
 import { allSentOn, jessAndTom } from './jess-and-tom.ts';
 import { addPayment, noSidewaysScroll, openHome, updateBalance } from './journeys.ts';
-import { countTaps, noAxeProblems } from './setup.ts';
+import { planOnPhone } from './phone-plan.ts';
+import { countTaps, noAxeProblems, radio } from './setup.ts';
 import { makeAPlan, newEmail } from './sign-in-helpers.ts';
-import { DEVICES, openMore, personOn, quoted, signUpFromMore, sql } from './two-phones.ts';
+import {
+  DEVICES,
+  openMore,
+  personOn,
+  quoted,
+  secondPhone,
+  signIn,
+  signUpFromMore,
+  sql,
+} from './two-phones.ts';
 
 const t = strings.billing;
 const SCREENS = '../../docs/screens/5b';
@@ -611,6 +624,47 @@ for (const colorScheme of ['light', 'dark'] as const) {
         ).toBeVisible();
         await expect(ask).toHaveCount(0);
       } finally {
+        await tom.context.close();
+      }
+    });
+
+    test("5. with his trial ended, Tom can't bring a phone's own plan into the shared plan, and is told why", async ({
+      page,
+      browser,
+    }, info) => {
+      test.setTimeout(300_000);
+      const sh = strings.signIn.shared;
+      const tom = await jessAndTom(page, browser, info, colorScheme);
+      const tomId = await personOn(tom.page);
+      endTrial(tomId);
+      // A third phone, Tom's, with a plan of its own made before signing in.
+      const phone = await secondPhone(browser, info, colorScheme);
+      try {
+        await planOnPhone(phone.page, 'Tom cash', 'Secret gift');
+        await signIn(phone.page, sql(`select email from auth.users where id = ${quoted(tomId)}`));
+        await expect(phone.page.getByRole('heading', { level: 1, name: sh.heading })).toBeVisible({
+          timeout: 30_000,
+        });
+        await radio(phone.page, sh.bring).check();
+        await phone.page.getByRole('button', { name: sh.bringIn }).click();
+        const confirm = phone.page.getByRole('dialog', { name: sh.title });
+        await confirm.getByRole('button', { name: sh.yes }).click();
+        await expect(confirm).toContainText(strings.refusals.subscribe, { timeout: 30_000 });
+        await expect(phone.page.getByTestId('sign-in-problem')).toContainText(sh.needsSubscription);
+        await noAxeProblems(phone.page);
+        await confirm.getByRole('button', { name: strings.signIn.goBack }).click();
+        await expect(phone.page.getByTestId('sign-in-problem')).toContainText(sh.needsSubscription);
+        expect(await layoutProblems(phone.page)).toEqual([]);
+
+        // Nothing of it reached the account, and Tom is still in the one plan.
+        expect(sql(`select count(*) from public.accounts where name = 'Tom cash'`)).toBe('0');
+        expect(
+          sql(
+            `select count(*) from public.plan_members where person_id = ${quoted(tomId)} and left_at is null`,
+          ),
+        ).toBe('1');
+      } finally {
+        await phone.context.close();
         await tom.context.close();
       }
     });

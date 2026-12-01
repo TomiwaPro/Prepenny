@@ -17,7 +17,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(76);
+select plan(81);
 
 select tests.make_jess_and_tom('editor');
 
@@ -42,6 +42,18 @@ grant execute on function pg_temp.save(text, text, text, jsonb) to authenticated
 
 create function pg_temp.now_text() returns text language sql as $$ select app.utc_exact(now()) $$;
 grant execute on function pg_temp.now_text() to authenticated;
+create function pg_temp.days_ago(days int) returns text language sql as $$
+  select app.utc_exact(now() - make_interval(days => days))
+$$;
+grant execute on function pg_temp.days_ago(int) to authenticated;
+
+-- A new current account, as a phone sends one.
+create function pg_temp.account(name text, person text) returns jsonb language sql as $$
+  select jsonb_build_array(jsonb_build_object('table', 'accounts', 'id', tests.id(name), 'version', null,
+    'row', jsonb_build_object('name', 'Current', 'kind', 'current', 'warning_level', 2000,
+      'belongs_to', tests.id(person))))
+$$;
+grant execute on function pg_temp.account(text, text) to authenticated;
 
 -- A message from Stripe about a subscription, as Stripe sends it.
 create function pg_temp.event(id text, kind text, created bigint, sub jsonb, live boolean default false)
@@ -178,13 +190,32 @@ select is(pg_temp.refusal($$ select pg_temp.save('undo-tick-and-rent', pg_temp.n
   'subscribe', 'A change with a tick and a new amount together is refused whole, so nothing of it saves');
 select is((select count(*) from public.ticks where id = tests.id('another-tick'))::int, 0,
   '... and its tick wasn''t saved either');
-select is(pg_temp.save('made-before', '2026-11-20T09:00:00Z', 'just-this-one', pg_temp.rent_change(55500, 2)) ->> 'saved', 'new',
-  'A change made before the trial ended, with no signal, and sent after, still saves');
+
+-- A change made with no signal before the trial ended, and sent after,
+-- counts from when it was made: but only one made in the last 7 days, and
+-- never before the account existed (D778). A phone says when its change was
+-- made, so an older time would otherwise keep anyone planning for good.
 select tests.as_test();
-select ok(app.never_needs_subscription('first-copy') and app.never_needs_subscription('leave')
+update public.people set created_at = now() - interval '40 days' where id = tests.id('jess');
+select tests.as_person('jess');
+select tests.through_the_data_api();
+select is(pg_temp.save('made-before', pg_temp.days_ago(2), 'just-this-one', pg_temp.rent_change(55500, 2)) ->> 'saved', 'new',
+  'A change made 2 days ago, before the trial ended, with no signal, and sent after, still saves');
+select is(pg_temp.refusal($$ select pg_temp.save('made-8-days', pg_temp.days_ago(8), 'just-this-one', pg_temp.rent_change(55600, 7)) $$),
+  'subscribe', '... but one said to be made 8 days ago is refused with "subscribe"');
+select tests.as_test();
+update public.people set created_at = now() - interval '3 days' where id = tests.id('jess');
+select tests.as_person('jess');
+select tests.through_the_data_api();
+select is(pg_temp.refusal($$ select pg_temp.save('made-before-account', pg_temp.days_ago(5), 'just-this-one', pg_temp.rent_change(55700, 8)) $$),
+  'subscribe', '... and so is one said to be made before the account existed');
+select tests.as_test();
+update public.people set created_at = now() - interval '40 days' where id = tests.id('jess');
+select ok(app.never_needs_subscription('leave')
     and app.never_needs_subscription('make-private') and app.never_needs_subscription('change-role')
+    and not app.never_needs_subscription('first-copy')
     and not app.never_needs_subscription('just-this-one') and not app.never_needs_subscription('undo'),
-  'A plan''s first copy, leaving, making something private and changing what a partner can do never need a subscription');
+  'Leaving, making something private and changing what a partner can do never need a subscription');
 select tests.as_person('jess');
 select tests.through_the_data_api();
 select is(pg_temp.refusal($$ select public.replace_plan(tests.id('plan'), gen_random_uuid(), 'england-and-wales') $$),
@@ -207,6 +238,36 @@ select tests.through_the_data_api();
 select public.start_plan(tests.id('alex-plan'), 'england-and-wales');
 select is(pg_temp.refusal($$ select public.make_invite(tests.id('alex-plan'), 'editor', 'Sam', null) $$),
   'subscribe', 'Sharing the plan is refused with "subscribe"');
+
+-- A plan's first copy only moves what's on the phone into the account, so
+-- it saves after the trial, but only into a plan started in the last 7 days
+-- (D778): a phone can name any change a first copy.
+select is(public.save_edit(tests.id('alex-plan'), tests.id('alex-first'), pg_temp.now_text(), 'first-copy',
+    pg_temp.account('alex-current', 'alex')) ->> 'saved', 'new',
+  'A first copy into a plan just started saves, with the trial over');
+-- The plan's start, kept fixed by its own trigger, moved back here only.
+select tests.as_test();
+alter table public.plans disable trigger before_write;
+update public.plans set created_at = now() - interval '8 days' where id = tests.id('alex-plan');
+alter table public.plans enable trigger before_write;
+select tests.as_person('alex');
+select tests.through_the_data_api();
+select is(pg_temp.refusal($$ select public.save_edit(tests.id('alex-plan'), tests.id('alex-again'), pg_temp.now_text(),
+    'first-copy', pg_temp.account('alex-savings', 'alex')) $$),
+  'subscribe', '... but a change named a first copy, into a plan started 8 days ago, is refused with "subscribe"');
+
+-- Bringing a phone's plan into a shared plan adds to that plan, so it needs
+-- a subscription like any other change (D778).
+select tests.as_test();
+select pg_temp.trial_ended('tom');
+select tests.as_person('tom');
+select tests.through_the_data_api();
+select is(pg_temp.refusal($$ select public.bring_phone_part(tests.id('plan'), tests.id('tom-phone-plan'),
+    (select p.nation from public.plans p where p.id = tests.id('plan')), 'england-and-wales', true,
+    tests.id('tom-bring'), pg_temp.now_text(), pg_temp.account('tom-phone-current', 'tom')) $$),
+  'subscribe', 'Bringing a phone''s plan into the shared plan, with the trial over, is refused with "subscribe"');
+select tests.as_test();
+update app.trials set ends_at = now() + interval '30 days' where person_id = tests.id('tom');
 
 -- ---------------------------------------------------------------------------
 -- 4. Brief 8.7 test 8: messages from Stripe.

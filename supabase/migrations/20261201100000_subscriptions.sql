@@ -252,22 +252,48 @@ language sql stable security definer set search_path = '' as $$
     (select max(g.until) from app.billing_grace g where g.person_id = person))
 $$;
 
--- A change made at `made_at` may change the plan: the person can plan now,
--- or could when it was made, as for a change made with no signal before
--- the trial ended and sent after (D762).
-create function app.may_plan(person uuid, made_at timestamptz) returns boolean
-language sql stable security definer set search_path = '' as $$
-  select app.can_plan(person) or made_at <= coalesce(app.could_plan_until(person), '-infinity')
+-- How late a change made with no signal can still arrive and count from
+-- when it was made, and how long a plan's first copy can take to go up
+-- (D778). A phone says when its change was made, so with no limit an old
+-- time would keep anyone planning for good.
+create function app.late_change_days() returns interval
+language sql immutable set search_path = '' as $$
+  select interval '7 days'
 $$;
 
--- The server's own steps that change no plan for anyone, and the first
--- copy of a plan from a phone, which only moves what's already there into
--- the account: never refused (D762). Leaving, making something private
--- again and changing what a partner can do must always work (brief 4.14).
+-- A change made at `made_at` may change the plan: the person can plan now,
+-- or could when it was made, as for a change made with no signal before
+-- the trial ended and sent after (D762). Only a change made in the last
+-- 7 days, and never before the account existed (D778).
+create function app.may_plan(person uuid, made_at timestamptz) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce(app.can_plan(person) or (
+    made_at <= coalesce(app.could_plan_until(person), '-infinity')
+    and made_at >= now() - app.late_change_days()
+    and made_at >= coalesce((select p.created_at from public.people p where p.id = person), 'infinity')),
+    false)
+$$;
+
+-- The server's own steps that change no plan for anyone: never refused
+-- (D762). Leaving, making something private again and changing what a
+-- partner can do must always work (brief 4.14). A plan's first copy is
+-- below (app.first_copy_free).
 create function app.never_needs_subscription(kind text) returns boolean
 language sql immutable set search_path = '' as $$
-  select kind in ('first-copy', 'join-with-plan', 'make-private', 'leave', 'change-role',
-    'support-access')
+  select kind in ('join-with-plan', 'make-private', 'leave', 'change-role', 'support-access')
+$$;
+
+-- A plan's first copy from a phone only moves what's already there into the
+-- account, so it isn't refused (D762), but only while it really is one: into
+-- a plan started on the server in the last 7 days, as a first copy cut off
+-- part-way goes on at the next look, and not a phone's plan on its way into
+-- a shared plan, which adds to that plan (D778). A phone can name any change
+-- a first copy, so with no limit it would keep anyone planning for good.
+create function app.first_copy_free(plan uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.plans p
+      where p.id = plan and p.created_at >= now() - app.late_change_days())
+    and not exists (select 1 from app.plans_being_brought b where b.plan_id = plan)
 $$;
 
 -- Before a plan record is added or changed by someone's change: refused
@@ -283,8 +309,9 @@ begin
   if edit is null or coalesce(current_setting('prepenny.may_plan', true), '') = edit::text then
     return new;
   end if;
-  select e.kind, e.person_id, e.made_at into found_edit from public.edits e where e.id = edit;
-  if not found or app.never_needs_subscription(found_edit.kind) then
+  select e.kind, e.person_id, e.made_at, e.plan_id into found_edit from public.edits e where e.id = edit;
+  if not found or app.never_needs_subscription(found_edit.kind)
+    or (found_edit.kind = 'first-copy' and app.first_copy_free(found_edit.plan_id)) then
     return new;
   end if;
   if not app.may_plan(found_edit.person_id, found_edit.made_at::timestamptz) then
@@ -949,7 +976,8 @@ begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'app' and p.proname in ('trial_length', 'start_trial', 'going', 'own_subscription',
       'partner_couple', 'grace_until', 'access', 'can_plan', 'could_plan_until', 'may_plan',
-      'never_needs_subscription', 'must_subscribe', 'invite_needs_subscription', 'grace_on_leaving',
+      'late_change_days', 'first_copy_free', 'never_needs_subscription', 'must_subscribe',
+      'invite_needs_subscription', 'grace_on_leaving',
       'prices_json', 'subscription_json', 'billing_json', 'billing_for_support', 'kind_of_price',
       'from_seconds', 'save_subscription', 'billing_tick', 'forget_customer_later', 'use_stripe',
       'set_prices', 'billing_address', 'i_can_plan')

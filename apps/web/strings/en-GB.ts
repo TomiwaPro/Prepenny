@@ -2928,6 +2928,9 @@ export const strings = {
         "The shared plan's bank holidays have just changed. Read what they are now, then bring your plan in.",
       couldNotMove:
         "This phone's plan couldn't be brought in, so nothing has changed. Write to hello@prepenny.co.uk and we'll look into it.",
+      /** Bringing it in adds to the shared plan, so after the free trial it needs a subscription (D778). */
+      needsSubscription:
+        "Bringing this phone's plan in adds to your shared plan, so it needs a subscription. Nothing has changed. To keep this phone's plan for now, sign out: it stays on this phone.",
     },
     keepSavedTitle: 'Keep your saved plan',
     keepSavedIntro: "The plan on this phone will be removed. This can't be undone.",
