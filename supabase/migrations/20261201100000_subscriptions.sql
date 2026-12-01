@@ -599,7 +599,9 @@ begin
       'period_end', extract(epoch from own.period_end)::bigint,
       'ends_at', extract(epoch from own.ends_at)::bigint,
       'trial_end', extract(epoch from own.trial_end)::bigint,
-      'charge_day', own.charge_day) end,
+      'charge_day', own.charge_day,
+      'extra_pence', case when own.extra_on is not null and own.extra_on >= coalesce(own.period_end, '-infinity')
+        then own.extra_pence else 0 end) end,
     'prices', coalesce((select jsonb_agg(jsonb_build_object('kind', p.kind, 'every', p.every,
       'pence', p.pence, 'price', p.stripe_price)) from app.prices p), '[]'::jsonb),
     'portal', (select s.portal from app.billing_settings s where s.one),

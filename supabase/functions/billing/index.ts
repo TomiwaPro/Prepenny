@@ -226,6 +226,7 @@ interface Facts {
     readonly period_end: number | null;
     readonly ends_at: number | null;
     readonly trial_end: number | null;
+    readonly extra_pence: number;
   } | null;
   readonly prices: readonly { kind: string; every: string; pence: number; price: string }[];
   readonly portal: string | null;
@@ -368,6 +369,7 @@ async function forPerson(
           periodEnd: own.period_end,
           endsAt: own.ends_at,
           trialEnd: own.trial_end,
+          extraPence: own.extra_pence,
         },
         asked.day,
         now,
@@ -397,7 +399,8 @@ async function forPerson(
         proration_behavior: 'none',
       });
       if (!moved.ok || typeof moved.body.id !== 'string') return problem(502, 'stripe');
-      await saveAnswer(rpc, moved.body, moved.at, change.extraPence);
+      // What an earlier change of day added, still to be paid, goes on with it.
+      await saveAnswer(rpc, moved.body, moved.at, own.extra_pence + change.extraPence);
       return answer(200, { done: true, change });
     }
 

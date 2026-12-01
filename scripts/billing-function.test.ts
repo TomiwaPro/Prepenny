@@ -213,6 +213,7 @@ test("changing the day: the days between are added to the new day's payment, nev
       periodEnd: at('2026-12-15T09:00:00Z'),
       endsAt: null,
       trialEnd: null,
+      extraPence: 0,
     },
     1,
     at('2026-12-05T12:00:00Z'),
@@ -238,6 +239,7 @@ test('changing the day in the free days moves the first payment and adds nothing
       periodEnd: at('2027-01-01T09:00:00Z'),
       endsAt: null,
       trialEnd: at('2027-01-01T09:00:00Z'),
+      extraPence: 0,
     },
     27,
     at('2026-12-05T12:00:00Z'),
@@ -252,6 +254,33 @@ test('changing the day in the free days moves the first payment and adds nothing
   });
 });
 
+test("changed twice before paying: it counts on from the day already chosen, never earlier", () => {
+  // After moving to the 1st, Stripe shows free days until Fri 1 Jan 2027, with
+  // £1.67 still to pay for 15 Dec to 1 Jan. Moving again to the 10th: Sun 10
+  // Jan, 9 more days, never Thu 10 Dec, which is paid for already.
+  const change = dayChange(
+    {
+      status: 'trialing',
+      every: 'month',
+      pence: 299,
+      periodEnd: at('2027-01-01T09:00:00Z'),
+      endsAt: null,
+      trialEnd: at('2027-01-01T09:00:00Z'),
+      extraPence: 167,
+    },
+    10,
+    at('2026-12-06T12:00:00Z'),
+    null,
+  );
+  assert.deepEqual(change, {
+    ok: true,
+    from: at('2027-01-01T09:00:00Z'),
+    to: at('2027-01-10T09:00:00Z'),
+    days: 9,
+    extraPence: 88,
+  });
+});
+
 test("the day can't change when it's the same, cancelled, or a payment failed", () => {
   const sub = {
     status: 'active',
@@ -260,6 +289,7 @@ test("the day can't change when it's the same, cancelled, or a payment failed", 
     periodEnd: at('2026-12-15T09:00:00Z'),
     endsAt: null,
     trialEnd: null,
+    extraPence: 0,
   };
   const now = at('2026-12-05T12:00:00Z');
   assert.deepEqual(dayChange(sub, 15, now, null), { ok: false, why: 'same-day' });

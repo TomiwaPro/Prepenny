@@ -17,10 +17,11 @@ const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH;
  * bank holidays on two phones (step 4c), and reminders (step 4e), and
  * notifications in a shared plan (step 4f), and updating an open PrePenny
  * signed in (step 4h), and support (steps 4i and 4j), and the note when
- * PrePenny's server isn't answering (step 4k), and shared plans tidied up (step 4l).
+ * PrePenny's server isn't answering (step 4k), and shared plans tidied up (step 4l),
+ * and subscriptions, with the stand-in for Stripe (step 5b).
  */
 const SIGN_IN_TESTS =
-  /(sign-in|your-plan|clashes|devices|two-step|emails|versions|recovery|sharing|together|your-data|security|brief-8-7|journeys-signed-in|shared-budgets|shared-bank-holidays|reminders|shared-notifications|updating-signed-in|support|support-tools|service-status|tidying-up)\.spec\.ts$/;
+  /(sign-in|your-plan|clashes|devices|two-step|emails|versions|recovery|sharing|together|your-data|security|brief-8-7|journeys-signed-in|shared-budgets|shared-bank-holidays|reminders|shared-notifications|updating-signed-in|support|support-tools|service-status|tidying-up|subscriptions)\.spec\.ts$/;
 const port = 4173;
 /** The second copy, for the move from the old address (D428). */
 const OLD_ADDRESS_PORT = 4174;
@@ -111,6 +112,15 @@ export default defineConfig({
             reuseExistingServer: process.env.CI === undefined,
             env: { WRANGLER_SEND_METRICS: 'false' },
             timeout: 60_000,
+          },
+          // A stand-in for Stripe (step 5b, e2e/fake-stripe.ts): the local
+          // billing function talks to it in place of Stripe's API, so no test
+          // ever needs the network to Stripe.
+          {
+            command: 'node e2e/fake-stripe.ts',
+            url: 'http://127.0.0.1:4177/_ready',
+            reuseExistingServer: process.env.CI === undefined,
+            timeout: 30_000,
           },
           // The same app with its rules in the live site's order, the front
           // page's own before the general one (e2e/live-order.spec.ts, D559).

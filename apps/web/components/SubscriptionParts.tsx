@@ -233,7 +233,8 @@ export function DaySheet({
     lines.push(problemWords(preview.problem));
   } else if (preview?.kind === 'ready') {
     const { change } = preview;
-    const first = own.status === 'trialing';
+    // Still in the free days before the first payment, not a day changed already.
+    const first = own.status === 'trialing' && own.extraPence === 0;
     lines.push(
       first
         ? t.day.movesFirst(dayWords(change.from), dayWords(change.to))
@@ -256,11 +257,13 @@ export function DaySheet({
     <Sheet open={open} title={t.day.title} intro={t.day.intro} onClose={() => onClose(null)}>
       <div className={styles.form} data-testid="day-sheet">
         <DayChoice value={day} onChange={setDay} />
-        <div aria-live="polite" data-testid="day-preview">
+        <div
+          aria-live="polite"
+          data-testid="day-preview"
+          className={lines.length === 0 ? undefined : `${styles.note} ${styles.noteLines}`}
+        >
           {lines.map((line) => (
-            <p key={line} className={styles.note}>
-              {line}
-            </p>
+            <p key={line}>{line}</p>
           ))}
         </div>
         <div className={styles.actions}>

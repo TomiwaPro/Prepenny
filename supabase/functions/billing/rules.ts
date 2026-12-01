@@ -160,6 +160,12 @@ export interface OwnSubscription {
   readonly periodEnd: number | null;
   readonly endsAt: number | null;
   readonly trialEnd: number | null;
+  /**
+   * What an earlier change of day added to the next payment, still to be
+   * paid. Stripe shows a subscription whose day changed as in free days
+   * until the new day, but those days are paid for by this.
+   */
+  readonly extraPence: number;
 }
 
 export type DayChange =
@@ -185,7 +191,9 @@ export function daysPence(pence: number, every: Every, days: number): number {
  * chosen day on or after the free trial's end, and nothing is added.
  * Otherwise it moves to the first chosen day on or after the end of what's
  * paid for, and the days in between are added to that payment, at their
- * share of a year's price: never a refund, and never free days.
+ * share of a year's price: never a refund, and never free days. Changed a
+ * second time before that payment, it counts on from the day already
+ * chosen, so the days added before are never added again or lost.
  */
 export function dayChange(
   sub: OwnSubscription,
@@ -195,12 +203,16 @@ export function dayChange(
 ): DayChange {
   if (sub.endsAt !== null) return { ok: false, why: 'cancelled' };
   if (sub.status === 'past_due') return { ok: false, why: 'payment-failed' };
-  if (sub.status === 'trialing' && sub.trialEnd !== null) {
+  const freeDays = sub.status === 'trialing' && sub.extraPence === 0;
+  if (freeDays && sub.trialEnd !== null) {
     if (dayOfMonth(sub.trialEnd) === day) return { ok: false, why: 'same-day' };
     const to = firstOnDay(Math.max(trialEndsAt ?? now, now), day);
     return { ok: true, from: sub.trialEnd, to, days: 0, extraPence: 0 };
   }
-  if (sub.status !== 'active' || sub.periodEnd === null) return { ok: false, why: 'not-going' };
+  // Paid for up to the next payment: a subscription that's paid up, or one
+  // whose day changed already, which counts on from its new day.
+  const paidUp = sub.status === 'active' || (sub.status === 'trialing' && sub.extraPence > 0);
+  if (!paidUp || sub.periodEnd === null) return { ok: false, why: 'not-going' };
   if (dayOfMonth(sub.periodEnd) === day) return { ok: false, why: 'same-day' };
   const to = firstOnDay(sub.periodEnd, day);
   const days = Math.round((to - sub.periodEnd) / DAY);

@@ -176,7 +176,7 @@ export function SubscriptionScreen() {
           lines.push(t.paymentFailed);
         } else if (own.endsAt !== null) {
           lines.push(t.endsOn(kind, dayWords(own.endsAt)), t.untilThen);
-        } else if (own.status === 'trialing' && own.trialEnd !== null) {
+        } else if (own.status === 'trialing' && own.trialEnd !== null && own.extraPence === 0) {
           lines.push(t.firstFree(dayWords(own.trialEnd)));
           if (own.every === 'month' && own.chargeDay !== null)
             lines.push(t.paidOn(t.nth(own.chargeDay)));
@@ -500,7 +500,7 @@ function SubscribeSheet({
               {problemWords(problem)}
             </p>
           )}
-          <p className={formStyles.note}>{t.sheet.stripeLine}</p>
+          <p className={formStyles.hint}>{t.sheet.stripeLine}</p>
         </div>
       </div>
     </Sheet>
