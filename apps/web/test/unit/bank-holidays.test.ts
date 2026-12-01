@@ -42,10 +42,20 @@ const PLAN = '01900000-0000-7000-8000-000000000001';
 const JESS = '01900000-0000-7000-8000-00000000000a';
 const TODAY = '2026-11-15';
 
+/**
+ * A day `days` after the built-in copy was downloaded, so a list made here is
+ * newer than it whenever GOV.UK's list is downloaded again (D780).
+ */
+function daysAfterBuiltIn(days: number): string {
+  const day = new Date(`${source.downloaded_on}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() + days);
+  return day.toISOString().slice(0, 10);
+}
+
 /** The built-in list with one more bank holiday in England and Wales, as GOV.UK adds a one-off. */
 function copyWith(
   date: string,
-  downloadedOn = '2026-11-16',
+  downloadedOn = daysAfterBuiltIn(18),
   sha = 'c'.repeat(64),
 ): BankHolidayCopy {
   const changed = structuredClone(list) as typeof list;
@@ -171,14 +181,14 @@ describe("the weekly fetch from PrePenny's own site (D537)", () => {
   });
 
   it("keeps the newer list it has when the site's is older, or isn't GOV.UK's", async () => {
-    const newer = copyWith('2027-02-08', '2026-11-20');
+    const newer = copyWith('2027-02-08', daysAfterBuiltIn(22));
     siteAnswers(newer);
     await fetchNewList(db, 1000);
-    siteAnswers(copyWith('2027-03-08', '2026-11-16', 'd'.repeat(64)));
+    siteAnswers(copyWith('2027-03-08', daysAfterBuiltIn(18), 'd'.repeat(64)));
     expect(await fetchNewList(db, 1000 + FETCH_EVERY_MS)).toBe(false);
     siteAnswers({ version: 'not a version', list });
     await fetchNewList(db, 1000 + 2 * FETCH_EVERY_MS);
-    siteAnswers({ version: `2026-12-01:${'e'.repeat(64)}`, list: { scotland: {} } });
+    siteAnswers({ version: `${daysAfterBuiltIn(33)}:${'e'.repeat(64)}`, list: { scotland: {} } });
     await fetchNewList(db, 1000 + 3 * FETCH_EVERY_MS);
     expect((await newestOnPhone(db)).version).toBe(newer.version);
   });

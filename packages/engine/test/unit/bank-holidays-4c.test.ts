@@ -23,7 +23,12 @@ import {
   usualBankHolidays,
 } from '../../src/index.ts';
 import { canonical, edited, halvesProblems, paymentsOfSeries } from '../fixtures/edit.ts';
-import { englandAndWales, officialJson, officialSource } from '../fixtures/holidays.ts';
+import {
+  englandAndWales,
+  officialJson,
+  officialSource,
+  YEAR_AFTER_LIST,
+} from '../fixtures/holidays.ts';
 import { account, balanceUpdate, planInput, pounds, tick } from '../fixtures/plan.ts';
 import { paymentsOf, series } from '../fixtures/series.ts';
 
@@ -64,7 +69,8 @@ const monthlyOn = (day: number) =>
 describe('a list version (D536)', () => {
   it('is the day it was downloaded and its checksum, as the source file gives them', () => {
     const version = bankHolidayVersion(officialSource.downloaded_on, officialSource.sha256);
-    expect(version).toBe(`2026-10-29:${officialSource.sha256}`);
+    expect(version).toBe(`${officialSource.downloaded_on}:${officialSource.sha256}`);
+    expect(version).toMatch(/^\d{4}-\d{2}-\d{2}:[0-9a-f]{64}$/);
     expect(checkBankHolidayCopy({ version, list: officialJson }).copy.version).toBe(version);
   });
 
@@ -372,8 +378,9 @@ describe('payments moved by a new bank holiday (D539)', () => {
 
   it("a new year on GOV.UK's list with the days the rules gave moves nothing (D74)", () => {
     const list = builtIn();
+    const year = YEAR_AFTER_LIST;
     for (const nation of NATIONS) {
-      for (const holiday of usualBankHolidays(nation, 2029)) {
+      for (const holiday of usualBankHolidays(nation, year)) {
         list[nation].events.push({
           title: holiday.title,
           date: formatDate(holiday.day),
@@ -383,8 +390,8 @@ describe('payments moved by a new bank holiday (D539)', () => {
       }
     }
     const newer = calendar(list);
-    expect(newer.sourceFor(2029)).toBe('official');
-    expect(englandAndWales.sourceFor(2029)).toBe('rules');
+    expect(newer.sourceFor(year)).toBe('official');
+    expect(englandAndWales.sourceFor(year)).toBe('rules');
     const weekly = series({
       id: 'weekly',
       name: 'Weekly',
@@ -397,8 +404,8 @@ describe('payments moved by a new bank holiday (D539)', () => {
         series: [rent, weekly],
         before,
         after: newer,
-        from: '2029-01-01',
-        to: '2029-12-31',
+        from: `${year}-01-01`,
+        to: `${year}-12-31`,
       }),
     ).toEqual([]);
   });
