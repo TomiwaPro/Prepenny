@@ -1,0 +1,332 @@
+-- Step 5b: subscriptions in test mode (brief 4.17, brief 8.7 tests 7 and 8,
+-- D760 to D772).
+--
+-- Proves: everyone new has a 30-day trial; the prices are settings anyone
+-- can read, without Stripe's ids; when a trial ends nothing is deleted, and
+-- ticks, balance updates and spends still save while every other change,
+-- an invite and importing a backup are refused with "subscribe", unless the
+-- change was made before the trial ended; a message from Stripe changes a
+-- subscription only from the billing function, never from live mode, and the
+-- same message twice changes nothing the second time; an older message
+-- arriving late never replaces a newer one; a subscription keeps only what
+-- it needs, and nothing about a card; a Couple subscription covers everyone
+-- in the payer's plan, and whoever it stops covering when someone leaves
+-- keeps it until the end of what's paid for; and deleting an account leaves
+-- only its Stripe customer's id, to be forgotten in Stripe.
+
+begin;
+create extension if not exists pgtap with schema extensions;
+
+select plan(67);
+
+select tests.make_jess_and_tom('editor');
+
+create function pg_temp.refusal(statement text) returns text language plpgsql as $$
+declare
+  code text;
+begin
+  execute statement;
+  return 'no refusal';
+exception when others then
+  get stacked diagnostics code = message_text;
+  return code;
+end;
+$$;
+grant execute on function pg_temp.refusal(text) to anon, authenticated, service_role;
+
+-- A change through save_edit as the person acting now, made at `made_at`.
+create function pg_temp.save(edit text, made_at text, kind text, writes jsonb) returns jsonb language sql as $$
+  select public.save_edit(tests.id('plan'), tests.id(edit), made_at, kind, writes)
+$$;
+grant execute on function pg_temp.save(text, text, text, jsonb) to authenticated;
+
+create function pg_temp.now_text() returns text language sql as $$ select app.utc_exact(now()) $$;
+grant execute on function pg_temp.now_text() to authenticated;
+
+-- A message from Stripe about a subscription, as Stripe sends it.
+create function pg_temp.event(id text, kind text, created bigint, sub jsonb, live boolean default false)
+returns jsonb language sql as $$
+  select jsonb_build_object('id', id, 'object', 'event', 'type', kind, 'created', created, 'livemode', live,
+    'data', jsonb_build_object('object', sub))
+$$;
+grant execute on function pg_temp.event(text, text, bigint, jsonb, boolean) to service_role;
+
+-- A subscription as Stripe describes it: its price, its state, and its
+-- period from 1 Dec 2026 9am UTC to 1 Jan 2027, paid on the 1st.
+create function pg_temp.sub(id text, customer text, price text, lookup text, pence bigint, status text,
+  cancel boolean default false) returns jsonb language sql as $$
+  select jsonb_build_object('id', id, 'object', 'subscription', 'customer', customer, 'status', status,
+    'cancel_at_period_end', cancel, 'cancel_at', null, 'ended_at', null, 'trial_end', null, 'livemode', false,
+    'billing_cycle_anchor', 1796115600,
+    'default_payment_method', 'pm_card_should_never_be_kept',
+    'items', jsonb_build_object('data', jsonb_build_array(jsonb_build_object(
+      'current_period_start', 1796115600, 'current_period_end', 1798794000,
+      'price', jsonb_build_object('id', price, 'lookup_key', lookup, 'unit_amount', pence, 'currency', 'gbp',
+        'recurring', jsonb_build_object('interval', 'month'))))))
+$$;
+grant execute on function pg_temp.sub(text, text, text, text, bigint, text, boolean) to service_role;
+
+create function pg_temp.billing(name text) returns jsonb language sql security definer as $$
+  select app.billing_json(tests.id(name))
+$$;
+grant execute on function pg_temp.billing(text) to authenticated, service_role;
+
+create function pg_temp.trial_ended(name text) returns void language sql as $$
+  update app.trials set ends_at = now() - interval '1 day' where person_id = tests.id(name)
+$$;
+
+-- A new rent for Jess's plan, and a tick, a balance update and a spend.
+-- A one-off new amount for the rent, each on a month of its own.
+create function pg_temp.rent_change(amount bigint, month int default 1) returns jsonb language sql as $$
+  select jsonb_build_array(jsonb_build_object('table', 'payment_changes', 'id', tests.id('rent-change-new-' || amount),
+    'version', null, 'row', jsonb_build_object('series_id', tests.id('rent'),
+    'original_date', make_date(2027, month, 1)::text, 'payment_number', month + 1, 'amount', amount)))
+$$;
+create function pg_temp.tick(name text) returns jsonb language sql as $$
+  select jsonb_build_array(jsonb_build_object('table', 'ticks', 'id', tests.id(name), 'version', null,
+    'row', jsonb_build_object('series_id', tests.id('rent'), 'original_date', '2026-12-01', 'payment_number', 1,
+    'paid_on', '2026-12-01', 'ticked_at', '2026-12-01T09:00:00Z')))
+$$;
+create function pg_temp.balance(name text) returns jsonb language sql as $$
+  select jsonb_build_array(jsonb_build_object('table', 'balance_updates', 'id', tests.id(name), 'version', null,
+    'row', jsonb_build_object('account_id', tests.id('joint'), 'balance', 60000, 'checked_on', '2026-12-01',
+    'checked_at', '2026-12-01T09:05:00Z')))
+$$;
+create function pg_temp.spend(name text) returns jsonb language sql as $$
+  select jsonb_build_array(jsonb_build_object('table', 'spends', 'id', tests.id(name), 'version', null,
+    'row', jsonb_build_object('budget_id', tests.id('joint-food'), 'amount', 450, 'spent_on', '2026-12-01',
+    'recorded_at', '2026-12-01T10:00:00Z')))
+$$;
+grant execute on function pg_temp.rent_change(bigint, int), pg_temp.tick(text), pg_temp.balance(text),
+  pg_temp.spend(text) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 1. The trial and the prices.
+
+select ok((select t.ends_at between now() + interval '29 days 23 hours' and now() + interval '30 days 1 hour'
+    from app.trials t where t.person_id = tests.id('jess')),
+  'Someone new has a free trial of 30 days');
+select is(pg_temp.billing('jess') ->> 'access', 'trial', 'Jess''s phone hears she''s in her trial');
+
+select tests.as_nobody();
+select is(public.prices(), '[]'::jsonb, 'With no prices set, there are none to show, and nothing breaks');
+select tests.as_test();
+select is(app.set_prices('[{"kind":"solo","every":"month","pence":299,"price":"price_solo_month"},
+  {"kind":"solo","every":"year","pence":2499,"price":"price_solo_year"},
+  {"kind":"couple","every":"month","pence":449,"price":"price_couple_month"},
+  {"kind":"couple","every":"year","pence":3499,"price":"price_couple_year"}]'::jsonb, 'bpc_test_portal'),
+  'set', 'The Database workflow sets the four prices and the portal''s settings');
+select is(pg_temp.refusal($$ select app.set_prices('[{"kind":"solo","every":"month","pence":299,"price":"price_a"}]'::jsonb, null) $$),
+  'bad-prices', 'All four prices are set together, never one alone');
+select tests.as_nobody();
+select is(public.prices(), '[{"kind":"solo","every":"month","pence":299},{"kind":"solo","every":"year","pence":2499},
+  {"kind":"couple","every":"month","pence":449},{"kind":"couple","every":"year","pence":3499}]'::jsonb,
+  'Anyone, signed in or not, reads the prices, without Stripe''s ids');
+select is(pg_temp.refusal($$ select public.billing_facts() $$), 'permission denied for function billing_facts',
+  'Someone who isn''t signed in can''t ask for anyone''s billing facts');
+
+select tests.as_person('jess');
+select is(public.billing_facts() ->> 'email', 'jess@example.test', 'Jess''s billing facts have her sign-in email');
+select is(public.billing_facts() -> 'prices' -> 0 ->> 'price', 'price_solo_month',
+  'The billing function, asking as Jess, reads the prices with Stripe''s ids');
+select is(pg_temp.refusal($$ select public.billing_keys() $$), 'permission denied for function billing_keys',
+  'Jess can''t read Stripe''s keys');
+select is(pg_temp.refusal($$ select public.stripe_event(pg_temp.event('evt_jess', 'customer.subscription.created', 1, '{}'::jsonb)) $$),
+  'permission denied for function stripe_event', 'Jess can''t send a message as if it were from Stripe');
+
+-- ---------------------------------------------------------------------------
+-- 2. Stripe's test keys, kept in the Vault.
+
+select tests.as_test();
+select is(pg_temp.refusal($$ select app.use_stripe('sk_live_51abcdefghijklmnop', 'whsec_abcdefghijklmnop') $$),
+  'not-a-test-key', 'A live key is refused, so nothing can take real money');
+select is(app.use_stripe('sk_test_51abcdefghijklmnop', 'whsec_abcdefghijklmnop'), 'set',
+  'A test key and the webhook''s secret go into the Vault');
+select tests.as_supabase_admin();
+select is(public.billing_keys() ->> 'secret_key', 'sk_test_51abcdefghijklmnop',
+  'The billing function, with Supabase''s own secret key, reads the test key');
+
+-- ---------------------------------------------------------------------------
+-- 3. Brief 8.7 test 7: a trial ends without paying.
+
+select tests.as_test();
+select pg_temp.trial_ended('jess');
+create temp table counts_before as
+  select t, tests.readable(t) as n from unnest(tests.record_tables()) t;
+grant select on counts_before to authenticated;
+select is(pg_temp.billing('jess') ->> 'access', 'ended', 'Jess''s trial has ended');
+
+select tests.as_person('jess');
+select tests.through_the_data_api();
+select is(pg_temp.refusal($$ select pg_temp.save('rent-560', pg_temp.now_text(), 'just-this-one', pg_temp.rent_change(56000)) $$),
+  'subscribe', 'Changing a payment is refused with "subscribe"');
+select is(pg_temp.save('tick-after', pg_temp.now_text(), 'tick', pg_temp.tick('tick-after')) ->> 'saved', 'new',
+  'Ticking a payment still saves');
+select is(pg_temp.save('balance-after', pg_temp.now_text(), 'update-balance', pg_temp.balance('balance-after')) ->> 'saved', 'new',
+  'Updating the balance still saves');
+select is(pg_temp.save('spend-after', pg_temp.now_text(), 'spend', pg_temp.spend('spend-after')) ->> 'saved', 'new',
+  'Recording what was spent still saves');
+select is(pg_temp.refusal($$ select pg_temp.save('remove-rent', pg_temp.now_text(), 'remove-this-and-later',
+    jsonb_build_array(jsonb_build_object('table', 'series', 'id', tests.id('rent'),
+      'version', (select version from public.series where id = tests.id('rent')), 'row', null))) $$),
+  'subscribe', 'Removing a payment is refused with "subscribe"');
+select is(pg_temp.refusal($$ select pg_temp.save('undo-tick-and-rent', pg_temp.now_text(), 'undo',
+    pg_temp.rent_change(57000) || pg_temp.tick('another-tick')) $$),
+  'subscribe', 'A change with a tick and a new amount together is refused whole, so nothing of it saves');
+select is((select count(*) from public.ticks where id = tests.id('another-tick'))::int, 0,
+  '... and its tick wasn''t saved either');
+select is(pg_temp.save('made-before', '2026-11-20T09:00:00Z', 'just-this-one', pg_temp.rent_change(55500, 2)) ->> 'saved', 'new',
+  'A change made before the trial ended, with no signal, and sent after, still saves');
+select tests.as_test();
+select ok(app.never_needs_subscription('first-copy') and app.never_needs_subscription('leave')
+    and app.never_needs_subscription('make-private') and app.never_needs_subscription('change-role')
+    and not app.never_needs_subscription('just-this-one') and not app.never_needs_subscription('undo'),
+  'A plan''s first copy, leaving, making something private and changing what a partner can do never need a subscription');
+select tests.as_person('jess');
+select tests.through_the_data_api();
+select is(pg_temp.refusal($$ select public.replace_plan(tests.id('plan'), gen_random_uuid(), 'england-and-wales') $$),
+  'subscribe', 'Importing a backup is refused with "subscribe"');
+select tests.as_test();
+select is((select count(*) from counts_before b where tests.readable(b.t) < b.n)::int, 0,
+  'Nothing in the plan was deleted when the trial ended');
+
+-- Tom is still in his trial, so his changes to the same plan save.
+select tests.as_person('tom');
+select tests.through_the_data_api();
+select is(pg_temp.save('tom-rent', pg_temp.now_text(), 'just-this-one', pg_temp.rent_change(56500, 3)) ->> 'saved', 'new',
+  'Tom, still in his trial, can change the shared rent');
+
+-- Alex, alone in a plan of his own with his trial over, can't invite anyone.
+select tests.as_test();
+select pg_temp.trial_ended('alex');
+select tests.as_person('alex');
+select tests.through_the_data_api();
+select public.start_plan(tests.id('alex-plan'), 'england-and-wales');
+select is(pg_temp.refusal($$ select public.make_invite(tests.id('alex-plan'), 'editor', 'Sam', null) $$),
+  'subscribe', 'Sharing the plan is refused with "subscribe"');
+
+-- ---------------------------------------------------------------------------
+-- 4. Brief 8.7 test 8: messages from Stripe.
+
+select tests.as_supabase_admin();
+select is(public.billing_customer(tests.id('jess'), 'cus_jess') ->> 'customer', 'cus_jess',
+  'The billing function notes Jess''s Stripe customer');
+select is(public.billing_customer(tests.id('jess'), 'cus_jess_again') ->> 'customer', 'cus_jess',
+  'A second customer made at the same moment doesn''t replace the first');
+select is(pg_temp.refusal($$ select public.stripe_event(pg_temp.event('evt_live', 'customer.subscription.created',
+    1796115600, pg_temp.sub('sub_jess', 'cus_jess', 'price_solo_month', 'prepenny_solo_month', 299, 'active'), true)) $$),
+  'live-mode', 'A message from live mode is refused: nothing here comes from real money');
+select is(public.stripe_event(pg_temp.event('evt_created', 'customer.subscription.created', 1796115600,
+    pg_temp.sub('sub_jess', 'cus_jess', 'price_solo_month', 'prepenny_solo_month', 299, 'active'))) ->> 'result',
+  'saved', 'Stripe says Jess subscribed to Solo');
+select is(pg_temp.billing('jess') ->> 'access', 'own', 'Jess can plan again');
+select is(pg_temp.billing('jess') -> 'own' ->> 'kind', 'solo', '... with Solo');
+select is((pg_temp.billing('jess') -> 'own' ->> 'charge_day')::int, 1, '... paid on the 1st of each month');
+select is(pg_temp.billing('jess') -> 'own' ->> 'period_end', '2027-01-01T09:00:00.000000Z',
+  '... and her next payment is on Fri 1 Jan 2027');
+
+select tests.as_test();
+create temp table saved_once as select * from app.subscriptions where id = 'sub_jess';
+select tests.as_supabase_admin();
+select is(public.stripe_event(pg_temp.event('evt_created', 'customer.subscription.created', 1796115600,
+    pg_temp.sub('sub_jess', 'cus_jess', 'price_solo_month', 'prepenny_solo_month', 299, 'active'))) ->> 'result',
+  'already', 'The same message from Stripe again is noted as already done');
+select tests.as_test();
+select ok((select s.updated_at = o.updated_at and s.status = o.status from app.subscriptions s, saved_once o
+    where s.id = 'sub_jess'), '... and changes nothing the second time');
+select tests.as_supabase_admin();
+select is(public.stripe_event(pg_temp.event('evt_created', 'customer.subscription.created', 1796115600,
+    pg_temp.sub('sub_jess', 'cus_jess', 'price_solo_month', 'prepenny_solo_month', 299, 'canceled'))) ->> 'result',
+  'already', 'Even with something different in it, a message with the same id changes nothing');
+select tests.as_test();
+select is((select status from app.subscriptions where id = 'sub_jess'), 'active', '... Jess''s subscription is still going');
+select tests.as_supabase_admin();
+
+select is(public.stripe_event(pg_temp.event('evt_cancel', 'customer.subscription.updated', 1796200000,
+    pg_temp.sub('sub_jess', 'cus_jess', 'price_solo_month', 'prepenny_solo_month', 299, 'active', true))) ->> 'result',
+  'saved', 'Stripe says Jess cancelled');
+select is(pg_temp.billing('jess') -> 'own' ->> 'ends_at', '2027-01-01T09:00:00.000000Z',
+  'Her subscription stops at the end of what she''s paid for');
+select is(pg_temp.billing('jess') ->> 'access', 'own', '... and until then everything still works');
+select is(public.stripe_event(pg_temp.event('evt_older', 'customer.subscription.updated', 1796150000,
+    pg_temp.sub('sub_jess', 'cus_jess', 'price_solo_month', 'prepenny_solo_month', 299, 'active', false))) ->> 'result',
+  'older', 'An older message arriving late never replaces a newer one');
+select is(public.stripe_event(pg_temp.event('evt_same_second', 'customer.subscription.created', 1796200000,
+    pg_temp.sub('sub_jess', 'cus_jess', 'price_solo_month', 'prepenny_solo_month', 299, 'incomplete'))) ->> 'result',
+  'older', 'A subscription''s first message, in the same second as a later one, doesn''t replace it');
+select is(public.stripe_event(pg_temp.event('evt_not_ours', 'customer.subscription.created', 1796200000,
+    pg_temp.sub('sub_other', 'cus_someone_else', 'price_solo_month', 'prepenny_solo_month', 299, 'active'))) ->> 'result',
+  'not-ours', 'A customer PrePenny doesn''t know is noted and left alone');
+select is(public.stripe_event(pg_temp.event('evt_invoice', 'invoice.paid', 1796200001, '{}'::jsonb)) ->> 'result',
+  'not-needed', 'Other messages are noted and change nothing');
+
+select tests.as_test();
+select set_eq($$ select column_name::text from information_schema.columns
+    where table_schema = 'app' and table_name = 'subscriptions' $$,
+  array['id', 'person_id', 'kind', 'every', 'status', 'pence', 'stripe_price', 'period_start', 'period_end',
+    'ends_at', 'ended_at', 'trial_end', 'charge_day', 'extra_pence', 'extra_on', 'stripe_at', 'updated_at'],
+  'A subscription keeps only what it needs: nothing about a card, an address or a name');
+select set_eq($$ select column_name::text from information_schema.columns
+    where table_schema = 'app' and table_name = 'stripe_events' $$,
+  array['id', 'type', 'result', 'received_at'], 'A message from Stripe is kept as its id and type only');
+select is_empty($$ select 1 from app.subscriptions where row_to_json(subscriptions)::text like '%pm_card%' $$,
+  'Nothing of the card Stripe mentioned was kept');
+
+-- Stripe's last word on Jess's Solo: it ended.
+select tests.as_supabase_admin();
+select is(public.stripe_event(pg_temp.event('evt_deleted', 'customer.subscription.deleted', 1798794100,
+    pg_temp.sub('sub_jess', 'cus_jess', 'price_solo_month', 'prepenny_solo_month', 299, 'canceled', true)
+    || '{"ended_at": 1798794100}'::jsonb)) ->> 'result', 'saved', 'Stripe says Jess''s subscription ended');
+select is(pg_temp.billing('jess') ->> 'access', 'ended', 'Jess is asked to subscribe again');
+
+-- A payment that didn't go through: Stripe tries again, and Jess keeps everything meanwhile.
+select is(public.stripe_event(pg_temp.event('evt_past_due', 'customer.subscription.created', 1798800000,
+    pg_temp.sub('sub_jess_2', 'cus_jess', 'price_solo_month', 'prepenny_solo_month', 299, 'past_due'))) ->> 'result',
+  'saved', 'Stripe says a payment didn''t go through and it will try again');
+select is(pg_temp.billing('jess') ->> 'access', 'own', 'Jess keeps everything while Stripe tries again');
+
+-- ---------------------------------------------------------------------------
+-- 5. Couple: one payment for a shared plan (D766).
+
+select tests.as_test();
+select pg_temp.trial_ended('tom');
+select is(pg_temp.billing('tom') ->> 'access', 'ended', 'Tom''s trial has ended too, and Jess''s Solo covers only her');
+select tests.as_supabase_admin();
+select public.stripe_event(pg_temp.event('evt_couple', 'customer.subscription.updated', 1798800100,
+  pg_temp.sub('sub_jess_2', 'cus_jess', 'price_couple_month', 'prepenny_couple_month', 449, 'active')));
+select is(pg_temp.billing('tom') ->> 'access', 'partner', 'Jess changes to Couple: it covers Tom too');
+select is(pg_temp.billing('tom') ->> 'payer', tests.id('jess')::text, '... and Tom''s phone knows Jess pays');
+select tests.as_person('tom');
+select tests.through_the_data_api();
+select is(pg_temp.save('tom-couple', pg_temp.now_text(), 'just-this-one', pg_temp.rent_change(57500, 4)) ->> 'saved', 'new',
+  'Tom can change the shared plan, covered by Jess''s Couple subscription');
+
+-- Jess, who pays, leaves the plan: Tom keeps it until the end of what she's paid for.
+select tests.as_test();
+update public.plan_members set left_at = now() where plan_id = tests.id('plan') and person_id = tests.id('jess');
+select is(pg_temp.billing('tom') ->> 'access', 'grace', 'Jess leaves: Tom keeps everything for now');
+select is(pg_temp.billing('tom') ->> 'ends_at', '2027-01-01T09:00:00.000000Z',
+  '... until the end of what Jess has paid for');
+select is(pg_temp.billing('jess') ->> 'access', 'own', 'Jess keeps her subscription');
+
+-- ---------------------------------------------------------------------------
+-- 6. Deleting an account forgets its Stripe customer (D769).
+
+select tests.as_test();
+select app.delete_person(tests.id('jess'));
+select is((select count(*) from app.billing_jobs where job = 'forget-customer' and customer = 'cus_jess')::int, 1,
+  'Deleting Jess''s account leaves a job to forget her Stripe customer, which ends her subscription in Stripe');
+select is_empty($$ select 1 from app.subscriptions where person_id = tests.id('jess')
+    union all select 1 from app.billing_customers where person_id = tests.id('jess')
+    union all select 1 from app.trials where person_id = tests.id('jess') $$,
+  'Nothing else of Jess''s billing is kept');
+select is_empty($$ select 1 from app.billing_jobs where row_to_json(billing_jobs)::text like '%' || tests.id('jess') || '%' $$,
+  'The job names her Stripe customer only, never her');
+select tests.as_supabase_admin();
+select is(public.billing_jobs() -> 0 ->> 'customer', 'cus_jess', 'The billing function is given the job');
+select is(public.billing_job_done((public.billing_jobs() -> 0 ->> 'id')::bigint, true) ->> 'done', 'true',
+  'Once Stripe has forgotten the customer, the job goes');
+select is(public.billing_jobs(), '[]'::jsonb, '... and nothing is left of it');
+
+select * from finish();
+rollback;

@@ -455,7 +455,9 @@ select is(public.support_account(tests.id('alex')) ->> 'two_step', 'true', 'Alex
 select is_empty(format($$ select k from jsonb_object_keys(%L::jsonb) k
      where k not in ('person', 'email', 'backup_email', 'signed_up_at', 'last_signed_in_at', 'two_step',
        'plan', 'devices', 'is_you', 'access', 'error_codes', 'two_step_wait', 'get_back_in', 'messages',
-       'actions', 'now') $$, public.support_account(tests.id('jess'))),
+       'actions', 'now',
+       -- Step 5b (D768): the plan type and the subscription's state, never a card.
+       'billing') $$, public.support_account(tests.id('jess'))),
   'An account says nothing more than its status: no amount, payment name or note');
 
 -- Error codes, as codes only.
