@@ -52,6 +52,8 @@ interface Subscription {
 }
 
 const customers = new Map<string, { email: string | null; forgotten: boolean }>();
+/** Invoice items still to be billed, each with its customer. */
+const items = new Map<string, { customer: string; amount: number }>();
 const sessions = new Map<string, { customer: string; fields: Fields }>();
 const subscriptions = new Map<string, Subscription>();
 const sent: { id: string; body: string }[] = [];
@@ -214,7 +216,36 @@ async function api(request: IncomingMessage, response: ServerResponse, url: URL)
     return;
   }
   if (request.method === 'POST' && url.pathname === '/v1/invoiceitems') {
-    answer({ id: next('ii'), object: 'invoiceitem', amount: Number(fields.amount) });
+    const id = next('ii');
+    items.set(id, { customer: fields.customer ?? '', amount: Number(fields.amount) });
+    answer({ id, object: 'invoiceitem', amount: Number(fields.amount) });
+    return;
+  }
+  if (request.method === 'GET' && url.pathname === '/v1/invoiceitems') {
+    const customer = url.searchParams.get('customer');
+    answer({
+      object: 'list',
+      data: [...items.entries()]
+        .filter(([, item]) => item.customer === customer)
+        .map(([id, item]) => ({ id, object: 'invoiceitem', amount: item.amount })),
+    });
+    return;
+  }
+  if (request.method === 'DELETE' && parts[1] === 'invoiceitems' && parts[2] !== undefined) {
+    const found = items.delete(parts[2]);
+    json(response, found ? 200 : 404, found ? { id: parts[2], deleted: true } : { error: {} });
+    return;
+  }
+  if (request.method === 'DELETE' && parts[1] === 'subscriptions' && parts[2] !== undefined) {
+    const sub = subscriptions.get(parts[2]);
+    if (sub === undefined) {
+      json(response, 404, { error: { code: 'resource_missing' } });
+      return;
+    }
+    sub.status = 'canceled';
+    sub.endedAt = now();
+    await send('customer.subscription.deleted', sub);
+    answer(asStripe(sub));
     return;
   }
   if (request.method === 'POST' && parts[1] === 'subscriptions' && parts[2] !== undefined) {
@@ -324,6 +355,15 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     return;
   }
   // For the tests.
+  if (url.pathname === '/_test/items') {
+    const customer = url.searchParams.get('customer');
+    json(
+      response,
+      200,
+      [...items.values()].filter((item) => item.customer === customer).map((item) => item.amount),
+    );
+    return;
+  }
   if (url.pathname === '/_test/asked') {
     json(response, 200, asked);
     return;
@@ -437,4 +477,11 @@ export async function sendNew(
     })
   ).json()) as { id: string };
   return answer.id;
+}
+
+/** What's still waiting to be billed for a customer, in pence. */
+export async function itemsOf(customer: string): Promise<number[]> {
+  return (
+    await fetch(`${FAKE_STRIPE}/_test/items?customer=${encodeURIComponent(customer)}`)
+  ).json() as never;
 }

@@ -17,7 +17,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(67);
+select plan(76);
 
 select tests.make_jess_and_tom('editor');
 
@@ -288,6 +288,42 @@ select is(public.stripe_event(pg_temp.event('evt_past_due', 'customer.subscripti
   'saved', 'Stripe says a payment didn''t go through and it will try again');
 select is(pg_temp.billing('jess') ->> 'access', 'own', 'Jess keeps everything while Stripe tries again');
 
+-- A price that changes: Jess stays on her old price, whose lookup key has
+-- moved to the new one, and her subscription is still Solo, monthly (D763).
+select tests.as_test();
+select app.set_prices('[{"kind":"solo","every":"month","pence":349,"price":"price_solo_month_new"},
+  {"kind":"solo","every":"year","pence":2499,"price":"price_solo_year"},
+  {"kind":"couple","every":"month","pence":449,"price":"price_couple_month"},
+  {"kind":"couple","every":"year","pence":3499,"price":"price_couple_year"}]'::jsonb, 'bpc_test_portal');
+select tests.as_supabase_admin();
+select is(public.stripe_event(pg_temp.event('evt_renewed', 'customer.subscription.updated', 1798800050,
+    pg_temp.sub('sub_jess_2', 'cus_jess', 'price_solo_month', null, 299, 'active'))) ->> 'result', 'saved',
+  'Stripe renews Jess''s subscription on her old price, which has no lookup key any more');
+select is(pg_temp.billing('jess') -> 'own' ->> 'kind', 'solo', '... and it''s still Solo');
+select is(pg_temp.billing('jess') -> 'own' ->> 'every', 'month', '... paid every month');
+select is(public.stripe_event(pg_temp.event('evt_unknown_price', 'customer.subscription.updated', 1798800060,
+    pg_temp.sub('sub_jess_2', 'cus_jess', 'price_never_seen', null, 299, 'active'))) ->> 'result', 'saved',
+  'A price PrePenny never knew...');
+select is(pg_temp.billing('jess') -> 'own' ->> 'kind', 'solo', '... keeps the kind saved before, rather than losing it');
+
+-- What a new day adds is noted even when Stripe's message about the move
+-- arrived first, so the billing function's own answer is the older one.
+select is(public.billing_subscription(pg_temp.sub('sub_jess_2', 'cus_jess', 'price_solo_month', null, 299, 'active'),
+    1798800000, 167) ->> 'result', 'older', 'The billing function''s answer is older than Stripe''s message');
+select is((pg_temp.billing('jess') -> 'own' ->> 'extra_pence')::int, 167,
+  '... and what the new day adds is noted all the same');
+
+-- Only a subscription that ended counts towards a change made before it
+-- ended: one Stripe gave up on gave nothing to plan with.
+select tests.as_test();
+update app.subscriptions set ended_at = now() - interval '2 days' where id = 'sub_jess';
+update app.subscriptions set status = 'unpaid', period_end = now() + interval '1 month',
+  ended_at = null, ends_at = null where id = 'sub_jess_2';
+select ok(not app.may_plan(tests.id('jess'), now() - interval '1 minute'),
+  'Once Stripe stops trying, a change made then is refused, however far its period reached');
+update app.subscriptions set status = 'past_due' where id = 'sub_jess_2';
+select tests.as_supabase_admin();
+
 -- ---------------------------------------------------------------------------
 -- 5. Couple: one payment for a shared plan (D766).
 
@@ -325,11 +361,17 @@ select is_empty($$ select 1 from app.subscriptions where person_id = tests.id('j
   'Nothing else of Jess''s billing is kept');
 select is_empty($$ select 1 from app.billing_jobs where row_to_json(billing_jobs)::text like '%' || tests.id('jess') || '%' $$,
   'The job names her Stripe customer only, never her');
+create function pg_temp.tick() returns text language sql security definer as $$
+  select tick from app.billing_settings where one
+$$;
+grant execute on function pg_temp.tick() to service_role;
 select tests.as_supabase_admin();
-select is(public.billing_jobs() -> 0 ->> 'customer', 'cus_jess', 'The billing function is given the job');
-select is(public.billing_job_done((public.billing_jobs() -> 0 ->> 'id')::bigint, true) ->> 'done', 'true',
+select is(pg_temp.refusal($$ select public.billing_jobs('0000000000000000000000000000000000000000000000000000000000000000') $$),
+  'not-allowed', 'Without the database''s own tick, nobody can start the billing function''s work');
+select is(public.billing_jobs(pg_temp.tick()) -> 0 ->> 'customer', 'cus_jess', 'The billing function is given the job');
+select is(public.billing_job_done((public.billing_jobs(pg_temp.tick()) -> 0 ->> 'id')::bigint, true) ->> 'done', 'true',
   'Once Stripe has forgotten the customer, the job goes');
-select is(public.billing_jobs(), '[]'::jsonb, '... and nothing is left of it');
+select is(public.billing_jobs(pg_temp.tick()), '[]'::jsonb, '... and nothing is left of it');
 
 select * from finish();
 rollback;

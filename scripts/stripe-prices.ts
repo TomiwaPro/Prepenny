@@ -184,7 +184,9 @@ async function portal(
     'features[subscription_cancel][cancellation_reason][enabled]': 'false',
     'features[subscription_update][enabled]': 'true',
     'features[subscription_update][default_allowed_updates][0]': 'price',
-    'features[subscription_update][proration_behavior]': 'create_prorations',
+    // A change of plan takes effect with no part-payment either way, so the
+    // next payment is the new price, as PrePenny says (D766).
+    'features[subscription_update][proration_behavior]': 'none',
     'metadata[prepenny]': 'portal',
   };
   KINDS.forEach((kind, k) => {

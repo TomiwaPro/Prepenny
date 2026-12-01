@@ -32,7 +32,7 @@ import { dayWords, firstPaymentWords } from '../lib/billing.ts';
 import { formatMoney } from '../lib/money.ts';
 import { strings } from '../strings/en-GB.ts';
 import { layoutProblems } from './coming-up.ts';
-import { askedOf, customerOf, sendAgain, sentTo } from './fake-stripe.ts';
+import { askedOf, customerOf, itemsOf, sendAgain, sendNew, sentTo } from './fake-stripe.ts';
 import { allSentOn, jessAndTom } from './jess-and-tom.ts';
 import { addPayment, noSidewaysScroll, openHome, updateBalance } from './journeys.ts';
 import { countTaps, noAxeProblems } from './setup.ts';
@@ -387,7 +387,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       page,
     }, info) => {
       test.setTimeout(240_000);
-      const { person } = await signedUp(page, 'day');
+      const { person, email } = await signedUp(page, 'day');
       endTrial(person);
       await openSubscription(page);
       // A day a few days on, so the first payment is a part now and the full price then.
@@ -474,6 +474,67 @@ for (const colorScheme of ['light', 'dark'] as const) {
         ),
       );
       await noAxeProblems(page);
+
+      // Changed again before paying: it counts on from the day already
+      // chosen, and the payment says all the days in between (D764).
+      const secondDay = (newDay % 28) + 1;
+      const second = dayChange(
+        {
+          status: 'trialing',
+          every: 'month',
+          pence: 299,
+          periodEnd: expected.to,
+          endsAt: null,
+          trialEnd: expected.to,
+          extraPence: expected.extraPence,
+        },
+        secondDay,
+        Math.floor(Date.now() / 1000),
+        null,
+      );
+      if (!second.ok) throw new Error('The day should change again.');
+      const allExtra = expected.extraPence + second.extraPence;
+      await card.getByRole('button', { name: t.changeDay }).click();
+      await expect(daySheet).toBeVisible();
+      await daySheet.getByLabel(t.sheet.day).selectOption(String(secondDay));
+      await expect(preview).toContainText(
+        t.day.extraAll(formatMoney(299 + allExtra), '£2.99', formatMoney(allExtra)),
+      );
+      await daySheet.getByRole('button', { name: t.day.save }).click();
+      await expect(daySheet).toBeHidden();
+      expect(
+        sql(`select extra_pence from app.subscriptions where person_id = ${quoted(person)}`),
+      ).toBe(String(allExtra));
+      const customer = (await customerOf(email))?.id ?? '';
+      expect(await itemsOf(customer)).toEqual([expected.extraPence, second.extraPence]);
+
+      // A payment that doesn't go through: only now, cancelling stops it at
+      // once, and Stripe stops trying; nothing added for the new day is left
+      // waiting to be billed.
+      const subscription = sql(
+        `select id from app.subscriptions where person_id = ${quoted(person)}`,
+      );
+      await sendNew(subscription, 'customer.subscription.updated', 'past_due');
+      await page.reload();
+      await expect(card).toContainText(t.paymentFailed);
+      await expect(card.getByRole('button', { name: t.updateCard })).toBeVisible();
+      await openMore(page);
+      await expect(page.getByTestId('subscription-line')).toHaveText(t.more.paymentFailed);
+      await page
+        .getByTestId('subscription-card')
+        .getByRole('button', { name: t.more.cancel })
+        .click();
+      const cancel = page.getByRole('dialog', { name: t.cancel.title });
+      await expect(cancel).toContainText(t.cancel.introNow('Solo'));
+      await noAxeProblems(page);
+      await cancel.getByRole('button', { name: t.cancel.yes }).click();
+      await expect(page.getByTestId('subscription-card')).toContainText(t.cancelledNow('Solo'));
+      expect(await itemsOf(customer)).toEqual([]);
+      expect(
+        sql(
+          `select status || ' ' || extra_pence from app.subscriptions where person_id = ${quoted(person)}`,
+        ),
+      ).toBe('canceled 0');
     });
 
     test('4. Couple: one payment covers both people in a shared plan, and each phone says so', async ({

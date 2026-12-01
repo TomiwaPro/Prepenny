@@ -170,6 +170,11 @@ test("the first run makes both products, all four prices and the portal's settin
   assert.match(settled.portal, /^bpc_/);
   const fields = stripe.portals[0]?.fields as Record<string, string>;
   assert.equal(fields['features[subscription_cancel][mode]'], 'at_period_end');
+  assert.equal(
+    fields['features[subscription_update][proration_behavior]'],
+    'none',
+    'a change of plan has no part-payment, so the next payment is the new price',
+  );
   assert.equal(fields['features[payment_method_update][enabled]'], 'true');
   assert.equal(
     fields['features[subscription_update][products][0][prices][1]'],

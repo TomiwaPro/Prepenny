@@ -2463,6 +2463,7 @@ export const strings = {
     keep: 'Keep my subscription',
     kept: (kind: string) => `${kind} carries on. Nothing else has changed.`,
     cancelled: (kind: string, date: string) => `Cancelled. ${kind} ends on ${date}.`,
+    cancelledNow: (kind: string) => `Cancelled. ${kind} has stopped.`,
     paymentFailed:
       "Your last payment didn't go through. Stripe will try again. Update your card to keep your subscription.",
     updateCard: 'Update your card',
@@ -2525,6 +2526,9 @@ export const strings = {
       title: 'Cancel your subscription?',
       intro: (kind: string, date: string) =>
         `${kind} stops on ${date}, and you won't pay again. Until then, everything works.`,
+      /** After a payment that didn't go through: it stops now, and Stripe stops trying. */
+      introNow: (kind: string) =>
+        `${kind} stops now. Stripe stops trying to take the payment that didn't go through, and you won't pay again.`,
       nothingDeleted:
         'Nothing in your plan is deleted. After that, you can still see your plan, update your balance and tick payments.',
       yes: 'Yes, cancel it',
@@ -2539,6 +2543,9 @@ export const strings = {
       movesFirst: (from: string, to: string) => `Your first payment moves from ${from} to ${to}.`,
       extra: (money: string, price: string, extra: string, days: number) =>
         `That payment is ${money}: ${price}, and ${extra} for the ${days} ${days === 1 ? 'day' : 'days'} in between.`,
+      /** Changed a second time before paying: the days added before are in it too (D764). */
+      extraAll: (money: string, price: string, extra: string) =>
+        `That payment is ${money}: ${price}, and ${extra} for all the days in between.`,
       afterThat: (money: string, nth: string) => `Then ${money} on the ${nth} of each month.`,
       afterThatYear: (money: string) => `Then ${money} on that day each year.`,
       same: (nth: string) => `You already pay on the ${nth}.`,

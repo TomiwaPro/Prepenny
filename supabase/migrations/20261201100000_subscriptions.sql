@@ -39,6 +39,16 @@ create table app.prices (
   primary key (kind, every)
 );
 
+-- Every Stripe price PrePenny has ever used, and which plan it is, kept for
+-- good: when a price changes, everyone already subscribed stays on the old
+-- one, whose lookup key has moved to the new (D763), so a subscription's
+-- plan type is found here, never lost.
+create table app.price_kinds (
+  stripe_price text primary key check (stripe_price ~ '^price_[A-Za-z0-9_]{1,100}$'),
+  kind text not null check (kind in ('solo', 'couple')),
+  every text not null check (every in ('month', 'year'))
+);
+
 create table app.billing_settings (
   one boolean primary key default true check (one),
   -- The customer portal's settings in Stripe (bpc_...), made by the Database workflow.
@@ -46,7 +56,10 @@ create table app.billing_settings (
   -- The billing function's own address, for jobs the database asks it to do.
   address text,
   -- The local Supabase only: the stand-in for Stripe's API (e2e/fake-stripe.ts).
-  test_api text
+  test_api text,
+  -- What the database's own request to the billing function carries, so
+  -- nobody else can start its work (D769).
+  tick text not null default encode(extensions.gen_random_bytes(32), 'hex')
 );
 insert into app.billing_settings (one) values (true);
 
@@ -144,6 +157,7 @@ create table app.billing_jobs (
 );
 
 alter table app.prices enable row level security;
+alter table app.price_kinds enable row level security;
 alter table app.billing_settings enable row level security;
 alter table app.trials enable row level security;
 alter table app.billing_customers enable row level security;
@@ -151,7 +165,7 @@ alter table app.subscriptions enable row level security;
 alter table app.stripe_events enable row level security;
 alter table app.billing_grace enable row level security;
 alter table app.billing_jobs enable row level security;
-revoke all on app.prices, app.billing_settings, app.trials, app.billing_customers,
+revoke all on app.prices, app.price_kinds, app.billing_settings, app.trials, app.billing_customers,
   app.subscriptions, app.stripe_events, app.billing_grace, app.billing_jobs
   from public, anon, authenticated, service_role;
 
@@ -223,12 +237,18 @@ $$;
 
 -- When the person last could plan: the end of the trial, of a subscription
 -- of their own, or of a Couple subscription's cover after leaving.
+-- Only a subscription that ended counts here: one Stripe gave up on
+-- (unpaid) or that never started gave nothing to plan with, and a partner's
+-- Couple subscription that ended counts as theirs did.
 create function app.could_plan_until(person uuid) returns timestamptz
 language sql stable security definer set search_path = '' as $$
   select greatest(
     (select t.ends_at from app.trials t where t.person_id = person),
-    (select max(coalesce(s.ended_at, s.ends_at, s.period_end)) from app.subscriptions s
-      where s.person_id = person),
+    (select max(coalesce(s.ended_at, s.ends_at)) from app.subscriptions s
+      where s.person_id = person and s.status = 'canceled'),
+    (select max(coalesce(s.ended_at, s.ends_at)) from app.plan_now(person) p
+      join public.plan_members m on m.plan_id = p.plan_id and m.left_at is null and m.person_id <> person
+      join app.subscriptions s on s.person_id = m.person_id and s.kind = 'couple' and s.status = 'canceled'),
     (select max(g.until) from app.billing_grace g where g.person_id = person))
 $$;
 
@@ -646,13 +666,13 @@ begin
 end;
 $$;
 
--- Which kind of subscription a Stripe price is: by PrePenny's own prices,
--- then by its lookup key, as an older price someone still pays keeps its
--- key's name in Stripe (D763).
+-- Which kind of subscription a Stripe price is: from every price PrePenny
+-- has used, then by its lookup key (D763). An older price someone still pays
+-- has lost its lookup key to the new one, but is in app.price_kinds for good.
 create function app.kind_of_price(price jsonb) returns table (kind text, every text)
 language sql stable security definer set search_path = '' as $$
   select k.kind, k.every from (
-    select p.kind, p.every, 1 as rank from app.prices p where p.stripe_price = price ->> 'id'
+    select p.kind, p.every, 1 as rank from app.price_kinds p where p.stripe_price = price ->> 'id'
     union all
     select m[1], m[2], 2 from regexp_match(coalesce(price ->> 'lookup_key', ''),
       '^prepenny_(solo|couple)_(month|year)$') m where m is not null) k
@@ -707,8 +727,9 @@ begin
     period_end, ends, app.from_seconds(sub -> 'ended_at'), app.from_seconds(sub -> 'trial_end'),
     extract(day from app.from_seconds(sub -> 'billing_cycle_anchor') at time zone 'utc')::smallint,
     stamp, now())
-  on conflict (id) do update set person_id = excluded.person_id, kind = excluded.kind,
-    every = excluded.every, status = excluded.status, pence = excluded.pence,
+  -- A price it can't name keeps the kind saved before, rather than losing it.
+  on conflict (id) do update set person_id = excluded.person_id, kind = coalesce(excluded.kind, s.kind),
+    every = coalesce(excluded.every, s.every), status = excluded.status, pence = excluded.pence,
     stripe_price = excluded.stripe_price, period_start = excluded.period_start,
     period_end = excluded.period_end, ends_at = excluded.ends_at, ended_at = excluded.ended_at,
     trial_end = excluded.trial_end, charge_day = excluded.charge_day,
@@ -773,7 +794,9 @@ begin
     perform app.refuse('not-allowed', '42501');
   end if;
   outcome := app.save_subscription(sub, stamp, false);
-  if outcome = 'saved' and billing_subscription.extra_pence is not null then
+  -- What a new day adds is noted whichever came first, this answer or
+  -- Stripe's message about the same change.
+  if outcome in ('saved', 'older') and billing_subscription.extra_pence is not null then
     update app.subscriptions s set extra_pence = greatest(billing_subscription.extra_pence, 0),
       extra_on = s.period_end
       where s.id = sub ->> 'id';
@@ -782,11 +805,13 @@ begin
 end;
 $$;
 
--- The billing function's work: Stripe customers of deleted accounts to forget.
-create function public.billing_jobs() returns jsonb
+-- The billing function's work: Stripe customers of deleted accounts to
+-- forget. Only with the database's own tick, so nobody else can start it.
+create function public.billing_jobs(tick text) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 begin
-  if not app.from_supabase_admin() then
+  if not app.from_supabase_admin() or tick is null
+      or tick is distinct from (select b.tick from app.billing_settings b where b.one) then
     perform app.refuse('not-allowed', '42501');
   end if;
   return coalesce((select jsonb_agg(jsonb_build_object('id', j.id, 'job', j.job, 'customer', j.customer)
@@ -816,12 +841,13 @@ create function app.billing_tick() returns void
 language plpgsql volatile security definer set search_path = '' as $$
 declare
   address text := (select s.address from app.billing_settings s where s.one);
+  tick text := (select s.tick from app.billing_settings s where s.one);
 begin
   delete from app.stripe_events e where e.received_at < now() - interval '30 days';
   delete from app.billing_grace g where g.until < now() - interval '30 days';
   if address is not null and exists (select 1 from app.billing_jobs j where j.done_at is null) then
     perform net.http_post(url := address, body := '{"jobs": true}'::jsonb,
-      headers := jsonb_build_object('Content-Type', 'application/json'),
+      headers := jsonb_build_object('Content-Type', 'application/json', 'x-prepenny-tick', tick),
       timeout_milliseconds := 60000);
   end if;
 end;
@@ -889,6 +915,9 @@ begin
   insert into app.prices (kind, every, pence, stripe_price)
   select p ->> 'kind', p ->> 'every', (p ->> 'pence')::bigint, p ->> 'price'
   from jsonb_array_elements(prices) p;
+  insert into app.price_kinds (stripe_price, kind, every)
+  select p.stripe_price, p.kind, p.every from app.prices p
+  on conflict (stripe_price) do nothing;
   update app.billing_settings s set portal = set_prices.portal where s.one;
   return 'set';
 end;
@@ -932,12 +961,12 @@ $$;
 
 revoke all on function public.prices(), public.billing_facts(), public.billing_keys(),
   public.billing_customer(uuid, text), public.stripe_event(jsonb),
-  public.billing_subscription(jsonb, bigint, bigint), public.billing_jobs(),
+  public.billing_subscription(jsonb, bigint, bigint), public.billing_jobs(text),
   public.billing_job_done(bigint, boolean)
   from public, anon, authenticated, service_role;
 grant execute on function public.prices() to anon, authenticated;
 grant execute on function public.billing_facts(), app.i_can_plan() to authenticated;
 grant execute on function public.billing_keys(), public.billing_customer(uuid, text),
   public.stripe_event(jsonb), public.billing_subscription(jsonb, bigint, bigint),
-  public.billing_jobs(), public.billing_job_done(bigint, boolean)
+  public.billing_jobs(text), public.billing_job_done(bigint, boolean)
   to service_role;

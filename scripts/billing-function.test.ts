@@ -254,6 +254,42 @@ test('changing the day in the free days moves the first payment and adds nothing
   });
 });
 
+test('in the free days after the trial has ended, changing the day adds the days: never free months', () => {
+  // The trial ended on Tue 1 Dec; the first payment is Mon 28 Dec. On Sun 27
+  // Dec, moving to the 26th: Tue 26 Jan 2027, with its 29 days added, £2.85,
+  // never another free month; and again on Mon 25 Jan, it counts on from there.
+  const sub = {
+    status: 'trialing',
+    every: 'month' as const,
+    pence: 299,
+    periodEnd: at('2026-12-28T09:00:00Z'),
+    endsAt: null,
+    trialEnd: at('2026-12-28T09:00:00Z'),
+    extraPence: 0,
+  };
+  const change = dayChange(sub, 26, at('2026-12-27T12:00:00Z'), at('2026-12-01T09:00:00Z'));
+  assert.deepEqual(change, {
+    ok: true,
+    from: at('2026-12-28T09:00:00Z'),
+    to: at('2027-01-26T09:00:00Z'),
+    days: 29,
+    extraPence: 285,
+  });
+  const again = dayChange(
+    {
+      ...sub,
+      periodEnd: at('2027-01-26T09:00:00Z'),
+      trialEnd: at('2027-01-26T09:00:00Z'),
+      extraPence: 285,
+    },
+    24,
+    at('2027-01-25T12:00:00Z'),
+    at('2026-12-01T09:00:00Z'),
+  );
+  assert.equal(again.ok && again.to, at('2027-02-24T09:00:00Z'));
+  assert.equal(again.ok && again.extraPence, daysPence(299, 'month', 29));
+});
+
 test('changed twice before paying: it counts on from the day already chosen, never earlier', () => {
   // After moving to the 1st, Stripe shows free days until Fri 1 Jan 2027, with
   // £1.67 still to pay for 15 Dec to 1 Jan. Moving again to the 10th: Sun 10

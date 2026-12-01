@@ -191,11 +191,19 @@ async function fromStripe(request: Request, rpc: ReturnType<typeof database>): P
 // ---------------------------------------------------------------------------
 // The database's own work.
 
-async function jobs(rpc: ReturnType<typeof database>): Promise<Response> {
+async function jobs(rpc: ReturnType<typeof database>, tick: string | null): Promise<Response> {
+  // Only the database starts this, with its own tick: billing_jobs refuses any other.
+  if (tick === null || !/^[0-9a-f]{64}$/.test(tick)) return problem(401, 'not-allowed');
+  let waiting: { id: number; job: string; customer: string }[];
+  try {
+    waiting = (await rpc('billing_jobs', { tick })) as typeof waiting;
+  } catch {
+    return problem(401, 'not-allowed');
+  }
+  if (waiting.length === 0) return answer(200, { done: 0 });
   const keys = await keysFrom(rpc);
   if (keys === null) return problem(503, 'not-set-up');
   const call = stripe(keys);
-  const waiting = (await rpc('billing_jobs')) as { id: number; job: string; customer: string }[];
   let done = 0;
   for (const job of waiting) {
     if (job.job !== 'forget-customer' || !/^cus_[A-Za-z0-9_]{1,100}$/.test(job.customer)) continue;
@@ -265,18 +273,37 @@ const seconds = (text: string | null): number | null => {
   return Number.isFinite(ms) ? Math.floor(ms / 1000) : null;
 };
 
-/** The subscription Stripe answered with, saved at once, so the phone shows it straight away. */
+/**
+ * The subscription Stripe answered with, saved at once, so the phone shows it
+ * straight away; tried twice. Stripe's message about the same change comes
+ * too, so a save that can't be made is only a little later on the phone.
+ */
 async function saveAnswer(
   rpc: ReturnType<typeof database>,
   sub: Record<string, unknown>,
   at: number | null,
   extraPence?: number,
 ) {
-  await rpc('billing_subscription', {
-    sub,
-    stamp: at ?? nowSeconds(),
-    extra_pence: extraPence ?? null,
-  });
+  const args = { sub, stamp: at ?? nowSeconds(), extra_pence: extraPence ?? null };
+  try {
+    await rpc('billing_subscription', args);
+  } catch {
+    await rpc('billing_subscription', args).catch(() => null);
+  }
+}
+
+/** Removes what a new day added, still waiting in Stripe for the next payment. */
+async function forgetExtras(call: ReturnType<typeof stripe>, customer: string) {
+  const waiting = await call(
+    'GET',
+    `/v1/invoiceitems?customer=${customer}&pending=true&limit=100`,
+  ).catch(() => null);
+  const items = Array.isArray(waiting?.body.data) ? (waiting.body.data as { id?: unknown }[]) : [];
+  for (const item of items) {
+    if (typeof item.id === 'string' && /^ii_[A-Za-z0-9_]{1,100}$/.test(item.id)) {
+      await call('DELETE', `/v1/invoiceitems/${item.id}`).catch(() => null);
+    }
+  }
 }
 
 async function forPerson(
@@ -319,12 +346,23 @@ async function forPerson(
           `prepenny-customer-${facts.person}`,
         );
         if (!made.ok || typeof made.body.id !== 'string') return problem(502, 'stripe');
-        const kept = (await rpc('billing_customer', {
-          person: facts.person,
-          customer: made.body.id,
-        })) as { customer?: unknown };
-        if (typeof kept.customer !== 'string') return problem(503, 'server');
-        customer = kept.customer;
+        const madeId = made.body.id;
+        let kept: unknown = null;
+        try {
+          kept = (
+            (await rpc('billing_customer', { person: facts.person, customer: madeId })) as {
+              customer?: unknown;
+            }
+          ).customer;
+        } catch {
+          kept = null;
+        }
+        // A customer PrePenny couldn't note, or one made beside another at
+        // the same moment, is forgotten in Stripe at once, so nothing of the
+        // person's is left there that deleting their account wouldn't reach.
+        if (kept !== madeId) await call('DELETE', `/v1/customers/${madeId}`).catch(() => null);
+        if (typeof kept !== 'string') return problem(503, 'server');
+        customer = kept;
       }
       const page = await call(
         'POST',
@@ -346,11 +384,30 @@ async function forPerson(
       return answer(200, { url: page.body.url });
     }
 
-    case 'cancel':
+    case 'cancel': {
+      if (own === null) return problem(409, 'no-subscription');
+      // After a payment that didn't go through, it stops now: Stripe then
+      // stops trying to take it ("upon subscription cancellation, Stripe stops
+      // automatic collection of all finalized invoices for the customer").
+      // Otherwise it stops at the end of what's paid for.
+      const changed =
+        own.status === 'past_due'
+          ? await call('DELETE', `/v1/subscriptions/${own.id}`)
+          : await call('POST', `/v1/subscriptions/${own.id}`, { cancel_at_period_end: 'true' });
+      if (!changed.ok || typeof changed.body.id !== 'string') return problem(502, 'stripe');
+      // What a new day would have added is never charged now: Stripe would
+      // otherwise keep it, to bill on another invoice some day (D764).
+      if (own.extra_pence > 0 && facts.customer !== null) {
+        await forgetExtras(call, facts.customer);
+      }
+      await saveAnswer(rpc, changed.body, changed.at, 0);
+      return answer(200, { done: true, now: own.status === 'past_due' });
+    }
+
     case 'keep': {
       if (own === null) return problem(409, 'no-subscription');
       const changed = await call('POST', `/v1/subscriptions/${own.id}`, {
-        cancel_at_period_end: asked.ask === 'cancel' ? 'true' : 'false',
+        cancel_at_period_end: 'false',
       });
       if (!changed.ok || typeof changed.body.id !== 'string') return problem(502, 'stripe');
       await saveAnswer(rpc, changed.body, changed.at);
@@ -377,28 +434,34 @@ async function forPerson(
       );
       if (!change.ok) return problem(409, change.why);
       if (asked.preview === true) return answer(200, { change });
-      // The days in between go on to the new day's payment first, named so
-      // a second try can't add them twice; then the payment moves.
-      if (change.extraPence > 0 && facts.customer !== null) {
-        const extra = await call(
-          'POST',
-          '/v1/invoiceitems',
-          {
-            customer: facts.customer,
-            subscription: own.id,
-            amount: String(change.extraPence),
-            currency: 'gbp',
-            description: `${change.days} days to your new payment day`,
-          },
-          `prepenny-day-${own.id}-${change.to}`,
-        );
-        if (!extra.ok) return problem(502, 'stripe');
-      }
+      // The payment moves first, then the days in between go on to it. If
+      // they can't, the payment moves back, so nobody is charged for days
+      // they weren't given, and nothing is half done.
       const moved = await call('POST', `/v1/subscriptions/${own.id}`, {
         trial_end: String(change.to),
         proration_behavior: 'none',
       });
       if (!moved.ok || typeof moved.body.id !== 'string') return problem(502, 'stripe');
+      if (change.extraPence > 0) {
+        const extra =
+          facts.customer === null
+            ? null
+            : await call('POST', '/v1/invoiceitems', {
+                customer: facts.customer,
+                subscription: own.id,
+                amount: String(change.extraPence),
+                currency: 'gbp',
+                description: `${change.days} days to your new payment day`,
+              }).catch(() => null);
+        if (extra === null || !extra.ok) {
+          const back = await call('POST', `/v1/subscriptions/${own.id}`, {
+            trial_end: String(change.from),
+            proration_behavior: 'none',
+          }).catch(() => null);
+          if (back !== null && back.ok) await saveAnswer(rpc, back.body, back.at, own.extra_pence);
+          return problem(502, 'stripe');
+        }
+      }
       // What an earlier change of day added, still to be paid, goes on with it.
       await saveAnswer(rpc, moved.body, moved.at, own.extra_pence + change.extraPence);
       return answer(200, { done: true, change });
@@ -435,7 +498,7 @@ Deno.serve(async (request) => {
     } catch {
       return problem(400, 'bad-choice');
     }
-    if (asked.jobs === true) return await jobs(rpc);
+    if (asked.jobs === true) return await jobs(rpc, request.headers.get('x-prepenny-tick'));
     return await forPerson(request, asked, url, rpc);
   } catch {
     return problem(503, 'server');

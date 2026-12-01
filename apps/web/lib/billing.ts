@@ -132,13 +132,19 @@ let kept: { readonly raw: string | null; readonly billing: Billing | null } = {
   raw: null,
   billing: null,
 };
+/** In a browser that keeps nothing, the account's last answer, in memory only. */
+let inMemory: Billing | null = null;
+let storeWorks = true;
 
 function readKept(): Billing | null {
+  if (!storeWorks) return inMemory;
   let raw: string | null = null;
   try {
     raw = localStorage.getItem(KEY);
   } catch {
-    // A browser that keeps nothing: the account says again at the next look.
+    // A browser that keeps nothing: what the account said is kept in memory instead.
+    storeWorks = false;
+    return inMemory;
   }
   if (raw !== kept.raw) {
     let parsed: unknown = null;
@@ -161,7 +167,8 @@ export function setBilling(raw: unknown): void {
     if (localStorage.getItem(KEY) === next) return;
     localStorage.setItem(KEY, next);
   } catch {
-    kept = { raw: next, billing };
+    storeWorks = false;
+    inMemory = billing;
   }
   for (const listener of listeners) listener();
 }

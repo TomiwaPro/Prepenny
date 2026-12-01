@@ -91,11 +91,13 @@ export function CancelSheet({
   const kind = kindName(own.kind);
   const until = own.periodEnd ?? own.trialEnd;
   const date = until === null ? '' : dayWords(until);
+  // After a payment that didn't go through, it stops now (D765).
+  const now = own.status === 'past_due';
   return (
     <Sheet
       open={open}
       title={t.cancel.title}
-      intro={t.cancel.intro(kind, date)}
+      intro={now ? t.cancel.introNow(kind) : t.cancel.intro(kind, date)}
       closeLabel={strings.sheet.goBack}
       onClose={() => onClose(null)}
     >
@@ -113,7 +115,7 @@ export function CancelSheet({
               const done = await askBilling<{ done: boolean }>({ ask: 'cancel' });
               if (done.ok) await lookAgainNow();
               setBusy(false);
-              if (done.ok) onClose(t.cancelled(kind, date));
+              if (done.ok) onClose(now ? t.cancelledNow(kind) : t.cancelled(kind, date));
               else setProblem(done.problem);
             }}
           >
@@ -240,14 +242,13 @@ export function DaySheet({
         ? t.day.movesFirst(dayWords(change.from), dayWords(change.to))
         : t.day.moves(dayWords(change.from), dayWords(change.to)),
     );
-    if (change.extraPence > 0) {
+    // What an earlier change of day added is still to pay, on the same payment.
+    const extra = own.extraPence + change.extraPence;
+    if (own.extraPence > 0) {
+      lines.push(t.day.extraAll(formatMoney(own.pence + extra), price, formatMoney(extra)));
+    } else if (change.extraPence > 0) {
       lines.push(
-        t.day.extra(
-          formatMoney(own.pence + change.extraPence),
-          price,
-          formatMoney(change.extraPence),
-          change.days,
-        ),
+        t.day.extra(formatMoney(own.pence + extra), price, formatMoney(extra), change.days),
       );
     }
     lines.push(own.every === 'year' ? t.day.afterThatYear(price) : t.day.afterThat(price, nth));
