@@ -57,3 +57,5 @@ You won't pay again, and everything works until the end of what you've paid for.
 ## A payment that didn't go through
 
 Stripe tries again, and everything keeps working meanwhile. **Update your card**, on the **Subscription** screen, opens Stripe's own page to change it.
+
+If you cancel then, your subscription stops straight away, and Stripe stops trying to take that payment.
