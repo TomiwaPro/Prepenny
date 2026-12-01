@@ -8,12 +8,17 @@ name: Check
 #   "End-to-end when ready" workflow (ready.yml), so they never wait for a push.
 # - on main, always everything, before the app and the database are updated
 #   (deploy.yml and database.yml wait for this workflow).
+# - started by hand, or by the Bank holidays workflow on its own branch,
+#   whose pushes start nothing by themselves (GitHub's rule for its own
+#   key): everything, so its pull request has every check (D779). Deploy and
+#   Database never follow such a run: they wait for one on main, from a push.
 # Pushes to other branches start nothing: the pull request runs the checks.
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -127,8 +132,9 @@ jobs:
   end-to-end:
     # Drafts skip these. On main and on a pull request that's ready, they run
     # on every push; a newer push stops the older ones, here or in ready.yml.
+    # Started by hand, they run too.
     name: End-to-end
-    if: github.event_name == 'push' || github.event.pull_request.draft == false
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
     concurrency:
       group: end-to-end-${{ github.event.pull_request.number || github.sha }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}

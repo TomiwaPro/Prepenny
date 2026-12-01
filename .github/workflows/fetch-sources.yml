@@ -3,8 +3,10 @@ name: Fetch sources
 # Saves the GOV.UK pages listed in sources/gov-uk.txt into sources/gov-uk/,
 # unchanged, each with a small file beside it giving the address, the date it
 # was fetched and a checksum. Commits back to the branch it ran on, only when a
-# page has changed. The tax year files in packages/engine/src/pay/tax-years
-# are built from these copies (brief 4.15).
+# page has changed, then starts the Check workflow on it: a push with this
+# workflow's own key starts no checks (GitHub's rule), so a pull request's
+# newest commit would otherwise have none (D779). The tax year files in
+# packages/engine/src/pay/tax-years are built from these copies (brief 4.15).
 #
 # Only two places are ever contacted (D120):
 # - www.gov.uk, for any address on the list
@@ -22,6 +24,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: write
   contents: write
 
 concurrency:
@@ -153,9 +156,11 @@ jobs:
 
           echo "failures=$failures" >> "$GITHUB_ENV"
 
-      - name: Save the pages and commit any that changed
+      - name: Save the pages and commit any that changed, with the checks started on them
         env:
           BRANCH: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/pages"
@@ -186,6 +191,8 @@ jobs:
             git add "$out"
             git commit -m "Save $changed GOV.UK page(s) unchanged from the source list ($today)"
             if git push origin "HEAD:$BRANCH"; then
+              # A push with this workflow's own key starts no checks, so it starts them here.
+              gh workflow run check.yml --repo "$REPO" --ref "$BRANCH"
               break
             fi
             if [ "$attempt" -eq 3 ]; then
