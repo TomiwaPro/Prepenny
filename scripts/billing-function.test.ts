@@ -254,7 +254,7 @@ test('changing the day in the free days moves the first payment and adds nothing
   });
 });
 
-test("changed twice before paying: it counts on from the day already chosen, never earlier", () => {
+test('changed twice before paying: it counts on from the day already chosen, never earlier', () => {
   // After moving to the 1st, Stripe shows free days until Fri 1 Jan 2027, with
   // £1.67 still to pay for 15 Dec to 1 Jan. Moving again to the 10th: Sun 10
   // Jan, 9 more days, never Thu 10 Dec, which is paid for already.

@@ -33,7 +33,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
       // In its trial, More says how long is left on this phone.
       await page.goto('/app/more/');
-      await expect(page.getByTestId('subscription-line')).toHaveText(/^Free trial on this phone: (29|30) days left$/);
+      await expect(page.getByTestId('subscription-line')).toHaveText(
+        /^Free trial on this phone: (29|30) days left$/,
+      );
 
       // 31 days on, by the phone's clock.
       await page.evaluate(
@@ -96,7 +98,9 @@ test("2. every screen's security policy is as strict as before, and no screen as
     const policy = (await page.request.get(screen.path)).headers()['content-security-policy'] ?? '';
     expect(policy, screen.path).not.toMatch(/stripe/i);
     expect(policy, screen.path).toMatch(/script-src 'self'( 'sha256-[A-Za-z0-9+/=]+')*;/);
-    expect(policy, screen.path).toContain("connect-src 'self' http://127.0.0.1:24321 ws://127.0.0.1:24321;");
+    expect(policy, screen.path).toContain(
+      "connect-src 'self' http://127.0.0.1:24321 ws://127.0.0.1:24321;",
+    );
     expect(policy, screen.path).toContain("frame-ancestors 'none'");
     expect(policy, screen.path).toContain("form-action 'self'");
     await page.goto(screen.path);

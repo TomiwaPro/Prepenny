@@ -98,7 +98,11 @@ export const SCREENS = [
     purpose: strings.reminders.purpose,
   },
   // Subscription, under More (step 5b), as the example plan sees it.
-  { path: '/app/subscription/', heading: strings.billing.heading, purpose: strings.billing.purpose },
+  {
+    path: '/app/subscription/',
+    heading: strings.billing.heading,
+    purpose: strings.billing.purpose,
+  },
   // The help centre, under More (step 4g), and an article, with its first
   // paragraph as the sentence saying what it's for.
   { path: '/app/help/', heading: strings.help.heading, purpose: strings.help.purpose },

@@ -50,13 +50,28 @@ describe('What the account says', () => {
     expect(billingOf('trial')).toBeNull();
     const own = billing({
       access: 'own',
-      own: { kind: 'solo', every: 'month', status: 'active', pence: 299, charge_day: 1, extra_pence: 0 },
+      own: {
+        kind: 'solo',
+        every: 'month',
+        status: 'active',
+        pence: 299,
+        charge_day: 1,
+        extra_pence: 0,
+      },
     }).own;
-    expect(own).toMatchObject({ kind: 'solo', every: 'month', status: 'active', pence: 299, chargeDay: 1 });
+    expect(own).toMatchObject({
+      kind: 'solo',
+      every: 'month',
+      status: 'active',
+      pence: 299,
+      chargeDay: 1,
+    });
   });
 
   it('keeps only prices it can read', () => {
-    const read = billing({ prices: [...PRICES, { kind: 'family', every: 'month', pence: 1 }, { kind: 'solo' }] });
+    const read = billing({
+      prices: [...PRICES, { kind: 'family', every: 'month', pence: 1 }, { kind: 'solo' }],
+    });
     expect(read.prices).toEqual(PRICES);
   });
 });
@@ -68,7 +83,13 @@ describe('When a change asks to subscribe (D762)', () => {
 
   it("never on Sam's example, and never before the account has said", () => {
     expect(
-      limitOf({ billing: billing({ access: 'ended' }), signedIn: true, isExample: true, now, phoneEndsAt: null }),
+      limitOf({
+        billing: billing({ access: 'ended' }),
+        signedIn: true,
+        isExample: true,
+        now,
+        phoneEndsAt: null,
+      }),
     ).toBeNull();
     expect(signedIn(null)).toBeNull();
   });
@@ -86,14 +107,19 @@ describe('When a change asks to subscribe (D762)', () => {
   });
 
   it('after a subscription it says the subscription has ended, not the trial', () => {
-    expect(signedIn(billing({ access: 'ended', had_one: true }))).toEqual({ why: 'ended', signedIn: true });
+    expect(signedIn(billing({ access: 'ended', had_one: true }))).toEqual({
+      why: 'ended',
+      signedIn: true,
+    });
     expect(signedIn(billing({ access: 'own', ends_at: '2026-11-30T09:00:00.000000Z' }))).toEqual({
       why: 'ended',
       signedIn: true,
     });
     expect(signedIn(billing({ access: 'own', ends_at: '2027-01-01T09:00:00.000000Z' }))).toBeNull();
     expect(signedIn(billing({ access: 'partner', ends_at: null }))).toBeNull();
-    expect(signedIn(billing({ access: 'grace', ends_at: '2027-01-01T09:00:00.000000Z' }))).toBeNull();
+    expect(
+      signedIn(billing({ access: 'grace', ends_at: '2027-01-01T09:00:00.000000Z' })),
+    ).toBeNull();
   });
 
   it('with no account, the trial on this phone counts', () => {
@@ -101,14 +127,27 @@ describe('When a change asks to subscribe (D762)', () => {
       limitOf({ billing: null, signedIn: false, isExample: false, now, phoneEndsAt });
     expect(phone(null)).toBeNull();
     expect(phone('2026-12-20T09:00:00.000Z')).toBeNull();
-    expect(phone('2026-11-30T09:00:00.000Z')).toEqual({ why: 'phone-trial-ended', signedIn: false });
+    expect(phone('2026-11-30T09:00:00.000Z')).toEqual({
+      why: 'phone-trial-ended',
+      signedIn: false,
+    });
   });
 
   it('ticks, balance updates and spends still save; anything else in a change asks (brief 8.7 test 7)', () => {
-    const tick = { kind: 'tick', seriesId: 'rent', originalDate: '2026-12-01', value: null } as RecordWrite;
+    const tick = {
+      kind: 'tick',
+      seriesId: 'rent',
+      originalDate: '2026-12-01',
+      value: null,
+    } as RecordWrite;
     const balance = { kind: 'balance-update', id: 'b', value: null } as RecordWrite;
     const spend = { kind: 'spend', id: 's', value: null } as RecordWrite;
-    const change = { kind: 'change', seriesId: 'rent', originalDate: '2026-12-01', value: null } as RecordWrite;
+    const change = {
+      kind: 'change',
+      seriesId: 'rent',
+      originalDate: '2026-12-01',
+      value: null,
+    } as RecordWrite;
     const series = { kind: 'series', id: 'rent', value: null } as RecordWrite;
     expect(needsSubscription([tick])).toBe(false);
     expect(needsSubscription([balance, tick, tick])).toBe(false);
@@ -116,7 +155,16 @@ describe('When a change asks to subscribe (D762)', () => {
     expect(needsSubscription([change])).toBe(true);
     expect(needsSubscription([series])).toBe(true);
     expect(needsSubscription([tick, change])).toBe(true);
-    for (const kind of ['account', 'debt', 'budget', 'goal', 'pay-profile', 'pay-week', 'pay-adjustment', 'settings']) {
+    for (const kind of [
+      'account',
+      'debt',
+      'budget',
+      'goal',
+      'pay-profile',
+      'pay-week',
+      'pay-adjustment',
+      'settings',
+    ]) {
       expect(needsSubscription([{ kind, id: 'x', value: null } as RecordWrite]), kind).toBe(true);
     }
   });
@@ -150,10 +198,14 @@ describe('The words', () => {
 
   it('subscribing in the trial says nothing is paid until it ends', () => {
     expect(
-      plain(firstPaymentWords(PRICES[0], 1, '2026-12-24T15:00:00.000000Z', at('2026-12-01T12:00:00Z'))),
+      plain(
+        firstPaymentWords(PRICES[0], 1, '2026-12-24T15:00:00.000000Z', at('2026-12-01T12:00:00Z')),
+      ),
     ).toBe('No payment until Fri 1 Jan 2027. Then £2.99 on the 1st of each month.');
     expect(
-      plain(firstPaymentWords(PRICES[1], 27, '2026-12-24T15:00:00.000000Z', at('2026-12-01T12:00:00Z'))),
+      plain(
+        firstPaymentWords(PRICES[1], 27, '2026-12-24T15:00:00.000000Z', at('2026-12-01T12:00:00Z')),
+      ),
     ).toBe('No payment until Sun 27 Dec. Then £24.99 on that day each year.');
   });
 

@@ -33,10 +33,10 @@ import { formatMoney } from '../lib/money.ts';
 import { strings } from '../strings/en-GB.ts';
 import { layoutProblems } from './coming-up.ts';
 import { askedOf, customerOf, sendAgain, sentTo } from './fake-stripe.ts';
+import { allSentOn, jessAndTom } from './jess-and-tom.ts';
 import { addPayment, noSidewaysScroll, openHome, updateBalance } from './journeys.ts';
 import { countTaps, noAxeProblems } from './setup.ts';
 import { makeAPlan, newEmail } from './sign-in-helpers.ts';
-import { allSentOn, jessAndTom } from './jess-and-tom.ts';
 import { DEVICES, openMore, personOn, quoted, signUpFromMore, sql } from './two-phones.ts';
 
 const t = strings.billing;
@@ -52,7 +52,9 @@ const shoots = (info: TestInfo, colorScheme: string) =>
 
 /** Ends the person's free trial in the account, as 30 days passing does. */
 function endTrial(person: string) {
-  sql(`update app.trials set ends_at = now() - interval '1 minute' where person_id = ${quoted(person)}`);
+  sql(
+    `update app.trials set ends_at = now() - interval '1 minute' where person_id = ${quoted(person)}`,
+  );
 }
 
 const trialEndsAt = (person: string) =>
@@ -83,9 +85,13 @@ async function subscribe(page: Page, day: number, expectedWords: string) {
   await expect(
     sheet.getByRole('radio', { name: t.sheet.month('£2.99, about 69p a week') }),
   ).toBeChecked();
-  await expect(sheet.getByRole('radio', { name: t.sheet.year('£24.99, about 48p a week') })).toBeVisible();
+  await expect(
+    sheet.getByRole('radio', { name: t.sheet.year('£24.99, about 48p a week') }),
+  ).toBeVisible();
   await sheet.getByLabel(t.sheet.day).selectOption(String(day));
-  await expect(sheet.getByTestId('first-payment')).toHaveText(expectedWords.replaceAll(' ', ' ').replace(/ (?=(No|Then|Today|Stripe|£)\b)/g, ' '));
+  await expect(sheet.getByTestId('first-payment')).toHaveText(
+    expectedWords.replaceAll(' ', ' ').replace(/ (?=(No|Then|Today|Stripe|£)\b)/g, ' '),
+  );
   return sheet;
 }
 
@@ -126,7 +132,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(before.series, 'the phone bill is in the account').toBe(1);
 
       // In the trial, More says how long is left.
-      await expect(page.getByTestId('subscription-line')).toHaveText(/^Free trial: (29|30) days left$/);
+      await expect(page.getByTestId('subscription-line')).toHaveText(
+        /^Free trial: (29|30) days left$/,
+      );
 
       endTrial(person);
       await page.goto('/app/');
@@ -155,7 +163,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
         '/app/subscription/?subscribe=1',
       );
       await noAxeProblems(page);
-      if (shoots(info, colorScheme)) await page.screenshot({ path: `${SCREENS}/ask-360-light.png` });
+      if (shoots(info, colorScheme))
+        await page.screenshot({ path: `${SCREENS}/ask-360-light.png` });
       await ask.getByRole('button', { name: t.ask.notNow }).click();
       await expect(ask).toBeHidden();
       await expect(page.getByRole('dialog', { name: strings.addPayment.title })).toHaveCount(0);
@@ -244,20 +253,26 @@ for (const colorScheme of ['light', 'dark'] as const) {
       ];
       expect(policyHere).not.toMatch(/stripe/i);
       expect(policyHere).toContain("script-src 'self'");
-      expect(policyHere).toContain("connect-src 'self' http://127.0.0.1:24321 ws://127.0.0.1:24321;");
+      expect(policyHere).toContain(
+        "connect-src 'self' http://127.0.0.1:24321 ws://127.0.0.1:24321;",
+      );
       expect(policyHere).toContain("form-action 'self'");
       await noAxeProblems(page);
-      if (shoots(info, colorScheme)) await page.screenshot({ path: `${SCREENS}/subscription-trial-360-light.png` });
+      if (shoots(info, colorScheme))
+        await page.screenshot({ path: `${SCREENS}/subscription-trial-360-light.png` });
 
       const now = Date.now();
       const sheet = await subscribe(page, 1, firstPaymentWords(SOLO_MONTH, 1, ends, now));
       await noAxeProblems(page);
-      if (shoots(info, colorScheme)) await page.screenshot({ path: `${SCREENS}/subscribe-360-light.png` });
+      if (shoots(info, colorScheme))
+        await page.screenshot({ path: `${SCREENS}/subscribe-360-light.png` });
       await sheet.getByRole('button', { name: t.sheet.go }).click();
       await expect(page.getByRole('heading', { name: 'Test payment page' })).toBeVisible();
       const beforeStripe = requests.filter((url) => !url.startsWith('http://127.0.0.1:4177/'));
       for (const url of beforeStripe) {
-        expect(url, 'only PrePenny and its Supabase').toMatch(/^http:\/\/127\.0\.0\.1:(4173|24321)\//);
+        expect(url, 'only PrePenny and its Supabase').toMatch(
+          /^http:\/\/127\.0\.0\.1:(4173|24321)\//,
+        );
       }
       expect(requests.join(' ')).not.toMatch(/stripe\.com|stripe\.network/);
       const scripts = await page.evaluate(() => document.scripts.length);
@@ -266,7 +281,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       // Only what a subscription needs went to Stripe: an email for receipts, and the price.
       const customer = await customerOf(email);
       expect(customer?.email).toBe(email);
-      const asked = (await askedOf()).filter((one) => one.fields.customer === customer?.id || one.fields.email === email);
+      const asked = (await askedOf()).filter(
+        (one) => one.fields.customer === customer?.id || one.fields.email === email,
+      );
       const made = asked.find((one) => one.path === '/v1/customers');
       expect(Object.keys(made?.fields ?? {}).sort()).toEqual(['email', 'preferred_locales[0]']);
       const checkout = asked.find((one) => one.path === '/v1/checkout/sessions');
@@ -283,14 +300,22 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const firstPaid = sql(
         `select app.utc_exact(trial_end) from app.subscriptions where person_id = ${quoted(person)}`,
       );
-      await expect(card).toContainText(plain(t.firstFree(dayWords(firstPaid))).replaceAll(' ', ' ').replace(/ (?=(when|payment|until)\b)/g, ' ').replace('No payment', 'No payment'));
+      await expect(card).toContainText(
+        plain(t.firstFree(dayWords(firstPaid)))
+          .replaceAll(' ', ' ')
+          .replace(/ (?=(when|payment|until)\b)/g, ' ')
+          .replace('No payment', 'No payment'),
+      );
       await expect(card).toContainText(t.paidOn('1st'));
       expect(
-        sql(`select status || ' ' || kind || ' ' || every || ' ' || charge_day from app.subscriptions where person_id = ${quoted(person)}`),
+        sql(
+          `select status || ' ' || kind || ' ' || every || ' ' || charge_day from app.subscriptions where person_id = ${quoted(person)}`,
+        ),
       ).toBe('trialing solo month 1');
       await noAxeProblems(page);
       await noSidewaysScroll(page);
-      if (shoots(info, colorScheme)) await page.screenshot({ path: `${SCREENS}/subscribed-360-light.png` });
+      if (shoots(info, colorScheme))
+        await page.screenshot({ path: `${SCREENS}/subscribed-360-light.png` });
 
       // The same message from Stripe twice changes nothing the second time.
       const messages = await sentTo(customer?.id ?? '');
@@ -304,9 +329,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
         expect(again.answer.result).toBe('already');
       }
       expect(
-        sql(`select updated_at || ' ' || stripe_at || ' ' || status from app.subscriptions where person_id = ${quoted(person)}`),
+        sql(
+          `select updated_at || ' ' || stripe_at || ' ' || status from app.subscriptions where person_id = ${quoted(person)}`,
+        ),
       ).toBe(saved);
-      expect(sql(`select count(*) from app.stripe_events where id = ${quoted(messages[0]?.id ?? '')}`)).toBe('1');
+      expect(
+        sql(`select count(*) from app.stripe_events where id = ${quoted(messages[0]?.id ?? '')}`),
+      ).toBe('1');
 
       // Cancelling takes two taps from More: "Cancel my subscription", then "Yes, cancel it".
       await countTaps(page);
@@ -317,17 +346,26 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const cancel = page.getByRole('dialog', { name: t.cancel.title });
       await expect(cancel).toBeVisible();
       const endsOn = dayWords(firstPaid);
-      await expect(cancel).toContainText(plain(t.cancel.intro('Solo', endsOn)).replace(/ /g, ' ').replace(endsOn.replaceAll(' ', ' '), endsOn));
+      await expect(cancel).toContainText(
+        plain(t.cancel.intro('Solo', endsOn))
+          .replace(/ /g, ' ')
+          .replace(endsOn.replaceAll(' ', ' '), endsOn),
+      );
       await expect(cancel).toContainText(t.cancel.nothingDeleted);
       await noAxeProblems(page);
-      if (shoots(info, colorScheme)) await page.screenshot({ path: `${SCREENS}/cancel-360-light.png` });
+      if (shoots(info, colorScheme))
+        await page.screenshot({ path: `${SCREENS}/cancel-360-light.png` });
       await cancel.getByRole('button', { name: t.cancel.yes }).click();
       await expect(cancel).toBeHidden();
       await expect(more).toContainText(plain(t.cancelled('Solo', endsOn)));
       expect(await page.evaluate(() => (window as unknown as { __taps: number }).__taps)).toBe(2);
-      await expect(page.getByTestId('subscription-line')).toHaveText(plain(t.more.ends('Solo', endsOn)));
+      await expect(page.getByTestId('subscription-line')).toHaveText(
+        plain(t.more.ends('Solo', endsOn)),
+      );
       expect(
-        sql(`select ends_at is not null from app.subscriptions where person_id = ${quoted(person)}`),
+        sql(
+          `select ends_at is not null from app.subscriptions where person_id = ${quoted(person)}`,
+        ),
       ).toBe('t');
 
       // Keeping it after all.
@@ -339,7 +377,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
         sql(`select ends_at is null from app.subscriptions where person_id = ${quoted(person)}`),
       ).toBe('t');
       const changes = (await askedOf()).filter((one) => one.path.startsWith('/v1/subscriptions/'));
-      expect(changes.slice(-2).map((one) => one.fields.cancel_at_period_end)).toEqual(['true', 'false']);
+      expect(changes.slice(-2).map((one) => one.fields.cancel_at_period_end)).toEqual([
+        'true',
+        'false',
+      ]);
     });
 
     test('3. choosing the day of the month to be charged, and changing it, with the days between said before saving', async ({
@@ -352,19 +393,27 @@ for (const colorScheme of ['light', 'dark'] as const) {
       // A day a few days on, so the first payment is a part now and the full price then.
       const today = new Date().getUTCDate();
       const day = ((today + 2) % 28) + 1;
-      const sheet = await subscribe(page, day, firstPaymentWords(SOLO_MONTH, day, null, Date.now()));
+      const sheet = await subscribe(
+        page,
+        day,
+        firstPaymentWords(SOLO_MONTH, day, null, Date.now()),
+      );
       await sheet.getByRole('button', { name: t.sheet.go }).click();
       await page.getByRole('button', { name: 'Pay (test)' }).click();
       await expect(page.getByTestId('subscription-back')).toHaveText(t.welcome('Solo'));
       const card = page.getByTestId('subscription');
       await expect(card).toContainText(t.paidOn(t.nth(day)));
-      expect(sql(`select status || ' ' || charge_day from app.subscriptions where person_id = ${quoted(person)}`)).toBe(
-        `active ${day}`,
-      );
+      expect(
+        sql(
+          `select status || ' ' || charge_day from app.subscriptions where person_id = ${quoted(person)}`,
+        ),
+      ).toBe(`active ${day}`);
 
       // A new day: what changes is said before saving, from the billing function itself.
       const periodEnd = Number(
-        sql(`select extract(epoch from period_end)::bigint from app.subscriptions where person_id = ${quoted(person)}`),
+        sql(
+          `select extract(epoch from period_end)::bigint from app.subscriptions where person_id = ${quoted(person)}`,
+        ),
       );
       const newDay = (day % 28) + 1;
       const expected = dayChange(
@@ -387,18 +436,28 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(daySheet).toBeVisible();
       await daySheet.getByLabel(t.sheet.day).selectOption(String(newDay));
       const preview = daySheet.getByTestId('day-preview');
-      await expect(preview).toContainText(plain(t.day.moves(dayWords(expected.from), dayWords(expected.to))));
       await expect(preview).toContainText(
-        t.day.extra(formatMoney(299 + expected.extraPence), '£2.99', formatMoney(expected.extraPence), expected.days),
+        plain(t.day.moves(dayWords(expected.from), dayWords(expected.to))),
+      );
+      await expect(preview).toContainText(
+        t.day.extra(
+          formatMoney(299 + expected.extraPence),
+          '£2.99',
+          formatMoney(expected.extraPence),
+          expected.days,
+        ),
       );
       await expect(preview).toContainText(t.day.afterThat('£2.99', t.nth(newDay)));
       await noAxeProblems(page);
-      if (shoots(info, colorScheme)) await page.screenshot({ path: `${SCREENS}/change-day-360-light.png` });
+      if (shoots(info, colorScheme))
+        await page.screenshot({ path: `${SCREENS}/change-day-360-light.png` });
       await daySheet.getByRole('button', { name: t.day.save }).click();
       await expect(daySheet).toBeHidden();
       await expect(card).toContainText(t.day.saved(t.nth(newDay)));
       expect(
-        sql(`select extra_pence || ' ' || extract(epoch from period_end)::bigint from app.subscriptions where person_id = ${quoted(person)}`),
+        sql(
+          `select extra_pence || ' ' || extract(epoch from period_end)::bigint from app.subscriptions where person_id = ${quoted(person)}`,
+        ),
       ).toBe(`${expected.extraPence} ${expected.to}`);
       const asked = await askedOf();
       const item = asked.filter((one) => one.path === '/v1/invoiceitems').at(-1);
@@ -431,7 +490,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
         // Tom's trial has ended too, so adding a payment asks him to subscribe.
         await tom.page.goto('/app/');
-        await tom.page.getByRole('button', { name: strings.actions.addPayment, exact: true }).click();
+        await tom.page
+          .getByRole('button', { name: strings.actions.addPayment, exact: true })
+          .click();
         const ask = tom.page.getByRole('dialog', { name: t.ask.titles.change });
         await expect(ask).toBeVisible();
         await ask.getByRole('button', { name: t.ask.notNow }).click();
@@ -444,7 +505,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await expect(
           sheet.getByRole('radio', { name: t.sheet.month('£4.49, about £1.04 a week') }),
         ).toBeChecked();
-        await expect(sheet.getByRole('radio', { name: t.sheet.year('£34.99, about 67p a week') })).toBeVisible();
+        await expect(
+          sheet.getByRole('radio', { name: t.sheet.year('£34.99, about 67p a week') }),
+        ).toBeVisible();
         await noAxeProblems(page);
         await sheet.getByRole('button', { name: t.sheet.go }).click();
         await page.getByRole('button', { name: 'Pay (test)' }).click();
@@ -465,8 +528,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await openMore(tom.page);
         await expect(tom.page.getByTestId('subscription-line')).toHaveText(t.more.partner('Jess'));
         await tom.page.goto('/app/');
-        await tom.page.getByRole('button', { name: strings.actions.addPayment, exact: true }).click();
-        await expect(tom.page.getByRole('dialog', { name: strings.addPayment.title })).toBeVisible();
+        await tom.page
+          .getByRole('button', { name: strings.actions.addPayment, exact: true })
+          .click();
+        await expect(
+          tom.page.getByRole('dialog', { name: strings.addPayment.title }),
+        ).toBeVisible();
         await expect(ask).toHaveCount(0);
       } finally {
         await tom.context.close();

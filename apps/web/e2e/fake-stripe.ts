@@ -155,7 +155,7 @@ function page(response: ServerResponse, title: string, inner: string) {
   );
 }
 
-const escape = (text: string) =>
+const htmlText = (text: string) =>
   text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 
 async function api(request: IncomingMessage, response: ServerResponse, url: URL) {
@@ -319,7 +319,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     page(
       response,
       'Test customer portal',
-      `<p>A stand-in for Stripe's portal, for PrePenny's tests only.</p><p><a href="${escape(back)}">Back to PrePenny</a></p>`,
+      `<p>A stand-in for Stripe's portal, for PrePenny's tests only.</p><p><a href="${htmlText(back)}">Back to PrePenny</a></p>`,
     );
     return;
   }
@@ -342,7 +342,11 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   if (url.pathname === '/_test/send-again' && request.method === 'POST') {
     const { id } = JSON.parse(await read(request)) as { id: string };
     const found = sent.find((one) => one.id === id);
-    json(response, found === undefined ? 404 : 200, found === undefined ? null : await deliver(found.body));
+    json(
+      response,
+      found === undefined ? 404 : 200,
+      found === undefined ? null : await deliver(found.body),
+    );
     return;
   }
   if (url.pathname === '/_test/sent') {
@@ -355,7 +359,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
         .filter(
           (one) =>
             customer === null ||
-            ((one.event.data as { object: { customer: string } }).object.customer === customer),
+            (one.event.data as { object: { customer: string } }).object.customer === customer,
         )
         .map((one) => ({ id: one.id, type: one.event.type })),
     );
@@ -400,15 +404,21 @@ export async function askedOf(): Promise<
 export async function customerOf(
   email: string,
 ): Promise<{ id: string; email: string; forgotten: boolean } | null> {
-  return (await fetch(`${FAKE_STRIPE}/_test/customer?email=${encodeURIComponent(email)}`)).json() as never;
+  return (
+    await fetch(`${FAKE_STRIPE}/_test/customer?email=${encodeURIComponent(email)}`)
+  ).json() as never;
 }
 
 export async function sentTo(customer: string): Promise<{ id: string; type: string }[]> {
-  return (await fetch(`${FAKE_STRIPE}/_test/sent?customer=${encodeURIComponent(customer)}`)).json() as never;
+  return (
+    await fetch(`${FAKE_STRIPE}/_test/sent?customer=${encodeURIComponent(customer)}`)
+  ).json() as never;
 }
 
 /** Sends a message again, exactly as it was: what the billing function answered. */
-export async function sendAgain(id: string): Promise<{ status: number; answer: { result?: string } }> {
+export async function sendAgain(
+  id: string,
+): Promise<{ status: number; answer: { result?: string } }> {
   return (
     await fetch(`${FAKE_STRIPE}/_test/send-again`, { method: 'POST', body: JSON.stringify({ id }) })
   ).json() as never;
