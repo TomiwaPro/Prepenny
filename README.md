@@ -1056,7 +1056,7 @@ What changed (D749 to D755): a budget spread across the days comes down day by d
 
 ### AC. Step 5b: subscriptions, in Stripe's test mode
 
-What changed (D760 to D778): Solo and Couple, monthly or yearly, paid on Stripe's own pages and paid on a day of the month people choose, cancelled in two taps from **More**; the 30-day free trial, after which nothing is deleted and planning changes ask to subscribe; the prices in `supabase/prices.json`; a new server function, `billing`; and a new database change, `20261201100000_subscriptions.sql`. **Test mode only:** PrePenny refuses a live key, so nothing can take real money (D760).
+What changed (D760 to D778): Solo and Couple, monthly or yearly, paid on Stripe's own pages and paid on a day of the month people choose, cancelled in two taps from **More**; the 30-day free trial, after which nothing is deleted and planning changes ask to subscribe; the prices in `supabase/prices.json`; a new server function, `billing`; and a new database change, `20261201100000_subscriptions.sql`. **Test mode only:** PrePenny refuses a live key, so nothing can take real money (D760). Since then (D781, D782): the customer portal's settings are as Stripe's API reference requires, a change of plan there keeps a free trial, and the Database workflow's Stripe step can be run again after it stops part-way without making anything twice.
 
 **What you need to set up:** a Stripe account in test mode, which needs no company, and two GitHub secrets. Nothing at Supabase, Cloudflare, Resend, Google or UptimeRobot. Menus change now and then, so a label may be slightly different from these. Keys only ever go into GitHub's secrets, never into a chat, a message or a file.
 
@@ -1081,8 +1081,8 @@ Nothing needs setting up for Stripe's customer portal: PrePenny makes its own se
 
 **After merging** (steps 8 to 10):
 
-8. The **Database** workflow runs by itself after the merge. Open **Actions**, then **Database**, then its newest run: a green tick. In **Change the real database**, the step **Stripe, in test mode** ends "Stripe's test keys are in the Vault, and the prices are in Stripe and the database (4 new in Stripe)." If it says the keys aren't both set, add the one it names (steps 4 and 7), then run it again: **Actions**, **Database**, **Run workflow**, keeping **Branch: main**, then **Run workflow**.
-9. In Stripe, **Product catalogue**: **PrePenny Solo** and **PrePenny Couple**, each with a monthly and a yearly price.
+8. The **Database** workflow runs by itself after the merge. Open **Actions**, then **Database**, then its newest run: a green tick. In **Change the real database**, the step **Stripe, in test mode** ends "Stripe's test keys are in the Vault, and the prices are in Stripe and the database." then, the first time, "In Stripe: products, 2 made and 0 found again; prices, 4 made and 0 found again; the customer portal's settings made." Each run after that finds them again and makes none: "products, 0 made and 2 found again; prices, 0 made and 4 found again; the customer portal's settings brought up to date." If it fails, the line above the red error says what Stripe answered; run it again once that's fixed, and nothing already in Stripe is made twice (D781). If it says the keys aren't both set, add the one it names (steps 4 and 7), then run it again: **Actions**, **Database**, **Run workflow**, keeping **Branch: main**, then **Run workflow**.
+9. In Stripe, **Product catalogue**: exactly one **PrePenny Solo** and one **PrePenny Couple**, each with a monthly and a yearly price.
 10. Then `docs/TRY-PHASE-5.md`, step 5b.
 
 **If you merge before setting it up,** nothing breaks: the **Database** run gets a yellow warning saying the keys aren't set, and **Subscription** under **More** says "Subscribing isn't switched on yet." Do steps 1 to 7, then run **Database** by hand as in step 8.
