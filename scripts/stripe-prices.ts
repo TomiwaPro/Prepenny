@@ -18,7 +18,7 @@
 // Safe to run again (D781): everything is found again before anything is
 // made, products and the portal's settings by their metadata, through every
 // page of Stripe's lists, and prices by their lookup key. A run that stopped
-// part-way, as on 2 Dec 2026 when Stripe refused the portal's settings after
+// part-way, as on 5 Dec 2026 when Stripe refused the portal's settings after
 // the products and prices were made, is finished by the next one, which makes
 // nothing twice. Each field sent is checked against Stripe's API reference for
 // the pinned version in scripts/stripe-reference.ts.
@@ -215,7 +215,7 @@ async function portal(
     // Cancelling stops at the end of what's paid for (D765), with no reason
     // asked. Stripe's reference makes cancellation_reason optional, and a new
     // portal's settings have it off; sent, even switched off, it needs its
-    // options too, which Stripe refused on 2 Dec 2026 (D781). So it isn't sent.
+    // options too, which Stripe refused on 5 Dec 2026 (D781). So it isn't sent.
     'features[subscription_cancel][enabled]': 'true',
     'features[subscription_cancel][mode]': 'at_period_end',
     'features[subscription_update][enabled]': 'true',

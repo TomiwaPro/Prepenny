@@ -68,7 +68,7 @@ function portalFeatures(creating: boolean): Spec {
     subscription_cancel: group({
       enabled,
       // Optional, but once sent, its options are required on create, even
-      // with enabled false: the error the Database workflow met on 2 Dec 2026.
+      // with enabled false: the error the Database workflow met on 5 Dec 2026.
       cancellation_reason: group({
         enabled: needed(yesNo),
         options: (creating ? needed : (spec: Spec) => spec)(

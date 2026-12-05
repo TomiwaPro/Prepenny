@@ -201,7 +201,7 @@ async function freshStripe<T>(use: (sandbox: FakeStripe) => Promise<T>): Promise
 
 const KEY = 'sk_test_stripeprices1234';
 const PORTAL = '/v1/billing_portal/configurations';
-/** What Stripe answered the Database workflow on main, 2 Dec 2026. */
+/** What Stripe answered the Database workflow on main, 5 Dec 2026. */
 const REFUSED_ON_MAIN =
   'Missing required param: features[subscription_cancel][cancellation_reason][options].';
 
@@ -473,7 +473,7 @@ test('run as the Database workflow runs it, it prints what the database needs an
         env: { ...process.env, STRIPE_SECRET_KEY: KEY, STRIPE_API: sandbox.address },
         encoding: 'utf8',
       });
-    // As on main on 2 Dec 2026: Stripe refuses the portal's settings, and the
+    // As on main on 5 Dec 2026: Stripe refuses the portal's settings, and the
     // step fails with Stripe's words.
     sandbox.refuseNext = { route: `POST ${PORTAL}`, message: REFUSED_ON_MAIN };
     await assert.rejects(run(), (failed: { stderr: string; stdout: string }) => {
