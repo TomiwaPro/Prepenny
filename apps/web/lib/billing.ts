@@ -1,0 +1,428 @@
+'use client';
+
+// Subscriptions on the phone (step 5b, brief 4.17, D760 to D772).
+//
+// - What the account says: the server sends the person's subscription with
+//   every look at the account (hello), and the phone keeps the last one in
+//   the browser's small store, so it knows with no signal too. Signing out
+//   forgets it with everything else.
+// - When the trial ends without paying (brief 8.7 test 7, D762): nothing is
+//   deleted, and ticks, balance updates and what was spent still save.
+//   Every other change asks to subscribe, here before anything is saved,
+//   and on the server too. Sam's example never asks.
+// - A plan on a phone with no account has its free trial on that phone: 30
+//   days from when PrePenny first showed it, by the phone's clock (D761). Subscribing needs an
+//   account, so it asks to sign up first.
+// - Payments happen on Stripe's own pages: the billing function gives the
+//   phone the page's address, and the phone goes there. No Stripe script
+//   runs on any PrePenny screen.
+//
+// Nothing about money is written to the console or anywhere else.
+
+import type { RecordWrite } from '@prepenny/engine';
+import { useSyncExternalStore } from 'react';
+import {
+  type Every,
+  type FirstPayment,
+  firstPayment,
+  type Kind,
+  weeklyPence,
+} from '../../../supabase/functions/billing/rules.ts';
+import { strings } from '../strings/en-GB.ts';
+import { signedInClient } from './account.ts';
+import { formatDay } from './dates.ts';
+import { formatMoney } from './money.ts';
+import { localToday } from './today.ts';
+import { appVersion } from './version.ts';
+
+export type { Every, Kind };
+
+const t = strings.billing;
+
+// ---------------------------------------------------------------------------
+// What the account says.
+
+export type Access = 'trial' | 'own' | 'partner' | 'grace' | 'ended';
+
+export interface Price {
+  readonly kind: Kind;
+  readonly every: Every;
+  readonly pence: number;
+}
+
+export interface OwnSubscription {
+  readonly kind: Kind | null;
+  readonly every: Every | null;
+  readonly status: string;
+  readonly pence: number | null;
+  readonly periodEnd: string | null;
+  readonly endsAt: string | null;
+  readonly trialEnd: string | null;
+  readonly chargeDay: number | null;
+  readonly extraPence: number;
+}
+
+export interface Billing {
+  readonly access: Access;
+  /** When what the person has now ends, if it does: the trial, or a subscription that's cancelled. */
+  readonly endsAt: string | null;
+  /** Who pays, for someone a partner's Couple subscription covers. */
+  readonly payer: string | null;
+  readonly trialEndsAt: string | null;
+  readonly own: OwnSubscription | null;
+  readonly payingTwice: boolean;
+  readonly hadOne: boolean;
+  readonly prices: readonly Price[];
+}
+
+const ACCESS = new Set<Access>(['trial', 'own', 'partner', 'grace', 'ended']);
+const text = (value: unknown) => (typeof value === 'string' && value !== '' ? value : null);
+const whole = (value: unknown) =>
+  typeof value === 'number' && Number.isSafeInteger(value) ? value : null;
+const kindOf = (value: unknown): Kind | null =>
+  value === 'solo' || value === 'couple' ? value : null;
+const everyOf = (value: unknown): Every | null =>
+  value === 'month' || value === 'year' ? value : null;
+
+/** The server's answer, checked field by field, or null when it isn't one. */
+export function billingOf(raw: unknown): Billing | null {
+  if (raw === null || typeof raw !== 'object') return null;
+  const b = raw as Record<string, unknown>;
+  if (!ACCESS.has(b.access as Access)) return null;
+  const o = b.own as Record<string, unknown> | null | undefined;
+  const own =
+    o === null || o === undefined || typeof o !== 'object'
+      ? null
+      : {
+          kind: kindOf(o.kind),
+          every: everyOf(o.every),
+          status: text(o.status) ?? 'active',
+          pence: whole(o.pence),
+          periodEnd: text(o.period_end),
+          endsAt: text(o.ends_at),
+          trialEnd: text(o.trial_end),
+          chargeDay: whole(o.charge_day),
+          extraPence: whole(o.extra_pence) ?? 0,
+        };
+  const prices = Array.isArray(b.prices)
+    ? (b.prices as Record<string, unknown>[]).flatMap((one) => {
+        const kind = kindOf(one?.kind);
+        const every = everyOf(one?.every);
+        const pence = whole(one?.pence);
+        return kind === null || every === null || pence === null || pence <= 0
+          ? []
+          : [{ kind, every, pence }];
+      })
+    : [];
+  return {
+    access: b.access as Access,
+    endsAt: text(b.ends_at),
+    payer: text(b.payer),
+    trialEndsAt: text(b.trial_ends_at),
+    own,
+    payingTwice: b.paying_twice === true,
+    hadOne: b.had_one === true,
+    prices,
+  };
+}
+
+const KEY = 'prepenny-billing';
+const listeners = new Set<() => void>();
+let kept: { readonly raw: string | null; readonly billing: Billing | null } = {
+  raw: null,
+  billing: null,
+};
+/** In a browser that keeps nothing, the account's last answer, in memory only. */
+let inMemory: Billing | null = null;
+let storeWorks = true;
+
+function readKept(): Billing | null {
+  if (!storeWorks) return inMemory;
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(KEY);
+  } catch {
+    // A browser that keeps nothing: what the account said is kept in memory instead.
+    storeWorks = false;
+    return inMemory;
+  }
+  if (raw !== kept.raw) {
+    let parsed: unknown = null;
+    try {
+      parsed = raw === null ? null : JSON.parse(raw);
+    } catch {
+      parsed = null;
+    }
+    kept = { raw, billing: billingOf(parsed) };
+  }
+  return kept.billing;
+}
+
+/** What the account said in its last look (data/sync.ts), kept for when there's no signal. */
+export function setBilling(raw: unknown): void {
+  const billing = billingOf(raw);
+  if (billing === null) return;
+  const next = JSON.stringify(raw);
+  try {
+    if (localStorage.getItem(KEY) === next) return;
+    localStorage.setItem(KEY, next);
+  } catch {
+    storeWorks = false;
+    inMemory = billing;
+  }
+  for (const listener of listeners) listener();
+}
+
+export function billingNow(): Billing | null {
+  return readKept();
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  window.addEventListener('storage', listener);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener('storage', listener);
+  };
+}
+
+/** The person's subscription as the account last said, kept up to date. */
+export function useBilling(): Billing | null {
+  return useSyncExternalStore(subscribe, readKept, () => null);
+}
+
+// ---------------------------------------------------------------------------
+// The free trial on a phone with no account (D761).
+
+const TRIAL_KEY = 'prepenny-trial';
+export const TRIAL_DAYS = 30;
+const DAY_MS = 86_400_000;
+
+/** The moment PrePenny first showed this phone's own plan, noted once, by the phone's clock. */
+export function notePhoneTrial(now: number = Date.now()): void {
+  try {
+    if (localStorage.getItem(TRIAL_KEY) === null) localStorage.setItem(TRIAL_KEY, String(now));
+  } catch {
+    // Nothing kept: no trial is counted, so nothing is asked.
+  }
+}
+
+/** When the free trial on this phone ends, as a time, or null when it hasn't started. */
+export function phoneTrialEndsAt(): string | null {
+  try {
+    const first = Number(localStorage.getItem(TRIAL_KEY));
+    if (!Number.isSafeInteger(first) || first <= 0) return null;
+    return new Date(first + TRIAL_DAYS * DAY_MS).toISOString();
+  } catch {
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// When a change needs a subscription (D762).
+
+export type Limit =
+  /** The account's trial has ended, or its subscription has. */
+  | { readonly why: 'trial-ended' | 'ended'; readonly signedIn: true }
+  /** The trial on this phone, with no account, has ended. */
+  | { readonly why: 'phone-trial-ended'; readonly signedIn: false };
+
+const past = (moment: string | null, now: number) =>
+  moment !== null && Number.isFinite(Date.parse(moment)) && Date.parse(moment) <= now;
+
+/**
+ * Whether changes other than ticks, balance updates and spends ask to
+ * subscribe: never on the example, never before the account has said, and
+ * otherwise as the account last said, counting time passed since with no signal.
+ */
+export function limitOf(input: {
+  readonly billing: Billing | null;
+  readonly signedIn: boolean;
+  readonly isExample: boolean;
+  readonly now: number;
+  readonly phoneEndsAt: string | null;
+}): Limit | null {
+  const { billing, now } = input;
+  if (input.isExample) return null;
+  if (input.signedIn) {
+    if (billing === null) return null;
+    if (billing.access === 'ended') {
+      return { why: billing.hadOne ? 'ended' : 'trial-ended', signedIn: true };
+    }
+    if (billing.access === 'trial' && past(billing.endsAt, now)) {
+      return { why: 'trial-ended', signedIn: true };
+    }
+    if (billing.access !== 'trial' && past(billing.endsAt, now)) {
+      return { why: 'ended', signedIn: true };
+    }
+    return null;
+  }
+  if (past(input.phoneEndsAt, now)) return { why: 'phone-trial-ended', signedIn: false };
+  return null;
+}
+
+/** What still saves without a subscription: ticks, balance updates and spends (brief 8.7 test 7). */
+const ALWAYS_SAVES = new Set<RecordWrite['kind']>(['tick', 'balance-update', 'spend']);
+
+export function needsSubscription(writes: readonly RecordWrite[]): boolean {
+  return writes.some((write) => !ALWAYS_SAVES.has(write.kind));
+}
+
+// ---------------------------------------------------------------------------
+// Asking to subscribe, from any screen.
+
+export type AskReason = keyof typeof strings.billing.ask.titles;
+
+let asking: AskReason | null = null;
+const askListeners = new Set<() => void>();
+
+export function askToSubscribe(reason: AskReason): void {
+  asking = reason;
+  for (const listener of askListeners) listener();
+}
+
+export function stopAsking(): void {
+  asking = null;
+  for (const listener of askListeners) listener();
+}
+
+export function useAsking(): AskReason | null {
+  return useSyncExternalStore(
+    (listener) => {
+      askListeners.add(listener);
+      return () => askListeners.delete(listener);
+    },
+    () => asking,
+    () => null,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Words.
+
+/** "69p", or "£1.04" from £1 up. */
+export function weekWords(pence: number): string {
+  return pence < 100 ? t.pence(pence) : formatMoney(pence);
+}
+
+/** "£2.99 a month, about 69p a week" (brief 4.17). */
+export function priceWords(price: Price): string {
+  return t.price(
+    formatMoney(price.pence),
+    price.every,
+    weekWords(weeklyPence(price.pence, price.every)),
+  );
+}
+
+/** The lowest price, for "Subscribe from £2.99 a month, about 69p a week". */
+export function fromPrice(prices: readonly Price[]): Price | null {
+  const monthly = prices.filter((one) => one.every === 'month');
+  const all = monthly.length > 0 ? monthly : prices;
+  return all.reduce<Price | null>(
+    (lowest, one) => (lowest === null || one.pence < lowest.pence ? one : lowest),
+    null,
+  );
+}
+
+/** A moment as the UK calendar date it falls on: payments are at 9am UTC, always that UK day. */
+export function ukDate(moment: string | number): string {
+  const ms = typeof moment === 'number' ? moment * 1000 : Date.parse(moment);
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/London',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(ms));
+}
+
+export const dayWords = (moment: string | number) => formatDay(ukDate(moment), localToday());
+
+/** Days left until a moment, counting today: "24 days left", and 0 on the last day. */
+export function daysLeft(moment: string, now: number): number {
+  return Math.max(0, Math.ceil((Date.parse(moment) - now) / 86_400_000) - 1);
+}
+
+/** What happens if someone subscribes now, in words (D764), from the same rules as the server's. */
+export function firstPaymentWords(
+  price: Price,
+  day: number,
+  trialEndsAt: string | null,
+  now: number,
+): string {
+  const first: FirstPayment = firstPayment(
+    Math.floor(now / 1000),
+    trialEndsAt === null ? null : Math.floor(Date.parse(trialEndsAt) / 1000),
+    day,
+  );
+  const money = formatMoney(price.pence);
+  const nth = t.nth(day);
+  const date = dayWords(first.at);
+  if (first.how === 'free-until') {
+    return price.every === 'month'
+      ? t.sheet.freeUntil(date, money, nth)
+      : t.sheet.freeUntilYear(date, money);
+  }
+  if (first.how === 'today') {
+    return price.every === 'month' ? t.sheet.today(money, nth) : t.sheet.todayYear(money);
+  }
+  return price.every === 'month'
+    ? t.sheet.partNow(date, money, nth)
+    : t.sheet.partNowYear(date, money);
+}
+
+// ---------------------------------------------------------------------------
+// The billing function.
+
+export type Problem = keyof typeof strings.billing.problems;
+
+export type Done<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly problem: Problem };
+
+const KNOWN = new Set<string>(Object.keys(strings.billing.problems));
+
+export const problemWords = (problem: Problem) => strings.billing.problems[problem];
+
+/** Asks the billing function, as the person signed in on this phone. */
+export async function askBilling<T>(body: Record<string, unknown>): Promise<Done<T>> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return { ok: false, problem: 'offline' };
+  }
+  try {
+    const client = await signedInClient();
+    if (client === null) return { ok: false, problem: 'not-allowed' };
+    const { data, error } = await client.functions.invoke('billing', {
+      body,
+      headers: { 'x-prepenny-version': appVersion().database },
+    });
+    if (error !== null && error !== undefined) {
+      const context = (error as { context?: unknown }).context;
+      let code: unknown = null;
+      if (context instanceof Response) {
+        code = ((await context.json().catch(() => ({}))) as { problem?: unknown }).problem;
+      }
+      return {
+        ok: false,
+        problem: typeof code === 'string' && KNOWN.has(code) ? (code as Problem) : 'other',
+      };
+    }
+    return { ok: true, value: data as T };
+  } catch {
+    return {
+      ok: false,
+      problem: typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'other',
+    };
+  }
+}
+
+export interface DayChangeAnswer {
+  readonly from: number;
+  readonly to: number;
+  readonly days: number;
+  readonly extraPence: number;
+}
+
+/** Goes to a page on Stripe's own site: Checkout or the customer portal. */
+export function goTo(url: string): void {
+  window.location.assign(url);
+}

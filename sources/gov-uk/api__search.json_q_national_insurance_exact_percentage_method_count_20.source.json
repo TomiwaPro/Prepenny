@@ -2,6 +2,6 @@
   "source": "https://www.gov.uk/api/search.json?q=national+insurance+exact+percentage+method&count=20",
   "fetched_from": "https://www.gov.uk/api/search.json?q=national+insurance+exact+percentage+method&count=20",
   "content_type": "application/json",
-  "fetched_on": "2026-11-01",
-  "sha256": "02e60cafa5b64161ee20e7b252e1c3de2a22b9d9e5fbcb3ce047c03ac5bc0979"
+  "fetched_on": "2026-12-01",
+  "sha256": "1348c6a0996d3b59d6ae5ab91087f3fa1cf5c8a733a1db7ca540cd55de1d3dd3"
 }

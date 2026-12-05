@@ -4,14 +4,21 @@
 
 import { createHash } from 'node:crypto';
 import type { BrowserContext } from '@playwright/test';
-import { officialJson } from '../../../packages/engine/test/fixtures/holidays.ts';
+import { officialJson, officialSource } from '../../../packages/engine/test/fixtures/holidays.ts';
 import { sql } from './two-phones.ts';
 
 type Event = { title: string; date: string; notes: string; bunting: boolean };
 type GovUk = Record<string, { division?: string; events: Event[] }>;
 
+/** The day after the built-in copy was downloaded, so the site's list is always newer (D780). */
+function dayAfterBuiltIn(): string {
+  const day = new Date(`${officialSource.downloaded_on}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() + 1);
+  return day.toISOString().slice(0, 10);
+}
+
 /** The site's file: the built-in list with one-off bank holidays added in England and Wales. */
-export function siteList(extra: readonly string[], downloadedOn = '2026-10-30') {
+export function siteList(extra: readonly string[], downloadedOn = dayAfterBuiltIn()) {
   const list = structuredClone(officialJson) as GovUk;
   for (const date of extra) {
     list['england-and-wales']?.events.push({

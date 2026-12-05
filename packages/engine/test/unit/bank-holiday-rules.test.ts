@@ -11,7 +11,7 @@ import {
   type Nation,
   usualBankHolidays,
 } from '../../src/index.ts';
-import { official } from '../fixtures/holidays.ts';
+import { COVERED_YEARS, official } from '../fixtures/holidays.ts';
 
 const rules = (nation: Nation, year: number) =>
   usualBankHolidays(nation, year).map((holiday) => formatDate(holiday.day));
@@ -144,8 +144,10 @@ describe('the rules against the official list (D74)', () => {
       }
     }
 
-    // 3 nations × 2019 to 2028, so the comparison really ran.
-    expect(yearsCompared).toBe(30);
+    // Every year the list covers, at least 5, for all 3 nations, so the
+    // comparison really ran (D780).
+    expect(yearsCompared).toBe(NATIONS.length * COVERED_YEARS.length);
+    expect(COVERED_YEARS.length).toBeGreaterThanOrEqual(5);
     expect(differences.sort()).toEqual(expected.sort());
   });
 });

@@ -28,6 +28,7 @@ import { LeftNote } from './LeftNote.tsx';
 import { OfflineNote } from './Notes.tsx';
 import { PlanProvider, usePlanActions } from './PlanProvider.tsx';
 import { SupportFooter } from './SomethingWrong.tsx';
+import { SubscribeAsk } from './SubscribeAsk.tsx';
 import { TwoStepOffNotice } from './TwoStepOffNotice.tsx';
 import { UndoBar } from './UndoBar.tsx';
 import { UpdateNote } from './UpdateNote.tsx';
@@ -159,6 +160,7 @@ export function AppShell({ children }: { readonly children: ReactNode }) {
       <KeepInStep />
       <ClashSheet />
       <JoinRequestSheet />
+      <SubscribeAsk />
       <ChangedByProvider>
         <Column>{children}</Column>
       </ChangedByProvider>

@@ -232,6 +232,8 @@ export function SupportAccountView({ id }: { readonly id: string }) {
         <p className={styles.line}>{t.devices(account.devices)}</p>
       </section>
 
+      <BillingCard billing={account.billing} />
+
       <section
         className={styles.card}
         aria-labelledby="support-their-plan"
@@ -429,5 +431,52 @@ export function SupportAccountView({ id }: { readonly id: string }) {
         }}
       />
     </>
+  );
+}
+
+/** Their subscription (step 5b, D768): the plan type and its state, never a card. */
+function BillingCard({ billing }: { readonly billing: AccountDetail['billing'] }) {
+  const b = t.billing;
+  const sub = billing.subscription;
+  const trialOver = billing.trialEndsAt !== null && Date.parse(billing.trialEndsAt) <= Date.now();
+  return (
+    <section
+      className={styles.card}
+      aria-labelledby="support-billing"
+      data-testid="support-billing"
+    >
+      <h2 id="support-billing" className={styles.cardTitle}>
+        {b.heading}
+      </h2>
+      {billing.access === null ? null : (
+        <p className={styles.line}>{b.access[billing.access] ?? billing.access}</p>
+      )}
+      {billing.trialEndsAt === null ? null : (
+        <p className={styles.line}>
+          {(trialOver ? b.trialEnded : b.trialEnds)(dayOfMoment(billing.trialEndsAt))}
+        </p>
+      )}
+      {sub === null ? (
+        <p className={styles.line}>{b.none}</p>
+      ) : (
+        <>
+          <p className={styles.line}>{b.kind(b.kinds[sub.kind ?? ''] ?? '', sub.every ?? '')}</p>
+          {sub.status === null ? null : (
+            <p className={styles.line}>{b.states[sub.status] ?? sub.status}</p>
+          )}
+          {sub.endedAt !== null ? (
+            <p className={styles.line}>{b.ended(dayOfMoment(sub.endedAt))}</p>
+          ) : sub.endsAt !== null ? (
+            <p className={styles.line}>{b.ends(dayOfMoment(sub.endsAt))}</p>
+          ) : sub.periodEnd !== null ? (
+            <p className={styles.line}>{b.next(dayOfMoment(sub.periodEnd))}</p>
+          ) : null}
+          {sub.chargeDay === null ? null : (
+            <p className={styles.line}>{b.chargeDay(sub.chargeDay)}</p>
+          )}
+        </>
+      )}
+      <p className={styles.line}>{b.noCard}</p>
+    </section>
   );
 }

@@ -468,6 +468,13 @@ verify_jwt = false
 enabled = true
 verify_jwt = false
 
+# Step 5b (D760): Stripe's messages carry Stripe's signature, not a sign-in,
+# so the function checks each request itself: the signature for Stripe's, and
+# the person's own sign-in, through the database, for the phone's.
+[functions.billing]
+enabled = true
+verify_jwt = false
+
 [analytics]
 enabled = false
 port = 24327

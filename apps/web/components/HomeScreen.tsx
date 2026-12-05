@@ -34,6 +34,7 @@ import { MoneyHelp } from './MoneyHelp.tsx';
 import { PaymentList } from './PaymentList.tsx';
 import { isSamsExample, usePlan } from './PlanProvider.tsx';
 import { RowItem } from './RowItem.tsx';
+import { SubscribeNote } from './SubscribeNote.tsx';
 import { TotalsCard } from './TotalsCard.tsx';
 import { TourCard } from './TourCard.tsx';
 import { HOME_HEADING_ID } from './tour-heading.ts';
@@ -138,6 +139,8 @@ function Figures({
         }
       />
       <WhySheet open={why} {...lowestSheet} onClose={() => setWhy(false)} />
+      {/* Once the trial has ended, what still works and how to carry on planning (step 5b, D762). */}
+      <SubscribeNote />
       {/* Free help when the plan is short three pay periods running (D584), under the lowest point. */}
       <MoneyHelp today={home.today} shortRunning={home.shortRunning} />
       {/* The tour, offered once after setup, under the lowest point and the help card (D597). */}

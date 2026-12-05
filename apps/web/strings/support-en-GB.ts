@@ -219,6 +219,37 @@ export const supportStrings = {
       shared: 'Plan: shared with a partner',
       none: 'Plan: none in the account yet',
     } as Record<string, string>,
+    /** Their subscription (step 5b, D768): the plan type and its state, never a card. */
+    billing: {
+      heading: 'Subscription',
+      access: {
+        trial: 'Can plan: in the free trial',
+        own: 'Can plan: their own subscription',
+        partner: "Can plan: their partner's Couple subscription",
+        grace: 'Can plan: a Couple subscription still covers them after leaving',
+        ended: 'Can plan: no. They can still see the plan, update the balance and tick payments',
+      } as Record<string, string>,
+      trialEnds: (day: string) => `Free trial ends on ${day}`,
+      trialEnded: (day: string) => `Free trial ended on ${day}`,
+      none: 'No subscription',
+      kind: (kind: string, every: string) => `Plan type: ${kind}, paid every ${every}`,
+      kinds: { solo: 'Solo', couple: 'Couple' } as Record<string, string>,
+      states: {
+        trialing: 'State: subscribed, first payment still to come',
+        active: 'State: paid up',
+        past_due: "State: a payment didn't go through, and Stripe is trying again",
+        canceled: 'State: ended',
+        unpaid: 'State: ended, as payments stopped going through',
+        incomplete: 'State: the first payment never finished',
+        incomplete_expired: 'State: the first payment never finished',
+        paused: 'State: paused',
+      } as Record<string, string>,
+      next: (day: string) => `Next payment on ${day}`,
+      ends: (day: string) => `Cancelled: ends on ${day}`,
+      ended: (day: string) => `Ended on ${day}`,
+      chargeDay: (day: number) => `Paid on day ${day} of the month`,
+      noCard: 'PrePenny never has their card details. Stripe keeps them.',
+    },
     devices: (count: number) =>
       count === 0
         ? 'Not signed in anywhere now'

@@ -9,6 +9,16 @@ export const officialJson: unknown = list;
 export const officialSource = source;
 export const official = parseBankHolidayList(list);
 
+/**
+ * The years the built-in list covers in full (D76), from the list itself, so
+ * the tests hold whenever GOV.UK's list is downloaded again (D780).
+ */
+export const COVERED_YEARS: readonly number[] = [
+  ...official.nations['england-and-wales'].coveredYears,
+].sort((a, b) => a - b);
+/** The first year after the built-in list, which the rules give (D74). */
+export const YEAR_AFTER_LIST = (COVERED_YEARS.at(-1) ?? 0) + 1;
+
 export const englandAndWales = bankHolidayCalendar('england-and-wales', official);
 export const scotland = bankHolidayCalendar('scotland', official);
 export const northernIreland = bankHolidayCalendar('northern-ireland', official);

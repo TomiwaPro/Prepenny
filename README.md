@@ -1054,9 +1054,49 @@ What changed (D749 to D755): a budget spread across the days comes down day by d
 1. **Actions**, then **Database**: a green tick.
 2. Then `docs/TRY-PHASE-4.md`, Part B6.
 
+### AC. Step 5b: subscriptions, in Stripe's test mode
+
+What changed (D760 to D778): Solo and Couple, monthly or yearly, paid on Stripe's own pages and paid on a day of the month people choose, cancelled in two taps from **More**; the 30-day free trial, after which nothing is deleted and planning changes ask to subscribe; the prices in `supabase/prices.json`; a new server function, `billing`; and a new database change, `20261201100000_subscriptions.sql`. **Test mode only:** PrePenny refuses a live key, so nothing can take real money (D760).
+
+**What you need to set up:** a Stripe account in test mode, which needs no company, and two GitHub secrets. Nothing at Supabase, Cloudflare, Resend, Google or UptimeRobot. Menus change now and then, so a label may be slightly different from these. Keys only ever go into GitHub's secrets, never into a chat, a message or a file.
+
+These steps follow Stripe's own words as far as they could be checked: on 1 Dec 2026 the building computer couldn't open Stripe's documentation pages (its network doesn't allow them), so the key names, the webhook's signature and every API detail were checked against Stripe's own published code (its npm package, stripe 23.2.0), and the Dashboard's labels are from Stripe's Dashboard as it was in late 2026. If a label differs, look for the nearest one.
+
+**Before merging** (steps 1 to 7):
+
+1. Go to https://dashboard.stripe.com/register and make an account with your email address and a password. Confirm the email Stripe sends. When Stripe asks about your business, you can leave it for now: test mode works without it, and nothing in test mode can take real money. Don't activate payments yet.
+2. In the Dashboard, make sure you're in test mode: at the top it says **Test mode**, or the account menu at the top left shows a **Sandbox**. If it doesn't, switch: turn on **Test mode**, or in the account menu choose **Switch to sandbox** (or **Create sandbox**, name it `PrePenny test`, and open it). Everything from here is in test mode.
+3. Open **Developers** (bottom left, or the **Workbench** at the bottom of the screen), then **API keys**. Under **Standard keys**, find **Secret key**, starting `sk_test_`. Tap **Reveal test key** and copy it. The **Publishable key** isn't needed: no Stripe script runs in PrePenny.
+4. In GitHub, open the repository, **Settings**, **Secrets and variables**, **Actions**, then **New repository secret**. Name: `STRIPE_SECRET_KEY`. Secret: the key you copied, starting `sk_test_`. **Add secret**.
+5. Back in Stripe, **Developers** (or **Workbench**), then **Webhooks** (it may be called **Event destinations**). Tap **Add destination** (or **Add endpoint**).
+   - **Events from:** your account.
+   - **API version:** the newest one offered (PrePenny names `2026-11-18.endive` in every request; the newest is fine).
+   - **Events:** search for and tick exactly these three: `customer.subscription.created`, `customer.subscription.updated` and `customer.subscription.deleted`. Then **Continue**.
+   - **Destination type:** **Webhook endpoint**. **Continue**.
+   - **Endpoint URL:** `https://YOUR-PROJECT-REF.supabase.co/functions/v1/billing`, with your project's reference in place of `YOUR-PROJECT-REF`: it's the same as GitHub's `SUPABASE_PROJECT_REF` secret, and it's in the address of your project on supabase.com, `https://supabase.com/dashboard/project/YOUR-PROJECT-REF`. **Description:** `PrePenny billing`. Then **Create destination** (or **Add endpoint**).
+6. On the new destination's page, find **Signing secret**, starting `whsec_`. Tap **Reveal** and copy it.
+7. In GitHub, **New repository secret** again. Name: `STRIPE_WEBHOOK_SECRET`. Secret: the signing secret, starting `whsec_`. **Add secret**.
+
+Nothing needs setting up for Stripe's customer portal: PrePenny makes its own settings for it through Stripe's API, when the Database workflow runs.
+
+**After merging** (steps 8 to 10):
+
+8. The **Database** workflow runs by itself after the merge. Open **Actions**, then **Database**, then its newest run: a green tick. In **Change the real database**, the step **Stripe, in test mode** ends "Stripe's test keys are in the Vault, and the prices are in Stripe and the database (4 new in Stripe)." If it says the keys aren't both set, add the one it names (steps 4 and 7), then run it again: **Actions**, **Database**, **Run workflow**, keeping **Branch: main**, then **Run workflow**.
+9. In Stripe, **Product catalogue**: **PrePenny Solo** and **PrePenny Couple**, each with a monthly and a yearly price.
+10. Then `docs/TRY-PHASE-5.md`, step 5b.
+
+**If you merge before setting it up,** nothing breaks: the **Database** run gets a yellow warning saying the keys aren't set, and **Subscription** under **More** says "Subscribing isn't switched on yet." Do steps 1 to 7, then run **Database** by hand as in step 8.
+
+**Changing a price:** edit `supabase/prices.json` on GitHub (tap the file, then the pencil), change the amount in pounds, such as `"2.99"`, and commit it to a branch with a pull request, as for any change. Once it's merged, the Database workflow makes the new price in Stripe and gives it to the app; new subscribers pay it, and everyone already subscribed keeps the price they're on (D763). There's no VAT on prices while PrePenny isn't VAT-registered (D753).
+
+**Stripe's fees** (from Stripe's UK pricing page, read on 27 Nov 2026, D748): no monthly fee; "1.5% + 20p for standard UK cards", and Stripe Billing "0.7% of Billing volume": about 27p of a £2.99 month. Test mode costs nothing.
+
 ## Bank holidays
 
-The engine's copy of the UK bank holiday list is `packages/engine/data/bank-holidays.json`, downloaded unchanged from https://www.gov.uk/bank-holidays.json by the **Bank holidays** workflow on GitHub. The file beside it, `bank-holidays.source.json`, says where it came from and when. It's built into PrePenny, so a phone with no signal still knows the bank holidays. To get a fresh copy, open **Actions**, then **Bank holidays**, then **Run workflow** on your branch. It only saves a new commit if the list has changed. A pull request gets one by itself when it's marked ready.
+The engine's copy of the UK bank holiday list is `packages/engine/data/bank-holidays.json`, downloaded unchanged from https://www.gov.uk/bank-holidays.json by the **Bank holidays** workflow on GitHub. The file beside it, `bank-holidays.source.json`, says where it came from and when. It's built into PrePenny, so a phone with no signal still knows the bank holidays. Every Monday morning, when GOV.UK's list is different from the one on main, the workflow saves it on a branch of its own, `bank-holidays/gov-uk`, opens a pull request called "Update the bank holiday list from GOV.UK" (or brings the one already open up to date), and starts that pull request's checks itself. Merge it once they pass, as any other. It never adds anything to anyone else's pull request (D779).
+
+- **If GitHub doesn't let it open the pull request,** the Monday run has a yellow warning, "Pull request not opened", with a link: tap it, then **Create pull request**. To let it open them itself: **Settings**, **Actions**, **General**, then under **Workflow permissions**, tick **Allow GitHub Actions to create and approve pull requests**, and **Save**. None of PrePenny's workflows approves anything.
+- **A pull request it opened** may also show a **Check** and a **Deploy** marked "action required", as GitHub holds the usual runs for a pull request its own key opens. They can be left alone. The **Check** it starts itself runs every test, end to end too, and that's the one to look at.
 
 Since step 4c (D537), phones also fetch the newest list from PrePenny's own site, https://prepenny.co.uk/bank-holidays.json, once a week. Every Monday morning the **Bank holidays** workflow compares GOV.UK's list with that one, and when GOV.UK's has changed, puts the live app online again with it, the same commit that's live, so a new bank holiday reaches people's phones within about a week with no update to PrePenny. Every time the live app is put online, it gets GOV.UK's newest list too. Each plan keeps the list it uses, so both phones in a shared plan always agree (D536).
 

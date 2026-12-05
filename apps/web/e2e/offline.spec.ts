@@ -36,6 +36,8 @@ const SCREENS = [
   { path: '/app/home-screen/', heading: 'Add to home screen', shows: 'Open as Web App' },
   // Reminders (step 4e): with no signal, signed out, what they need first.
   { path: '/app/reminders/', heading: 'Reminders', shows: strings.reminders.signedOut },
+  // Subscription (step 5b): on the example, what it says there.
+  { path: '/app/subscription/', heading: 'Subscription', shows: strings.billing.onExample },
   { path: '/pay-calculator/', heading: 'Take-home pay calculator', shows: '1257L' },
   { path: '/sign-in/', heading: 'Sign in', shows: strings.signIn.signInPurpose },
   {

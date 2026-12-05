@@ -931,6 +931,8 @@ export const strings = {
     'patterns-differ':
       'The pay pattern has changed part of the way along. Choose every payday from now.',
     'nothing-to-undo': "There's nothing to undo.",
+    /** The server refused a change made once the trial had ended (step 5b, D762). */
+    subscribe: "This change wasn't saved: changing your plan needs a subscription.",
     'not-last-change':
       'A newer change has been made since, so this one can no longer be undone here.',
     'not-ready': 'Your plan is still being worked out. Try again in a moment.',
@@ -2383,6 +2385,219 @@ export const strings = {
    * and the words of each notification, worked out on the server when it's
    * due (lib/reminders.ts).
    */
+  /**
+   * Subscriptions (step 5b, brief 4.17, D760 to D772): the free trial, Solo
+   * and Couple, paying on Stripe's own pages, the day of the month, and
+   * cancelling in two taps. Prices always say what they are in weeks too,
+   * and carry no VAT words while PrePenny isn't VAT-registered (D25, D753).
+   */
+  billing: {
+    /** "1st", "2nd", "3rd", "4th", "21st", "22nd". */
+    nth: (day: number) => {
+      const last = day % 10;
+      const teen = day % 100 >= 11 && day % 100 <= 13;
+      const end = teen ? 'th' : last === 1 ? 'st' : last === 2 ? 'nd' : last === 3 ? 'rd' : 'th';
+      return `${day}${end}`;
+    },
+    kinds: { solo: 'Solo', couple: 'Couple' },
+    /** "£2.99 a month, about 69p a week" (brief 4.17). */
+    price: (money: string, every: 'month' | 'year', weekly: string) =>
+      `${money} a ${every}, about ${weekly} a week`,
+    /** A week's share under £1: "69p". */
+    pence: (pence: number) => `${pence}p`,
+
+    /** The card on More. */
+    more: {
+      heading: 'Subscription',
+      link: 'Subscription',
+      trialDays: (days: number) =>
+        days <= 0
+          ? 'Free trial: ends today'
+          : `Free trial: ${days} ${days === 1 ? 'day' : 'days'} left`,
+      trialEnded: 'Free trial ended',
+      phoneTrialDays: (days: number) =>
+        days <= 0
+          ? 'Free trial on this phone: ends today'
+          : `Free trial on this phone: ${days} ${days === 1 ? 'day' : 'days'} left`,
+      own: (kind: string, money: string, every: 'month' | 'year') => `${kind}, ${money} a ${every}`,
+      ends: (kind: string, date: string) => `${kind} ends on ${date}`,
+      partner: (name: string) => `Covered by ${name}'s Couple subscription`,
+      covered: (date: string) => `Covered until ${date}`,
+      ended: 'Subscription ended',
+      paymentFailed: "Last payment didn't go through",
+      cancel: 'Cancel my subscription',
+    },
+
+    /** The Subscription screen, under More. */
+    heading: 'Subscription',
+    purpose: 'What you pay for PrePenny, and when.',
+    back: 'Back to More',
+    yours: 'Your subscription',
+    trialLeft: (days: number, date: string) =>
+      days <= 0
+        ? `Your free trial ends today, ${date}.`
+        : `Free trial: ${days} ${days === 1 ? 'day' : 'days'} left, until ${date}.`,
+    trialLine: 'Everything works until then. No card needed.',
+    phoneTrialLeft: (days: number, date: string) =>
+      days <= 0
+        ? `Your free trial on this phone ends today, ${date}.`
+        : `Free trial on this phone: ${days} ${days === 1 ? 'day' : 'days'} left, until ${date}.`,
+    trialEnded: (date: string) => `Your free trial ended on ${date}.`,
+    trialEndedNoDate: 'Your free trial has ended.',
+    phoneTrialEnded: 'Your free trial on this phone has ended.',
+    subscriptionEnded: 'Your subscription has ended.',
+    stillWorks:
+      'Nothing has been deleted. You can still see your plan, update your balance, tick payments and see warnings.',
+    toChange: 'To add or change payments, share your plan or use What if, subscribe.',
+    ownLine: (kind: string, price: string) => `${kind}, ${price}.`,
+    coversYouAnd: (name: string) => `It covers you and ${name}.`,
+    coversTwo: 'It covers you and the person you share your plan with.',
+    next: (money: string, date: string) => `Next payment: ${money} on ${date}.`,
+    nextWithExtra: (money: string, date: string, price: string, extra: string) =>
+      `Next payment: ${money} on ${date}: ${price}, and ${extra} for the days to your new payment day.`,
+    firstFree: (date: string) => `No payment until ${date}, when your free trial has ended.`,
+    paidOn: (nth: string) => `Paid on the ${nth} of each month.`,
+    paidYearly: 'Paid once a year.',
+    endsOn: (kind: string, date: string) => `${kind} ends on ${date}. You won't pay again.`,
+    untilThen: 'Until then, everything works.',
+    keep: 'Keep my subscription',
+    kept: (kind: string) => `${kind} carries on. Nothing else has changed.`,
+    cancelled: (kind: string, date: string) => `Cancelled. ${kind} ends on ${date}.`,
+    cancelledNow: (kind: string) => `Cancelled. ${kind} has stopped.`,
+    paymentFailed:
+      "Your last payment didn't go through. Stripe will try again. Update your card to keep your subscription.",
+    updateCard: 'Update your card',
+    partner: (name: string) => `${name}'s Couple subscription covers you.`,
+    partnerEnds: (date: string) => `It ends on ${date}.`,
+    grace: (date: string) => `A Couple subscription covers you until ${date}.`,
+    graceAfter: 'After that, subscribe to keep adding and changing payments.',
+    payingTwice: (name: string) =>
+      `${name}'s Couple subscription covers you too, so you don't need your own. You can cancel yours.`,
+    soloInShared: (name: string, price: string) =>
+      `Your Solo covers you only. Couple covers you and ${name} for ${price}.`,
+    changeInStripe: 'Change to Couple',
+    changeDay: 'Change the day you pay',
+    portal: 'Update your card or see receipts',
+    subscribe: 'Subscribe',
+    neverSeesCard: "Payments are on Stripe's own page. PrePenny never sees your card.",
+    signInFirst: 'To subscribe, sign up or sign in first. Your plan comes with you.',
+    signIn: 'Sign up or sign in',
+    notSetUp: "Subscribing isn't switched on yet.",
+    onExample: 'This is the example plan. Go back to your own plan to subscribe.',
+    waiting: 'Waiting for Stripe to say your payment went through.',
+    welcome: (kind: string) => `You've subscribed to ${kind}.`,
+    notPaid: "You didn't subscribe. Nothing was paid.",
+    stillWaiting:
+      "Stripe hasn't said yet. If you paid, it will show here soon. Nothing is paid twice.",
+    loading: 'Finding your subscription.',
+
+    /** Subscribing: the sheet. */
+    sheet: {
+      title: 'Subscribe',
+      intro: "Choose what suits you. You pay on Stripe's own page.",
+      who: "Who's it for?",
+      solo: 'Solo: just me',
+      couple: 'Couple: two of us, one plan',
+      coupleHint: 'One payment for a shared plan.',
+      often: 'How often do you want to pay?',
+      month: (price: string) => `Every month: ${price}`,
+      year: (price: string) => `Every year: ${price}`,
+      monthPrice: (money: string, weekly: string) => `${money}, about ${weekly} a week`,
+      day: 'Which day of the month?',
+      dayHint: "Choose a day just after you're paid.",
+      dayOption: (nth: string) => `The ${nth}`,
+      freeUntil: (date: string, money: string, nth: string) =>
+        `No payment until ${date}. Then ${money} on the ${nth} of each month.`,
+      freeUntilYear: (date: string, money: string) =>
+        `No payment until ${date}. Then ${money} on that day each year.`,
+      today: (money: string, nth: string) => `${money} today, then on the ${nth} of each month.`,
+      todayYear: (money: string) => `${money} today, then on the same day each year.`,
+      partNow: (date: string, money: string, nth: string) =>
+        `Today, a part payment for the days until ${date}. Stripe shows it before you pay. Then ${money} on the ${nth} of each month.`,
+      partNowYear: (date: string, money: string) =>
+        `Today, a part payment for the days until ${date}. Stripe shows it before you pay. Then ${money} on that day each year.`,
+      go: 'Continue to Stripe',
+      going: 'Opening Stripe',
+      stripeLine: 'Stripe is a payment company. PrePenny never sees your card.',
+    },
+
+    /** Cancelling: the second tap (brief 4.17, 8.7 test 8). */
+    cancel: {
+      title: 'Cancel your subscription?',
+      intro: (kind: string, date: string) =>
+        `${kind} stops on ${date}, and you won't pay again. Until then, everything works.`,
+      /** After a payment that didn't go through: it stops now, and Stripe stops trying. */
+      introNow: (kind: string) =>
+        `${kind} stops now. Stripe stops trying to take the payment that didn't go through, and you won't pay again.`,
+      nothingDeleted:
+        'Nothing in your plan is deleted. After that, you can still see your plan, update your balance and tick payments.',
+      yes: 'Yes, cancel it',
+      no: 'Keep my subscription',
+    },
+
+    /** Changing the day of the month (D764). */
+    day: {
+      title: 'Change the day you pay',
+      intro: "Choose a day just after you're paid.",
+      moves: (from: string, to: string) => `Your next payment moves from ${from} to ${to}.`,
+      movesFirst: (from: string, to: string) => `Your first payment moves from ${from} to ${to}.`,
+      extra: (money: string, price: string, extra: string, days: number) =>
+        `That payment is ${money}: ${price}, and ${extra} for the ${days} ${days === 1 ? 'day' : 'days'} in between.`,
+      /** Changed a second time before paying: the days added before are in it too (D764). */
+      extraAll: (money: string, price: string, extra: string) =>
+        `That payment is ${money}: ${price}, and ${extra} for all the days in between.`,
+      afterThat: (money: string, nth: string) => `Then ${money} on the ${nth} of each month.`,
+      afterThatYear: (money: string) => `Then ${money} on that day each year.`,
+      same: (nth: string) => `You already pay on the ${nth}.`,
+      working: 'Working out what changes.',
+      save: 'Save',
+      saved: (nth: string) => `You'll pay on the ${nth} from now on.`,
+    },
+
+    /** Why a request to Stripe didn't work. */
+    problems: {
+      offline: "You're offline. Try again when you have a signal.",
+      'not-set-up': "Subscribing isn't switched on yet.",
+      already: 'You already have a subscription.',
+      'no-subscription': "You don't have a subscription to change.",
+      'no-customer': "There's nothing in Stripe for you yet. Subscribe first.",
+      cancelled: 'Your subscription is cancelled, so there are no more payments to move.',
+      'payment-failed': "Update your card first: your last payment didn't go through.",
+      'update-needed': 'PrePenny is updating. Try again in a moment.',
+      'not-allowed': 'Sign in again, then try again.',
+      other:
+        "Stripe can't be reached right now. Nothing was paid or changed. Try again in a few minutes.",
+    },
+
+    /** Asked to subscribe, when a change needs a subscription (brief 4.17, 8.7 test 7). */
+    ask: {
+      titles: {
+        change: 'Subscribe to change your plan',
+        share: 'Subscribe to share your plan',
+        'what-if': 'Subscribe to use What if',
+        import: 'Subscribe to import a backup',
+      },
+      from: (price: string) => `Subscribe from ${price}.`,
+      noPrice: 'Subscribe to carry on planning.',
+      signUpFrom: (price: string) => `Sign up, then subscribe from ${price}.`,
+      signUp: 'Sign up, then subscribe.',
+      see: 'See how to subscribe',
+      notNow: 'Not now',
+    },
+
+    /** On Home, under the lowest point, once the trial has ended. */
+    home: {
+      ended: 'Your free trial has ended.',
+      subscriptionEnded: 'Your subscription has ended.',
+      line: 'You can still update your balance and tick payments. To change your plan, subscribe.',
+      see: 'See how to subscribe',
+    },
+
+    /** In What if, and in a payment's sheet, once the trial has ended. */
+    whatIfNeeds: 'What if needs a subscription.',
+    changeNeeds: 'Changing payments needs a subscription. You can still mark it as paid.',
+  },
+
   reminders: {
     heading: 'Reminders',
     purpose: 'Notifications on this phone, so you know before it happens.',
@@ -2713,6 +2928,9 @@ export const strings = {
         "The shared plan's bank holidays have just changed. Read what they are now, then bring your plan in.",
       couldNotMove:
         "This phone's plan couldn't be brought in, so nothing has changed. Write to hello@prepenny.co.uk and we'll look into it.",
+      /** Bringing it in adds to the shared plan, so after the free trial it needs a subscription (D778). */
+      needsSubscription:
+        "Bringing this phone's plan in adds to your shared plan, so it needs a subscription. Nothing has changed. To keep this phone's plan for now, sign out: it stays on this phone.",
     },
     keepSavedTitle: 'Keep your saved plan',
     keepSavedIntro: "The plan on this phone will be removed. This can't be undone.",

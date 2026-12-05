@@ -8,6 +8,7 @@ import { RemindersCard } from '../../../components/RemindersCard.tsx';
 import { SecurityCard } from '../../../components/SecurityCard.tsx';
 import { SimplePage } from '../../../components/SimplePage.tsx';
 import { StartAgain } from '../../../components/StartAgain.tsx';
+import { SubscriptionCard } from '../../../components/SubscriptionCard.tsx';
 import { YourDataCard } from '../../../components/YourDataCard.tsx';
 import { strings } from '../../../strings/en-GB.ts';
 
@@ -18,6 +19,7 @@ export default function MorePage() {
     <SimplePage heading={strings.more.heading} purpose={strings.more.purpose}>
       <MoreLinks />
       <AccountCard />
+      <SubscriptionCard />
       <RemindersCard />
       <SecurityCard />
       <YourDataCard />

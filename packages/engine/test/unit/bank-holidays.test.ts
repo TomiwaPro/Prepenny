@@ -14,14 +14,17 @@ import {
   NATIONS,
   parseBankHolidayList,
   parseDate,
+  usualBankHolidays,
 } from '../../src/index.ts';
 import {
+  COVERED_YEARS,
   englandAndWales,
   northernIreland,
   official,
   officialJson,
   officialSource,
   scotland,
+  YEAR_AFTER_LIST,
 } from '../fixtures/holidays.ts';
 
 const d = (text: string) => parseDate(text);
@@ -36,11 +39,15 @@ describe('the built-in copy of the official list', () => {
     expect(createHash('sha256').update(bytes).digest('hex')).toBe(officialSource.sha256);
   });
 
-  it('has all three nations and covers 2019 to 2028 in full (D76)', () => {
+  it('has all three nations, covering the same years in full, one after another, 2026 and 2027 among them (D76, D780)', () => {
     for (const nation of NATIONS) {
-      const covered = [...official.nations[nation].coveredYears].sort();
-      expect(covered, nation).toEqual([2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027, 2028]);
+      const covered = [...official.nations[nation].coveredYears].sort((a, b) => a - b);
+      expect(covered, nation).toEqual(COVERED_YEARS);
     }
+    const first = COVERED_YEARS[0] ?? 0;
+    expect(COVERED_YEARS).toEqual(COVERED_YEARS.map((_, index) => first + index));
+    expect(COVERED_YEARS.length).toBeGreaterThanOrEqual(5);
+    expect(COVERED_YEARS).toEqual(expect.arrayContaining([2026, 2027]));
   });
 
   it('is refused when it is not in the GOV.UK shape', () => {
@@ -111,11 +118,23 @@ describe("each nation's own bank holidays", () => {
   });
 
   it('uses the official list for the years it covers and the rules after that (D74)', () => {
+    const first = COVERED_YEARS[0] ?? 0;
     expect(englandAndWales.sourceFor(2026)).toBe('official');
-    expect(englandAndWales.sourceFor(2028)).toBe('official');
-    expect(englandAndWales.sourceFor(2029)).toBe('rules');
-    expect(englandAndWales.sourceFor(2018)).toBe('rules');
+    expect(englandAndWales.sourceFor(first)).toBe('official');
+    expect(englandAndWales.sourceFor(YEAR_AFTER_LIST - 1)).toBe('official');
+    expect(englandAndWales.sourceFor(YEAR_AFTER_LIST)).toBe('rules');
+    expect(englandAndWales.sourceFor(first - 1)).toBe('rules');
+    // The year after the list is exactly what the rules give.
+    expect(datesIn(englandAndWales, YEAR_AFTER_LIST)).toEqual(
+      usualBankHolidays('england-and-wales', YEAR_AFTER_LIST).map((holiday) =>
+        formatDate(holiday.day),
+      ),
+    );
     // 2029 from the rules: Easter Sunday is 1 Apr, Christmas Day is a Tuesday.
+    // GOV.UK's list gives the same days, once it covers 2029.
+    expect(
+      usualBankHolidays('england-and-wales', 2029).map((holiday) => formatDate(holiday.day)),
+    ).toEqual(datesIn(englandAndWales, 2029));
     expect(datesIn(englandAndWales, 2029)).toEqual([
       '2029-01-01',
       '2029-03-30',

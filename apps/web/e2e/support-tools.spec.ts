@@ -587,6 +587,24 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(page.getByTestId('support-account')).toContainText(t.twoStepOn);
       await expect(page.getByTestId('support-account')).toContainText(t.backup(backup));
       await expect(page.getByTestId('support-account')).toContainText(t.plans.none ?? '');
+      // Their subscription (step 5b, D768): the plan type and its state, never a card.
+      const billing = page.getByTestId('support-billing');
+      await expect(billing).toContainText(t.billing.access.trial ?? '');
+      await expect(billing).toContainText(t.billing.none);
+      await expect(billing).toContainText(t.billing.noCard);
+      const stamp = Date.now().toString(36);
+      sql(
+        `insert into public.people (id) values (${quoted(alexId)}) on conflict (id) do nothing;
+         insert into app.billing_customers (person_id, customer) values (${quoted(alexId)}, 'cus_alex${stamp}');
+         insert into app.subscriptions (id, person_id, kind, every, status, pence, period_end, charge_day, stripe_at)
+         values ('sub_alex${stamp}', ${quoted(alexId)}, 'solo', 'month', 'active', 299, now() + interval '20 days', 1, 1)`,
+      );
+      await page.reload();
+      await expect(billing).toContainText(t.billing.access.own ?? '');
+      await expect(billing).toContainText(t.billing.kind('Solo', 'month'));
+      await expect(billing).toContainText(t.billing.states.active ?? '');
+      await expect(billing).toContainText(t.billing.chargeDay(1));
+      await expect(billing).not.toContainText(/\b\d{4}\b.*\b\d{4}\b|visa|mastercard|expires/i);
       await checkView(page, 'account');
 
       // Sign out everywhere.

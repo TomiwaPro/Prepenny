@@ -800,10 +800,15 @@ export function SignInScreen() {
             setProblem(t.shared.nationChanged);
           } else {
             setProblem(
-              brought.problem === 'could-not-move' ? t.shared.couldNotMove : t.couldNotKeep,
+              brought.problem === 'subscribe'
+                ? t.shared.needsSubscription
+                : brought.problem === 'could-not-move'
+                  ? t.shared.couldNotMove
+                  : t.couldNotKeep,
             );
           }
-          return { ok: false, code: 'not-ready' };
+          // The sheet says why in a line of its own (D778).
+          return { ok: false, code: brought.problem === 'subscribe' ? 'subscribe' : 'not-ready' };
         }}
         onClose={(changed) => {
           setConfirming(false);

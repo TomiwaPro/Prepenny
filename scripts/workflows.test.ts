@@ -172,8 +172,88 @@ for (const name of ['deploy.yml', 'database.yml']) {
       /workflow_run:\n {4}workflows: \[Check\]\n {4}types: \[completed\]\n {4}branches: \[main\]/,
     );
     assert.match(text, /github\.event\.workflow_run\.conclusion == 'success'/);
+    // Never after a run started by hand on another branch (D779).
+    assert.match(
+      text,
+      /github\.event\.workflow_run\.conclusion == 'success' && github\.event\.workflow_run\.event == 'push'/,
+    );
   });
 }
+
+// Step 5b (D779): the Bank holidays workflow once pushed GOV.UK's new list
+// onto each pull request marked ready. GitHub held that commit's checks as
+// "action required", so the pull request's newest commit had none. A
+// workflow's commit, made with its own key, never starts the checks by
+// itself, so no workflow pushes onto a pull request as it opens or becomes
+// ready, and each one that pushes starts the Check workflow on the branch
+// it pushed to.
+
+/** The workflow's `on:` block. */
+function triggersOf(text: string): string {
+  const start = text.indexOf('\non:\n');
+  assert.ok(start >= 0, 'it has an on: block');
+  const end = text.slice(start + 5).search(/\n[a-z]/);
+  return text.slice(start, start + 5 + end);
+}
+
+test('check.yml can be started by hand, as the workflows that push start it', () => {
+  const text = readFileSync(join(folder, 'check.yml'), 'utf8');
+  assert.match(triggersOf(text), /\n {2}workflow_dispatch:\n/);
+});
+
+const pushing = workflows.filter((name) =>
+  /git push /.test(readFileSync(join(folder, name), 'utf8')),
+);
+
+test('some workflows push commits, so there is something to check', () => {
+  assert.deepEqual(pushing.sort(), ['bank-holidays.yml', 'fetch-sources.yml']);
+});
+
+for (const name of pushing) {
+  test(`${name} pushes on no pull request event, and starts the checks on every branch it pushes to`, () => {
+    const text = readFileSync(join(folder, name), 'utf8');
+    assert.doesNotMatch(triggersOf(text), /pull_request/);
+    assert.doesNotMatch(text, /github\.head_ref/);
+    const pushes = [...text.matchAll(/git push [^\n]*"[^"\n]*\$BRANCH"/g)];
+    assert.equal(
+      pushes.length,
+      [...text.matchAll(/git push /g)].length,
+      'every push is to $BRANCH',
+    );
+    for (const push of pushes) {
+      const after = text.slice(push.index);
+      const started = after.indexOf('gh workflow run check.yml --repo "$REPO" --ref "$BRANCH"');
+      assert.ok(started > 0, 'the Check workflow is started after the push');
+      assert.ok(
+        started < after.indexOf('\n      - name: ') || after.indexOf('\n      - name: ') < 0,
+        'in the same step as the push',
+      );
+    }
+    assert.match(text, /\n {2,6}actions: write\n/);
+  });
+}
+
+test('bank-holidays.yml keeps the built-in list on a branch and pull request of its own, made from main', () => {
+  const text = readFileSync(join(folder, 'bank-holidays.yml'), 'utf8');
+  const job = text.slice(
+    text.indexOf('\n  update-the-built-in-list:\n'),
+    text.indexOf('\n  keep-the-site-up-to-date:\n'),
+  );
+  assert.ok(job.length > 0, 'bank-holidays.yml has the job');
+  assert.match(
+    job,
+    /github\.event_name == 'schedule' \|\|\n {6}\(github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main'\)/,
+  );
+  assert.match(job, /\n {6}BRANCH: bank-holidays\/gov-uk\n/);
+  assert.match(job, /\n {10}ref: main\n/);
+  assert.match(job, /git push --force origin "HEAD:refs\/heads\/\$BRANCH"/);
+  assert.match(job, /gh api "repos\/\$REPO\/pulls\?state=open&base=main&head=\$OWNER:\$BRANCH"/);
+  assert.match(
+    job,
+    /gh api --method POST "repos\/\$REPO\/pulls" \\\n\s+-f base=main -f head="\$BRANCH"/,
+  );
+  assert.match(job, /\n {6}pull-requests: write\n/);
+});
 
 // Step 4b (D528): Dependabot's list is sent from main only, and only its
 // one job may write, never the whole workflow.
@@ -236,13 +316,13 @@ test('deploy.yml previews a draft only when it has the "preview" label', () => {
 
 // Found in step 4b (D535): an edit to the building-block step once cut off
 // the rest of check.yml, and with it the end-to-end tests on every push.
-test('check.yml runs the end-to-end tests on main and on a ready pull request, after its first job', () => {
+test('check.yml runs the end-to-end tests on main, on a ready pull request and when started by hand, after its first job', () => {
   const text = readFileSync(join(folder, 'check.yml'), 'utf8');
   const job = text.slice(text.indexOf('\n  end-to-end:\n'));
   assert.ok(job.length < text.length, 'check.yml has its end-to-end job');
   assert.match(
     job,
-    /\n {4}if: github\.event_name == 'push' \|\| github\.event\.pull_request\.draft == false\n/,
+    /\n {4}if: github\.event_name == 'push' \|\| github\.event_name == 'workflow_dispatch' \|\| github\.event\.pull_request\.draft == false\n/,
   );
   assert.match(job, /\n {4}uses: \.\/\.github\/workflows\/end-to-end\.yml\n/);
   assert.ok(
@@ -319,6 +399,43 @@ test('database.yml builds the reminders function, puts it online and tells the d
   assert.match(step(address), /parameters: \[\$address\]/);
   assert.match(step(address), /exit 1/);
   for (const at of [build, online, address]) {
+    assert.match(step(at), /if: steps\.supabase\.outputs\.ready == 'true'\n/);
+  }
+});
+
+// Step 5b (D760, D763): the billing function goes online after the database
+// changes, the database is told its address, and Stripe's keys go into the
+// Vault as parameters, test keys only, before the prices are put into Stripe
+// and then given to the database. Missing keys are a warning, never a stop.
+test("database.yml puts the billing function online, then Stripe's test keys and the prices", () => {
+  const text = readFileSync(join(folder, 'database.yml'), 'utf8');
+  const changes = text.indexOf('- name: Change the real database');
+  const online = text.indexOf('- name: Put the billing function online');
+  const address = text.indexOf('- name: Tell the database where the billing function is');
+  const stripe = text.indexOf('- name: Stripe, in test mode');
+  assert.ok(changes >= 0 && online > changes && address > online && stripe > address);
+  const step = (at: number) => text.slice(at, text.indexOf('\n      - name:', at + 1));
+  assert.match(
+    step(online),
+    /supabase functions deploy billing --project-ref "\$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api/,
+  );
+  assert.match(step(address), /select app\.billing_address\(\$1\)/);
+  assert.match(step(address), /parameters: \[\$address\]/);
+  const keys = step(stripe);
+  assert.match(keys, /STRIPE_SECRET_KEY: \$\{\{ secrets\.STRIPE_SECRET_KEY \}\}/);
+  assert.match(keys, /STRIPE_WEBHOOK_SECRET: \$\{\{ secrets\.STRIPE_WEBHOOK_SECRET \}\}/);
+  assert.match(keys, /\^\(sk\|rk\)_test_/, 'a live key stops the run');
+  assert.match(
+    keys,
+    /select app\.use_stripe\(\$1, \$2\) as stripe", parameters: \[\$key, \$secret\]/,
+  );
+  assert.match(keys, /node scripts\/stripe-prices\.ts/);
+  assert.match(keys, /select app\.set_prices\(\$1::jsonb, \$2\)/);
+  assert.ok(keys.indexOf('select app.use_stripe') < keys.indexOf('node scripts/stripe-prices.ts'));
+  assert.ok(keys.indexOf('node scripts/stripe-prices.ts') < keys.indexOf('select app.set_prices'));
+  assert.match(keys, /::warning title=Stripe::[^\n]*\n\s+exit 0/);
+  assert.doesNotMatch(keys, /echo[^\n]*\$STRIPE_SECRET_KEY/, 'the key is never printed');
+  for (const at of [online, address, stripe]) {
     assert.match(step(at), /if: steps\.supabase\.outputs\.ready == 'true'\n/);
   }
 });

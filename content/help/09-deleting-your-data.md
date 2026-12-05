@@ -16,6 +16,8 @@ You can delete your account and every bit of your plan at any time, from **More*
 
 Your plan, with every account, payment, debt, budget and savings goal, and its history. Your signed-in devices, your backup email, your two-step sign-in and your sign-in itself. Your other phones remove everything of yours within a minute. An email tells you it's done.
 
+If you subscribe, your subscription stops straight away, and Stripe is asked to forget you, so you're never charged again.
+
 It's deleted from PrePenny straight away. Copies in PrePenny's backups, and in the records of the services that run it, are gone within 30 days.
 
 ## In a shared plan

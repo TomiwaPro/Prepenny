@@ -3,7 +3,7 @@
 Decisions made since the brief (`docs/BRIEF.md`). Where this file and the brief disagree, this file wins. Where `docs/VOICE.md` or `docs/DESIGN.md` is stricter than the brief, they win too (D36).
 
 D1 to D26 were agreed by the owner on 27 Oct 2026, before any code was written. D27 to D37 were agreed on 27 Oct 2026 as well, answering the questions left in `PLAN.md`. D38 to D74 were agreed on 27 Oct 2026 too: D38 to D58 are the proposals in `docs/ARCHITECTURE.md`, D59 to D68 answer the Phase 0 questions, and D69 to D74 come from the owner's review of the plan. D75 to D78 were decided while building step 1a, on 29 Oct 2026, and the owner confirmed D75 and D78 the same day. D79 to D85 were decided while building step 1b, on 29 Oct 2026, and the owner confirmed D79 and D81 to D84 the same day. D86 comes from the owner's review of step 1b, on 29 Oct 2026. D87 to D95 were decided while building step 1c, on 29 Oct 2026. D96 and D97 come from the owner's review of step 1c, on 29 Oct 2026, when the owner also confirmed D90 and D92. D98 to D103 were decided while building step 1d, on 29 Oct 2026; D101's minimum rule was set out by the owner. D104 to D106 come from the owner's review of step 1d, on 1 Nov 2026, when the owner also confirmed D98 to D103. D107 to D115 were decided while building step 1e, on 1 Nov 2026. D116 to D119 come from the owner's review of step 1e, on 1 Nov 2026. D120 was agreed by the owner while step 1f was being built, on 1 Nov 2026, and D121 to D128 were decided while building step 1f, the same day. D129 to D133 come from the owner's review of step 1f, on 3 Nov 2026, and D134 to D141 were decided while building step 1g, the same day. D142 to D148 come from the owner's review of step 1g, on 3 Nov 2026, and D149 to D157 were decided while building step 2a, the same day. D158 to D163 come from the owner's review of step 2a, on 3 Nov 2026, and D164 to D175 were decided while building step 2b, the same day. D176 to D182 come from the owner's review of step 2b, on 3 Nov 2026, and D183 to D189 were decided while building step 2c, the same day. D190 to D195 come from the owner's review of step 2c, on 3 Nov 2026, D196 is the owner's instruction for step 2d, and D197 to D203 were decided while building step 2d, the same day. D204 to D207 come from the owner's review of step 2d, on 4 Nov 2026, D208 to D214 are the owner's instructions for step 2d-2, and D215 was decided while building step 2d-2, the same day. D216 to D219 come from the owner's review of step 2d-2, on 4 Nov 2026, and D220 to D229 were decided while building step 2e, the same day. D230 to D233 come from the owner's review of step 2e, on 4 Nov 2026, and D234 to D246 were decided while building step 2f, the same day. D247 to D251 come from the owner's review of step 2f, on 4 Nov 2026, D252 to D260 were decided while building step 2g, the same day, D261 comes from the owner's instruction after step 2g was merged, D262 to D267 come from the owner's review of step 2g, on 4 Nov 2026, and D268 to D275 were decided while building step 2h, the same day. D276 to D287 come from the owner's review of step 2h, on 5 Nov 2026, and D288 to D299 were decided while building step 3a, the same day. D300 to D304 come from the owner's instructions and answers for step 3b, on 6 Nov 2026, D305 to D310 were decided while building step 3b, the same day, D311 to D313 come from the owner's reviewer during step 3b, and D314 from the outside review of step 3b, the same day. D315 to D320 are the owner's answers to step 3b's questions, on 7 Nov 2026, and D321 to D323 come from the owner's message the same day, which also confirmed D315 and D317 to D320 in writing. D324 to D329 are the owner's instructions for step 3c, on 7 Nov 2026, and D330 to D344 were decided while building step 3c, the same day. D345 comes from the owner's reviewer of step 3c, and D346 to D350 are the owner's answers to step 3c's questions, both on 7 Nov 2026. D351 to D354 are the owner's instructions for the step 3c fix, and D355 comes from its outside review, on 8 Nov 2026. D356 and D357 are the owner's decision for the shorter setup and the owner's answer about D352, and D358 to D360 were decided while building the shorter setup, all on 8 Nov 2026. D361 and D362 are the owner's answers about the shorter setup, and D363 and D364 come from the owner's reviewer, the same day. D365 to D374 were decided while building step 3d, offline changes and clashes, on 8 Nov 2026, and D375 comes from its outside review, the same day. D376 to D378 are the owner's answers to step 3d's questions, on 8 Nov 2026. D379 is the owner's answer in the instructions for step 3e, and D380 to D390 were decided while building step 3e, signed-in devices and extra security, on 9 Nov 2026. D391 to D396 are the owner's decisions and answers in the instructions for step 3e hardening, safer recovery, D397 and D398 were decided while building it, D399 comes from its outside review, and D400 from running every test, the same day. D401 and D402 are the owner's answers to step 3e hardening's questions, the same day. D403 to D411 come from step 3e-2 and the owner's change of plan, on 9 and 10 Nov 2026, and D412 to D425 from step 3f, on 10 Nov 2026. D426 to D434 are the owner's answers and instructions for step 3f-2, on 10 Nov 2026, D435 to D437 were decided while building it, and D438 comes from its outside review, the same day. D439 comes from the owner's review of step 3f-2 before merging, on 11 Nov 2026. D440 to D443 are the owner's decisions for the Home and wording polish, on 12 Nov 2026, and D444 and D445 were decided while building it, the same day. D446 to D452 are the owner's answers to its questions and instructions about the public repository, and D453 was decided while building them, the same day. D454 to D486 come from steps 3g and 3h, on 12 Nov 2026; each section says which are the owner's. D487 to D503 come from step 3i, Phase 3 checks, on 12 and 13 Nov 2026: D488 to D494 from its outside review. D508 and D509 are the owner's answers to step 3i's two questions, on 13 Nov 2026. D510 comes from the checks of the Phase 4 plan's pull request, on 13 and 14 Nov 2026. D511 to D513 are the owner's approval of Phase 4's steps and answers to its first two questions, on 14 Nov 2026. D514 to D524 come from step 4a, on 14 Nov 2026: D514 and D523 are the owner's. D525 and D526 are the owner's answer to question 24 and new rule for what to check by hand, on 14 Nov 2026, with the instructions for step 4b, and D527 to D531 were decided while building step 4b, the same day, and D532 comes from its outside review. D533 and D535 come from GitHub's runs of step 4b, and D534 is the owner's answer to question 25, on 15 Nov 2026. D536 to D544 come from step 4c, on 15 Nov 2026: D539 is the owner's. D545 and D546 are the owner's answers to questions 26 and 5, given with the instructions for step 4d on 16 Nov 2026, D547 to D554 come from building step 4d, and D555 to D557 are the owner's answers to step 4d's questions, on 17 Nov 2026.
-D558 comes from step 4d-2, the Next.js update, on 17 Nov 2026, and D559 from the owner's instruction for the same step, the front page's security policy on the live site. D560 to D565 are the owner's answers to questions 6, 7, 29 and 30 and instructions for step 4e, reminders, on 17 Nov 2026, and D566 to D573 were decided while building it, and D574 comes from its outside review, the same day. D575 is the owner's answer to question 8 with step 4f's instructions, on 18 Nov 2026, D576 to D582 were decided while building step 4f, and D583 comes from its outside review, the same day. D584 is the owner's answer to question 9 with step 4g's instructions, on 18 Nov 2026, and D585 to D591 were decided while building step 4g, the help centre, the same day. D592 and D593 are the owner's change to D585 and answer to question 31, on 19 Nov 2026. D594 to D600 come from step 4h, on 19 Nov 2026. D601 to D604, D611 and D612 are the owner's answers to questions 10, 11, 12 and 32 and instructions for step 4i, on 19 Nov 2026, and D605 to D610, D613 and D614 were decided while building it, and D615 comes from its outside review, and D616 from GitHub's end-to-end run on its pull request, the same day. D617 to D625 are the owner's answers to questions 13 and 14 and instructions for step 4j, support tools, on 20 Nov 2026, D626 to D629 the owner's answers for the new step 4n-2, the same day, and D630 to D636 were decided while building step 4j, and D637 and D638 come from its outside review, and D639 from its full end-to-end run, the same day. D640 to D642 are the owner's changes to step 4j before it was merged, on 21 Nov 2026. D643 to D651 come from step 4k, service status and four fixes from step 4j, on 21 Nov 2026, and D652 and D653 from GitHub's runs of its pull request. D654 to D665 come from step 4l, shared plans tidying up, on 22 Nov 2026, and D666 is the owner's answer to question 33, on 23 Nov 2026. D667 and D668 are the owner's answers to questions 17 and 18 with the instructions for step 4m, card limits, on 23 Nov 2026, and D669 to D675 were decided while building it, and D676 comes from its outside review, the same day. D677 to D679 are the owner's answers to questions 34, 35 and 36, on 24 Nov 2026, and D680 comes from GitHub's run of the same pull request. D681 is the owner's answer to question 19 with the instructions for step 4n, "Your bank shows less than PrePenny expected", on 24 Nov 2026, and D682 to D687 were decided while building it, the same day. D688 to D690 are the owner's answers to step 4n's questions 37 to 39, the same day. D691 was decided while running its tests again, the same day. D692 to D697 were decided while building part 1 of step 4n-2, Home charts, fewer words and the colour switch, on 25 Nov 2026, for the owner's approval. D698 is the owner's answer to question 40, the same day, and D699 to D701 were decided while building part 2, and D702 and D703 come from its outside review. D704 comes from the Check run on main after it was merged, and D705 from the end-to-end run of D704's pull request. D706 and D707 are the owner's answers to questions 20 and 21 with the instructions for step 4o, the accessibility check and design tidy-ups, on 25 Nov 2026, and D708 to D716 were decided while building it, the same day. D717 is the owner's answer to question 22 with the instructions for step 4p, the speed check, on 26 Nov 2026, D718 to D725 were decided while building it, D726 comes from its outside review, D727 is the owner's change to the light and dark control, D728 was found by its speed tests, and D729 to D731 come from GitHub's checks on its pull request, on 27 Nov 2026. D732 to D748 come from step 4q, Phase 4 checks, on 27 Nov 2026: D732 to D740 from its outside review, and D748 is Phase 5's plan, proposed for the owner's approval. D749 to D754 are the owner's answers to questions 41 to 46, with the instructions for step 4q-2, on 28 Nov 2026, and D751 has the owner's change to where step 5a goes; D755 comes from its outside review. D756 and D757 are the owner's answers to its two questions, on D749 and D755, the same day. D758 and D759 come from its full end-to-end runs on the building computer. Add new decisions at the end with the next number, the date and the reason. Never renumber or delete an entry; if a decision changes, add a new one that says which entry it replaces.
+D558 comes from step 4d-2, the Next.js update, on 17 Nov 2026, and D559 from the owner's instruction for the same step, the front page's security policy on the live site. D560 to D565 are the owner's answers to questions 6, 7, 29 and 30 and instructions for step 4e, reminders, on 17 Nov 2026, and D566 to D573 were decided while building it, and D574 comes from its outside review, the same day. D575 is the owner's answer to question 8 with step 4f's instructions, on 18 Nov 2026, D576 to D582 were decided while building step 4f, and D583 comes from its outside review, the same day. D584 is the owner's answer to question 9 with step 4g's instructions, on 18 Nov 2026, and D585 to D591 were decided while building step 4g, the help centre, the same day. D592 and D593 are the owner's change to D585 and answer to question 31, on 19 Nov 2026. D594 to D600 come from step 4h, on 19 Nov 2026. D601 to D604, D611 and D612 are the owner's answers to questions 10, 11, 12 and 32 and instructions for step 4i, on 19 Nov 2026, and D605 to D610, D613 and D614 were decided while building it, and D615 comes from its outside review, and D616 from GitHub's end-to-end run on its pull request, the same day. D617 to D625 are the owner's answers to questions 13 and 14 and instructions for step 4j, support tools, on 20 Nov 2026, D626 to D629 the owner's answers for the new step 4n-2, the same day, and D630 to D636 were decided while building step 4j, and D637 and D638 come from its outside review, and D639 from its full end-to-end run, the same day. D640 to D642 are the owner's changes to step 4j before it was merged, on 21 Nov 2026. D643 to D651 come from step 4k, service status and four fixes from step 4j, on 21 Nov 2026, and D652 and D653 from GitHub's runs of its pull request. D654 to D665 come from step 4l, shared plans tidying up, on 22 Nov 2026, and D666 is the owner's answer to question 33, on 23 Nov 2026. D667 and D668 are the owner's answers to questions 17 and 18 with the instructions for step 4m, card limits, on 23 Nov 2026, and D669 to D675 were decided while building it, and D676 comes from its outside review, the same day. D677 to D679 are the owner's answers to questions 34, 35 and 36, on 24 Nov 2026, and D680 comes from GitHub's run of the same pull request. D681 is the owner's answer to question 19 with the instructions for step 4n, "Your bank shows less than PrePenny expected", on 24 Nov 2026, and D682 to D687 were decided while building it, the same day. D688 to D690 are the owner's answers to step 4n's questions 37 to 39, the same day. D691 was decided while running its tests again, the same day. D692 to D697 were decided while building part 1 of step 4n-2, Home charts, fewer words and the colour switch, on 25 Nov 2026, for the owner's approval. D698 is the owner's answer to question 40, the same day, and D699 to D701 were decided while building part 2, and D702 and D703 come from its outside review. D704 comes from the Check run on main after it was merged, and D705 from the end-to-end run of D704's pull request. D706 and D707 are the owner's answers to questions 20 and 21 with the instructions for step 4o, the accessibility check and design tidy-ups, on 25 Nov 2026, and D708 to D716 were decided while building it, the same day. D717 is the owner's answer to question 22 with the instructions for step 4p, the speed check, on 26 Nov 2026, D718 to D725 were decided while building it, D726 comes from its outside review, D727 is the owner's change to the light and dark control, D728 was found by its speed tests, and D729 to D731 come from GitHub's checks on its pull request, on 27 Nov 2026. D732 to D748 come from step 4q, Phase 4 checks, on 27 Nov 2026: D732 to D740 from its outside review, and D748 is Phase 5's plan, proposed for the owner's approval. D749 to D754 are the owner's answers to questions 41 to 46, with the instructions for step 4q-2, on 28 Nov 2026, and D751 has the owner's change to where step 5a goes; D755 comes from its outside review. D756 and D757 are the owner's answers to its two questions, on D749 and D755, the same day. D758 and D759 come from its full end-to-end runs on the building computer. D760 is the owner's instruction for step 5b, subscriptions in test mode, on 1 Dec 2026, D761 to D771 were decided while building it, and D772 comes from its outside review, the same day. D773 to D777 are the owner's answers to step 5b's questions 47 to 51, D778 and D779 come from the owner's two fixes for its pull request, and D780 from GOV.UK's new bank holiday list on it, the same day. Add new decisions at the end with the next number, the date and the reason. Never renumber or delete an entry; if a decision changes, add a new one that says which entry it replaces.
 
 ## Money rules
 
@@ -9517,3 +9517,268 @@ Decided 28 Nov 2026 in step 4q-2, from its second full end-to-end run on the bui
 Test: `apps/web/e2e/long-titles.spec.ts`, run 60 times at 320px and 360px: 13 failed before, all 60 passed after; and every test that uses the layout checks, at all four sizes.
 
 Why: a check should measure the screen as a person sees it once it's still, so a test passes or fails for a reason, never by chance: the owner asks for root causes, with no test skipped or tried again.
+
+## Step 5b: subscriptions in test mode
+
+D760 is the owner's instruction for step 5b, on 1 Dec 2026. D761 to D771 were decided while building it, and D772 comes from its outside review, the same day. D773 to D777 are the owner's answers to its questions 47 to 51, D778 and D779 come from the owner's two fixes before merging, and D780 from GOV.UK's new bank holiday list on it, the same day. Points marked "decided in step 5b" weren't in the owner's words. Questions 47 to 51 in `PLAN.md` ask the owner about the ones marked so.
+
+### D760. Step 5b: Stripe's own pages, PrePenny's billing function, and test mode only
+
+The owner's instruction for step 5b, 1 Dec 2026, building brief 4.17, brief 8.7 tests 7 and 8, D25 and D753.
+
+- **Payments happen on Stripe's own Checkout page and customer portal.** The phone asks PrePenny's billing function (`supabase/functions/billing`) for the page's address and goes there; no Stripe script is loaded on any PrePenny screen, and the security policy is exactly as strict as before: no Stripe address in it, as nothing of PrePenny's talks to Stripe from the phone (CLAUDE.md). PrePenny never receives a card's details.
+- **Test mode only** (decided in step 5b): a key that isn't a test key (`sk_test_` or `rk_test_`) is refused by the Database workflow, by the database (`app.use_stripe`) and by the billing function, and a message from Stripe's live mode is refused by the database (`live-mode`). Nothing can take real money until the owner decides to at launch (launch checklist item 10).
+- **The keys** go from GitHub's `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` into Supabase's Vault through the Database workflow, as parameters, never in a query's text (D494), as Resend's key does. No publishable key is needed: no Stripe script runs in PrePenny.
+- **Only what a subscription needs goes to Stripe:** the Stripe customer is made with the sign-in email address, for Stripe's receipts, and nothing else (no name, no PrePenny id); a Checkout page names only its price; nothing about a plan ever goes. The phone and the database find the person by their Stripe customer's id, which PrePenny keeps.
+
+Test: `apps/web/e2e/subscriptions.spec.ts` test 2 (every request before Stripe's page is PrePenny's own site or its Supabase; the customer is made with an email and a language only; the page's security policy names nothing of Stripe's), `e2e/trial-on-phone.spec.ts` test 2 (every screen's policy), `scripts/billing-function.test.ts` (test keys only, Checkout's fields), `scripts/stripe-prices.test.ts`, `supabase/tests/database/54-subscriptions.test.sql` (live keys and live messages refused).
+
+Why: the owner's instruction.
+
+### D761. The free trial: 30 days, from when the account starts
+
+Decided in step 5b, building brief 4.17's "30 days of everything, no card needed". Question 51 asks the owner.
+
+- **For an account:** 30 days from when the person's account starts, which is when their plan first reaches it, or they ask to join someone's (the moment `public.people` has them: within seconds of signing up from More). Accounts made before step 5b, all of them test accounts, start their 30 days on the day it goes live.
+- **On a phone with no account:** 30 days from when PrePenny first showed the plan, by the phone's own clock (`prepenny-trial` in the browser's small store, gone on signing out with everything else). Subscribing needs an account, so once it's over, PrePenny asks to sign up, then subscribe. Signing up starts the account's own 30 days.
+- Sam's example never asks anything.
+
+Test: `supabase/tests/database/54-subscriptions.test.sql` (30 days for someone new), `apps/web/test/unit/billing.test.ts`, `e2e/trial-on-phone.spec.ts` test 1.
+
+Why: everyone new gets 30 days of everything (brief 4.17); a phone that isn't signed in has no account to count from, and its own clock is all it has.
+
+### D762. When a trial ends without paying: what still works, and what asks to subscribe
+
+Decided in step 5b, building brief 4.17 and brief 8.7 test 7. Question 51 asks the owner.
+
+- **Nothing is deleted. Still working:** seeing the plan, Update balance with its ticks, ticking and unticking a payment, I spent (and changing or removing a spend), every warning, reminders, Download my data, deleting the account, leaving a shared plan, making something private again and changing what a partner can do. In the records, a change that writes only ticks, balance updates and spends.
+- **Asks to subscribe:** any other change to the plan (adding, changing, moving, skipping or removing a payment; budgets, debts, Update from statement, goals, accounts, overtime and a missed shift, and Update balance's "Take £40.00 off your spending money?"), sharing (an invite), What if and Import a backup. Each asks calmly in a sheet, "Subscribe to change your plan", with the price in weeks too, and says nothing has been deleted and what still works. Home says so once, under the lowest point, which stays where it is (D442).
+- **The server refuses the same**, with "subscribe": a check on every plan record table but ticks, balance updates and spends, for any change (`save_edit`, Activity's undo, sharing, claiming pay); on invites; and on importing a backup. A change made before the trial ended, as with no signal, and sent after still saves (by when it was made). The server's own steps that change no plan for anyone (a plan's first copy from a phone, joining with a plan, leaving, making something private, changing a role, support access) never ask.
+- **Two limits accepted** (decided in step 5b): the time a change says it was made, and a plan's first copy, come from the phone, so a request made by hand could get a planning change past the server; PrePenny itself never does.
+
+Test: `supabase/tests/database/54-subscriptions.test.sql` (section 3), `apps/web/test/unit/billing.test.ts`, `e2e/subscriptions.spec.ts` test 1 and `e2e/trial-on-phone.spec.ts` test 1, at 320px and 360px in light and dark, with axe.
+
+Why: brief 4.17's list, with I spent counted as recording what has happened, as a tick is, so the plan stays true to the bank (brief Part 3, principle 1).
+
+### D763. Prices are settings, in `supabase/prices.json`
+
+Decided in step 5b, building brief 4.17 ("Prices are settings, not code, so they can change without releasing the app") and D753.
+
+- `supabase/prices.json` holds the four prices in pounds: Solo £2.99 a month or £24.99 a year, Couple £4.49 a month or £34.99 a year. On `main`, the Database workflow puts them into Stripe (`scripts/stripe-prices.ts`: a product each for Solo and Couple, found again by its metadata; a price each, found again by its lookup key, `prepenny_solo_month` and so on; and the customer portal's settings), then gives the database the same prices with Stripe's ids (`app.set_prices`). The app and the website read them from the database (`public.prices()`, for anyone) and never have a price of their own.
+- **Changing a price:** edit the line in `prices.json` (README.md, part AC). A new price takes the lookup key over, so new subscribers pay it; everyone already subscribed keeps the price they're on, as Stripe keeps each subscription on its own price, which is how existing subscribers keep theirs for at least 12 months after a rise (brief 4.17).
+- **In weeks too** (brief 4.17): a month's price × 12 ÷ 52, or a year's ÷ 52, to the nearest penny (D9): £2.99 a month is "about 69p a week", £24.99 a year "about 48p", £4.49 a month "about £1.04", £34.99 a year "about 67p".
+- **No VAT words** (D753, D25).
+
+Test: `scripts/stripe-prices.test.ts` (the first run makes everything; a second makes nothing; a new price takes over and the old stays; a live key is refused), `scripts/billing-function.test.ts`, `apps/web/test/unit/billing.test.ts`, `54-subscriptions.test.sql` (section 1).
+
+Why: the owner changes prices without a new version of the app, and what PrePenny shows is always what Stripe charges.
+
+### D764. Paying on a chosen day of the month, and changing it
+
+Decided in step 5b, building brief 4.17's "Charge after payday". Question 50 asks the owner about changing the day.
+
+- **The day:** the 1st to the 28th, which every month has, so a payment is always on the same day; taken at 9am UTC (9am in winter, 10am in summer). Subscribing suggests the day after the next payday.
+- **The first payment:** in the free trial, nothing until the chosen day on or after the trial's end ("No payment until Fri 1 Jan 2027. Then £2.99 on the 1st of each month."). After it: on the chosen day today, the full price now; on another day, a part of the price now for the days until it, which Stripe works out and shows on its page before anything is paid, then the full price on the day. Stripe's own rules: Checkout's trial "Has to be at least 48 hours in the future", so a first payment sooner than that starts the subscription with its days free instead (`billing_cycle_anchor` with no proration).
+- **Changing the day:** what's paid for stays paid for. The next payment moves to the first chosen day on or after the end of what's paid for, and the days in between are added to that payment at their share of a year's price: £2.99 × 12 ÷ 365 a day, to the nearest penny. Never a refund, and never free days. Example: paid up to Tue 15 Dec, moving to the 1st: 17 days, £1.67, so £4.66 on Fri 1 Jan 2027, then £2.99 on the 1st of each month. Said exactly before saving, from the billing function itself. In the free days before a first payment, the first payment moves and nothing is added.
+- **Changed twice before paying** (found while building the stand-in for Stripe): Stripe shows a subscription whose day changed as in free days until the new day, so a second change counts on from the day already chosen, adding only its own days, never moving earlier than what's paid for, so nothing is added twice. Example: then moving to the 10th: 9 more days, 88p, on Sun 10 Jan 2027.
+- In Stripe: the new day is the subscription's `trial_end` with no proration ("The billing_cycle_anchor will be updated to the trial_end value"), and the days between are an invoice item on that payment, named so a second try can't add it twice.
+
+Test: `scripts/billing-function.test.ts`, `apps/web/test/unit/billing.test.ts`, `e2e/subscriptions.spec.ts` tests 2 and 3.
+
+Why: brief 4.17; and never guess with people's money: what's charged is exactly what was said, and no way of changing the day gives days for nothing.
+
+### D765. Cancelling in two taps, until the end of what's paid for
+
+Decided in step 5b, building brief 4.17 ("cancel in two taps inside the app") and brief 8.7 test 8.
+
+- On More, the Subscription card has **Cancel my subscription** (the first tap), which opens "Cancel your subscription?" with **Yes, cancel it** (the second). The Subscription screen has the same button. Stripe's portal can cancel too.
+- It stops at the end of what's paid for, and until then everything works. **Keep my subscription** undoes it until then. Nothing in the plan is deleted afterwards (D762).
+
+Test: `e2e/subscriptions.spec.ts` test 2 counts the taps from More: 2.
+
+Why: the brief, and UK consumer law's cancelling as easily as signing up (brief 7.3).
+
+### D766. Couple: one payment for a shared plan
+
+Decided in step 5b, building brief 4.17. Questions 47 to 49 ask the owner.
+
+- **Who it covers:** whoever pays, and everyone in the plan they're in now. Solo covers its payer only.
+- **When someone leaves a plan Couple covers:** whoever stops being covered, the one staying when the payer leaves, or the one leaving when the other pays, keeps everything until the end of what's been paid for, then is asked to subscribe. The payer keeps their subscription, which covers the plan they're in from then on. Deleting an account leaves first (D482), so the same happens.
+- **When the payer cancels:** both keep everything until the end of what's paid for, and the partner's phone says when it ends. **When a payment doesn't go through:** Stripe tries again and both keep everything meanwhile; only the payer is told, as money can be used to control a partner (brief 4.14); if Stripe stops trying, both are asked to subscribe.
+- **When a partner joins someone paying:** Couple covers them at once. Solo doesn't: the joiner has their own trial or subscription, and the payer is shown what Couple would cost, with **Change to Couple** on Stripe's portal. Someone paying for their own while a partner's Couple covers them is told they're paying twice and can cancel theirs; nothing is cancelled by itself.
+
+Test: `54-subscriptions.test.sql` (section 5), `e2e/subscriptions.spec.ts` test 4 on two phones.
+
+Why: one payment for a shared plan (brief 4.17), and nobody left without a working plan the moment someone else leaves (brief 4.14's safety).
+
+### D767. Stripe's messages: checked, kept by their id, and only what a subscription needs
+
+Decided in step 5b, building brief 8.7 test 8.
+
+- **The signature:** the billing function checks each message's `Stripe-Signature` with the endpoint's secret, as Stripe signs them: an HMAC with SHA-256 of the time and the message exactly as sent, compared in the same time whatever it holds, and refused if more than 5 minutes old. Read from Stripe's own published code (stripe 23.2.0).
+- **The same message twice changes nothing:** the database notes each message's id before anything else (`app.stripe_events`), and the same id again answers "already" and changes nothing, even if its contents differ.
+- **Order:** a subscription is saved at Stripe's own time of the message, and an older one arriving late never replaces it; a subscription's first message in the same second as a later one never replaces it either.
+- **Only what a subscription needs is kept:** its plan type, how often, state, price, period, when it ends, the day of the month and what a new day adds; nothing about a card, an address or a name, and of each message, its id and type only, for 30 days.
+- Only messages about subscriptions change anything; Stripe is sent three: `customer.subscription.created`, `.updated` and `.deleted`.
+
+Test: `54-subscriptions.test.sql` (section 4: signed by the function, so the test sends what the function passes on), `scripts/billing-function.test.ts` (signatures), `e2e/subscriptions.spec.ts` test 2 (messages signed by the stand-in, through the real function, sent again twice).
+
+Why: brief 8.7 test 8, and nothing kept that isn't needed (brief 7.2).
+
+### D768. Support sees the plan type and the subscription's state, never a card
+
+Decided in step 5b, building the owner's instruction and brief 4.16.
+
+- An account on the support dashboard has a **Subscription** card: whether they can plan and why, the free trial's end, the plan type (Solo or Couple, monthly or yearly), its state in plain words, the next payment, when it ends or ended, the day of the month, and "PrePenny never has their card details. Stripe keeps them."
+
+Test: `40-support-tools.test.sql` (the account's fields), `e2e/support-tools.spec.ts` test 4.
+
+Why: the owner's instruction.
+
+### D769. Deleting an account ends its subscription in Stripe
+
+Decided in step 5b, building brief 4.12's "Delete my account and all my data" and D478.
+
+- Deleting an account leaves only its Stripe customer's id, in a job for the billing function, which asks Stripe to forget the customer; Stripe ends its subscriptions at once, so nobody is charged for an account that has gone. The database asks straight away, and again every 10 minutes until it's done; then the job goes. The help article on deleting says so.
+
+Test: `54-subscriptions.test.sql` (section 6).
+
+Why: deleting an account must never leave a payment running.
+
+### D770. Tested with no network to Stripe
+
+Decided in step 5b, building the owner's instruction.
+
+- **A stand-in for Stripe** (`apps/web/e2e/fake-stripe.ts`), started by Playwright, answers the billing function as Stripe's API does, shows a plain test page in place of Stripe's Checkout and portal, and sends signed messages to the local billing function, as Stripe does. The local Supabase points the function at it (`supabase/seed.sql`), with made-up test keys; the real project never has it.
+- **Stripe's facts** were read from Stripe's own published API text in its npm package (stripe 23.2.0, API version `2026-11-18.endive`, which every request names), as the building computer couldn't reach docs.stripe.com.
+
+Why: the owner's instruction; and the tests show what PrePenny does, whatever Stripe's site is doing.
+
+### D771. The billing article, and words for subscriptions
+
+Decided in step 5b, building brief 4.16 and 4.17.
+
+- `content/help/11-billing.md`, "Your subscription, from the free trial to cancelling", in VOICE.md's voice: the trial, what still works when it ends, Solo and Couple, subscribing, the day, the card and receipts, cancelling in two taps, shared plans, and a failed payment. It doesn't name prices, which are settings (D763): the Subscription screen shows them.
+- Every new word is in `apps/web/strings/en-GB.ts` (`billing`) and `strings/support-en-GB.ts`, and the voice check passes.
+
+Why: the owner's instruction.
+
+## From the outside review of step 5b
+
+### D772. What the outside review of step 5b changed
+
+Decided 1 Dec 2026 in step 5b, from an outside reviewer reading the change fresh. Adds to D762 to D769.
+
+- **No change of day gives free months** (D764). In the free days a trial ended with, before the first payment, a new day counted from today, so moving it a day earlier each month gave month after month for nothing. Now the free move is only during the free trial itself; after it, the days between the next payment and the new day are added, as for anyone paying. Example: the trial ended on Tue 1 Dec, the first payment Mon 28 Dec; moving to the 26th on Sun 27 Dec makes it Tue 26 Jan 2027, with 29 days added, £2.85.
+- **A price change never loses anyone's plan type** (D763). A new price takes the old one's lookup key in Stripe, and the database forgot the old price, so the next renewal of anyone on it would have lost "Couple", and their partner's cover with it. Every Stripe price PrePenny has used is now kept with its plan type for good (`app.price_kinds`), and a price it can't name keeps the plan type saved before.
+- **A second change of day says the whole next payment** (D764): "That payment is £5.54: £2.99, and £2.55 for all the days in between.", as Stripe will charge, where it said £3.87.
+- **A change of day is never half done** (D764). The payment moves first, then its days are added; if they can't be, it moves back, so nobody pays for days they weren't given. What a new day adds is noted whichever arrives first, Stripe's message or the function's own answer, and the answer is saved twice if the first try fails.
+- **Cancelling after a payment that didn't go through stops it now** (D765): "Solo stops now. Stripe stops trying to take the payment that didn't go through, and you won't pay again." Stripe's own words: "upon subscription cancellation, Stripe stops automatic collection of all finalized invoices for the customer". Cancelling at the end of the period would have left Stripe trying. And cancelling removes anything a new day added that's still waiting in Stripe, which Stripe would otherwise keep "to be billed on another invoice for the customer"; the days up to the new day are then a small gift.
+- **The server goes by subscriptions that ended** (D762): one Stripe gave up on (unpaid) or that never started no longer lets a change past, whatever its period said; and a partner's Couple subscription that ended counts for changes made before it ended, as one's own does.
+- **Only the database starts the billing function's work** (D769), with a tick only it knows, as the reminders function's is.
+- **A Stripe customer PrePenny couldn't note is forgotten in Stripe at once** (D769), so deleting an account always reaches everything of the person's there.
+- **A browser that keeps nothing** still knows the subscription the account sent, in memory, where before the Subscription screen stayed on "Finding your subscription".
+- **A change of plan on Stripe's portal has no part-payment** (D766): Solo to Couple, or monthly to yearly, takes the new price from then on, so the next payment is what PrePenny shows. A change between monthly and yearly starts its year or month on the day it's made, as Stripe does; the day can be changed again after.
+- **Accepted:** two messages about one subscription in the same second save in the order they arrive (only a subscription's first message never replaces a later one), as Stripe gives nothing finer than a second; and, as D762 says, a hand-made request could claim an older time or a first copy.
+
+Test: `scripts/billing-function.test.ts` ("in the free days after the trial has ended", failed before), `scripts/stripe-prices.test.ts`, `supabase/tests/database/54-subscriptions.test.sql` (a price change, a price never seen, the extra noted when older, a subscription Stripe gave up on, the tick), `apps/web/e2e/subscriptions.spec.ts` test 3 (a second change, then a failed payment and cancelling now, with nothing left waiting in the stand-in for Stripe).
+
+Why: never guess with people's money: what's charged is exactly what was said, and no way through gives days for nothing or charges twice.
+
+### D773. Question 47: Couple, when the person paying leaves the plan, as built
+
+The owner's answer to question 47, 1 Dec 2026. Confirms D766.
+
+- **The answer: as built.** The person paying keeps their Couple subscription, which from then on covers only the plan they're in. Whoever stays keeps everything until the end of what's been paid for, then is asked to subscribe, and their phone says when. PrePenny never changes anyone's subscription by itself.
+- **The example**, from the question: Jess pays £4.49 on Tue 1 Dec and leaves on Thu 10 Dec. Tom's **Subscription** says "A Couple subscription covers you until Fri 1 Jan 2027." and he subscribes himself to go on planning after that. Jess goes on paying £4.49 for herself alone until she changes to Solo on Stripe's portal.
+
+Test: `supabase/tests/database/54-subscriptions.test.sql` (Couple: the payer leaves, and the one who stays is covered until the end of the period).
+
+Why: the owner's answer.
+
+### D774. Question 48: Couple, when the person paying stops paying, as built
+
+The owner's answer to question 48, 1 Dec 2026. Confirms D766.
+
+- **The answer: as built.** If the payer cancels, both keep everything until the end of what's paid for, and the partner's phone says when it ends; after that both are asked to subscribe, and nothing is deleted. If a payment doesn't go through, Stripe tries again and both keep everything meanwhile. Only the payer is told, never the partner, as money can be used to control a partner (brief 4.14). If Stripe stops trying, both are asked to subscribe.
+- **The example**, from the question: Jess cancels, and Tom's phone says "Jess's Couple subscription covers you. It ends on Fri 1 Jan 2027." Or Jess's card fails on Fri 1 Jan: Stripe tries again over the following days, and Tom sees nothing different unless it finally stops.
+
+Test: `supabase/tests/database/54-subscriptions.test.sql` (past due keeps access; a subscription Stripe gave up on doesn't), `apps/web/e2e/subscriptions.spec.ts` test 4.
+
+Why: the owner's answer.
+
+### D775. Question 49: Couple, when a partner joins someone already paying, as built
+
+The owner's answer to question 49, 1 Dec 2026. Confirms D766.
+
+- **The answer: as built.** A Couple subscription covers the partner from the moment they join. A Solo one doesn't: the payer's **Subscription** says "Your Solo covers you only. Couple covers you and Tom for £4.49 a month, about £1.04 a week.", with **Change to Couple** on Stripe's portal. Someone already paying for their own Solo who joins a plan with Couple is told "Jess's Couple subscription covers you too, so you don't need your own. You can cancel yours."; nothing is cancelled by itself.
+- **The example**, from the question: Tom pays £2.99 a month for Solo and joins Jess's Couple plan on Sat 5 Dec. His **Subscription** says he's paying twice, and **Cancel my subscription** stops his at the end of what he's paid for.
+
+Test: `apps/web/e2e/subscriptions.spec.ts` test 4.
+
+Why: the owner's answer.
+
+### D776. Question 50: changing the day of payment adds the days in between, as built
+
+The owner's answer to question 50, 1 Dec 2026. Confirms D764 and D772.
+
+- **The answer: as built.** The next payment moves to the first chosen day on or after the end of what's paid for, and the days in between are added to that payment at their share of a year's price, said exactly before saving. Never a refund and never free days.
+- **The example**, from the question: Solo, paid up to Tue 15 Dec, moving to the 1st: "Your next payment moves from Tue 15 Dec to Fri 1 Jan 2027. That payment is £4.66: £2.99, and £1.67 for the 17 days in between. Then £2.99 on the 1st of each month." The £1.67 is 17 days of a year's £35.88, rounded to the nearest penny.
+
+Test: `scripts/billing-function.test.ts`, `apps/web/e2e/subscriptions.spec.ts` test 3.
+
+Why: the owner's answer.
+
+### D777. Question 51: the free trial starts with the account, and planning changes ask after it, as built
+
+The owner's answer to question 51, 1 Dec 2026. Confirms D761 and D762.
+
+- **The answer: as built.** 30 days from when the account starts, or 30 days on a phone with no account, after which it asks to sign up first; signing up starts the account's own 30 days. After it, seeing the plan, Update balance, ticking, **I spent** and warnings work; **Update from statement** and "Take £40.00 off your spending money?" ask to subscribe, as changes to the plan.
+- **The example**, from the question: Sam makes a plan on a phone on Sun 25 Oct, signs up on Mon 2 Nov, and has until Wed 2 Dec. After that, £6.00 of food can still be recorded with **I spent**, but updating the credit card from a statement asks to subscribe.
+
+Test: `supabase/tests/database/54-subscriptions.test.sql` (the trial; what still saves after it), `apps/web/e2e/subscriptions.spec.ts` test 1, `apps/web/e2e/trial-on-phone.spec.ts`.
+
+Why: the owner's answer.
+
+### D778. A change counts from when it was made only within 7 days, and a first copy only while it really is one
+
+Decided 1 Dec 2026, from the owner's review of step 5b's pull request: the owner found the first point and asked for every other place to be checked. Changes D762.
+
+- **What was wrong.** `app.may_plan` let a change through when it was made on or before the last time the person could plan, so that a change made with no signal before the trial ended, and sent after, still saves (D762). But a phone says when its change was made, with no lower limit, so after the trial anyone sending changes with an old time kept planning for free.
+- **Now** (decided in step 5b): a change counts from when it was made only if that was in the last 7 days, and never before the account existed (`people.created_at`, set by the server). Otherwise it's judged as if made now. `app.late_change_days()` holds the 7 days.
+- **Why 7 days:** offline phones need it for a change made with no signal just before the trial, a subscription or a Couple's cover ended, and sent once the signal is back: a week covers a few days away with no signal. A phone stays signed in for up to 90 days unused, so a longer gap can happen: that change is refused like any other ("This change wasn't saved: changing your plan needs a subscription."), and the phone takes it back. The most a made-up time can now give is up to 7 days of changes after the trial ends, once.
+- **The example:** Jess's trial ends on Tue 1 Dec at 9am. With no signal on Mon 30 Nov, she adds a £12.00 birthday present. Her phone sends it on Thu 3 Dec: saved. Sent on Wed 9 Dec instead, 9 days after it was made: refused. A change sent on Sat 5 Dec claiming to be from Sun 1 Nov: refused.
+- **Every other use of the time a phone gives** was checked. It decides nothing else about money or access: it's kept and shown as when a change was made, orders Activity and pages through it, and decides which person is told a change of theirs was replaced in a clash (`app.tell_clashes`), never what's saved, which is the last to arrive. The times on reminders, Stripe's customers and subscriptions are the server's own.
+- **The same hole, by another way: a plan's first copy.** A change named a plan's first copy (`first-copy`) never needed a subscription, as it only moves what's on a phone into the account (D762). But a phone can name any change one: `save_edit` refuses the name only in a shared plan, so in a plan of one's own every change could be a "first copy"; and "Bring this phone's plan in" (D656) starts a new plan, saves it as a first copy and moves it into the shared plan, so a made-up phone plan could be brought in again and again. Now (decided in step 5b) a first copy is free only into a plan started on the server in the last 7 days (`plans.created_at`, set by the server and kept fixed by its own trigger), as a first copy goes up just after its plan is started and one cut off part-way goes on at the next look; and never a phone's plan on its way into a shared plan (`app.plans_being_brought`), which adds to that plan (`app.first_copy_free`). Joining a plan with one's own (D426) still needs nothing, as it moves only what's already in the account, which passed the check when it was saved.
+- **Bringing a phone's plan in, after the trial** (decided in step 5b), is refused with "subscribe", unless a Couple subscription covers the person. The sign-in page says "Bringing this phone's plan in adds to your shared plan, so it needs a subscription. Nothing has changed. To keep this phone's plan for now, sign out: it stays on this phone.", and the sheet "This change wasn't saved: changing your plan needs a subscription.". Question 52 asks the owner about it.
+- A first copy cut off part-way and only sent again more than 7 days later, with no subscription, is refused like any change: rare, as it needs the trial to have ended in between.
+
+Test: `supabase/tests/database/54-subscriptions.test.sql`: five checks that each failed before ("one said to be made 8 days ago", "made before the account existed", the first copy left out of the kinds that never need a subscription, "a first copy, into a plan started 8 days ago", "Bringing a phone's plan into the shared plan, with the trial over"), with a change made 2 days ago and a first copy into a plan just started still saving; `apps/web/e2e/subscriptions.spec.ts` test 5 (the words on the sign-in page, at 320px and 360px, light and dark, with axe, and nothing of the phone's plan reaching the account).
+
+Why: the owner's instruction. A phone's word for when its change was made, or what kind of change it is, can't keep anyone planning for free; the limit is what offline phones need.
+
+### D779. No workflow pushes onto a pull request: the bank holiday list gets one of its own
+
+Decided 1 Dec 2026, from the owner's review of step 5b's pull request. Replaces how the built-in copy was kept fresh (D57, D300, D537: "when a pull request is ready").
+
+- **What was wrong.** When a pull request was marked ready, the Bank holidays workflow downloaded GOV.UK's list and, when it had changed, pushed it onto that pull request, as `github-actions[bot]`. GitHub held that commit's **Check** and **Deploy** runs as "action required", so the pull request's newest commit had no checks (commit c7c4036 on step 5b's).
+- **Now** (decided in step 5b): the workflow runs on no pull request. Every Monday at 6:23am UTC, or by hand on `main`, it compares GOV.UK's list with the copy on `main`. When it differs, it commits GOV.UK's list on a branch of its own, `bank-holidays/gov-uk`, made again from `main` each time, opens a pull request for it, "Update the bank holiday list from GOV.UK" (or brings the open one up to date), and starts the **Check** workflow on that branch itself, as a push with the workflow's own key starts no checks: GitHub's documentation, quoted in D537, says "`workflow_dispatch` and `repository_dispatch` events always create workflow runs". So its pull request has every check, end to end too, and it never adds to anyone else's. The **Check** workflow can now be started by hand, and runs everything then; **Deploy** and **Database** still follow only a **Check** on `main` from a push.
+- **If GitHub doesn't let it open the pull request** (a repository setting, which this computer couldn't read), the run has a warning with a link to open it by hand, and the checks are started all the same. README.md, "Bank holidays", says how to let it.
+- **Its pull request may also show the usual Check and Deploy as "action required"**, as GitHub held them for c7c4036. They can be left alone: the Check it starts itself is the one that counts.
+- **Fetch sources**, which saves GOV.UK's pages back onto the branch it ran on when its list of addresses changes (as step 4r's pull request will), now starts the **Check** workflow on that branch after its push the same way, so that pull request's newest commit has every check too. On step 5b's pull request, editing its file started it: it saved 32 GOV.UK pages that had changed (63a677f), started **Check**, and every check passed, the end-to-end parts in 46, 46, 54 and 38 minutes, while GitHub held the usual **Check** and **Deploy** as "action required".
+
+Test: `scripts/workflows.test.ts`: every workflow that pushes runs on no pull request event, pushes only to its own `$BRANCH` and starts `check.yml` there after the push; the Bank holidays job's own branch, made from `main`, and its pull request; `check.yml` can be started by hand, with the end-to-end tests; Deploy and Database only after a Check on `main` from a push. Five of them failed on the workflows as they were. The job's script was also run against a stand-in for GitHub on the building computer: the same list (nothing done), a new one (its own branch only, a pull request, the checks), a pull request already open (none opened), and GitHub refusing to open one (the warning, the checks still started).
+
+Why: the owner's instruction: a workflow never leaves a pull request unchecked.
+
+### D780. GOV.UK's list of 1 Dec 2026 covers 2021 to 2029, and the tests go by the list itself
+
+Decided 1 Dec 2026 in step 5b, running the checks on commit c7c4036, the Bank holidays workflow's push of GOV.UK's new list, which GitHub never checked (D779). Adds to D74 and D76.
+
+- **What changed in GOV.UK's list.** Downloaded on 1 Dec 2026, it covers 2021 to 2029 in full for all three nations: 2019 and 2020 have gone, and 2029 is new. Its 2029 days are exactly the ones PrePenny's rules already gave (for England and Wales: Mon 1 Jan, Fri 30 Mar, Mon 2 Apr, Mon 7 May, Mon 28 May, Mon 27 Aug, Tue 25 Dec and Wed 26 Dec), so no payment in any plan moves. Years before 2021, all past, come from the rules now (D74).
+- **Eight tests failed with it: five in the engine and three in the app.** They were written against the list downloaded on 29 Oct 2026 (D76: "covers 2019 to 2028"): the years it covered, 30 years compared, 2029 as the year after it, its download day, and the app's made-up "newer" lists dated 16 to 20 Nov, which are older than 1 Dec. The end-to-end tests' list from PrePenny's site, dated 30 Oct, would have been older too (`e2e/holiday-site.ts`). No money rule or amount was among them, and the engine was right.
+- **Now** (decided in step 5b) they go by the list itself: the years it covers in full (`COVERED_YEARS`, the same for all three nations, one after another, at least 5, with 2026 and 2027 among them), the year after it (`YEAR_AFTER_LIST`), its own download day, and lists dated a fixed number of days after it. Every check each test made is still made: the rules against every year the list covers, apart from the named one-offs; the year after the list from the rules; 2029's eight days, which the rules give and GOV.UK now agrees with. The tests pass with the old list and the new one, so a Monday run's pull request (D779) passes when GOV.UK only adds a year.
+
+Test: `packages/engine/test/unit/bank-holidays.test.ts`, `bank-holiday-rules.test.ts`, `bank-holidays-4c.test.ts` and `apps/web/test/unit/bank-holidays.test.ts`, run with both lists on the building computer; `apps/web/e2e/bank-holidays.spec.ts` and `shared-bank-holidays.spec.ts` with the new one.
+
+Why: the owner's instruction to keep GOV.UK's new list. A test about a downloaded list should fail when PrePenny gets a bank holiday wrong, not whenever GOV.UK publishes the next year.

@@ -595,3 +595,19 @@ update app.support_test set scale = 100 where only_one;
 -- never the real prepenny.co.uk. Until a test starts one, nothing answers
 -- there, so "the app" isn't working here.
 update app.service_checks set site = 'http://host.docker.internal:1' where only_one;
+
+-- Subscriptions (step 5b), on this local Supabase only, never the real
+-- project: made-up test keys, the four prices with made-up Stripe ids, and
+-- Stripe's API at a stand-in the end-to-end tests run on the building
+-- computer (e2e/fake-stripe.ts), on port 4177, reached from Supabase's
+-- function runner as host.docker.internal. Nothing here can reach Stripe.
+-- The billing function's scheduled job is switched off, so nothing runs by
+-- itself between a test's steps.
+select app.use_stripe('sk_test_localonly0000000000', 'whsec_localonly0000000000');
+select app.set_prices('[{"kind":"solo","every":"month","pence":299,"price":"price_local_solo_month"},
+  {"kind":"solo","every":"year","pence":2499,"price":"price_local_solo_year"},
+  {"kind":"couple","every":"month","pence":449,"price":"price_local_couple_month"},
+  {"kind":"couple","every":"year","pence":3499,"price":"price_local_couple_year"}]'::jsonb,
+  'bpc_local_portal');
+update app.billing_settings set test_api = 'http://host.docker.internal:4177' where one;
+select cron.unschedule(jobname) from cron.job where jobname = 'prepenny-billing';

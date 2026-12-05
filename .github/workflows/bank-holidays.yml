@@ -1,60 +1,66 @@
 name: Bank holidays
 
-# Two jobs (D57, D537):
+# Two jobs, every Monday morning, or by hand on main (D57, D537, D779):
 #
-# - "Download the list": downloads GOV.UK's bank holiday list into
-#   packages/engine/data, unchanged, with a small file beside it giving the
-#   source link and the date downloaded: the copy built into the app, which
-#   phones use with no signal. Commits only when the list has changed, back
-#   to the branch it ran on. Runs once a pull request is ready for review,
-#   not on every push, to save GitHub's minutes (D300), or by hand on any
-#   branch but main. A commit made here doesn't start the checks itself
-#   (GitHub's rule for its own key); they run on it after merging, on main,
-#   before anything goes live.
+# - "Update the built-in list in a pull request of its own": downloads
+#   GOV.UK's bank holiday list and compares it with the copy built into the
+#   app on main, in packages/engine/data, which phones use with no signal.
+#   When it has changed, it saves GOV.UK's list there unchanged, with a
+#   small file beside it giving the source link and the date downloaded, on
+#   a branch of its own (bank-holidays/gov-uk, made again from main each
+#   time), and opens one pull request for it, or keeps the one already open
+#   up to date. A push made with this workflow's own key starts no checks
+#   (GitHub's rule), so it starts the Check workflow on that branch itself,
+#   and the pull request has every check, as any other has. It never pushes
+#   onto anyone else's branch or pull request: until step 5b it pushed onto
+#   each pull request marked ready, and GitHub held that commit's checks,
+#   leaving the pull request's newest commit with none (D779).
 #
-# - "Keep the site's list up to date": every Monday morning, or by hand on
-#   main, compares GOV.UK's list with the one on prepenny.co.uk, which
-#   phones fetch each week (step 4c). When GOV.UK's has changed, it puts the
-#   live app online again with the Deploy workflow, which gets GOV.UK's
-#   newest list as it does: the same commit that's live, the newest on main
-#   whose checks passed, so nothing but the list changes. A new bank
-#   holiday then reaches phones within about a week, with no update to
-#   PrePenny.
+# - "Keep the site's list up to date": compares GOV.UK's list with the one
+#   on prepenny.co.uk, which phones fetch each week (step 4c). When GOV.UK's
+#   has changed, it puts the live app online again with the Deploy
+#   workflow, which gets GOV.UK's newest list as it does: the same commit
+#   that's live, the newest on main whose checks passed, so nothing but the
+#   list changes. A new bank holiday then reaches phones within about a
+#   week, with no update to PrePenny.
 
 on:
-  pull_request:
-    types: [opened, reopened, ready_for_review]
   schedule:
     # Mondays at 6:23am UTC.
     - cron: "23 6 * * 1"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: bank-holidays-${{ github.head_ref || github.ref }}
+  group: bank-holidays
   cancel-in-progress: false
 
 jobs:
-  download:
+  update-the-built-in-list:
+    name: Update the built-in list in a pull request of its own
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Not on main, which only changes through pull requests. Not on drafts,
-    # nor on other people's copies, which can't push back.
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') ||
-      (github.event_name == 'pull_request' && github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository)
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+    env:
+      BRANCH: bank-holidays/gov-uk
     steps:
-      - name: Check out the branch
+      - name: Check out main
         uses: actions/checkout@v5
         with:
-          ref: ${{ github.head_ref || github.ref_name }}
+          ref: main
           fetch-depth: 1
 
       - name: Download the list from GOV.UK
         run: |
-          curl --fail --silent --show-error --retry 3 \
+          curl --fail --silent --show-error --retry 3 --max-time 60 \
             --output "$RUNNER_TEMP/bank-holidays.json" \
             https://www.gov.uk/bank-holidays.json
           echo "Downloaded $(wc -c < "$RUNNER_TEMP/bank-holidays.json") bytes."
@@ -69,40 +75,46 @@ jobs:
                          | ($root[$nation].events | type == "array" and length > 0)
                            and all($root[$nation].events[];
                                    (.date | type == "string" and test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")))))
-          ' "$RUNNER_TEMP/bank-holidays.json"
+          ' "$RUNNER_TEMP/bank-holidays.json" > /dev/null
 
-      - name: Save it and commit if it changed
+      - name: Save it on its own branch, with its own pull request and checks, if it changed
         env:
-          BRANCH: ${{ github.head_ref || github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
         run: |
           set -euo pipefail
           data=packages/engine/data
+          cp "$RUNNER_TEMP/bank-holidays.json" "$data/bank-holidays.json"
+          if [ -z "$(git status --porcelain -- "$data/bank-holidays.json")" ]; then
+            echo "Main's built-in list is GOV.UK's already, so there's nothing to do."
+            exit 0
+          fi
+          today=$(TZ=Europe/London date +%F)
+          sha=$(sha256sum "$data/bank-holidays.json" | cut -d' ' -f1)
+          jq -n --arg today "$today" --arg sha "$sha" \
+            '{source: "https://www.gov.uk/bank-holidays.json", downloaded_on: $today, sha256: $sha}' \
+            > "$data/bank-holidays.source.json"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for attempt in 1 2 3; do
-            mkdir -p "$data"
-            cp "$RUNNER_TEMP/bank-holidays.json" "$data/bank-holidays.json"
-            if [ -z "$(git status --porcelain -- "$data/bank-holidays.json")" ]; then
-              echo "The list hasn't changed, so there's nothing to commit."
-              exit 0
+          git switch --create "$BRANCH"
+          git add "$data/bank-holidays.json" "$data/bank-holidays.source.json"
+          git commit -m "Update the bank holiday list from GOV.UK ($today)"
+          # Its own branch, made again from main each time: only this job writes it.
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+          open=$(gh api "repos/$REPO/pulls?state=open&base=main&head=$OWNER:$BRANCH" --jq 'length')
+          if [ "$open" = "0" ]; then
+            if ! gh api --method POST "repos/$REPO/pulls" \
+              -f base=main -f head="$BRANCH" \
+              -f title="Update the bank holiday list from GOV.UK" \
+              -f body="GOV.UK's bank holiday list has changed, so this updates the copy built into PrePenny, which phones use with no signal. Nothing else changes. The Bank holidays workflow opened it and started its checks; merge it once they pass." \
+              > /dev/null; then
+              echo "::warning title=Pull request not opened::GitHub didn't let this workflow open a pull request. Open one by hand from https://github.com/$REPO/compare/main...$BRANCH (README.md, Bank holidays)."
             fi
-            today=$(TZ=Europe/London date +%F)
-            sha=$(sha256sum "$data/bank-holidays.json" | cut -d' ' -f1)
-            jq -n --arg today "$today" --arg sha "$sha" \
-              '{source: "https://www.gov.uk/bank-holidays.json", downloaded_on: $today, sha256: $sha}' \
-              > "$data/bank-holidays.source.json"
-            git add "$data/bank-holidays.json" "$data/bank-holidays.source.json"
-            git commit -m "Update the bank holiday list from GOV.UK ($today)"
-            if git push origin "HEAD:$BRANCH"; then
-              exit 0
-            fi
-            echo "The push was refused, probably because the branch moved on. Trying again on its latest commit."
-            git fetch --depth=1 origin "$BRANCH"
-            git reset --hard FETCH_HEAD
-            sleep 5
-          done
-          echo "Couldn't push after 3 tries." >&2
-          exit 1
+          fi
+          # A push with this workflow's own key starts no checks, so it starts them here.
+          gh workflow run check.yml --repo "$REPO" --ref "$BRANCH"
+          echo "GOV.UK's list has changed: it's on $BRANCH, with its checks started."
 
   keep-the-site-up-to-date:
     name: Keep the site's list up to date

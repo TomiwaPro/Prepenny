@@ -1,0 +1,316 @@
+// The rules of PrePenny's billing function (step 5b, brief 4.17, D760 to
+// D772), with nothing of Deno or the browser in them, so the function runs
+// them in Deno, the app runs the same ones to say what will happen before
+// anyone pays (apps/web/lib/billing.ts), and Node tests them
+// (scripts/billing-function.test.ts) with no network to Stripe.
+//
+// Stripe's own published API text was read for these on 1 Dec 2026, from
+// its npm package (stripe 23.2.0, API version 2026-11-18.endive), as the
+// building computer couldn't reach docs.stripe.com:
+// - Checkout's subscription_data.trial_end "Has to be at least 48 hours in
+//   the future."; subscription_data.billing_cycle_anchor is "A future
+//   timestamp to anchor the subscription's billing cycle for new
+//   subscriptions."; and proration_behavior "Determines how to handle
+//   prorations resulting from the billing_cycle_anchor. If no value is
+//   passed, the default is create_prorations."
+// - Updating a subscription's trial_end: "The billing_cycle_anchor will be
+//   updated to the trial_end value."
+// - A webhook's signature: the header "t=<seconds>,v1=<signature>", an HMAC
+//   with SHA-256 of "<seconds>.<the message as sent>" with the endpoint's
+//   secret, and messages older than 300 seconds refused.
+
+/** The version of Stripe's API every request names, so its answers keep their shape. */
+export const STRIPE_VERSION = '2026-11-18.endive';
+export const STRIPE_API = 'https://api.stripe.com';
+/** How old a message from Stripe may be, as Stripe's own libraries allow. */
+export const SIGNATURE_TOLERANCE = 300;
+/** Checkout refuses a trial ending sooner than this, so a sooner first payment is an anchor instead. */
+export const CHECKOUT_TRIAL_AT_LEAST = 48 * 3600 + 3600;
+/** The days of the month someone can choose to pay on: every month has them all (D764). */
+export const FIRST_DAY = 1;
+export const LAST_DAY = 28;
+/** Payments are taken at 9am UTC on the day: 9am in winter, 10am in summer in the UK (D764). */
+export const PAY_HOUR_UTC = 9;
+
+const DAY = 86_400;
+
+export type Kind = 'solo' | 'couple';
+export type Every = 'month' | 'year';
+
+export const isKind = (value: unknown): value is Kind => value === 'solo' || value === 'couple';
+export const isEvery = (value: unknown): value is Every => value === 'month' || value === 'year';
+export const isPayDay = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= FIRST_DAY && value <= LAST_DAY;
+
+/** A Stripe key from test mode only (D760): a live key is never used, so nothing can take real money. */
+export const isTestKey = (key: unknown): key is string =>
+  typeof key === 'string' && /^(sk|rk)_test_[A-Za-z0-9]{10,250}$/.test(key);
+
+export const isWebhookSecret = (secret: unknown): secret is string =>
+  typeof secret === 'string' && /^whsec_[A-Za-z0-9+/=]{10,250}$/.test(secret);
+
+// ---------------------------------------------------------------------------
+// Money: whole pence, rounded to the nearest penny, halves away from zero (D9).
+
+/** a × b ÷ c, to the nearest penny, for amounts that are never below zero. */
+export function share(pence: number, times: number, of: number): number {
+  if (of <= 0) return 0;
+  return Math.floor((2 * pence * times + of) / (2 * of));
+}
+
+/** A price in weeks (brief 4.17): £2.99 a month is about 69p a week, £24.99 a year about 48p. */
+export function weeklyPence(pence: number, every: Every): number {
+  return every === 'month' ? share(pence, 12, 52) : share(pence, 1, 52);
+}
+
+// ---------------------------------------------------------------------------
+// Dates, in seconds since 1970 as Stripe has them, and days of the month in UTC.
+
+export const dayOfMonth = (seconds: number) => new Date(seconds * 1000).getUTCDate();
+
+/** 9am UTC on a day: year, month 0 to 11, and day. */
+function payMoment(year: number, month: number, day: number): number {
+  return Date.UTC(year, month, day, PAY_HOUR_UTC) / 1000;
+}
+
+/**
+ * The first moment, at or after `from`, that's on the chosen day of the
+ * month: 9am UTC on it, or `from` itself when `from` is later on that day.
+ */
+export function firstOnDay(from: number, day: number): number {
+  const at = new Date(from * 1000);
+  const year = at.getUTCFullYear();
+  const month = at.getUTCMonth();
+  if (at.getUTCDate() === day) return Math.max(from, payMoment(year, month, day));
+  const thisMonth = payMoment(year, month, day);
+  return thisMonth > from ? thisMonth : payMoment(year, month + 1, day);
+}
+
+const sameDay = (a: number, b: number) =>
+  new Date(a * 1000).toISOString().slice(0, 10) === new Date(b * 1000).toISOString().slice(0, 10);
+
+// ---------------------------------------------------------------------------
+// Subscribing (D764).
+
+/**
+ * When the first payment is, for someone subscribing now, and what's paid
+ * before it:
+ * - `free-until`: during their free trial, nothing until the chosen day on
+ *   or after the trial's end, then the full price;
+ * - `today`: the trial is over and today is the chosen day: the full price now;
+ * - `part-now`: the trial is over: a part of the price now, for the days
+ *   until the chosen day, worked out by Stripe and shown on its page, then
+ *   the full price on that day.
+ */
+export interface FirstPayment {
+  readonly how: 'free-until' | 'today' | 'part-now';
+  /** The first full payment, in seconds. */
+  readonly at: number;
+}
+
+export function firstPayment(now: number, trialEndsAt: number | null, day: number): FirstPayment {
+  if (trialEndsAt !== null && trialEndsAt > now) {
+    return { how: 'free-until', at: firstOnDay(trialEndsAt, day) };
+  }
+  const at = firstOnDay(now, day);
+  return sameDay(at, now) ? { how: 'today', at: now } : { how: 'part-now', at };
+}
+
+/** Stripe's fields for a Checkout page, in Stripe's own form names. */
+export function checkoutFields(input: {
+  readonly customer: string;
+  readonly price: string;
+  readonly site: string;
+  readonly first: FirstPayment;
+  readonly now: number;
+}): Record<string, string> {
+  const fields: Record<string, string> = {
+    mode: 'subscription',
+    customer: input.customer,
+    'line_items[0][price]': input.price,
+    'line_items[0][quantity]': '1',
+    success_url: `${input.site}/app/subscription/?back=paid`,
+    cancel_url: `${input.site}/app/subscription/?back=not-paid`,
+    locale: 'en-GB',
+  };
+  const { first, now } = input;
+  if (first.how === 'free-until') {
+    // Checkout takes a trial only 48 hours or more ahead; a sooner first
+    // payment starts the subscription with its days free instead.
+    if (first.at - now >= CHECKOUT_TRIAL_AT_LEAST) {
+      fields['subscription_data[trial_end]'] = String(first.at);
+    } else {
+      fields['subscription_data[billing_cycle_anchor]'] = String(first.at);
+      fields['subscription_data[proration_behavior]'] = 'none';
+    }
+  } else if (first.how === 'part-now') {
+    fields['subscription_data[billing_cycle_anchor]'] = String(first.at);
+    fields['subscription_data[proration_behavior]'] = 'create_prorations';
+  }
+  return fields;
+}
+
+// ---------------------------------------------------------------------------
+// Changing the day of the month someone pays on (D764).
+
+export interface OwnSubscription {
+  readonly status: string;
+  readonly every: Every;
+  readonly pence: number;
+  readonly periodEnd: number | null;
+  readonly endsAt: number | null;
+  readonly trialEnd: number | null;
+  /**
+   * What an earlier change of day added to the next payment, still to be
+   * paid. Stripe shows a subscription whose day changed as in free days
+   * until the new day, but those days are paid for by this.
+   */
+  readonly extraPence: number;
+}
+
+export type DayChange =
+  | {
+      readonly ok: true;
+      /** The next payment, before and after. */
+      readonly from: number;
+      readonly to: number;
+      /** The days between them, and what they add to the new day's payment. */
+      readonly days: number;
+      readonly extraPence: number;
+    }
+  | { readonly ok: false; readonly why: 'same-day' | 'cancelled' | 'payment-failed' | 'not-going' };
+
+/** What a number of days costs: their share of a year's price (D764). */
+export function daysPence(pence: number, every: Every, days: number): number {
+  return every === 'month' ? share(pence * 12, days, 365) : share(pence, days, 365);
+}
+
+/**
+ * Moving the next payment to the chosen day. What's paid for so far stays
+ * paid for. During the free trial, the first payment moves to the chosen day
+ * on or after the trial's end, and nothing is added. Otherwise it moves to
+ * the first chosen day on or after the end of what's paid for, or of the
+ * free days the trial ended with, and the days in between are added to that
+ * payment, at their share of a year's price: never a refund, and never free
+ * days, however often the day changes. Changed a second time before that
+ * payment, it counts on from the day already chosen, so the days added
+ * before are never added again or lost.
+ */
+export function dayChange(
+  sub: OwnSubscription,
+  day: number,
+  now: number,
+  trialEndsAt: number | null,
+): DayChange {
+  if (sub.endsAt !== null) return { ok: false, why: 'cancelled' };
+  if (sub.status === 'past_due') return { ok: false, why: 'payment-failed' };
+  const inTrial = trialEndsAt !== null && trialEndsAt > now;
+  if (inTrial && sub.status === 'trialing' && sub.extraPence === 0 && sub.trialEnd !== null) {
+    if (dayOfMonth(sub.trialEnd) === day) return { ok: false, why: 'same-day' };
+    return {
+      ok: true,
+      from: sub.trialEnd,
+      to: firstOnDay(trialEndsAt, day),
+      days: 0,
+      extraPence: 0,
+    };
+  }
+  // Paid for, or free, up to the next payment: it counts on from there.
+  const going = sub.status === 'active' || sub.status === 'trialing';
+  if (!going || sub.periodEnd === null) return { ok: false, why: 'not-going' };
+  if (dayOfMonth(sub.periodEnd) === day) return { ok: false, why: 'same-day' };
+  const to = firstOnDay(sub.periodEnd, day);
+  const days = Math.round((to - sub.periodEnd) / DAY);
+  return {
+    ok: true,
+    from: sub.periodEnd,
+    to,
+    days,
+    extraPence: daysPence(sub.pence, sub.every, days),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Talking to Stripe.
+
+/** Fields in Stripe's form encoding. */
+export function formOf(fields: Record<string, string>): string {
+  return new URLSearchParams(fields).toString();
+}
+
+/** Stripe's own time of an answer, from its Date header, in seconds, or null. */
+export function stripeTime(dateHeader: string | null): number | null {
+  if (dateHeader === null) return null;
+  const ms = Date.parse(dateHeader);
+  return Number.isFinite(ms) ? Math.floor(ms / 1000) : null;
+}
+
+// ---------------------------------------------------------------------------
+// Messages from Stripe: the signature (brief 8.7 test 8, D767).
+
+const encoder = new TextEncoder();
+
+async function hmacHex(secret: string, text: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const signed = new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(text)));
+  return Array.from(signed, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/** The same in time whatever they hold, so how long it takes tells nothing. */
+function sameText(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let differ = 0;
+  for (let i = 0; i < a.length; i += 1) differ |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return differ === 0;
+}
+
+/** A Stripe-Signature header for a message, as Stripe makes it: for the tests and the stand-in. */
+export async function signatureFor(body: string, secret: string, at: number): Promise<string> {
+  return `t=${at},v1=${await hmacHex(secret, `${at}.${body}`)}`;
+}
+
+export type Signature = 'ok' | 'missing' | 'wrong' | 'too-old';
+
+/**
+ * Checks a message is from Stripe: signed with this endpoint's secret, over
+ * exactly the words received, and sent within the last 300 seconds.
+ */
+export async function checkSignature(
+  body: string,
+  header: string | null,
+  secret: string,
+  now: number,
+): Promise<Signature> {
+  if (header === null || header.length > 2000) return 'missing';
+  let at: number | null = null;
+  const signatures: string[] = [];
+  for (const part of header.split(',')) {
+    const [name, value] = part.split('=', 2);
+    if (name === 't' && value !== undefined && /^\d{1,12}$/.test(value)) at = Number(value);
+    if (name === 'v1' && value !== undefined && /^[0-9a-f]{64}$/.test(value))
+      signatures.push(value);
+  }
+  if (at === null || signatures.length === 0) return 'missing';
+  const expected = await hmacHex(secret, `${at}.${body}`);
+  if (!signatures.some((one) => sameText(one, expected))) return 'wrong';
+  if (Math.abs(now - at) > SIGNATURE_TOLERANCE) return 'too-old';
+  return 'ok';
+}
+
+/** The parts of a message the database needs, or null when it isn't one. */
+export function eventOf(body: string): Record<string, unknown> | null {
+  try {
+    const parsed: unknown = JSON.parse(body);
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    const event = parsed as Record<string, unknown>;
+    return typeof event.id === 'string' && typeof event.type === 'string' ? event : null;
+  } catch {
+    return null;
+  }
+}
