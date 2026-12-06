@@ -234,6 +234,17 @@ export const strings = {
     debts: {
       title: 'Debts',
       intro: "Add anything you're paying off, to see the date each one is paid off.",
+      /** The short step's first question (D798): No moves on in one tap. */
+      question: 'Do you owe on any cards or loans?',
+      yes: 'Yes',
+      no: 'No',
+      nameHint: 'For example Credit card or Car loan.',
+      shortNameError: 'Type a name, for example Credit card.',
+      perMonth: 'Paid each month',
+      perMonthError: 'Type what you pay each month, for example 50.',
+      addAnother: 'Add another debt',
+      moreLater: 'Interest, card limits and the rest are in the Debts tab, whenever you want them.',
+      cardOwed: (owed: string) => `${owed} owed`,
       add: 'Add a debt',
       addKinds: 'Pay-later plan, credit card, loan, overdraft, or money owed to a person.',
       none: 'I have no debts',

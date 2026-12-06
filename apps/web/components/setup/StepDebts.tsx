@@ -1,38 +1,66 @@
 'use client';
 
-// Screen 4, debts (brief 4.1 and 4.6, D98, D153, step 2e, D356): any debt, of each
-// kind in brief 4.6, with what's owed now and its payments, or "I have no
-// debts". Money owed to a person can be in another currency, at the rate
-// the person sets.
+// Screen 4, debts (brief 4.1 and 4.6, D798): a short step, easy to skip.
+// It asks first "Do you owe on any cards or loans?". No moves on in one tap.
+// Yes asks, for each debt, only its name, what's owed now, and what's paid
+// each month and when, with "Add another debt". Each is saved as a loan in
+// pounds, paid on the same day each month; its kind, interest, a limit and
+// the rest are changed in the Debts tab, whenever they're wanted.
 
-import type { EditCommand } from '@prepenny/engine';
 import { useId, useState } from 'react';
 import { newId, timeInOrder } from '../../lib/ids.ts';
 import { formatIn, formatMoney } from '../../lib/money.ts';
-import type { PaymentErrors } from '../../lib/new-payment.ts';
 import { seriesWords } from '../../lib/schedule-words.ts';
-import {
-  blankDebt,
-  buildDebt,
-  type DebtErrors,
-  type DebtForm,
-  debtTyped,
-} from '../../lib/setup-forms.ts';
+import { blankDebt, buildDebt, type DebtErrors, type DebtForm } from '../../lib/setup-forms.ts';
 import { strings } from '../../strings/en-GB.ts';
-import { DEBT_FIELD_ORDER, DebtFields } from '../DebtFields.tsx';
-import { CheckOption } from '../Fields.tsx';
+import { DateField, describedBy, Field, MoneyInput } from '../Fields.tsx';
 import formStyles from '../Form.module.css';
 import { focusLater } from '../focusLater.ts';
+import { paymentMistakes } from '../WhenFields.tsx';
 import { focusFirst } from './focus.ts';
-import { OutgoingFields, outgoingFieldIds } from './OutgoingFields.tsx';
+import styles from './Setup.module.css';
 import { AddedList, focusAddAnother, SetupCard, StepFrame } from './StepFrame.tsx';
 import { useStep } from './useStep.ts';
 
 const t = strings.setup.debts;
 
+/** Only what this step asks: a name, what's owed now, and each month's payment and its day. */
+interface ShortDebt {
+  readonly name: string;
+  readonly owed: string;
+  readonly amount: string;
+  readonly date: string;
+}
+
 interface Draft {
   readonly key: string;
-  readonly form: DebtForm;
+  readonly form: ShortDebt;
+}
+
+const BLANK: ShortDebt = { name: '', owed: '', amount: '', date: '' };
+
+/** The boxes in the order they show, for focusing the first mistake. */
+const FIELDS = ['name', 'owed', 'amount', 'date'] as const;
+
+const typed = (form: ShortDebt) =>
+  form.name.trim() !== '' ||
+  form.owed.trim() !== '' ||
+  form.amount.trim() !== '' ||
+  form.date.trim() !== '';
+
+/** The whole debt form as the engine's commands want it: a loan in pounds, paid monthly (D798). */
+function debtFormOf(form: ShortDebt, accountId: string): DebtForm {
+  return {
+    ...blankDebt(accountId),
+    kind: 'loan',
+    name: form.name,
+    owed: form.owed,
+    amount: form.amount,
+    date: form.date,
+    howOften: 'monthly',
+    months: '1',
+    monthlyOn: 'day',
+  };
 }
 
 export function StepDebts() {
@@ -42,29 +70,46 @@ export function StepDebts() {
   const firstAccount = step.accounts[0]?.id ?? '';
   const [drafts, setDrafts] = useState<readonly Draft[]>([]);
   const [errors, setErrors] = useState<Readonly<Record<string, DebtErrors>>>({});
-  const setForm = (key: string, change: Partial<DebtForm>) =>
+  const setForm = (key: string, change: Partial<ShortDebt>) =>
     setDrafts((now) =>
       now.map((draft) =>
         draft.key === key ? { ...draft, form: { ...draft.form, ...change } } : draft,
       ),
     );
   const formId = (key: string) => `${id}-${key}`;
+  // Until there's a debt or a form for one, the question is all there is.
+  const asking = saved.length === 0 && drafts.length === 0;
+
+  function addDraft() {
+    const key = newId();
+    setDrafts((now) => [...now, { key, form: BLANK }]);
+    focusLater(() => document.getElementById(`${formId(key)}-name`));
+  }
+
+  async function none() {
+    if (step.busy) return;
+    step.setProblem(null);
+    step.setBusy(true);
+    const outcome = await step.save({ commands: [], answers: { noDebts: true }, step: 6 });
+    step.setBusy(false);
+    if (!outcome.ok) step.setProblem(strings.setup.problem);
+  }
 
   async function next() {
     step.setProblem(null);
     const found: Record<string, DebtErrors> = {};
-    const built: { key: string; debtId: string; commands: EditCommand[] }[] = [];
+    const built: { key: string; debtId: string; commands: ReturnType<typeof buildDebt> }[] = [];
     for (const draft of drafts) {
-      if (!debtTyped(draft.form)) continue;
+      if (!typed(draft.form)) continue;
       const debtId = newId();
       const result = buildDebt(
-        draft.form,
+        debtFormOf(draft.form, firstAccount),
         step.today,
         step.holidays,
         { debtId, seriesId: newId() },
         timeInOrder(),
       );
-      if (result.ok) built.push({ key: draft.key, debtId, commands: result.commands });
+      if (result.ok) built.push({ key: draft.key, debtId, commands: result });
       else found[draft.key] = result.errors;
     }
     setErrors(found);
@@ -73,21 +118,18 @@ export function StepDebts() {
         drafts.flatMap((draft) => {
           const mistakes = found[draft.key];
           if (mistakes === undefined) return [];
-          const base = formId(draft.key);
-          return [
-            ...DEBT_FIELD_ORDER.filter((field) => mistakes[field] !== undefined).map(
-              (field) => `${base}-${field}`,
-            ),
-            ...outgoingFieldIds(`${base}-pay`, mistakes as PaymentErrors),
-          ];
+          return FIELDS.filter((field) => mistakes[field] !== undefined).map(
+            (field) => `${formId(draft.key)}-${field}`,
+          );
         }),
       );
       return;
     }
     step.setBusy(true);
     for (const one of built) {
+      if (!one.commands.ok) continue;
       const outcome = await step.save({
-        commands: one.commands,
+        commands: one.commands.commands,
         item: { kind: 'debt', id: one.debtId },
       });
       if (!outcome.ok) {
@@ -97,21 +139,30 @@ export function StepDebts() {
       }
       setDrafts((now) => now.filter((draft) => draft.key !== one.key));
     }
-    const outcome = await step.save({ commands: [], step: 5 });
+    const outcome = await step.save({ commands: [], step: 6 });
     step.setBusy(false);
     if (!outcome.ok) step.setProblem(strings.setup.problem);
   }
 
-  const accounts = step.accounts.map((one) => ({ value: one.id, label: one.name ?? '' }));
+  const mistake = (mistakes: DebtErrors, field: (typeof FIELDS)[number]) => {
+    const found = mistakes[field];
+    if (found === undefined) return undefined;
+    if (field === 'name') return t.shortNameError;
+    if (field === 'owed') return t.owedError;
+    if (field === 'amount') return t.perMonthError;
+    if (found === 'beforeToday') return strings.setup.beforeToday;
+    return paymentMistakes.dateError;
+  };
 
   return (
     <StepFrame
       step={4}
       title={t.title}
       intro={t.intro}
-      onSkip={() => step.go(5)}
+      onSkip={() => step.go(6)}
       onNext={next}
       onBack={() => step.go(3)}
+      showNext={!asking}
       busy={step.busy}
       problem={step.problem}
     >
@@ -120,14 +171,15 @@ export function StepDebts() {
           const debt = step.records.debts?.find((one) => one.id === item.id);
           if (debt === undefined) return [];
           const payment = step.records.series.find((one) => one.debtId === debt.id);
+          const owed = t.cardOwed(formatIn(debt.balance, debt.currency));
           return [
             {
               id: item.id,
               name: debt.name,
               line:
                 payment === undefined
-                  ? t.card(formatIn(debt.balance, debt.currency), t.kinds[debt.kind])
-                  : `${t.card(formatIn(debt.balance, debt.currency), t.kinds[debt.kind])}. ${t.cardPayment(formatMoney(payment.amount), seriesWords(payment, step.today))}`,
+                  ? owed
+                  : `${owed}. ${t.cardPayment(formatMoney(payment.amount), seriesWords(payment, step.today))}`,
               onRemove: () => step.removeItem(item.id),
               problem: step.removeProblem(item.id),
             },
@@ -135,43 +187,73 @@ export function StepDebts() {
         })}
       />
 
+      {asking ? (
+        <SetupCard heading={null} testId="debts-question">
+          <fieldset className={`${formStyles.stack} ${formStyles.plain}`}>
+            <legend className={styles.cardHeading}>{t.question}</legend>
+            <div className={styles.row}>
+              <button type="button" className={formStyles.outlined} onClick={addDraft}>
+                {t.yes}
+              </button>
+              <button
+                type="button"
+                className={formStyles.outlined}
+                aria-disabled={step.busy}
+                onClick={none}
+              >
+                {t.no}
+              </button>
+            </div>
+          </fieldset>
+        </SetupCard>
+      ) : null}
+
       {drafts.map((draft) => {
         const form = draft.form;
         const mistakes = errors[draft.key] ?? {};
         const base = formId(draft.key);
+        const error = (field: (typeof FIELDS)[number]) => mistake(mistakes, field);
         return (
           <SetupCard key={draft.key} heading={t.heading} testId="debt-form">
-            <DebtFields
-              base={base}
-              form={form}
-              set={(change) => setForm(draft.key, change)}
-              errors={mistakes}
+            <Field id={`${base}-name`} label={t.name} hint={t.nameHint} error={error('name')}>
+              <input
+                id={`${base}-name`}
+                className={formStyles.input}
+                type="text"
+                autoComplete="off"
+                value={form.name}
+                aria-invalid={error('name') !== undefined}
+                aria-describedby={describedBy(`${base}-name`, error('name'), [`${base}-name-hint`])}
+                onChange={(event) => setForm(draft.key, { name: event.target.value })}
+              />
+            </Field>
+            <Field id={`${base}-owed`} label={t.owed} error={error('owed')}>
+              <MoneyInput
+                id={`${base}-owed`}
+                value={form.owed}
+                onChange={(owed) => setForm(draft.key, { owed })}
+                invalid={error('owed') !== undefined}
+                describedBy={describedBy(`${base}-owed`, error('owed'))}
+              />
+            </Field>
+            <Field id={`${base}-amount`} label={t.perMonth} error={error('amount')}>
+              <MoneyInput
+                id={`${base}-amount`}
+                value={form.amount}
+                onChange={(amount) => setForm(draft.key, { amount })}
+                invalid={error('amount') !== undefined}
+                describedBy={describedBy(`${base}-amount`, error('amount'))}
+              />
+            </Field>
+            <DateField
+              id={`${base}-date`}
+              label={strings.setup.pay.nextPayment}
+              value={form.date}
               today={step.today}
-              showOwed
+              min={step.today}
+              onChange={(date) => setForm(draft.key, { date })}
+              error={error('date')}
             />
-            <div className={formStyles.group}>
-              <h2 className={formStyles.subheading}>{t.payments}</h2>
-              <CheckOption
-                checked={form.noPayments}
-                onChange={(noPayments) => setForm(draft.key, { noPayments })}
-              >
-                {t.noPayments}
-              </CheckOption>
-              {form.noPayments ? null : (
-                <OutgoingFields
-                  id={`${base}-pay`}
-                  form={form}
-                  set={(change) => setForm(draft.key, change)}
-                  errors={mistakes as PaymentErrors}
-                  today={step.today}
-                  holidays={step.holidays}
-                  accounts={accounts}
-                  howOften={['monthly', 'weekly', 'once', 'dates']}
-                  amountLabel={t.payment}
-                  showEnds
-                />
-              )}
-            </div>
             <button
               type="button"
               className={formStyles.quiet}
@@ -186,36 +268,12 @@ export function StepDebts() {
         );
       })}
 
-      <div className={formStyles.withHint}>
-        <button
-          data-add-another
-          type="button"
-          className={formStyles.outlined}
-          aria-describedby={`${id}-add-hint`}
-          onClick={() => {
-            const key = newId();
-            setDrafts((now) => [...now, { key, form: blankDebt(firstAccount) }]);
-            focusLater(() => document.getElementById(`${formId(key)}-name`));
-          }}
-        >
-          {t.add}
+      {asking ? null : (
+        <button data-add-another type="button" className={formStyles.outlined} onClick={addDraft}>
+          {t.addAnother}
         </button>
-        <p id={`${id}-add-hint`} className={formStyles.hint}>
-          {t.addKinds}
-        </p>
-      </div>
-
-      {saved.length === 0 && drafts.length === 0 ? (
-        <button
-          type="button"
-          className={formStyles.outlined}
-          onClick={async () => {
-            await step.save({ commands: [], answers: { noDebts: true }, step: 5 });
-          }}
-        >
-          {t.none}
-        </button>
-      ) : null}
+      )}
+      <p className={formStyles.hint}>{t.moreLater}</p>
     </StepFrame>
   );
 }

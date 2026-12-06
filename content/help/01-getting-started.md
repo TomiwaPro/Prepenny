@@ -4,10 +4,10 @@ PrePenny works forward from what your banking app shows now, and every payment c
 
 ## Making your plan
 
-Tap **Make my plan**. There are 4 screens, in 3 parts:
+Tap **Make my plan**. There are 5 screens, in 3 parts:
 
 1. **Money in**: your balance, then your pay: how often, your next payday and about how much comes in.
-2. **Money out**: your rent or mortgage, and the bills you pay.
+2. **Money out**: your rent or mortgage and the bills you pay, then any cards or loans you're paying off.
 3. **Your plan**: what PrePenny worked out from what you typed.
 
 Only your balance is needed. The screens after it, up to your plan, each have **Skip this step**, and you can add or change anything later.
@@ -19,6 +19,7 @@ If your pay changes from week to week, type a usual amount. On payday you can pu
 - What your banking app shows today.
 - When you're next paid, and about how much.
 - Your rent or mortgage and bills, with their amounts and dates.
+- For each card or loan: what you owe now, and what you pay each month.
 
 Not sure of a bill? Type your best guess. You can change it when it arrives.
 
@@ -30,7 +31,7 @@ Everything else is in **More**, whenever you want your plan more exact:
 - **Your pay**: a pay pattern, such as a 4-week rota, overtime and missed shifts, your tax code, putting part of each pay aside, and other money coming in.
 - **Budgets**: spending money for food, travel and the rest.
 
-Debts are added on the **Debts** tab.
+More debts, and their interest and card limits, are added on the **Debts** tab.
 
 ## After setup
 

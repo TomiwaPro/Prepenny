@@ -199,8 +199,8 @@ export function StepHomeBills() {
       commands: [],
       ...(asksRent && which === 'none' ? { answers: { noRent: true } } : {}),
       ...(asksRent && which === 'later' ? { answers: { noRent: false } } : {}),
-      // Debts and spending money have left setup (step 5b-2): the plan is next.
-      step: 6,
+      // Debts next (D798): spending money has left setup (step 5b-2).
+      step: 4,
     });
     step.setBusy(false);
     if (!outcome.ok) step.setProblem(strings.setup.problem);
@@ -295,7 +295,7 @@ export function StepHomeBills() {
       step={3}
       title={strings.setup.homeBills.title}
       intro={strings.setup.homeBills.intro}
-      onSkip={() => step.go(6)}
+      onSkip={() => step.go(4)}
       onNext={next}
       onBack={() => step.go(2)}
       busy={step.busy}

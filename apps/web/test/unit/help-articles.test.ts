@@ -114,7 +114,7 @@ describe('The help articles', () => {
     expect(strings.setup.partOf(3, 3, strings.setup.parts['your-plan'])).toBe(
       'Part 3 of 3: Your plan',
     );
-    has('getting-started', 'There are 4 screens, in 3 parts');
+    has('getting-started', 'There are 5 screens, in 3 parts');
     expect(strings.signIn.emailHint).toContain('6-digit code');
     has('getting-started', '6-digit code');
     expect(HOME_MONTHS_AHEAD).toBe(12);
