@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   type Payday,
   type PlanInput,
+  type Series,
   workOutPayday,
   workOutPayments,
   workOutPlan,
@@ -275,6 +276,113 @@ describe('the payday card (step 5b-2)', () => {
     expect(payday?.cameIn).toBe(pounds('603.06'));
     // Only Rent goes out from Fri 30 Oct to Thu 5 Nov, besides Spending money.
     expect(payday === null ? [] : dueText(payday)).toEqual(['2026-11-01 Rent 600.00']);
+  });
+
+  it('lists money set aside from the pay as due today: £52.00 of £520.00 to savings leaves £293.60', () => {
+    // 10% of £520.00 is £52.00 (D64). By the evening of Thu 17 Dec the
+    // balance is £94.60 + £520.00 − £52.00 − £249.00 = £313.60, the lowest
+    // ahead, so Left to spend keeps back £20 and leaves £293.60.
+    const setAside = morganPlan({
+      accounts: [account('current'), account('savings', { kind: 'savings' })],
+      balanceUpdates: [morganCheck, balanceUpdate('savings', '0.00', '2026-12-10')],
+      series: morganSeries.map((one) =>
+        one.id === 'pay' ? { ...one, setAside: { percent: '10', accountId: 'savings' } } : one,
+      ),
+    });
+    const payday = paydayOf(setAside);
+    expect(payday === null ? [] : dueText(payday)).toEqual([
+      '2026-12-11 Pay 52.00',
+      '2026-12-14 Phone 18.00',
+      '2026-12-15 Council tax 131.00',
+      '2026-12-15 Energy 72.00',
+      '2026-12-17 Broadband 28.00',
+    ]);
+    expect(payday?.due[0]?.kind).toBe('set-aside');
+    expect(payday).toMatchObject({
+      cameIn: pounds('520.00'),
+      dueTotal: pounds('301.00'),
+      stillToPay: pounds('301.00'),
+    });
+    expect(payday?.leftToSpend?.amount).toBe(pounds('293.60'));
+    // Savings gets the £52.00 but has no payday card: the pay doesn't land there.
+    expect(paydayOf(setAside, 'savings')).toBeNull();
+
+    // Marking the money set aside as moved leaves £249.00 still to pay. It
+    // doesn't mark the pay as arrived, and the money left doesn't change.
+    const pay = paymentOn(setAside, 'pay', morganPayday);
+    const moved = paydayOf({
+      ...setAside,
+      ticks: [{ ...tick(pay, '2026-12-11T08:00:00Z'), setAside: true }],
+    });
+    expect(moved === null ? [] : dueText(moved)[0]).toBe('2026-12-11 Pay 52.00 paid');
+    expect(moved).toMatchObject({
+      payTicked: false,
+      dueTotal: pounds('301.00'),
+      stillToPay: pounds('249.00'),
+    });
+    expect(moved?.leftToSpend?.amount).toBe(pounds('293.60'));
+  });
+
+  it('overdrawn by £300.00 the night before: £0.00 to spend, under £20 on Tue 15 Dec', () => {
+    // −£300.00 + £520.00 = £220.00 on payday, then £202.00 after Phone,
+    // −£1.00 after Council tax and Energy, −£29.00 after Broadband on Thu 17 Dec.
+    const input = morganPlan({
+      balanceUpdates: [balanceUpdate('current', '-300.00', '2026-12-10', '2026-12-10T19:00:00Z')],
+    });
+    const plan = workOutPlan(input);
+    expect(daysText(plan, 'current', '2026-12-11', '2026-12-18')).toEqual([
+      ['2026-12-11', '220.00'],
+      ['2026-12-12', '220.00'],
+      ['2026-12-13', '220.00'],
+      ['2026-12-14', '202.00'],
+      ['2026-12-15', '-1.00'],
+      ['2026-12-16', '-1.00'],
+      ['2026-12-17', '-29.00'],
+      ['2026-12-18', '491.00'],
+    ]);
+    const payday = workOutPayday(input, plan, 'current');
+    expect(payday).toMatchObject({
+      cameIn: pounds('520.00'),
+      dueTotal: pounds('249.00'),
+      stillToPay: pounds('249.00'),
+    });
+    expect(payday?.leftToSpend).toMatchObject({
+      basis: 'after-due',
+      amount: 0,
+      lowest: { date: '2026-12-17', balance: pounds('-29.00') },
+      underEvenSpendingNothing: '2026-12-15',
+    });
+  });
+
+  it('counts only the main pay as what came in: tips the same day add to Left to spend, not the card', () => {
+    const tips: Series = {
+      id: 'tips',
+      familyId: 'tips',
+      familyCreatedAt: '2026-12-10T19:00:00Z',
+      accountId: 'current',
+      name: 'Tips',
+      direction: 'in',
+      amount: pounds('40.00'),
+      start: '2026-12-11',
+      schedule: { kind: 'weekly', every: 1 },
+      end: { kind: 'never' },
+      holidayRule: 'keep',
+      type: 'other',
+      isEstimate: true,
+    };
+    const payday = paydayOf(morganPlan({ series: [...morganSeries, tips] }));
+    expect(payday?.pay.map((one) => one.name)).toEqual(['Pay']);
+    expect(payday).toMatchObject({ cameIn: pounds('520.00'), dueTotal: pounds('249.00') });
+    // £94.60 + £520.00 + £40.00 − £249.00 = £405.60 on Thu 17 Dec, less £20.
+    expect(payday?.leftToSpend?.amount).toBe(pounds('385.60'));
+
+    // A second income on a day that isn't the main payday makes no card.
+    const saturdays = { ...tips, start: '2026-12-12' };
+    expect(
+      paydayOf(
+        morganPlan({ series: [...morganSeries, saturdays], today: '2026-12-12', to: '2027-12-12' }),
+      ),
+    ).toBeNull();
   });
 
   it('refuses a plan that stops before the day before the next payday', () => {
