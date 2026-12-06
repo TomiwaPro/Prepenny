@@ -96,21 +96,29 @@ test('setup, as Morgan', async ({ page }) => {
   await shoot(page, '03-home-and-bills');
   await next(page);
 
-  // Debts (D798, D811): the question, then Morgan's credit card, its kind
-  // first left out to show its mistake.
+  // Debts (D798, D811): the question, then Morgan's credit card. First its
+  // kind is left out, to show that mistake; then, on a new card, all of it.
   await expect(page.locator('main[data-step="4"]')).toBeVisible();
   await shoot(page, '04-debts');
-  await page.getByRole('button', { name: 'Yes', exact: true }).click();
   const debt = page.getByTestId('debt-form');
+  const fillCard = async () => {
+    await page.getByRole('button', { name: 'Yes', exact: true }).click();
+    await expect(box(debt, 'Name')).toBeFocused();
+    await box(debt, 'Name').fill('Credit card');
+    await box(debt, 'What you owe now').fill('600');
+    await box(debt, 'Paid each month').fill('50');
+    await box(debt, 'Next payment').fill('2026-12-21');
+  };
+  await page.getByRole('button', { name: 'Yes', exact: true }).click();
   await expect(box(debt, 'Name')).toBeFocused();
   await shoot(page, '04-debts-yes');
-  await box(debt, 'Name').fill('Credit card');
-  await box(debt, 'What you owe now').fill('600');
-  await box(debt, 'Paid each month').fill('50');
-  await box(debt, 'Next payment').fill('2026-12-21');
+  await page.getByRole('button', { name: 'Remove this debt' }).click();
+  await fillCard();
   await next(page);
   await expect(debt.getByText('Choose what kind of debt it is.', { exact: true })).toBeVisible();
   await shoot(page, '04-debts-kind-mistake');
+  await page.getByRole('button', { name: 'Remove this debt' }).click();
+  await fillCard();
   await debt
     .getByRole('group', { name: 'What kind?' })
     .getByRole('radio', { name: 'Credit card', exact: true })
