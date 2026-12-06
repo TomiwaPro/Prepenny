@@ -249,6 +249,15 @@ export interface LeftToSpend {
   /** Why it stops there: the next main payday, or the end of this month when the main pay has stopped (D144). */
   readonly runsTo: 'payday' | 'month-end';
   /**
+   * How the amount is worked out (step 5b-2). "spending-money": the
+   * account has spending money (a budget, or payments of the type Spending
+   * money), and the amount is what's still to spend of it (D3, D112, D118).
+   * "after-due": the account has none, and the amount is the most that can
+   * be spent today and still keep the balance at or over the warning level
+   * on every day from today to the plan's last day, after everything due.
+   */
+  readonly basis: 'spending-money' | 'after-due';
+  /**
    * The last day it counts, "YYYY-MM-DD": the day before `until`. It's
    * worked out to this day whatever the plan's last day is (D143).
    */
@@ -257,7 +266,9 @@ export interface LeftToSpend {
    * L: spending money still due to leave the account from today to the day
    * before the next main payday. Budget rows, and payments of the type
    * Spending money not ticked yet. Spends already made and pay-later bills
-   * aren't in it (D28, D61).
+   * aren't in it (D28, D61). With the basis "after-due", the lowest
+   * end-of-day balance from today to the plan's last day (or the last day
+   * it counts, if that's later) minus the warning level, never below 0.
    */
   readonly amount: Pence;
   /** M: the lowest end-of-day balance from today to the last day it counts. */
@@ -268,14 +279,16 @@ export interface LeftToSpend {
    * payday, of that day's end balance + the Left to spend due by that day −
    * the warning level, never below 0 (D118). Only when spending all of L
    * takes the balance under the warning level (M < W), and spending nothing
-   * wouldn't. Otherwise null.
+   * wouldn't. Otherwise null. Always null with the basis "after-due", whose
+   * amount is already what can be spent.
    */
   readonly spendNoMoreThan: Pence | null;
   /**
    * The first day, "YYYY-MM-DD", that the balance goes under the warning
    * level even if none of L is spent, for "You'll go under £20 on Mon 26 Oct,
    * even if you spend nothing." It replaces the "Spend no more than" line
-   * (D117). Otherwise null.
+   * (D117). Otherwise null. With the basis "after-due", the first such day
+   * from today to the plan's last day (or the last day it counts, if later).
    */
   readonly underEvenSpendingNothing: string | null;
   /** Each pay-later budget on this account, shown on its own line under Left to spend (D61). */

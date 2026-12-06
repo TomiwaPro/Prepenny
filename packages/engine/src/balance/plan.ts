@@ -871,6 +871,63 @@ function leftToSpendWindow(
 }
 
 /**
+ * Whether the account has spending money anywhere in the plan, from the
+ * balance date to the last day worked out: a budget row, a spend, or a
+ * payment of the type Spending money, ticked or not (D3, D28). Not only
+ * this week's: on Sun 8 Nov, Sam's spending money for the week left on
+ * Fri 6 Nov, and Left to spend is still £0.00 (D129).
+ */
+function hasSpendingMoney(work: AccountWork): boolean {
+  return work.rows.some(
+    (row) =>
+      row.kind === 'budget' ||
+      row.kind === 'spend' ||
+      (row.kind === 'payment' && row.payment.type === 'spending-money'),
+  );
+}
+
+/**
+ * Left to spend for an account with no spending money (step 5b-2): after
+ * everything due, the most that can be spent today and still keep the
+ * balance at or over the warning level on every day from today to the last
+ * day worked out (the plan's last day, or the day before the next main
+ * payday if that's later). That's the lowest end-of-day balance in that time
+ * minus the warning level, never below 0. When the balance goes under the
+ * warning level even spending nothing, the line says the first such day (D117).
+ */
+function afterDueOf(
+  work: AccountWork,
+  window: LeftToSpendWindow,
+  today: Day,
+  payLater: readonly PayLaterLeft[],
+): LeftToSpend {
+  const { last } = window;
+  const warning = work.account.warningLevel;
+  const end = work.start.day + work.days.length - 1;
+  let lowest = dayBalanceOf(work, today);
+  let lowestAhead = lowest.balance;
+  let underOn: Day | null = null;
+  for (let day = today; day <= end; day += 1) {
+    const balance = dayBalanceOf(work, day);
+    if (day <= last && balance.balance < lowest.balance) lowest = balance;
+    if (balance.balance < lowestAhead) lowestAhead = balance.balance;
+    // Strictly under the warning level (D10).
+    if (balance.balance < warning && underOn === null) underOn = day;
+  }
+  return {
+    until: formatDate(window.until),
+    runsTo: window.runsTo,
+    basis: 'after-due',
+    lastDay: formatDate(last),
+    amount: Math.max(0, lowestAhead - warning),
+    lowest,
+    spendNoMoreThan: null,
+    underEvenSpendingNothing: underOn === null ? null : formatDate(underOn),
+    payLater,
+  };
+}
+
+/**
  * Left to spend until the next main payday (D3, D28, D112, D117, D118): spending
  * money still due to leave from today to the day before it, the lowest
  * end-of-day balance in that time, and the line under it. The account's
@@ -888,9 +945,13 @@ function leftToSpendOf(
   window: LeftToSpendWindow | null,
   today: Day,
   payLater: readonly PayLaterLeft[],
+  hasBudget: boolean,
 ): LeftToSpend | null {
   if (window === null) return null;
   const { last } = window;
+  if (!hasBudget && !hasSpendingMoney(work)) {
+    return afterDueOf(work, window, today, payLater);
+  }
   let amount = 0;
   const dueOn = new Map<Day, Pence>();
   work.rows.forEach((row, i) => {
@@ -926,6 +987,7 @@ function leftToSpendOf(
   return {
     until: formatDate(window.until),
     runsTo: window.runsTo,
+    basis: 'spending-money',
     lastDay: formatDate(last),
     amount,
     lowest,
@@ -933,6 +995,15 @@ function leftToSpendOf(
     underEvenSpendingNothing: needsLine && underOn !== null ? formatDate(underOn) : null,
     payLater,
   };
+}
+
+/** Whether a budget, any kind, leaves this account today or later (D3, D61). */
+function hasBudgetOn(checked: CheckedRecords, accountId: string, today: Day): boolean {
+  for (const one of checked.budgets.values()) {
+    if (one.budget.accountId !== accountId) continue;
+    if (one.endsOn === null || one.endsOn >= today) return true;
+  }
+  return false;
 }
 
 /**
@@ -1056,6 +1127,7 @@ export function workOutPlan(input: PlanInput): Plan {
         window,
         today,
         payLater,
+        hasBudgetOn(checked, work.account.id, today),
       ),
     };
   });
