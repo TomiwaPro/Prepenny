@@ -16,6 +16,7 @@ import {
   type AccountDetail,
   type Done,
   supportAccount,
+  supportGiveFreeMonth,
   supportSendBackupLink,
   supportSignOut,
   supportStartTwoStepWait,
@@ -35,7 +36,7 @@ const t = supportStrings.supportTools;
 const problemWords = (problem: ToolsProblem) => t.problems[problem] ?? t.problems.server ?? '';
 
 interface Action {
-  readonly key: 'sign-out' | 'two-step' | 'stop-two-step' | 'backup-link';
+  readonly key: 'sign-out' | 'two-step' | 'stop-two-step' | 'backup-link' | 'free-month';
   readonly title: string;
   readonly intro: string;
   readonly confirm: string;
@@ -179,20 +180,42 @@ export function SupportAccountView({ id }: { readonly id: string }) {
       };
     },
   };
+  // One more free month (step 5c, D795): never refused for being more than 3.
+  const freeMonth: Action = {
+    key: 'free-month',
+    title: t.billing.giveTitle,
+    intro: t.billing.giveIntro,
+    confirm: t.billing.giveYes,
+    keep: t.billing.giveNo,
+    run: async () => {
+      const done = await supportGiveFreeMonth(account.person);
+      if (!done.ok) return done;
+      return {
+        ok: true,
+        value:
+          done.value.how === 'access'
+            ? t.billing.givenAccess(dayOfMoment(done.value.until))
+            : t.billing.givenPayment,
+      };
+    },
+  };
   if (!account.isYou) {
     actions.push(signOut);
     if (account.twoStep && account.twoStepWait === null) actions.push(twoStep);
     if (account.backupEmail !== null) actions.push(backupLink);
+    actions.push(freeMonth);
   }
   const lines: Record<string, string> = {
     'sign-out': t.signOutLine,
     'two-step': t.twoStepLine,
     'backup-link': t.backupLinkLine,
+    'free-month': t.billing.giveLine,
   };
   const labels: Record<string, string> = {
     'sign-out': t.signOut,
     'two-step': t.twoStep,
     'backup-link': t.backupLink,
+    'free-month': t.billing.give,
   };
 
   return (
@@ -476,7 +499,52 @@ function BillingCard({ billing }: { readonly billing: AccountDetail['billing'] }
           )}
         </>
       )}
+      {billing.founders === null ? null : (
+        <p className={styles.line}>{b.founders[billing.founders]}</p>
+      )}
+      <p className={styles.line}>{b.affordUsed(billing.affordUsed)}</p>
+      <p className={styles.line}>{b.friendUsed(billing.friendUsed)}</p>
+      {billing.friends === 0 ? null : <p className={styles.line}>{b.friends(billing.friends)}</p>}
+      {billing.fromAFriend === null ? null : (
+        <p className={styles.line}>{b.fromAFriend[billing.fromAFriend]}</p>
+      )}
       <p className={styles.line}>{b.noCard}</p>
+      {billing.freeMonths.length === 0 ? null : (
+        <>
+          <h3 className={styles.label}>{b.monthsHeading}</h3>
+          <ul className={styles.list} data-testid="support-free-months">
+            {billing.freeMonths.map((month) => {
+              const why = b.monthWhy[month.why] ?? month.why;
+              const state = b.monthState[month.state] ?? month.state;
+              const made = when(month.madeAt);
+              return (
+                <li key={`${month.madeAt}-${month.why}`} className={own.entry}>
+                  <span className={styles.line}>
+                    {month.refusedWhy === null
+                      ? b.month(why, state, made)
+                      : b.monthRefusedWhy(
+                          why,
+                          state,
+                          made,
+                          b.monthRefused[month.refusedWhy] ?? month.refusedWhy,
+                        )}
+                  </span>
+                  {month.movedTo === null ? null : (
+                    <span className={styles.second}>
+                      {b.monthMoved(dayOfMoment(month.movedTo))}
+                    </span>
+                  )}
+                  {month.accessUntil === null ? null : (
+                    <span className={styles.second}>
+                      {b.monthAccess(dayOfMoment(month.accessUntil))}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
     </section>
   );
 }

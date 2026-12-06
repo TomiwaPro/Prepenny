@@ -426,6 +426,9 @@ function UsageCard() {
           [t.sharedPlans, usage.sharedPlans],
           [t.remindersOn, usage.remindersOn],
           [t.waitingCount, usage.waiting],
+          [t.billingEmails(usage.billingEmails.aDay), usage.billingEmails.sent],
+          [t.billingEmailsWaiting, usage.billingEmails.waiting],
+          [t.foundersLeft, usage.foundersLeft],
         ];
   return (
     <section className={styles.card} aria-labelledby="support-usage" data-testid="support-usage">

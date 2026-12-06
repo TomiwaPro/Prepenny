@@ -217,7 +217,17 @@ export interface AccountDetail {
       readonly endsAt: string | null;
       readonly endedAt: string | null;
       readonly chargeDay: number | null;
+      readonly trialEnd: string | null;
     } | null;
+    /** Their founders' place (step 5c, D790): held, taken or lost, or null. */
+    readonly founders: 'held' | 'taken' | 'lost' | null;
+    readonly affordUsed: number;
+    readonly friendUsed: number;
+    /** Friends who came with their code. */
+    readonly friends: number;
+    readonly fromAFriend: 'waiting' | 'given' | 'refused' | null;
+    /** Their newest free months, newest first (D795). */
+    readonly freeMonths: readonly FreeMonthEntry[];
   };
   readonly devices: number;
   readonly isYou: boolean;
@@ -248,6 +258,21 @@ export interface AccountDetail {
   }[];
 }
 
+export interface FreeMonthEntry {
+  readonly why: string;
+  readonly state: string;
+  readonly refusedWhy: string | null;
+  readonly madeAt: string;
+  readonly movedTo: string | null;
+  readonly accessUntil: string | null;
+}
+
+function oneOf<T extends string>(value: unknown, known: readonly T[]): T | null {
+  return typeof value === 'string' && (known as readonly string[]).includes(value)
+    ? (value as T)
+    : null;
+}
+
 const list = (value: unknown): Record<string, unknown>[] =>
   Array.isArray(value)
     ? value.filter((one): one is Record<string, unknown> => one !== null && typeof one === 'object')
@@ -273,7 +298,21 @@ function billingOf(value: unknown): AccountDetail['billing'] {
             endsAt: text(sub.ends_at),
             endedAt: text(sub.ended_at),
             chargeDay: typeof sub.charge_day === 'number' ? sub.charge_day : null,
+            trialEnd: text(sub.trial_end),
           },
+    founders: oneOf(one.founders, ['held', 'taken', 'lost'] as const),
+    affordUsed: count(one.afford_used),
+    friendUsed: count(one.friend_used),
+    friends: count(one.friends),
+    fromAFriend: oneOf(one.from_a_friend, ['waiting', 'given', 'refused'] as const),
+    freeMonths: list(one.free_months).map((month) => ({
+      why: text(month.why) ?? '',
+      state: text(month.state) ?? '',
+      refusedWhy: text(month.refused_why),
+      madeAt: text(month.made_at) ?? '',
+      movedTo: text(month.moved_to),
+      accessUntil: text(month.access_until),
+    })),
   };
 }
 
@@ -366,6 +405,28 @@ export async function supportSendBackupLink(person: string): Promise<Done<'start
   return { ok: true, value: answer.value.sent === 'finish' ? 'finish' : 'start' };
 }
 
+/**
+ * One more free month (step 5c, D795), on top of the 3 a year: their next
+ * payment a month later, or, with no subscription, 30 more days. Recorded
+ * with the time. Answers "payment", or the day everything works until.
+ */
+export async function supportGiveFreeMonth(
+  person: string,
+): Promise<Done<{ readonly how: 'payment' } | { readonly how: 'access'; readonly until: string }>> {
+  const answer = await call<{ how?: unknown; access_until?: unknown }>('support_give_free_month', {
+    person,
+  });
+  if (!answer.ok) return answer;
+  const until = text(answer.value.access_until);
+  return {
+    ok: true,
+    value:
+      answer.value.how === 'access' && until !== null
+        ? { how: 'access', until }
+        : { how: 'payment' },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Usage, counts only (D623).
 
@@ -376,6 +437,13 @@ export interface Usage {
   readonly sharedPlans: number;
   readonly remindersOn: number;
   readonly waiting: number;
+  /** Billing emails (step 5c, D796): sent in the last 24 hours, the most a day, and waiting. */
+  readonly billingEmails: {
+    readonly sent: number;
+    readonly aDay: number;
+    readonly waiting: number;
+  };
+  readonly foundersLeft: number;
 }
 
 export async function supportUsage(): Promise<Done<Usage>> {
@@ -394,6 +462,18 @@ export async function supportUsage(): Promise<Done<Usage>> {
       sharedPlans: count(one.shared_plans),
       remindersOn: count(one.reminders_on),
       waiting: count(one.waiting),
+      billingEmails: (() => {
+        const emails =
+          one.billing_emails !== null && typeof one.billing_emails === 'object'
+            ? (one.billing_emails as Record<string, unknown>)
+            : {};
+        return {
+          sent: count(emails.sent),
+          aDay: count(emails.a_day),
+          waiting: count(emails.waiting),
+        };
+      })(),
+      foundersLeft: count(one.founders_left),
     },
   };
 }
