@@ -1,4 +1,4 @@
-// "Your plan" on More (the More sketch in ARCHITECTURE.md 4.6): Accounts,
+// "Your plan" on More (the More sketch in ARCHITECTURE.md 4.6): Accounts, Your pay (step 5b-2),
 // Budgets, Savings goals, the Pay calculator, Your job, What if and Share with my
 // partner (step 3f) and Activity (step 3g), each a whole row
 // that opens its screen, with a line saying what's there (D213).
@@ -11,6 +11,8 @@ const t = strings.more;
 
 const links = [
   { href: '/app/accounts/', label: t.accounts, line: t.accountsLine },
+  // What setup no longer asks about pay (step 5b-2).
+  { href: '/app/your-pay/', label: t.yourPay, line: t.yourPayLine },
   { href: '/app/budgets/', label: t.budgets, line: t.budgetsLine },
   { href: '/app/goals/', label: t.goals, line: t.goalsLine },
   { href: '/app/pay/', label: t.payCalculator, line: t.payCalculatorLine },

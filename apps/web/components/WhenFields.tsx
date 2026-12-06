@@ -123,6 +123,7 @@ export function WhenFields<F extends WhenForm>({
   dateLabel = t.nextPayment,
   showEnds = true,
   showLeaveOut = true,
+  showOnWhichDay = true,
 }: {
   readonly id: string;
   readonly form: F;
@@ -138,6 +139,11 @@ export function WhenFields<F extends WhenForm>({
   readonly showEnds?: boolean;
   /** Offer "Leave out some months", unless the step asks in its own way (council tax). */
   readonly showLeaveOut?: boolean;
+  /**
+   * Offer "On", such as the third Tuesday, for a monthly payment. Setup
+   * leaves it out (step 5b-2): it's the date's own day of the month.
+   */
+  readonly showOnWhichDay?: boolean;
 }) {
   const error = (field: PaymentField) => {
     const mistake = errors[field];
@@ -167,6 +173,7 @@ export function WhenFields<F extends WhenForm>({
         holidays={holidays}
         howOften={howOften}
         showLeaveOut={showLeaveOut}
+        showOnWhichDay={showOnWhichDay}
       />
 
       {form.howOften === 'dates' ? (
@@ -264,6 +271,7 @@ export function RepeatFields<F extends WhenForm>({
   holidays,
   howOften = ALL_HOW_OFTEN,
   showLeaveOut = true,
+  showOnWhichDay = true,
 }: {
   readonly id: string;
   readonly form: F;
@@ -273,6 +281,7 @@ export function RepeatFields<F extends WhenForm>({
   readonly holidays: BankHolidayLookup;
   readonly howOften?: readonly HowOften[];
   readonly showLeaveOut?: boolean;
+  readonly showOnWhichDay?: boolean;
 }) {
   const error = (field: PaymentField) => {
     const mistake = errors[field];
@@ -346,7 +355,7 @@ export function RepeatFields<F extends WhenForm>({
               onChange={(event) => set('months', event.target.value)}
             />
           </Field>
-          {validDate ? (
+          {validDate && showOnWhichDay ? (
             <ChoiceList<MonthlyOn>
               legend={t.onWhichDay}
               name={`${id}-on`}

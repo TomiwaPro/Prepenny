@@ -199,6 +199,7 @@ export function StepHomeBills() {
       commands: [],
       ...(asksRent && which === 'none' ? { answers: { noRent: true } } : {}),
       ...(asksRent && which === 'later' ? { answers: { noRent: false } } : {}),
+      // Debts next (D798): spending money has left setup (step 5b-2).
       step: 4,
     });
     step.setBusy(false);
@@ -215,18 +216,21 @@ export function StepHomeBills() {
     const tenMonths = draft.bill === 'council-tax' && draft.tenMonths;
     return (
       <>
-        <Field id={`${formId(draft.key)}-name`} label={t.name} error={nameError}>
-          <input
-            id={`${formId(draft.key)}-name`}
-            className={formStyles.input}
-            type="text"
-            autoComplete="off"
-            value={draft.form.name}
-            aria-invalid={nameError !== undefined}
-            aria-describedby={describedBy(`${formId(draft.key)}-name`, nameError)}
-            onChange={(event) => setForm(draft.key, { name: event.target.value })}
-          />
-        </Field>
+        {/* A bill from the checklist is already named, and can be renamed later (step 5b-2). */}
+        {draft.bill === null ? (
+          <Field id={`${formId(draft.key)}-name`} label={t.name} error={nameError}>
+            <input
+              id={`${formId(draft.key)}-name`}
+              className={formStyles.input}
+              type="text"
+              autoComplete="off"
+              value={draft.form.name}
+              aria-invalid={nameError !== undefined}
+              aria-describedby={describedBy(`${formId(draft.key)}-name`, nameError)}
+              onChange={(event) => setForm(draft.key, { name: event.target.value })}
+            />
+          </Field>
+        ) : null}
         <OutgoingFields
           id={formId(draft.key)}
           form={tenMonths ? formFor(draft) : draft.form}
@@ -237,7 +241,12 @@ export function StepHomeBills() {
           accounts={accounts}
           howOften={tenMonths ? ['monthly'] : ['monthly', 'weekly', 'once', 'dates']}
           amountLabel={t.amount}
-          showLeaveOut={!tenMonths}
+          // Only what's needed on day one (step 5b-2): an estimate, months
+          // left out and a day such as the third Tuesday can be set later on
+          // the payment itself.
+          showEstimate={false}
+          showLeaveOut={false}
+          showOnWhichDay={false}
           afterWhen={
             draft.bill === 'council-tax' ? (
               <div
@@ -324,6 +333,8 @@ export function StepHomeBills() {
               amountLabel={r.amount}
               amountError={r.amountError}
               showEstimate={false}
+              showLeaveOut={false}
+              showOnWhichDay={false}
             />
           )}
         </SetupCard>

@@ -7,7 +7,7 @@ import { test as fresh, type Locator, type Page } from '@playwright/test';
 import { axeOnceStill } from './axe.ts';
 import { AXE_TAGS, layoutProblems, MINUS } from './coming-up.ts';
 import { expect, test } from './fixtures.ts';
-import { box, expectStep, fillAccount, lastForm, next, radio } from './setup.ts';
+import { box, expectStep, next, radio } from './setup.ts';
 
 async function noAxeProblems(page: Page) {
   expect((await (await axeOnceStill(page)).withTags(AXE_TAGS).analyze()).violations).toEqual([]);
@@ -329,19 +329,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await result.getByRole('button', { name: 'Start a free plan with this pay' }).click();
       await expect(page).toHaveURL(/\/setup\/$/);
       await page.getByRole('button', { name: 'Make my plan' }).click();
-      await expectStep(page, 1, 'Your account');
-      await fillAccount(lastForm(page, 'account'), {
-        name: 'Current account',
-        balance: '267.54',
-        warning: '20',
-      });
+      await expectStep(page, 1, 'Your balance');
+      await box(page, 'Type what your bank shows today').fill('267.54');
       await next(page);
-      await expectStep(page, 2, "How you're paid");
+      // Setup's pay is always a usual amount, an estimate (D784, D800).
+      await expectStep(page, 2, 'Your pay');
       await expect(page.getByTestId('from-calculator')).toBeVisible();
-      const income = lastForm(page, 'income');
-      await expect(box(income, 'How much comes in, after tax')).toHaveValue('452.17');
-      await expect(radio(income, 'Every week')).toBeChecked();
-      await expect(income.getByRole('checkbox', { name: 'This is an estimate' })).toBeChecked();
+      await expect(box(page, 'About how much comes in, after tax')).toHaveValue('452.17');
+      await expect(radio(page, 'Every week')).toBeChecked();
     },
   );
 }

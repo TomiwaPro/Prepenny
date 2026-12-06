@@ -7,16 +7,7 @@ import { TEST_SETTING_KEY } from '../lib/test-setting.ts';
 import { strings } from '../strings/en-GB.ts';
 import { settingScript } from './fixtures.ts';
 import { nav, openHome, updateBalance } from './journeys.ts';
-import {
-  expectStep,
-  fillAccount,
-  lastForm,
-  next,
-  noAxeProblems,
-  ownRecords,
-  SCREEN_TITLES,
-  skip,
-} from './setup.ts';
+import { expectStep, fillBalance, next, noAxeProblems, ownRecords, skipToPlan } from './setup.ts';
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`Phase 4 checks, in ${colorScheme} mode`, () => {
@@ -33,18 +24,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.goto('/app/');
       await expect(page).toHaveURL(/\/setup\/$/);
       await page.getByRole('button', { name: 'Make my plan' }).click();
-      await expectStep(page, 1, 'Your account');
-      await fillAccount(lastForm(page, 'account'), {
-        name: 'Current account',
-        balance: '267.54',
-        warning: '20',
-      });
+      await expectStep(page, 1, 'Your balance');
+      await fillBalance(page, { balance: '267.54' });
       await next(page);
-      for (const [screen, title] of SCREEN_TITLES.slice(1, 5).entries()) {
-        await expectStep(page, (screen + 2) as 2, title);
-        await skip(page);
-      }
-      await expectStep(page, 6, "Here's your plan");
+      await skipToPlan(page, 2);
       await page.getByRole('button', { name: 'Go to my plan' }).click();
       await expect(page.getByText('Checked today, Thu 26 Nov')).toBeVisible();
 

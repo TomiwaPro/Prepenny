@@ -288,7 +288,6 @@ test('Shorter setup: the welcome and all 6 screens, with Priya’s answers', asy
     2: '2-how-you-are-paid-360-light.png',
     3: '3-home-and-bills-360-light.png',
     4: '4-debts-360-light.png',
-    5: '5-spending-money-360-light.png',
     6: '6-your-plan-360-light.png',
   };
   await setUpPriya(page, async (screen) => {
@@ -577,9 +576,8 @@ const people2h = [
   {
     file: 'priya-home-360-light.png',
     setUp: async (page: Page) => {
+      // Ends on Home, after adding what setup no longer asks (step 5b-2).
       await setUpPriya(page);
-      await page.getByRole('button', { name: 'Go to my plan' }).click();
-      // Setup is saved as done before Home opens, so opening it again finds Home.
       await expect(page.getByTestId('balance')).toBeVisible();
     },
   },
@@ -587,9 +585,8 @@ const people2h = [
   {
     file: 'kofi-home-360-light.png',
     setUp: async (page: Page) => {
+      // Ends on Home, after adding what setup no longer asks (step 5b-2).
       await setUpKofi(page);
-      await page.getByRole('button', { name: 'Go to my plan' }).click();
-      // Setup is saved as done before Home opens, so opening it again finds Home.
       await expect(page.getByTestId('balance')).toBeVisible();
     },
   },

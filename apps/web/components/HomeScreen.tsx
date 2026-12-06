@@ -8,7 +8,9 @@
 // (D431, D442). In the example, its banner is under the lowest point (D451),
 // and so is the card offering free help when money is tight (D584). Every
 // figure comes from the engine, worked out in the
-// background; every word from the strings file.
+// background; every word from the strings file. On a payday, "It's payday"
+// comes first, with what came in, what's due before the next payday and Left
+// to spend; that day "This pay has to cover" steps aside for it (step 5b-2).
 
 import { type ReactNode, useState } from 'react';
 import { formatDay, formatDayAndYear } from '../lib/dates.ts';
@@ -31,6 +33,7 @@ import { useWarmUp } from './Later.tsx';
 // Fetched the first time each is opened, or once the figures show (step 4p, D720).
 import { AccountSheet, EditSheet, HOME_SHEETS, Tour } from './LaterSheets.tsx';
 import { MoneyHelp } from './MoneyHelp.tsx';
+import { PaydayCard } from './PaydayCard.tsx';
 import { PaymentList } from './PaymentList.tsx';
 import { isSamsExample, usePlan } from './PlanProvider.tsx';
 import { RowItem } from './RowItem.tsx';
@@ -54,6 +57,9 @@ function leftToSpend(home: HomeView) {
     lines.push(t.spendNoMoreThan(formatMoney(left.line.amount), warning, day(until)));
   } else if (left.line?.kind === 'under-even-spending-nothing') {
     lines.push(t.underEvenSpendingNothing(warning, day(left.line.date)));
+  } else if (left.basis === 'after-due') {
+    // No spending money in the plan: what's left after everything due (step 5b-2).
+    lines.push(t.afterDue(warning));
   }
   for (const card of left.payLater) {
     lines.push(t.payLaterLeft(formatMoney(card.left), day(card.until)));
@@ -112,10 +118,14 @@ function Figures({
   } else if (lowest.underWarningFrom !== null) {
     context = t.underWarningFrom(warning, day(lowest.underWarningFrom));
   }
-  const raised = leftToSpend(home);
+  // On payday, Left to spend is on the payday card above, so the balance
+  // card doesn't say it twice (step 5b-2).
+  const raised = home.payday === null ? leftToSpend(home) : undefined;
   const { checked, ...line } = checkedWords(home, example);
   return (
     <>
+      {/* "It's payday", first on a payday (step 5b-2). */}
+      <PaydayCard home={home} />
       <BalanceCard
         account={home.account.name}
         balance={formatMoney(home.account.balance)}
@@ -151,7 +161,14 @@ function Figures({
       <HolidayNote today={home.today} />
       {/* Adding PrePenny to the home screen, once, on the second day (D546), in the same place. */}
       <InstallSuggestion today={home.today} />
-      {cover === null ? null : (
+      {/*
+        On payday the payday card says what this pay has to cover, and with
+        nothing going out or coming in before payday there's nothing to say,
+        as on the day a plan is made mid-week (step 5b-2).
+      */}
+      {cover === null ||
+      home.payday !== null ||
+      (cover.goingOut === 0 && cover.comingIn === 0 && cover.payToday === null) ? null : (
         <TotalsCard
           testId="this-pay"
           heading={t.thisPayHasToCover}

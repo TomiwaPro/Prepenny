@@ -27,6 +27,7 @@ export function OutgoingFields<F extends OutgoingForm>({
   showEstimate = true,
   showEnds = false,
   showLeaveOut = true,
+  showOnWhichDay = true,
   afterWhen,
 }: {
   readonly id: string;
@@ -43,6 +44,7 @@ export function OutgoingFields<F extends OutgoingForm>({
   readonly showEstimate?: boolean;
   readonly showEnds?: boolean;
   readonly showLeaveOut?: boolean;
+  readonly showOnWhichDay?: boolean;
   /** Anything to show between "how often" and the account, such as council tax's 10 payments. */
   readonly afterWhen?: ReactNode;
 }) {
@@ -73,6 +75,7 @@ export function OutgoingFields<F extends OutgoingForm>({
         howOften={howOften}
         showEnds={showEnds}
         showLeaveOut={showLeaveOut}
+        showOnWhichDay={showOnWhichDay}
       />
       {afterWhen}
       {accounts.length > 1 ? (

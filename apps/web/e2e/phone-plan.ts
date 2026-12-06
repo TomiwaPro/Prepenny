@@ -5,31 +5,22 @@
 import { expect, type Page } from '@playwright/test';
 import { strings } from '../strings/en-GB.ts';
 import { addPayment } from './journeys.ts';
-import {
-  expectStep,
-  fillAccount,
-  lastForm,
-  next,
-  radio,
-  SCREEN_TITLES,
-  skip,
-  startSetup,
-} from './setup.ts';
+import { changeAccount, chooseNation, goToMyPlan, radio, setUpBalanceOnly } from './setup.ts';
 import { TODAY } from './sign-in-helpers.ts';
 
-/** Sets up a plan on this phone: one account, `account`, and one payment, `payment`, £43.21 on Thu 5 Nov. */
+/**
+ * Sets up a plan on this phone: one account, `account`, and one payment,
+ * `payment`, £43.21 on Thu 5 Nov. Setup asks only the balance (D791), so the
+ * account's name, its warning and the part of the UK are changed in More,
+ * Accounts after it.
+ */
 export async function planOnPhone(page: Page, account: string, payment: string, nation?: string) {
-  await startSetup(page, TODAY);
-  await fillAccount(lastForm(page, 'account'), { name: account, balance: '80', warning: '0' });
-  if (nation !== undefined) await radio(page, nation).check();
-  await next(page);
-  for (const [screen, title] of SCREEN_TITLES.slice(1, 5).entries()) {
-    await expectStep(page, (screen + 2) as 2, title);
-    await skip(page);
-  }
-  await expectStep(page, 6, "Here's your plan");
-  await page.getByRole('button', { name: 'Go to my plan' }).click();
-  await expect(page).toHaveURL(/\/app\/$/);
+  await setUpBalanceOnly(page, TODAY, '80');
+  await goToMyPlan(page);
+  await changeAccount(page, 'Current account', { name: account, warning: '0' });
+  if (nation !== undefined) await chooseNation(page, nation);
+  await page.goto('/app/');
+  await expect(page.getByTestId('balance')).toBeVisible();
   await addPayment(page, { name: payment, amount: '43.21', date: '2026-11-05' });
 }
 
