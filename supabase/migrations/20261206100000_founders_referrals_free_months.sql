@@ -1,6 +1,6 @@
 -- Step 5c: founders' prices, refer a friend, "Can't afford it this month",
 -- and the emails before a trial ends and before a yearly renewal (brief
--- 4.17, D786 to D806).
+-- 4.17, D786 to D799).
 --
 -- - Founders (D789, D790): Solo at the founders' price, for one person, for
 --   the first 500 subscribers. Each founder has one of 500 numbered places,

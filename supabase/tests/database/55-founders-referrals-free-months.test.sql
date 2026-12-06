@@ -1,5 +1,5 @@
 -- Step 5c: founders' prices, refer a friend, "Can't afford it this month"
--- and the billing emails (brief 4.17, D786 to D806).
+-- and the billing emails (brief 4.17, D786 to D799).
 --
 -- Proves:
 -- 1. Founders' places: 500 numbered places, so a 501st can't be kept; one
