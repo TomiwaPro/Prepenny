@@ -44,6 +44,7 @@ import {
   examplePlan,
   fingerprint,
 } from '../data/example-plan.ts';
+import { PAYDAY_EXAMPLE_TODAY, paydayExample } from '../data/payday-example.ts';
 import { forgetPractice } from '../data/practice.ts';
 import { onPlanBroughtDown, syncSoon } from '../data/sync.ts';
 import { accountNow } from '../lib/account.ts';
@@ -60,6 +61,8 @@ import type { PaymentNumbers } from '../lib/edit.ts';
 import type { HomeView } from '../lib/home.ts';
 import { newId } from '../lib/ids.ts';
 import type { PaymentAt } from '../lib/payment-at.ts';
+import { isPreview } from '../lib/preview.ts';
+import { showsPaydayExample } from '../lib/preview-example.ts';
 import { noteAppScreen, noteScreenReady } from '../lib/screen-ready.ts';
 import { setupDone } from '../lib/setup-progress.ts';
 import { testSetting } from '../lib/test-setting.ts';
@@ -196,10 +199,13 @@ const ActionsContext = createContext<PlanActions>({
  */
 function theExample(): { readonly records: PlanRecords; readonly version: string } {
   const plan = testSetting()?.plan;
-  return plan === undefined
-    ? { records: examplePlan, version: EXAMPLE_VERSION }
-    : { records: plan, version: fingerprint(plan) };
+  if (plan !== undefined) return { records: plan, version: fingerprint(plan) };
+  // In a pull request's preview, the payday example when it's chosen (step 5b-2).
+  if (showsPaydayExample()) return { records: paydayExample, version: PAYDAY_EXAMPLE_VERSION };
+  return { records: examplePlan, version: EXAMPLE_VERSION };
 }
+
+const PAYDAY_EXAMPLE_VERSION = fingerprint(paydayExample);
 
 /**
  * True when the plan showing is Sam's example, as people see it: "Example
@@ -213,7 +219,11 @@ export function isSamsExample(plan: StoredPlan): boolean {
 
 /** Today for a plan, or the end-to-end tests' own today when they set one (D201). */
 export function todayOf(plan: StoredPlan): string {
-  return testSetting()?.today ?? todayFor(plan);
+  const test = testSetting()?.today;
+  if (test !== undefined) return test;
+  // The preview's payday example is always on its payday (step 5b-2).
+  if (plan.isExample && showsPaydayExample()) return PAYDAY_EXAMPLE_TODAY;
+  return todayFor(plan);
 }
 
 const freshExample = (): StoredPlan => ({
@@ -262,7 +272,12 @@ async function planOnPhone(): Promise<OnPhone> {
       return { plan: own, records: await loadRecords(db, own.id), own: 'ready' };
     }
     let plan = await db.plans.get(EXAMPLE_PLAN_ID);
-    if (plan === undefined || exampleNeedsReplacing(plan, example.version)) {
+    if (
+      plan === undefined ||
+      exampleNeedsReplacing(plan, example.version) ||
+      // In a preview, switching between the two examples always replaces it (step 5b-2).
+      (isPreview() && plan.exampleVersion !== example.version)
+    ) {
       plan = freshExample();
       await savePlan(db, plan, example.records);
       // Practice changes made on the old example aren't the new one's (step 2h).
