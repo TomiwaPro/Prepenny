@@ -494,6 +494,54 @@ describe('Steps 3 to 5: rent and bills move to the next working day, debts keep 
   });
 });
 
+describe('Home and bills, and Debts: their dates never land on a day that has gone (D840)', () => {
+  // Every day of one week, and the days around Christmas 2026 and Easter 2027.
+  const days = [
+    ...Array.from({ length: 7 }, (_, i) => `2026-10-${String(19 + i).padStart(2, '0')}`),
+    ...['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28', '2027-01-01'],
+    ...['2027-03-25', '2027-03-26', '2027-03-27', '2027-03-28', '2027-03-29'],
+  ];
+  const plus = (date: string, count: number) =>
+    new Date(Date.parse(`${date}T12:00:00Z`) + count * 86_400_000).toISOString().slice(0, 10);
+
+  it('rent and bills move to the working day after, and debt payments keep their day, so each saves, set up on any of these days', () => {
+    for (const today of days) {
+      const account = buildAccount(
+        { ...blankAccount(true, 'Current account'), balance: '100' },
+        today,
+        { accountId: 'current', balanceId: 'b1' },
+        `${today}T10:00:00.000Z`,
+      );
+      if (!account.ok) throw new Error('The account should be fine.');
+      // The next payment typed: today or one of the 6 days after it.
+      for (let ahead = 0; ahead < 7; ahead += 1) {
+        const date = plus(today, ahead);
+        for (const type of ['rent', 'bills', 'debt'] as const) {
+          const form = {
+            ...blankWhen('monthly'),
+            date,
+            name: 'Bill',
+            amount: '50',
+            accountId: 'current',
+            isEstimate: false,
+          };
+          const built = buildOutgoing(form, type, today, holidays);
+          if (!built.ok) throw new Error(`${type} on ${date} should be fine.`);
+          const saved = runEdits(EMPTY, today, [
+            account.command,
+            {
+              kind: 'add-payment',
+              series: { ...built.series, id: 'bill' },
+              madeAt: `${today}T10:00:01.000Z`,
+            },
+          ]);
+          expect(saved.records.series.map((one) => one.start)).toEqual([date]);
+        }
+      }
+    }
+  });
+});
+
 describe('Step 6: "Already spent" only where it can be inside the balance (D246)', () => {
   const food = { ...blankBudget('Food', 'month', 'current'), amount: '260', alreadySpent: '230' };
   const ids = { budgetId: 'food', spendId: 'spent' };
