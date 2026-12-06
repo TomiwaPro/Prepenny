@@ -33,6 +33,8 @@ A word always goes with the colour, so you never have to tell them apart by colo
 
 With a main pay, **Left to spend until** your next payday is the spending money you planned up to then, such as food and travel, less what you've recorded with **I spent**. If spending all of it would take your balance under the amount you want to keep, a line under it says how much to keep it to, such as "Spend no more than £16.54 to keep at least £20 until Fri 30 Oct."
 
+With no spending money planned, **Left to spend** is what's left after everything due, keeping the amount you want to keep: your lowest balance ahead, less that amount. The line under it says "After what's due, keeping at least £20." Add a budget in **More**, **Budgets** to plan your spending money instead.
+
 ## Not ticked yet
 
 A payment from before today that isn't ticked is still counted, under **Not ticked yet** on Coming up. Tap it to mark it as paid once it has gone, or to change it.

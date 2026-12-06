@@ -8,7 +8,7 @@ Under **Owed now**, a chart shows what you'll owe across all your debts, going d
 
 ## Adding a debt
 
-Tap **Add a debt**, on the Debts tab or in setup. It can be a pay-later plan, a credit card, a loan, an overdraft, or money owed to a person. Type what you owe now, and how you pay it.
+Tap **Add a debt**, on the Debts tab. It can be a pay-later plan, a credit card, a loan, an overdraft, or money owed to a person. Type what you owe now, and how you pay it.
 
 ## Linking payments
 

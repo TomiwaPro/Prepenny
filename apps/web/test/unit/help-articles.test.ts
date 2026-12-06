@@ -109,12 +109,12 @@ describe('The help articles', () => {
     const has = (slug: string, words: string) =>
       expect(textsOf(bySlug(slug)).join(' '), slug).toContain(words);
     // Each figure, beside the words or constant in the app that it comes from.
-    expect(strings.welcome.once).toContain('about 5 minutes');
-    has('getting-started', 'about 5 minutes');
+    expect(strings.welcome.once).toContain('about 2 minutes');
+    has('getting-started', 'about 2 minutes');
     expect(strings.setup.partOf(3, 3, strings.setup.parts['your-plan'])).toBe(
       'Part 3 of 3: Your plan',
     );
-    has('getting-started', 'There are 6 screens, in 3 parts');
+    has('getting-started', 'There are 4 screens, in 3 parts');
     expect(strings.signIn.emailHint).toContain('6-digit code');
     has('getting-started', '6-digit code');
     expect(HOME_MONTHS_AHEAD).toBe(12);
