@@ -267,6 +267,12 @@ export {
   type PlanPeriods,
 } from './periods/periods.ts';
 export {
+  type FromToday,
+  type FromTodayRequest,
+  type PaymentDays,
+  startFromToday,
+} from './schedule/from-today.ts';
+export {
   type HolidayMove,
   type HolidayMovesRequest,
   movedByNewBankHolidays,
