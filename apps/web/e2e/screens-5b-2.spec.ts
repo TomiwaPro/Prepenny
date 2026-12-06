@@ -1,5 +1,5 @@
-// Step 5b-2's pictures for the owner: the shorter setup, the "It's payday"
-// card and More, Your pay, at 360px in light and dark, from a build made the
+// Step 5b-2's pictures for the owner: the shorter setup with its short
+// Debts step (D798), the "It's payday" card and More, Your pay, at 360px in light and dark, from a build made the
 // way a pull request's preview is (NEXT_PUBLIC_PREVIEW=true), so the payday
 // example is there. Taken only when asked, into docs/screens/5b-2:
 //
@@ -96,13 +96,32 @@ test('setup, as Morgan', async ({ page }) => {
   await shoot(page, '03-home-and-bills');
   await next(page);
 
+  // Debts (D798): the question, then Morgan's credit card.
+  await expect(page.locator('main[data-step="4"]')).toBeVisible();
+  await shoot(page, '04-debts');
+  await page.getByRole('button', { name: 'Yes', exact: true }).click();
+  const debt = page.getByTestId('debt-form');
+  await expect(box(debt, 'Name')).toBeFocused();
+  await shoot(page, '04-debts-yes');
+  await box(debt, 'Name').fill('Credit card');
+  await box(debt, 'What you owe now').fill('600');
+  await box(debt, 'Paid each month').fill('50');
+  await box(debt, 'Next payment').fill('2026-12-21');
+  await shoot(page, '04-debts-filled');
+  await next(page);
+
   await expect(page.locator('main[data-step="6"]')).toBeVisible();
-  await shoot(page, '04-your-plan');
+  await shoot(page, '05-your-plan');
   await page.getByRole('button', { name: 'Go to my plan' }).click();
   await expect(page).toHaveURL(/\/app\/$/);
   await expect(page.getByText(/^Working out/)).toHaveCount(0);
   await page.waitForTimeout(400);
-  await shoot(page, '05-home-after-setup');
+  await shoot(page, '06-home-after-setup');
+  await page.goto('/app/debts/');
+  await expect(page.getByText(/^Working out/)).toHaveCount(0);
+  await expect(page.getByText('Credit card').filter({ visible: true }).first()).toBeVisible();
+  await page.waitForTimeout(400);
+  await shoot(page, '07-debts-tab');
 
   await page.goto('/app/more/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
