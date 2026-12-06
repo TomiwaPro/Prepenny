@@ -98,3 +98,93 @@ Since step 5b, the **Bank holidays** workflow never adds anything to another pul
 4. Close both private windows: nothing is kept.
 
 If a deletion can't be done, README.md part H has a query that removes test accounts by their addresses, and only those. A customer left in Stripe's test mode can be deleted there too: open it, then **Actions**, **Delete customer**. Test mode never takes real money.
+
+## Step 5c: founders, refer a friend and a free month (50 minutes)
+
+Before you start: step 5c merged, and its **Database** run has a green tick (5c-1). Stripe is still in test mode, so no real money moves.
+
+You'll use:
+
+- `yourname+found5c@gmail.com` on device A: a founder.
+- `yourname+friend5c@gmail.com` on device B: one of your own addresses, which can't be your friend.
+- **A second address of your own that isn't a "+" or dotted version of your Gmail**, such as a free Outlook.com address, written `sam@example.com` below: the friend. PrePenny treats every `yourname+…@gmail.com` as you, so only another address can show a referral working.
+- Stripe's test cards: **4242 4242 4242 4242** for the founder and **5555 5555 5555 4444** for the friend, each with any date in the future, any 3 numbers and any postcode. Two different cards, as the same card can't give free months (D794).
+
+### 5c-1. The Database workflow and Stripe (5 minutes)
+
+1. Open https://github.com/TomiwaPro/Prepenny/actions, tap **Database**, then its newest run from `main`, then **Change the real database**. **Stripe, in test mode** ends "In Stripe: products, 1 made and 2 found again; prices, 2 made and 4 found again; the customer portal's settings brought up to date; invoice.paid added to the webhook's messages." Every later run says "products, 0 made and 3 found again; prices, 0 made and 6 found again" and "the webhook already sends invoice.paid."
+2. If instead the run has a yellow warning **Stripe's messages**, do README.md part AD, then carry on.
+3. On stripe.com, in test mode, **Product catalogue**: **PrePenny Founders**, with £1.99 a month and £14.99 a year, beside PrePenny Solo and PrePenny Couple. No second copy of any.
+4. **Settings**, then **Payments**, then **Payment methods**: a setting called **PrePenny: card only**, with **Cards**, **Apple Pay** and **Google Pay** on, and everything else (Klarna, Link, Revolut Pay and so on) off.
+5. **Developers** (or **Workbench**), **Webhooks** (or **Event destinations**), then PrePenny's: its events are `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted` and `invoice.paid`.
+
+### 5c-2. The founders' price (10 minutes)
+
+On device A, in a private or incognito tab.
+
+1. Open https://prepenny.co.uk/, tap **Make my plan**, type a balance, skip the rest, tap **Go to my plan**. Tap **More**, then **Sign up or sign in**, and sign up with `yourname+found5c@gmail.com`.
+2. Tap **Subscription**. Note the date in "Free trial: 30 days left, until" a date. Tap **Subscribe**. Under "Who's it for?", **Solo at the founders' price: just me** is chosen, with "500 of 500 founders' places left. You keep this price while you stay subscribed." (fewer than 500 if you've tried it before). "Every month: £1.99, about 46p a week" is chosen, and "Every year: £14.99, about 29p a week" is there too.
+3. Under "Which day of the month?", choose the day of the date you noted, so your first payment is the day your trial ends. (If that's the 29th, 30th or 31st, choose any day, and do 5c-3 on another day of the month.) Tap **Continue to Stripe**.
+4. Stripe's page says **Test mode**, "PrePenny Founders" and £1.99. The ways to pay are a card, and Apple Pay or Google Pay if this phone has one. No Klarna, Link or Revolut Pay. Pay with **4242 4242 4242 4242**.
+5. Back on **Subscription**: "You've subscribed to Founders.", "Founders, £1.99 a month, about 46p a week." and "You have one of the 500 founders' places. You keep this price while you stay subscribed."
+6. On device B, in a private window, open https://prepenny.co.uk/, make a plan and sign up with `yourname+friend5c@gmail.com`. **More**, **Subscription**, **Subscribe**: one fewer place left than in step 2. Close the sheet with **Close**.
+7. On device A, **More**, **Cancel my subscription**. The sheet also says "You'll lose the founders' price. If you subscribe again, it's £2.99 a month, about 69p a week." Tap **Keep my subscription**.
+8. On **Subscription**, tap **Update your card or see receipts**. Stripe's portal offers PrePenny Founders and PrePenny Couple only. Don't change anything; tap the link back to PrePenny.
+
+### 5c-3. "Can't afford it this month" (5 minutes)
+
+On device A, still `yourname+found5c@gmail.com`, whose first payment is in 30 days.
+
+1. On **Subscription**, a card **Can't afford it this month** says "If you can't afford it this month, your £1.99 on" the first payment's date "can move to" the same day a month later, "Nothing extra to pay, and no questions." and "You can do this 3 times a year."
+2. Tap **Can't afford it this month**. Nothing asks why. Within a few seconds: "Done. Your next payment is £1.99 on" the new date. The card goes, as the next payment is now more than a month away.
+3. On stripe.com, **Customers**, open this customer: its subscription is **Trialing** until the new date.
+
+### 5c-4. Refer a friend (15 minutes)
+
+1. On device A, **More**: under **Subscription**, **Refer a friend**, "You both get a free month". Tap it. **Your link** shows `https://prepenny.co.uk/app/#friend=` and 8 letters and numbers, and "Your code:" the same 8. Note the code. "How it works" has 3 lines, and "Free months from friends this year: 0 of 12."
+2. Tap **Copy link**: "Link copied."
+3. Under "A friend's code", type your own code and tap **Use this code**: "That's your own code. Send it to a friend instead."
+4. On device B (`yourname+friend5c@gmail.com`), **More**, **Refer a friend**. Type the code from step 1 and tap **Use this code**: "That's your own code. Send it to a friend instead." Both addresses are yours, so they can't refer each other.
+5. On a third private window (device B again is fine, after closing its window), open the link from step 1, typed in full. PrePenny opens on **Make my plan**, and the address bar no longer shows `#friend=`. Make a plan and sign up with `sam@example.com` (your second address).
+6. **More**, **Subscription**: "A friend referred you. Once your first payment goes through, you both get a free month." On device A, reload **Refer a friend**: "1 friend is waiting for their first payment."
+7. To see the free months without waiting 30 days, end this friend's trial: on supabase.com, **prepenny**, **SQL Editor**, **New query**, paste this with your second address in place of `sam@example.com`, and **Run**. It says "Success. No rows returned".
+
+   ```sql
+   update app.trials set ends_at = now()
+   where person_id = (select id from auth.users where email = 'sam@example.com');
+   ```
+
+8. On the friend's window, reload, then **Subscribe**. Choose today's day of the month (on the 29th to the 31st, do this step another day), so the whole price is taken now. Pay with **5555 5555 5555 4444**.
+9. Within a minute, reload **Subscription**: "A friend referred you, so you have a free month. Your next payment is now on" a date two months away. **Refer a friend**: "A friend referred you, and you both got a free month."
+10. On device A, reload **Subscription**: "A friend's first payment went through, so you have a free month. Your next payment is now on" a month after the date in 5c-3. **Refer a friend**: "Free months from friends this year: 1 of 12."
+
+### 5c-5. Support's free month, and the counts (5 minutes)
+
+On device C, the support dashboard at https://admin.prepenny.co.uk, signed in as support.
+
+1. **Usage** also shows "Billing emails sent in the last 24 hours, out of 20 a day at most", "Billing emails waiting to go" and "Founders' places left".
+2. Find `yourname+found5c@gmail.com`. Its **Subscription** card says "Plan type: Solo at the founders' price, paid every month", "Founders' place: theirs, while they stay subscribed", "\"Can't afford it this month\" used in the last 12 months: 1 of 3", "Free months from friends in the last 12 months: 1 of 12" and "Referred 1 friend", and under **Free months**, each one with what it did.
+3. Under **Actions**, tap **Give a free month**. It asks "Give a free month?" Tap **Give a free month**: "Free month given: their next payment moves a month later." **What support did** shows "Gave a free month, at" the time.
+4. On device A, reload **Subscription**: "PrePenny has given you a free month. Your next payment is now on" a month later again.
+
+### 5c-6. The email before a trial ends (5 minutes, then up to an hour's wait)
+
+1. On supabase.com, **SQL Editor**, run this, which makes `yourname+friend5c@gmail.com`'s trial end in 2 days:
+
+   ```sql
+   update app.trials set ends_at = now() + interval '2 days'
+   where person_id = (select id from auth.users where email = 'yourname+friend5c@gmail.com');
+   ```
+
+2. Within the hour (emails go at 37 minutes past), your inbox gets "Your PrePenny free trial ends on" that day: "Your free trial ends on" the day, "When it ends, nothing is deleted. You can still see your plan, update your balance, tick payments and get warnings.", "To keep changing your plan, subscribe from £1.99 a month, about 46p a week. Nothing is taken unless you subscribe.", a **See how to subscribe** button, and "We send this once, before your free trial ends."
+
+The emails before a first payment and before a yearly renewal follow the same pattern, and the end-to-end tests check their words (D796).
+
+### 5c-7. Delete the test accounts (5 minutes)
+
+1. On each window, **More**, **Delete my account and all my data**, with the code sent to `yourname+found5c@gmail.com`, `yourname+friend5c@gmail.com` and `sam@example.com`.
+2. Within 10 minutes, on stripe.com, **Customers**: the founder's and the friend's customers have gone, with their subscriptions.
+3. The founders' place stays taken, by nobody, as places never come back (D790): **Usage** shows one fewer. Every test place, subscription and free month is cleared before launch, with the live keys (D787, launch checklist item 12).
+4. Close every private window.
+
+If a deletion can't be done, README.md part H has a query that removes test accounts by their addresses, and only those.

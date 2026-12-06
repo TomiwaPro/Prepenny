@@ -25,6 +25,10 @@ Adding or changing payments, sharing your plan, What if and importing a backup a
 - **Couple** is one payment for two people sharing a plan. It covers you and the person you share it with.
 - You can pay every month or every year. The **Subscription** screen shows each price, and what it comes to in a week.
 
+## The founders' price
+
+The first 500 people to subscribe pay £1.99 a month or £14.99 a year for Solo, for as long as they stay subscribed. While there are places left, **Subscribe** offers it, with how many are left. If your subscription ends, the founders' price goes with it, and your place doesn't come back.
+
 ## Subscribing
 
 1. Go to **More**, then **Subscription**, then **Subscribe**.
@@ -32,6 +36,26 @@ Adding or changing payments, sharing your plan, What if and importing a backup a
 3. Tap **Continue to Stripe**. You pay on Stripe's own page. Stripe is a payment company, and PrePenny never sees your card.
 
 If you subscribe during your free trial, nothing is paid until the trial has ended.
+
+## Can't afford it this month
+
+If your next payment is less than a month away, or one didn't go through, **Subscription** has **Can't afford it this month**. One tap moves your next payment a month later, or lets go of the one that didn't go through. Nothing extra to pay, and nobody asks why.
+
+You can do this 3 times a year. If you need more time after that, write to us from **Contact us**. We can help.
+
+## Refer a friend
+
+Go to **More**, then **Refer a friend**, and send your link to a friend. Once their first payment goes through, you both get a free month. If you haven't subscribed yet, yours waits until you do.
+
+- It's for someone new to PrePenny, who hasn't subscribed before.
+- Up to 12 free months a year from friends.
+- Another account of your own, or a friend paying with your card, doesn't count.
+
+If your friend's link opened on another phone, they can type your code on **Refer a friend**, under "A friend's code".
+
+## Emails before you pay
+
+We email you a few days before your first payment, and at least a week before a yearly payment, so it's never a surprise. If you don't subscribe, we email once before your free trial ends.
 
 ## Changing the day you pay
 
@@ -51,6 +75,8 @@ You won't pay again, and everything works until the end of what you've paid for.
 ## In a shared plan
 
 - If your partner pays for Couple, it covers you too.
+- A free month for either of you, from a friend or from us, moves the Couple payment a month later.
+- **Can't afford it this month** is there for whoever pays.
 - If one of you leaves the plan, whoever Couple stops covering keeps everything until the end of what's been paid for.
 - Deleting your account stops your subscription straight away. See [Deleting your account removes everything, for good](09-deleting-your-data.md).
 
