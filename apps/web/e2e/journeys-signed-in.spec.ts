@@ -112,8 +112,15 @@ interface Person {
   readonly chooseAccount: boolean;
 }
 
+/**
+ * Home, after Priya's or Kofi's setup (setup.ts): from Here's your plan with
+ * "Go to my plan", or, once they've added what setup no longer asks on the
+ * app's own screens (step 5b-2), with the Home tab.
+ */
 const goToPlan = async (page: Page) => {
-  await page.getByRole('button', { name: 'Go to my plan' }).click();
+  const go = page.getByRole('button', { name: 'Go to my plan' });
+  if (await go.isVisible()) await go.click();
+  else await openHome(page);
   await expect(page.getByTestId('balance')).toBeVisible();
 };
 
