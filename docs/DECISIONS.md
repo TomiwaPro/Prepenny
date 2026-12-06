@@ -10059,3 +10059,11 @@ Decided in this step, 6 Dec 2026, found by part 2's property test of the payday 
 Test: `packages/engine/test/property/payday.property.test.ts`, and three more worked examples in `packages/engine/test/unit/payday.test.ts`: money set aside (£52.00 of £520.00 leaves £293.60), an overdrawn start (£0.00 to spend, under £20 on Tue 15 Dec) and a second income the same day (counted in Left to spend, £385.60, not in what came in).
 
 Why: "Phone £0.00" in a list of what's due would only be noise.
+
+### D808. On payday, Home's Left to spend figure has the same test name on the payday card
+
+Decided in this step, 6 Dec 2026, found by the full end-to-end run.
+
+On payday Home shows Left to spend on the payday card, not on the balance card (D785), so tests that read Home's Left to spend on one of the example's paydays found nothing. The payday card's figure now has the same hidden test name, `left-to-spend`, as the balance card's: there's only ever one on Home. Nothing a person sees changes. Brief 8.4 test 5 reads its payday figures, £603.06 came in and £600.00 due before Fri 6 Nov, from the payday card too, as "This pay has to cover" isn't shown on payday (D797).
+
+Why: the tests check the figure Home shows, wherever Home shows it, with every expected amount unchanged.

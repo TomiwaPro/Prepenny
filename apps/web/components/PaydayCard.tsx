@@ -244,7 +244,10 @@ export function PaydayCard({ home }: { readonly home: HomeView }) {
               ? strings.home.leftToSpendUntil(until)
               : strings.home.leftToSpendTo(until)}
           </p>
-          <p className={`${styles.leftFigure} num`}>{formatMoney(left.amount)}</p>
+          {/* The same test id as the balance card's figure: on payday this is Home's Left to spend. */}
+          <p className={`${styles.leftFigure} num`} data-testid="left-to-spend">
+            {formatMoney(left.amount)}
+          </p>
           {leftLine === null ? null : <p className={styles.leftLine}>{leftLine}</p>}
         </div>
       )}
