@@ -874,6 +874,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
             fullPage: true,
           });
 
+        // Jess pays it, so her phone has the new day for the Couple payment,
+        // and her trial, long over, isn't mentioned.
+        await page.reload();
+        const hers = page.getByTestId('subscription');
+        await expect(hers).toContainText(plain(t.next('£4.49', dayWords(to))));
+        await expect(hers).not.toContainText('free trial');
+
         // Tom's phone says so, about the Couple payment, not one of his own.
         await tom.page.reload();
         await expect(tom.page.getByTestId('subscription')).toContainText(

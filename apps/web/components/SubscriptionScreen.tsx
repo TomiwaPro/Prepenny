@@ -196,7 +196,15 @@ export function SubscriptionScreen() {
         } else if (own.endsAt !== null) {
           lines.push(t.endsOn(kind, dayWords(own.endsAt)), t.untilThen);
         } else if (own.status === 'trialing' && own.trialEnd !== null && own.extraPence === 0) {
-          lines.push(t.firstFree(dayWords(own.trialEnd)));
+          // In the free trial, the first payment waits for it (D785). After it,
+          // Stripe's free days are a free month's (D791) or a new day's (D764),
+          // so it's the next payment, not the trial's.
+          const inTrial = billing.trialEndsAt !== null && Date.parse(billing.trialEndsAt) > now;
+          lines.push(
+            inTrial || own.pence === null
+              ? t.firstFree(dayWords(own.trialEnd))
+              : t.next(formatMoney(own.pence), dayWords(own.trialEnd)),
+          );
           if (own.every === 'month' && own.chargeDay !== null)
             lines.push(t.paidOn(t.nth(own.chargeDay)));
         } else if (own.periodEnd !== null && own.pence !== null) {
