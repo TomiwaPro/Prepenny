@@ -31,13 +31,20 @@ export const FIRST_DAY = 1;
 export const LAST_DAY = 28;
 /** Payments are taken at 9am UTC on the day: 9am in winter, 10am in summer in the UK (D764). */
 export const PAY_HOUR_UTC = 9;
+/**
+ * How long Stripe's Checkout page stays open: a little over its least, 30
+ * minutes, so a founders' place is held no longer than it needs (D790).
+ */
+export const CHECKOUT_OPEN_FOR = 31 * 60;
 
 const DAY = 86_400;
 
-export type Kind = 'solo' | 'couple';
+/** Founders is Solo at the founders' price, for one person (D789). */
+export type Kind = 'solo' | 'couple' | 'founders';
 export type Every = 'month' | 'year';
 
-export const isKind = (value: unknown): value is Kind => value === 'solo' || value === 'couple';
+export const isKind = (value: unknown): value is Kind =>
+  value === 'solo' || value === 'couple' || value === 'founders';
 export const isEvery = (value: unknown): value is Every => value === 'month' || value === 'year';
 export const isPayDay = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= FIRST_DAY && value <= LAST_DAY;
@@ -132,6 +139,12 @@ export function checkoutFields(input: {
     success_url: `${input.site}/app/subscription/?back=paid`,
     cancel_url: `${input.site}/app/subscription/?back=not-paid`,
     locale: 'en-GB',
+    // A card only, with Apple Pay and Google Pay, which are cards on a phone:
+    // never "pay later" credit, Link or any other way, whatever Stripe's
+    // dashboard says (D786).
+    'allowed_payment_method_types[0]': 'card',
+    'wallet_options[link][display]': 'never',
+    expires_at: String(input.now + CHECKOUT_OPEN_FOR),
   };
   const { first, now } = input;
   if (first.how === 'free-until') {

@@ -1,13 +1,18 @@
 // Stripe's API reference, for the version PrePenny pins (2026-11-18.endive),
-// as far as scripts/stripe-prices.ts uses it: what each request may send,
-// what it must send, and the values Stripe takes. The tests' stand-in for
-// Stripe refuses what Stripe would, with Stripe's own words, so a field
-// Stripe refuses fails here first, not in the Database workflow on main (D781).
+// as far as scripts/stripe-prices.ts and the billing function use it: what
+// each request may send, what it must send, and the values Stripe takes. The
+// tests' stand-ins for Stripe refuse what Stripe would, with Stripe's own
+// words, so a field Stripe refuses fails here first, not on main (D781).
 //
 // Read on 5 Dec 2026 from docs.stripe.com/api (the reference showed
 // 2026-11-18.endive): products/create and list, prices/create and list,
-// customer_portal/configurations/create, update and list. An object whose
-// insides PrePenny never sends is "loose": taken, but not looked into.
+// customer_portal/configurations/create, update and list. Read there on
+// 6 Dec 2026 for step 5c: checkout/sessions/create (with subscription_data,
+// line_items and wallet_options opened up) and expire,
+// payment_method_configurations/create, subscriptions/update,
+// invoices/list and void, charges/list, customers/list_payment_methods and
+// webhook_endpoints/list and update. An object whose insides PrePenny never
+// sends is "loose": taken, but not looked into.
 //
 // Only the tests use this file. It sends nothing anywhere.
 
@@ -130,10 +135,146 @@ function portalFeatures(creating: boolean): Spec {
   });
 }
 
+/** Every kind of payment Checkout knows, as allowed_payment_method_types lists them. */
+export const PAYMENT_METHOD_TYPES = [
+  'acss_debit',
+  'affirm',
+  'afterpay_clearpay',
+  'alipay',
+  'alma',
+  'amazon_pay',
+  'au_becs_debit',
+  'bacs_debit',
+  'bancontact',
+  'billie',
+  'bizum',
+  'blik',
+  'boleto',
+  'card',
+  'cashapp',
+  'crypto',
+  'customer_balance',
+  'eps',
+  'fpx',
+  'giropay',
+  'grabpay',
+  'ideal',
+  'kakao_pay',
+  'klarna',
+  'konbini',
+  'kr_card',
+  'link',
+  'mb_way',
+  'mobilepay',
+  'multibanco',
+  'naver_pay',
+  'nz_bank_account',
+  'oxxo',
+  'p24',
+  'pay_by_bank',
+  'payco',
+  'paynow',
+  'paypal',
+  'paypay',
+  'payto',
+  'pix',
+  'promptpay',
+  'revolut_pay',
+  'samsung_pay',
+  'satispay',
+  'scalapay',
+  'sepa_debit',
+  'sequra',
+  'sofort',
+  'sunbit',
+  'swish',
+  'twint',
+  'upi',
+  'us_bank_account',
+  'wechat_pay',
+  'wero',
+  'zip',
+] as const;
+
+/**
+ * Every kind of payment a payment method configuration can switch on or off,
+ * as payment_method_configurations/create lists them.
+ */
+export const CONFIGURABLE_METHODS = [
+  'acss_debit',
+  'affirm',
+  'afterpay_clearpay',
+  'alipay',
+  'alma',
+  'amazon_pay',
+  'apple_pay',
+  'apple_pay_later',
+  'au_becs_debit',
+  'bacs_debit',
+  'bancontact',
+  'billie',
+  'bizum',
+  'blik',
+  'boleto',
+  'card',
+  'cartes_bancaires',
+  'cashapp',
+  'crypto',
+  'customer_balance',
+  'eps',
+  'fpx',
+  'fr_meal_voucher_conecs',
+  'giropay',
+  'google_pay',
+  'grabpay',
+  'ideal',
+  'jcb',
+  'kakao_pay',
+  'klarna',
+  'konbini',
+  'kr_card',
+  'link',
+  'mb_way',
+  'mobilepay',
+  'multibanco',
+  'naver_pay',
+  'nz_bank_account',
+  'oxxo',
+  'pay_by_bank',
+  'payco',
+  'paynow',
+  'paypal',
+  'paypay',
+  'payto',
+  'pix',
+  'promptpay',
+  'revolut_pay',
+  'samsung_pay',
+  'satispay',
+  'scalapay',
+  'sepa_debit',
+  'sequra',
+  'sofort',
+  'sunbit',
+  'swish',
+  'twint',
+  'upi',
+  'us_bank_account',
+  'wechat_pay',
+  'wero',
+  'zip',
+] as const;
+
+/** Each kind's display_preference[preference]: "none" follows the default, "off" or "on". */
+function paymentMethodPreferences(): Fields {
+  const each = group({ display_preference: group({ preference: oneOf('none', 'off', 'on') }) });
+  return Object.fromEntries(CONFIGURABLE_METHODS.map((one) => [one, each]));
+}
+
 interface Endpoint {
   readonly fields: Fields;
   /** Rules the reference states in words rather than as "required". */
-  readonly also?: (given: Tree) => string | null;
+  readonly also?: (given: Tree, now: number) => string | null;
 }
 
 /** The requests stripe-prices.ts makes, by method and path ({id} for an id). */
@@ -249,6 +390,215 @@ export const REFERENCE: Readonly<Record<string, Endpoint>> = {
       name: text,
     },
   },
+  // Not in this version's list: payment_method_types, which Stripe now
+  // refuses as a parameter it doesn't know (D786).
+  'POST /v1/checkout/sessions': {
+    fields: {
+      ...EVERY_REQUEST,
+      mode: needed(oneOf('payment', 'setup', 'subscription')),
+      adaptive_pricing: loose,
+      after_expiration: loose,
+      allow_promotion_codes: yesNo,
+      allowed_payment_method_types: list(oneOf(...PAYMENT_METHOD_TYPES)),
+      automatic_tax: loose,
+      billing_address_collection: oneOf('auto', 'required'),
+      branding_settings: loose,
+      cancel_url: text,
+      client_reference_id: text,
+      consent_collection: loose,
+      currency: text,
+      custom_fields: loose,
+      custom_text: loose,
+      customer: text,
+      customer_account: text,
+      customer_creation: oneOf('always', 'if_required'),
+      customer_email: text,
+      customer_update: loose,
+      discounts: loose,
+      excluded_payment_method_types: list(oneOf(...PAYMENT_METHOD_TYPES)),
+      expires_at: whole(),
+      integration_identifier: text,
+      invoice_creation: loose,
+      line_items: list(
+        group({
+          adjustable_quantity: loose,
+          metadata: map,
+          price: text,
+          price_data: loose,
+          quantity: whole(0),
+          tax_rates: list(text),
+        }),
+      ),
+      locale: text,
+      managed_payments: loose,
+      marketing_attributions: loose,
+      metadata: map,
+      name_collection: loose,
+      optional_items: loose,
+      origin_context: loose,
+      payment_intent_data: loose,
+      payment_method_collection: oneOf('always', 'if_required'),
+      payment_method_configuration: text,
+      payment_method_data: loose,
+      payment_method_options: loose,
+      permissions: loose,
+      phone_number_collection: loose,
+      redirect_on_completion: oneOf('always', 'if_required', 'never'),
+      return_url: text,
+      saved_payment_method_options: loose,
+      setup_intent_data: loose,
+      shipping_address_collection: loose,
+      shipping_options: loose,
+      submit_type: loose,
+      subscription_data: group({
+        application_fee_percent: text,
+        billing_cycle_anchor: whole(),
+        billing_cycle_anchor_config: loose,
+        billing_mode: loose,
+        default_tax_rates: list(text),
+        description: text,
+        invoice_settings: loose,
+        metadata: map,
+        on_behalf_of: text,
+        pending_invoice_item_interval: loose,
+        proration_behavior: oneOf('create_prorations', 'none'),
+        transfer_data: loose,
+        trial_end: whole(),
+        trial_period_days: whole(1),
+        trial_settings: loose,
+      }),
+      success_url: text,
+      tax_id_collection: loose,
+      ui_mode: loose,
+      wallet_options: group({ link: group({ display: oneOf('auto', 'never') }) }),
+    },
+    also: (given, now) => {
+      // "It can be anywhere from 30 minutes to 24 hours after Checkout Session creation."
+      const at = typeof given.expires_at === 'string' ? Number(given.expires_at) : null;
+      if (at !== null && (at < now + 30 * 60 - 60 || at > now + 24 * 3600 + 60)) {
+        return 'Invalid expires_at: must be between 30 minutes and 24 hours from now.';
+      }
+      // subscription_data.trial_end: "Has to be at least 48 hours in the future."
+      const data = given.subscription_data;
+      const trialEnd =
+        typeof data === 'object' && typeof data.trial_end === 'string'
+          ? Number(data.trial_end)
+          : null;
+      if (trialEnd !== null && trialEnd < now + 48 * 3600) {
+        return 'Invalid subscription_data[trial_end]: must be at least 48 hours in the future.';
+      }
+      return null;
+    },
+  },
+  'GET /v1/checkout/sessions/{id}': { fields: { ...EVERY_REQUEST } },
+  'POST /v1/checkout/sessions/{id}/expire': { fields: { ...EVERY_REQUEST } },
+  'POST /v1/subscriptions/{id}': {
+    fields: {
+      ...EVERY_REQUEST,
+      add_invoice_items: loose,
+      application_fee_percent: text,
+      automatic_tax: loose,
+      billing_cycle_anchor: oneOf('now', 'unchanged'),
+      billing_schedules: loose,
+      billing_thresholds: loose,
+      cancel_at: text,
+      cancel_at_period_end: yesNo,
+      cancellation_details: loose,
+      collection_method: oneOf('charge_automatically', 'send_invoice'),
+      days_until_due: whole(0),
+      default_payment_method: text,
+      default_source: text,
+      default_tax_rates: loose,
+      description: text,
+      discounts: loose,
+      invoice_settings: loose,
+      items: loose,
+      metadata: map,
+      off_session: yesNo,
+      on_behalf_of: text,
+      pause_collection: loose,
+      payment_behavior: oneOf(
+        'allow_incomplete',
+        'default_incomplete',
+        'error_if_incomplete',
+        'pending_if_incomplete',
+      ),
+      payment_settings: loose,
+      pending_invoice_item_interval: loose,
+      proration_behavior: oneOf('always_invoice', 'create_prorations', 'none'),
+      proration_date: whole(),
+      transfer_data: loose,
+      // "now" or a timestamp
+      trial_end: text,
+      trial_from_plan: yesNo,
+      trial_settings: loose,
+    },
+    also: (given) => {
+      if (
+        given.trial_end !== undefined &&
+        given.trial_end !== 'now' &&
+        !/^\d+$/.test(String(given.trial_end))
+      ) {
+        return 'Invalid trial_end: must be "now" or a timestamp.';
+      }
+      // "Setting this flag to true together with trial_end is not allowed."
+      if (given.trial_end !== undefined && given.trial_from_plan === 'true') {
+        return 'You cannot set trial_from_plan together with trial_end.';
+      }
+      return null;
+    },
+  },
+  'GET /v1/invoices': {
+    fields: {
+      ...EVERY_REQUEST,
+      ...PAGES,
+      collection_method: oneOf('charge_automatically', 'send_invoice'),
+      created: loose,
+      customer: text,
+      customer_account: text,
+      status: oneOf('draft', 'open', 'paid', 'uncollectible', 'void'),
+      subscription: text,
+    },
+  },
+  'POST /v1/invoices/{id}/void': { fields: { ...EVERY_REQUEST } },
+  'GET /v1/charges': {
+    fields: {
+      ...EVERY_REQUEST,
+      ...PAGES,
+      created: loose,
+      customer: text,
+      payment_intent: text,
+      transfer_group: text,
+    },
+  },
+  'GET /v1/customers/{id}/payment_methods': {
+    fields: {
+      ...EVERY_REQUEST,
+      ...PAGES,
+      allow_redisplay: oneOf('always', 'limited', 'unspecified'),
+      type: text,
+    },
+  },
+  'GET /v1/payment_method_configurations': {
+    fields: { ...EVERY_REQUEST, ...PAGES, application: text },
+  },
+  'POST /v1/payment_method_configurations': {
+    fields: { ...EVERY_REQUEST, name: text, parent: text, ...paymentMethodPreferences() },
+  },
+  'POST /v1/payment_method_configurations/{id}': {
+    fields: { ...EVERY_REQUEST, active: yesNo, name: text, ...paymentMethodPreferences() },
+  },
+  'GET /v1/webhook_endpoints': { fields: { ...EVERY_REQUEST, ...PAGES } },
+  'POST /v1/webhook_endpoints/{id}': {
+    fields: {
+      ...EVERY_REQUEST,
+      description: text,
+      disabled: yesNo,
+      enabled_events: list(text),
+      metadata: map,
+      url: text,
+    },
+  },
 };
 
 /** A form's fields as Stripe reads them: a[b][0]=c is { a: { b: { 0: 'c' } } }. */
@@ -351,11 +701,19 @@ export function refusal(
   method: string,
   path: string,
   entries: Iterable<[string, string]>,
+  now: number = Math.floor(Date.now() / 1000),
 ): string | null {
-  const route = path.replace(/^(\/v1\/billing_portal\/configurations)\/[^/]+$/, '$1/{id}');
+  const route = path
+    .replace(/^(\/v1\/billing_portal\/configurations)\/[^/]+$/, '$1/{id}')
+    .replace(/^(\/v1\/payment_method_configurations)\/[^/]+$/, '$1/{id}')
+    .replace(/^(\/v1\/webhook_endpoints)\/[^/]+$/, '$1/{id}')
+    .replace(/^(\/v1\/subscriptions)\/[^/]+$/, '$1/{id}')
+    .replace(/^(\/v1\/invoices)\/[^/]+(\/void)$/, '$1/{id}$2')
+    .replace(/^(\/v1\/customers)\/[^/]+(\/payment_methods)$/, '$1/{id}$2')
+    .replace(/^(\/v1\/checkout\/sessions)\/[^/]+(\/expire)?$/, '$1/{id}$2');
   const endpoint = REFERENCE[`${method} ${route}`];
   if (endpoint === undefined) return `Unrecognized request URL (${method}: ${path}).`;
   const given = treeOf(entries);
   if (typeof given === 'string') return given;
-  return checkFields(endpoint.fields, given, []) ?? endpoint.also?.(given) ?? null;
+  return checkFields(endpoint.fields, given, []) ?? endpoint.also?.(given, now) ?? null;
 }
