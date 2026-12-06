@@ -25,15 +25,7 @@ import { strings } from '../strings/en-GB.ts';
 import { layoutProblems } from './coming-up.ts';
 import { settingScript } from './fixtures.ts';
 import { noSidewaysScroll } from './journeys.ts';
-import {
-  expectStep,
-  fillAccount,
-  lastForm,
-  next,
-  noAxeProblems,
-  skip,
-  startSetup,
-} from './setup.ts';
+import { expectStep, fillBalance, next, noAxeProblems, skipToPlan, startSetup } from './setup.ts';
 
 const t = strings.homeScreen;
 const SCREENS = '../../docs/screens/4d';
@@ -59,27 +51,14 @@ async function openHomeOn(page: Page, today: string) {
 /** A plan of one's own, made on setup's screens on day 1: one account, every other screen skipped. */
 async function setUpOwnPlan(page: Page) {
   await startSetup(page, DAY_1);
-  await fillAccount(lastForm(page, 'account'), {
-    name: 'Current account',
-    balance: '410',
-    warning: '20',
-  });
+  await fillBalance(page, { balance: '410' });
   await next(page);
-  await skipToPlan(page);
+  await skipToHome(page);
 }
 
-/** From "How you're paid", every screen skipped, then "Go to my plan". */
-async function skipToPlan(page: Page) {
-  for (const [screen, title] of [
-    [2, "How you're paid"],
-    [3, 'Home and bills'],
-    [4, 'Debts'],
-    [5, 'Spending money'],
-  ] as const) {
-    await expectStep(page, screen, title);
-    await skip(page);
-  }
-  await expectStep(page, 6, "Here's your plan");
+/** From Your pay, every screen skipped, then "Go to my plan". */
+async function skipToHome(page: Page) {
+  await skipToPlan(page, 2);
   await page.getByRole('button', { name: 'Go to my plan' }).click();
   await expect(page).toHaveURL(/\/app\/$/);
   await expect(page.getByTestId('lowest-point')).toBeVisible();
@@ -422,16 +401,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(sheet).toBeHidden();
       await page.reload();
       await make.click();
-      await expectStep(page, 1, 'Your account');
+      await expectStep(page, 1, 'Your balance');
       await expect(page.getByRole('dialog')).toHaveCount(0);
       // Never again on Home on the second day either.
-      await fillAccount(lastForm(page, 'account'), {
-        name: 'Current account',
-        balance: '410',
-        warning: '20',
-      });
+      await fillBalance(page, { balance: '410' });
       await next(page);
-      await skipToPlan(page);
+      await skipToHome(page);
       await openHomeOn(page, DAY_2);
       await expect(suggestion(page)).toHaveCount(0);
     });
@@ -443,14 +418,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.goto('/setup/');
       await page.getByRole('button', { name: 'Make my plan' }).click();
       await page.getByRole('button', { name: t.before.makeHere }).click();
-      await expectStep(page, 1, 'Your account');
-      await fillAccount(lastForm(page, 'account'), {
-        name: 'Current account',
-        balance: '410',
-        warning: '20',
-      });
+      await expectStep(page, 1, 'Your balance');
+      await fillBalance(page, { balance: '410' });
       await next(page);
-      await skipToPlan(page);
+      await skipToHome(page);
 
       await page.goto('/app/more/');
       const card = page.getByTestId('home-screen');
@@ -499,7 +470,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await page.addInitScript(settingScript, [TEST_SETTING_KEY, { today: DAY_1 }] as const);
         await page.goto('/setup/');
         await page.getByRole('button', { name: 'Make my plan' }).click();
-        await expectStep(page, 1, 'Your account');
+        await expectStep(page, 1, 'Your balance');
         await expect(page.getByRole('dialog')).toHaveCount(0);
         await context.close();
       });
