@@ -1,11 +1,14 @@
 'use client';
 
-// The Subscription screen, under More (step 5b, brief 4.17, D760 to D772):
-// where the person is, what they pay and when, and what they can do: in the
-// free trial or after it, Subscribe; once subscribed, change the day of the
-// month they pay, update their card or see receipts on Stripe's own portal,
-// and cancel in two taps; once cancelled, keep it after all. Prices always
-// say what they are in weeks too. Payments happen on Stripe's own pages; no
+// The Subscription screen, under More (steps 5b and 5c, brief 4.17, D760 to
+// D772, D789 to D795): where the person is, what they pay and when, and what
+// they can do: in the free trial or after it, Subscribe, at the founders'
+// price while places are left; once subscribed, "Can't afford it this
+// month" in the month before a payment (one tap, no questions), change the
+// day of the month they pay, update their card or see receipts on Stripe's
+// own portal, and cancel in two taps; once cancelled, keep it after all.
+// Free months from friends and support say what they did. Prices always say
+// what they are in weeks too. Payments happen on Stripe's own pages; no
 // Stripe script runs here.
 //
 // Coming back from Stripe's page (?back=paid), it looks at the account until
@@ -18,12 +21,15 @@ import { weeklyPence } from '../../../supabase/functions/billing/rules.ts';
 import { lookAgainNow } from '../data/sync.ts';
 import { useAccount } from '../lib/account.ts';
 import {
+  affordNow,
   askBilling,
   type Billing,
   daysLeft,
   dayWords,
   type Every,
   firstPaymentWords,
+  foundersOffered,
+  type GivenMonth,
   goTo,
   type Kind,
   type Problem,
@@ -52,6 +58,16 @@ import { useLimit, useNow } from './useLimit.ts';
 const t = strings.billing;
 
 type Back = 'paid' | 'not-paid' | 'portal' | null;
+
+/** What a free month from a friend or support did, in words (D791). */
+function givenWords(last: GivenMonth): string | null {
+  if (last.why === 'afford') return null;
+  const who = t.givenWho[last.why];
+  if (last.accessUntil !== null) return t.givenAccess(who, dayWords(last.accessUntil));
+  if (last.how === 'let-go') return t.givenLetGo(who);
+  if (last.movedTo !== null) return t.givenMoved(who, dayWords(last.movedTo));
+  return t.givenWaiting(who);
+}
 
 /** The day after the next payday, so the payment lands just after pay (brief 4.17); the 1st otherwise. */
 function suggestedDay(until: string | null): number {
@@ -170,6 +186,7 @@ export function SubscriptionScreen() {
             ),
           );
         }
+        if (own.kind === 'founders') lines.push(t.foundersLine);
         if (own.kind === 'couple')
           lines.push(partner === null ? t.coversTwo : t.coversYouAnd(partner));
         if (own.status === 'past_due') {
@@ -215,8 +232,16 @@ export function SubscriptionScreen() {
           t.trialLine,
         );
       }
+      // Free months (D791 to D795): what one did, what's waiting, and a friend's code.
+      const months = billing.freeMonths;
+      const given = months.last === null ? null : givenWords(months.last);
+      if (given !== null) lines.push(given);
+      if (months.waiting > 0 && !going) lines.push(t.monthsWaiting(months.waiting));
+      if (months.fromAFriend === 'waiting') lines.push(t.fromAFriend);
+      if (months.limitAt !== null) lines.push(t.friendLimit);
     }
   }
+  const afford = billing !== null && going && now !== null ? affordNow(billing, now) : null;
 
   const backWords =
     back === 'not-paid'
@@ -370,6 +395,34 @@ export function SubscriptionScreen() {
         </div>
         <p className={styles.second}>{t.neverSeesCard}</p>
       </section>
+      {afford === null || own === null || billing === null ? null : (
+        <AffordCard
+          afford={afford}
+          billing={billing}
+          busy={busy}
+          onAsk={async () => {
+            if (busy || !afford.ok) return;
+            setBusy(true);
+            setProblem(null);
+            setSaid(null);
+            const done = await askBilling<{ how: 'move' | 'let-go'; to: number }>({
+              ask: 'afford',
+            });
+            if (done.ok) await lookAgainNow();
+            setBusy(false);
+            if (!done.ok) {
+              setProblem(done.problem);
+              return;
+            }
+            const money = formatMoney((own.pence ?? 0) + own.extraPence);
+            setSaid(
+              done.value.how === 'let-go'
+                ? t.afford.letGone(dayWords(done.value.to))
+                : t.afford.moved(money, dayWords(done.value.to)),
+            );
+          }}
+        />
+      )}
       {billing !== null && canSubscribe ? (
         <SubscribeSheet
           open={subscribing}
@@ -402,6 +455,71 @@ export function SubscriptionScreen() {
   );
 }
 
+/**
+ * "Can't afford it this month" (brief 4.17, D792): one tap, no questions,
+ * 3 in any 12 months, in the month before a payment. What it does is said
+ * before the tap, with the exact money and dates.
+ */
+function AffordCard({
+  afford,
+  billing,
+  busy,
+  onAsk,
+}: {
+  readonly afford: ReturnType<typeof affordNow>;
+  readonly billing: Billing;
+  readonly busy: boolean;
+  readonly onAsk: () => void;
+}) {
+  const own = billing.own;
+  if (own === null) return null;
+  if (!afford.ok && afford.why === 'not-now') return null;
+  const months = billing.freeMonths;
+  return (
+    <section className={styles.card} aria-labelledby="afford-heading" data-testid="afford">
+      <h2 id="afford-heading" className={styles.cardTitle}>
+        {t.afford.button}
+      </h2>
+      {afford.ok ? (
+        <>
+          <p className={styles.line}>
+            {afford.month.how === 'let-go'
+              ? t.afford.letGo(formatMoney(own.pence ?? 0))
+              : t.afford.move(
+                  formatMoney((own.pence ?? 0) + own.extraPence),
+                  dayWords(afford.month.from),
+                  dayWords(afford.month.to),
+                )}
+          </p>
+          <p className={styles.second}>{t.afford.left(afford.left, months.affordInAll)}</p>
+          <div className={styles.actions}>
+            <button
+              type="button"
+              className={formStyles.outlined}
+              aria-disabled={busy}
+              onClick={onAsk}
+            >
+              {busy ? t.afford.working : t.afford.button}
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          {months.affordNextAt === null ? null : (
+            <p className={styles.line}>{t.afford.usedUp(dayWords(months.affordNextAt))}</p>
+          )}
+          <p className={styles.line}>{t.afford.askUs}</p>
+          <div className={styles.actions}>
+            <Link className={formStyles.outlined} href="/app/contact/">
+              {t.afford.writeToUs}
+            </Link>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
 /** Subscribing: Solo or Couple, monthly or yearly, and the day of the month (D764). */
 function SubscribeSheet({
   open,
@@ -416,7 +534,10 @@ function SubscribeSheet({
 }) {
   const base = useId();
   const now = useNow();
-  const [kind, setKind] = useState<Kind>('solo');
+  // Solo at the founders' price takes Solo's place while places are left (D789).
+  const founders = foundersOffered(billing);
+  const single: Kind = founders ? 'founders' : 'solo';
+  const [kind, setKind] = useState<Kind>(single);
   const [every, setEvery] = useState<Every>('month');
   const [day, setDay] = useState(suggested);
   const [busy, setBusy] = useState(false);
@@ -428,6 +549,10 @@ function SubscribeSheet({
       setProblem(null);
     }
   }, [open, suggested]);
+  // The places ran out while the sheet was open: Solo instead.
+  useEffect(() => {
+    if (kind !== 'couple' && kind !== single) setKind(single);
+  }, [kind, single]);
 
   const priceOf = (k: Kind, e: Every) =>
     billing.prices.find((one) => one.kind === k && one.every === e) ?? null;
@@ -454,7 +579,16 @@ function SubscribeSheet({
           name={`${base}-kind`}
           value={kind}
           options={[
-            { value: 'solo', label: t.sheet.solo },
+            founders
+              ? {
+                  value: 'founders',
+                  label: t.sheet.founders,
+                  hint: t.sheet.foundersHint(
+                    Math.max(1, billing.founders.left),
+                    billing.founders.inAll,
+                  ),
+                }
+              : { value: 'solo', label: t.sheet.solo },
             { value: 'couple', label: t.sheet.couple, hint: t.sheet.coupleHint },
           ]}
           onChange={setKind}

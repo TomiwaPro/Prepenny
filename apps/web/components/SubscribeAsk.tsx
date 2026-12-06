@@ -11,6 +11,7 @@ import {
   type AskReason,
   billingNow,
   fromPrice,
+  offeredPrices,
   priceWords,
   stopAsking,
   useAsking,
@@ -31,7 +32,7 @@ export function SubscribeAsk() {
 function Ask({ reason }: { readonly reason: AskReason }) {
   const limit = useLimit();
   const billing = useBilling() ?? billingNow();
-  const from = fromPrice(billing?.prices ?? []);
+  const from = fromPrice(offeredPrices(billing));
   const price = from === null ? null : priceWords(from);
   const signedOut = limit?.signedIn === false;
   const intro =

@@ -507,6 +507,20 @@ language sql stable security definer set search_path = '' as $$
         and f.made_at > now() - interval '31 days'))
 $$;
 
+-- A subscription as the phone shows it, as step 5b made it, with when what's
+-- paid for began: after a payment that didn't go through, that's the
+-- payment "Can't afford it this month" lets go of (D792).
+create or replace function app.subscription_json(s app.subscriptions) returns jsonb
+language sql stable set search_path = '' as $$
+  select case when s.id is null then null else jsonb_build_object(
+    'kind', s.kind, 'every', s.every, 'status', s.status, 'pence', s.pence,
+    'period_start', app.utc_exact(s.period_start),
+    'period_end', app.utc_exact(s.period_end), 'ends_at', app.utc_exact(s.ends_at),
+    'trial_end', app.utc_exact(s.trial_end), 'charge_day', s.charge_day,
+    'extra_pence', case when s.extra_on is not null and s.extra_on >= coalesce(s.period_end, '-infinity')
+      then s.extra_pence else 0 end) end
+$$;
+
 -- The person's subscription as their phone shows it, as step 5b made it,
 -- with founders' places and free months (D789 to D793).
 create or replace function app.billing_json(person uuid) returns jsonb

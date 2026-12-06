@@ -2399,7 +2399,7 @@ export const strings = {
       const end = teen ? 'th' : last === 1 ? 'st' : last === 2 ? 'nd' : last === 3 ? 'rd' : 'th';
       return `${day}${end}`;
     },
-    kinds: { solo: 'Solo', couple: 'Couple' },
+    kinds: { solo: 'Solo', couple: 'Couple', founders: 'Founders' },
     /** "£2.99 a month, about 69p a week" (brief 4.17). */
     price: (money: string, every: 'month' | 'year', weekly: string) =>
       `${money} a ${every}, about ${weekly} a week`,
@@ -2426,6 +2426,9 @@ export const strings = {
       ended: 'Subscription ended',
       paymentFailed: "Last payment didn't go through",
       cancel: 'Cancel my subscription',
+      /** Refer a friend (step 5c, D793). */
+      refer: 'Refer a friend',
+      referLine: 'You both get a free month',
     },
 
     /** The Subscription screen, under More. */
@@ -2491,12 +2494,59 @@ export const strings = {
       "Stripe hasn't said yet. If you paid, it will show here soon. Nothing is paid twice.",
     loading: 'Finding your subscription.',
 
+    /** Founders' places and free months on the Subscription screen (step 5c, D789 to D795). */
+    foundersLine:
+      "You have one of the 500 founders' places. You keep this price while you stay subscribed.",
+    fromAFriend:
+      "You came with a friend's link. Once your first payment goes through, you both get a free month.",
+    monthsWaiting: (count: number) =>
+      count === 1
+        ? 'You have a free month waiting. It starts when you subscribe.'
+        : `You have ${count} free months waiting. They start when you subscribe.`,
+    /** A free month given in the last 31 days: who gave it, then what it did. */
+    givenWho: {
+      friend: "You have a free month from your friend's link",
+      referrer: "A friend's first payment went through, so you have a free month",
+      support: 'PrePenny has given you a free month',
+    },
+    givenMoved: (who: string, date: string) => `${who}. Your next payment is now on ${date}.`,
+    givenLetGo: (who: string) => `${who}. The payment that didn't go through won't be taken.`,
+    givenAccess: (who: string, date: string) => `${who}. Everything works until ${date}.`,
+    givenWaiting: (who: string) => `${who}. It's being added to your subscription.`,
+    friendLimit:
+      "A friend subscribed, but you've had 12 free months from friends this year, the most there can be.",
+
+    /** "Can't afford it this month" (brief 4.17, D792): one tap, no questions. */
+    afford: {
+      button: "Can't afford it this month",
+      move: (money: string, from: string, to: string) =>
+        `If you can't afford it this month, your ${money} on ${from} can move to ${to}. Nothing extra to pay, and no questions.`,
+      letGo: (money: string) =>
+        `If you can't afford it this month, the ${money} that didn't go through can be let go. Nothing extra to pay, and no questions.`,
+      left: (left: number, inAll: number) =>
+        left >= inAll
+          ? `You can do this ${inAll} times a year.`
+          : `You can do this ${inAll} times a year. ${left} left.`,
+      usedUp: (date: string) =>
+        `You've used "Can't afford it this month" 3 times this year. It's there again from ${date}.`,
+      askUs: 'If you need more time, write to us. We can help.',
+      writeToUs: 'Write to us',
+      working: 'Moving your payment',
+      moved: (money: string, date: string) => `Done. Your next payment is ${money} on ${date}.`,
+      letGone: (date: string) =>
+        `Done. That payment won't be taken. Your next payment is on ${date}.`,
+    },
+
     /** Subscribing: the sheet. */
     sheet: {
       title: 'Subscribe',
       intro: "Choose what suits you. You pay on Stripe's own page.",
       who: "Who's it for?",
       solo: 'Solo: just me',
+      /** Solo at the founders' price, while places are left (D789). */
+      founders: "Solo at the founders' price: just me",
+      foundersHint: (left: number, inAll: number) =>
+        `${left} of ${inAll} founders' places left. You keep this price while you stay subscribed.`,
       couple: 'Couple: two of us, one plan',
       coupleHint: 'One payment for a shared plan.',
       often: 'How often do you want to pay?',
@@ -2531,6 +2581,9 @@ export const strings = {
         `${kind} stops now. Stripe stops trying to take the payment that didn't go through, and you won't pay again.`,
       nothingDeleted:
         'Nothing in your plan is deleted. After that, you can still see your plan, update your balance and tick payments.',
+      /** A founder cancelling loses the price for good (brief 4.17, D790). */
+      founders: (price: string) =>
+        `You'll lose the founders' price. If you subscribe again, it's ${price}.`,
       yes: 'Yes, cancel it',
       no: 'Keep my subscription',
     },
@@ -2564,6 +2617,10 @@ export const strings = {
       cancelled: 'Your subscription is cancelled, so there are no more payments to move.',
       'payment-failed': "Update your card first: your last payment didn't go through.",
       'update-needed': 'PrePenny is updating. Try again in a moment.',
+      'founders-full': "The founders' places have all gone. Choose Solo instead.",
+      'founders-gone': "The founders' price is for a first subscription only. Choose Solo instead.",
+      'afford-used-up': 'You\'ve used "Can\'t afford it this month" 3 times this year.',
+      'afford-not-now': '"Can\'t afford it this month" is there in the month before a payment.',
       'not-allowed': 'Sign in again, then try again.',
       other:
         "Stripe can't be reached right now. Nothing was paid or changed. Try again in a few minutes.",
@@ -2596,6 +2653,58 @@ export const strings = {
     /** In What if, and in a payment's sheet, once the trial has ended. */
     whatIfNeeds: 'What if needs a subscription.',
     changeNeeds: 'Changing payments needs a subscription. You can still mark it as paid.',
+  },
+
+  /** Refer a friend, under More (step 5c, brief 4.17, D793, D794). */
+  refer: {
+    heading: 'Refer a friend',
+    purpose:
+      'Send your link to a friend. Once their first payment goes through, you both get a free month.',
+    back: 'Back to More',
+    signIn: 'To refer a friend, sign up or sign in first.',
+    signInLink: 'Sign up or sign in',
+    yours: 'Your link',
+    loading: 'Getting your link.',
+    tryAgain: 'Try again',
+    code: (code: string) => `Your code: ${code}`,
+    copy: 'Copy link',
+    copied: 'Link copied.',
+    copyFailed: "Couldn't copy it. Press and hold the link to copy it.",
+    share: 'Share link',
+    shareText: 'With my link, we both get a free month of PrePenny.',
+    how: 'How it works',
+    howLines: [
+      'Your friend signs up with your link and gets the free trial as usual.',
+      'Once their first payment goes through, you both get a free month.',
+      'Up to 12 free months a year from friends.',
+    ],
+    friendsWaiting: (count: number) =>
+      count === 1
+        ? '1 friend is waiting for their first payment.'
+        : `${count} friends are waiting for their first payment.`,
+    used: (count: number, inAll: number) =>
+      `Free months from friends this year: ${count} of ${inAll}.`,
+    friendHeading: "A friend's code",
+    friendLabel: "Your friend's code",
+    friendHint: '8 letters and numbers, for example 7K3QX9PA.',
+    friendUse: 'Use this code',
+    friendSaved:
+      'Saved. Once your first payment goes through, you and your friend both get a free month.',
+    fromAFriend: {
+      waiting:
+        "You came with a friend's code. Once your first payment goes through, you both get a free month.",
+      given: "You came with a friend's code, and you both got a free month.",
+      refused: "You came with a friend's code, but it couldn't give free months this time.",
+    },
+    problems: {
+      empty: "Type your friend's code, for example 7K3QX9PA.",
+      'friend-code-unknown': "That code isn't anyone's. Check it and try again.",
+      'friend-code-own': "That's your own code. Send it to a friend instead.",
+      'friend-code-already': "You've already used a friend's code.",
+      'friend-code-too-late': "A friend's code is for someone who hasn't subscribed before.",
+      offline: "You're offline. Try again when you have a signal.",
+      other: "That didn't work. Try again in a few minutes.",
+    },
   },
 
   reminders: {
