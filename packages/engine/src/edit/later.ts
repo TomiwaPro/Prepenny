@@ -7,7 +7,14 @@ import { workingDayOnOrBefore } from '../dates/working-days.ts';
 import { checkPenceNotNegative, type Pence } from '../money/pence.ts';
 import { paymentAtIndex, stepOf } from '../schedule/payments.ts';
 import { type PreparedSeries, prepareSeries } from '../schedule/series.ts';
-import type { EndRule, HolidayRule, PaymentChange, Schedule, Series } from '../schedule/types.ts';
+import type {
+  EndRule,
+  HolidayRule,
+  PaymentChange,
+  Schedule,
+  Series,
+  SetAside,
+} from '../schedule/types.ts';
 import {
   type Context,
   checkHalvesMatch,
@@ -154,6 +161,8 @@ export function removeThisAndLater(context: Context, ref: PaymentRef): void {
 interface LaterEdits {
   readonly amount?: Pence | undefined;
   readonly stepAmount?: Pence | undefined;
+  readonly amountCycle?: readonly Pence[] | undefined;
+  readonly setAside?: SetAside | null | undefined;
   readonly name?: string | undefined;
   readonly note?: string | undefined;
   readonly isEstimate?: boolean | undefined;
@@ -192,11 +201,44 @@ function checkEdits(edits: ThisAndLaterEdits, what: string): LaterEdits {
       `${what}: a new amount is for every payday from now or only this week of the pattern, not both.`,
     );
   }
+  const amounts = [edits.amount, edits.stepAmount, edits.amountCycle].filter(
+    (one) => one !== undefined,
+  );
+  if (edits.amountCycle !== undefined && amounts.length > 1) {
+    refuse(
+      'bad-command',
+      `${what}: a new pattern is in place of a new amount, not as well as one.`,
+    );
+  }
+  if (
+    edits.amountCycle !== undefined &&
+    (!Array.isArray(edits.amountCycle) ||
+      edits.amountCycle.length < 2 ||
+      edits.amountCycle.length > MOST_IN_A_PATTERN)
+  ) {
+    refuse('bad-command', `${what}: a pattern has 2 to ${MOST_IN_A_PATTERN} amounts.`);
+  }
+  if (
+    edits.setAside !== undefined &&
+    edits.setAside !== null &&
+    (typeof edits.setAside !== 'object' ||
+      typeof edits.setAside.percent !== 'string' ||
+      typeof edits.setAside.accountId !== 'string')
+  ) {
+    refuse('bad-command', `${what}: set aside needs a percentage and an account.`);
+  }
   return {
     amount:
       edits.amount === undefined
         ? undefined
         : checkPenceNotNegative(edits.amount, `${what}: the amount`),
+    amountCycle: edits.amountCycle?.map((one, at) =>
+      checkPenceNotNegative(one, `${what}: amount ${at + 1} of the pattern`),
+    ),
+    setAside:
+      edits.setAside === undefined || edits.setAside === null
+        ? edits.setAside
+        : { percent: edits.setAside.percent, accountId: edits.setAside.accountId },
     stepAmount:
       edits.stepAmount === undefined
         ? undefined
@@ -211,6 +253,9 @@ function checkEdits(edits: ThisAndLaterEdits, what: string): LaterEdits {
 }
 
 const HOLIDAY_RULES: readonly HolidayRule[] = ['keep', 'working-day-before', 'working-day-after'];
+
+/** The most amounts a pattern can have (brief 4.3). */
+const MOST_IN_A_PATTERN = 8;
 
 function mod(a: number, b: number): number {
   return ((a % b) + b) % b;
@@ -397,6 +442,7 @@ function changeStretch(
   const stepLength = first.cycle?.length ?? 0;
   const amountReplaced = (number: number): boolean =>
     edits.amount !== undefined ||
+    edits.amountCycle !== undefined ||
     (edits.stepAmount !== undefined && mod(number - j, stepLength) === 0);
 
   const edited = (series: Series, holdsThisPayment: boolean): Series => {
@@ -419,6 +465,25 @@ function changeStretch(
       if ((series.cyclePayWeeks?.length ?? 0) > 1) next.cyclePayWeeks = undefined;
       if (holdsThisPayment && editedIsLast) next.lastAmount = undefined;
     }
+    if (edits.amountCycle !== undefined) {
+      // A new pattern from this payment on (step 5b-2): payment j is on its
+      // first step, because the amount of payment k is the pattern's
+      // (k + offset) mod length (ARCHITECTURE.md 2.3).
+      const cycle = edits.amountCycle;
+      next.amount = cycle[0] as Pence;
+      next.amountCycle = [...cycle];
+      next.cycleOffset = mod(-j, cycle.length);
+      // One pay week goes on every step (D136). A week for each step of the
+      // old pattern can't be matched to the new one, so they go, as with a
+      // new amount for every payday (D5, D90).
+      const weeks = series.cyclePayWeeks;
+      if (weeks !== undefined) {
+        next.cyclePayWeeks = weeks.length === 1 ? cycle.map(() => weeks[0] as string) : undefined;
+      }
+      if (holdsThisPayment && editedIsLast) next.lastAmount = undefined;
+    }
+    // Money set aside from this payment on, or none (step 5b-2, D64).
+    if (edits.setAside !== undefined) next.setAside = edits.setAside ?? undefined;
     if (edits.stepAmount !== undefined) {
       const { amountCycle, cycleOffset } = withStepAmount(series, j, stepLength, edits.stepAmount);
       next.amountCycle = amountCycle;
