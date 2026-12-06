@@ -9827,3 +9827,64 @@ The owner's answer to question 52, 5 Dec 2026. Confirms D778.
 Test: `supabase/tests/database/54-subscriptions.test.sql` ("Bringing a phone's plan into the shared plan, with the trial over"), `apps/web/e2e/subscriptions.spec.ts` test 5.
 
 Why: the owner's answer.
+
+## Step 5c: founders, referrals and a free month
+
+D784 to D787 are the owner's answers since step 5b's fix to Stripe's portal, given on 6 Dec 2026 with the instructions for step 5c, and D788 is that instruction. Later entries were decided while building it, the same day. Points marked "decided in step 5c" weren't in the owner's words.
+
+### D784. Question 53: a change of plan on Stripe's portal during the free trial keeps the trial, as built
+
+The owner's answer to question 53, 6 Dec 2026. Confirms D782.
+
+- **The answer: as built.** Changing between Solo and Couple, or monthly and yearly, on Stripe's portal during the free trial, or during the free days before a new day of the month, keeps them: the new plan counts at once, and its first payment is on the day PrePenny said, at the new price.
+- **The example**, from the question: Jess's trial ends on Mon 4 Jan 2027; she subscribes to Solo on Sat 5 Dec, paying on the 5th. On Tue 8 Dec she changes to Couple on the portal: Couple covers Tom at once, nothing is paid then, and £4.49 is taken on Tue 5 Jan 2027.
+
+Test: as D782 (`scripts/stripe-prices.test.ts`, and `docs/TRY-PHASE-5.md` 5b-4b by hand).
+
+Why: the owner's answer.
+
+### D785. The first payment after the trial waits for the chosen day, as built
+
+The owner's answer, 6 Dec 2026. Confirms D764.
+
+- Someone who subscribes during their free trial pays nothing until the first chosen day on or after the trial's end, so the days between are free, once.
+- **The example:** Priya's trial ends on Mon 4 Jan 2027 and she chooses the 1st. Her first £2.99 is taken on Mon 1 Feb 2027, then on the 1st of each month.
+
+Test: as D764 (`scripts/billing-function.test.ts`, "subscribing in the free trial: nothing until the chosen day on or after the trial ends").
+
+Why: the owner's answer.
+
+### D786. Card only, with Apple Pay and Google Pay, on Stripe's pages
+
+The owner's answer, 6 Dec 2026.
+
+- **Stripe's Checkout page offers a card only, and Apple Pay and Google Pay**, which are a card kept on the phone. No Klarna, Revolut Pay, Amazon Pay or Link. "Pay later" is credit, and credit doesn't fit an app that helps people avoid debt.
+- **It's set in the Checkout request itself**, so nothing in Stripe's dashboard can bring the others back: `allowed_payment_method_types[0]=card`. Stripe's reference for `2026-11-18.endive`, read on docs.stripe.com on 6 Dec 2026: "Only payment methods that are both dynamically eligible and present in this list will be offered to the customer." Stripe's guide to wallets says Apple Pay and Google Pay are offered as cards, so `card` keeps them. `payment_method_types`, the older way, can't be sent with this version: Stripe refuses it, and the tests' stand-in for Stripe now refuses it too, in Stripe's words.
+- **Link** is a way of paying of its own (`link`), so it's already left out by the list above; `wallet_options[link][display]=never` is sent as well, so Checkout never shows Link's button with a card either (decided in step 5c).
+- **Stripe's customer portal**, where someone updates their card, follows a payment method setting of its own, and without one it uses the dashboard's. So the Database workflow now makes one, "PrePenny: card only", with a card, Apple Pay and Google Pay on and everything else the account offers off, and the portal's settings name it (decided in step 5c, D795).
+
+Test: `scripts/billing-function.test.ts` ("Checkout offers a card only, with Apple Pay and Google Pay"): every Checkout request, whatever the plan, trial or day, sends exactly `card` and never `payment_method_types`; `scripts/stripe-prices.test.ts` for the portal's setting; `apps/web/e2e/subscriptions.spec.ts` checks the request the stand-in for Stripe received.
+
+Why: the owner's answer.
+
+### D787. Before launch, every test-mode subscription and customer is cleared from PrePenny's database
+
+The owner's answer, 6 Dec 2026. Adds to launch checklist item 10.
+
+- When Stripe's live keys go in, every subscription, customer, founders' place, free month and Stripe message PrePenny noted in test mode is removed from PrePenny's database, so nobody's live account carries a test subscription, and no test customer's id is sent to live Stripe. Test mode's own customers stay in Stripe's sandbox, which takes no money.
+- It's launch checklist item 12, done in step 5h with the live keys.
+
+Why: the owner's answer.
+
+### D788. Step 5c: founders, referrals, a free month when money's tight, and the reminder emails
+
+The owner's instruction, 6 Dec 2026. Builds brief 4.17 and PLAN.md's step 5c.
+
+- **Founders' prices** for the first 500 subscribers, counting the places left and ending by itself. The places can never go past 500, even when many people subscribe at the same moment, and a founder keeps the price only while they stay subscribed.
+- **Refer a friend**, which can't be gamed: a free month is given only once the friend's first real payment goes through, never at sign-up or in the trial; nobody can refer themselves, with another address of their own or the same card; and it stops at 12 a year.
+- **"Can't afford it this month"**: one tap, up to 3 a year, never asking why; support can give more from the dashboard, recorded with the time; its words are kind and never make anyone feel judged.
+- **The emails** before a trial ends and 7 days before a yearly renewal, within Resend's free 100 a day together with sign-in codes and support's emails, as step 4i's caps do.
+- **Couple:** in a shared plan on Couple, each of these does the right thing for both people; any case the owner may be unsure of goes to them as a question with a recommended answer and an example.
+- Each proved by a test: end-to-end at 320px and 360px, light and dark, with axe; database tests; Stripe's messages signed as Stripe signs them. Each of GitHub's four end-to-end parts stays under 70 minutes.
+
+Why: the owner's instruction.
