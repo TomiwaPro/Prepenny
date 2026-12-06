@@ -165,7 +165,7 @@ On device C, the support dashboard at https://admin.prepenny.co.uk, signed in as
 1. **Usage** also shows "Billing emails sent in the last 24 hours, out of 20 a day at most", "Billing emails waiting to go" and "Founders' places left".
 2. Find `yourname+found5c@gmail.com`. Its **Subscription** card says "Plan type: Solo at the founders' price, paid every month", "Founders' place: theirs, while they stay subscribed", "\"Can't afford it this month\" used in the last 12 months: 1 of 3", "Free months from friends in the last 12 months: 1 of 12" and "Referred 1 friend", and under **Free months**, each one with what it did.
 3. Under **Actions**, tap **Give a free month**. It asks "Give a free month?" Tap **Give a free month**: "Free month given: their next payment moves a month later." **What support did** shows "Gave a free month, at" the time.
-4. On device A, reload **Subscription**: "PrePenny has given you a free month. Your next payment is now on" a month later again.
+4. On device A, reload **Subscription**: "PrePenny has given you a free month. Your next payment is now on" a month later again. No email comes for it: **Actions** says "apart from a free month".
 
 ### 5c-6. The email before a trial ends (5 minutes, then up to an hour's wait)
 
