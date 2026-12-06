@@ -505,3 +505,36 @@ test('deploy.yml puts the support dashboard online from main only, never as a pr
   assert.match(upload, /pnpm exec wrangler versions upload --preview-alias/);
   assert.doesNotMatch(upload, /--config|admin\//);
 });
+
+// The end-to-end tests in four parts (D653): each runs a quarter of the phone
+// tests and two eighths of the sign-in tests, paired by GitHub's times so no
+// part nears 70 minutes (D831). Every quarter and every eighth runs once, so
+// no test is left out or run twice.
+test('end-to-end.yml runs every quarter of the phone tests and every eighth of the sign-in tests once', () => {
+  const text = readFileSync(join(folder, 'end-to-end.yml'), 'utf8');
+  const parts = [...text.matchAll(/- \{ part: (\d), phone: (\d), eighths: "(\d) (\d)" \}/g)].map(
+    (found) => ({
+      part: Number(found[1]),
+      phone: Number(found[2]),
+      eighths: [Number(found[3]), Number(found[4])],
+    }),
+  );
+  assert.deepEqual(
+    parts.map((one) => one.part),
+    [1, 2, 3, 4],
+  );
+  assert.deepEqual(parts.map((one) => one.phone).sort(), [1, 2, 3, 4]);
+  assert.deepEqual(parts.flatMap((one) => one.eighths).sort(), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.match(
+    text,
+    /--project=phone-320 --project=phone-360 --shard=\$\{\{ matrix\.phone \}\}\/4 /,
+  );
+  assert.match(text, /for eighth in \$\{\{ matrix\.eighths \}\}; do/);
+  assert.match(text, /--project=sign-in-320 --project=sign-in-360 --shard="\$eighth\/8" /);
+  // A failed first eighth still lets the second run, and the step fails.
+  assert.match(
+    text,
+    /--shard="\$eighth\/8" --workers=1 \|\| failed=1\n {10}done\n {10}exit "\$failed"/,
+  );
+  assert.match(text, /name: Build and end-to-end tests \(part \$\{\{ matrix\.part \}\} of 4\)/);
+});

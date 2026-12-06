@@ -4,7 +4,8 @@ name: End-to-end tests
 # and dark, as a phone would (brief 7.1, D37), in four parts side by side
 # since step 4k (D653). Each part also runs a quarter of the tests that sign in against a local
 # Supabase on GitHub's machine, with its test inbox catching the emails
-# (steps 3b to 3e; only part 3 did until step 3e, D389). Each machine runs one test at a time: two at a
+# (steps 3b to 3e; only part 3 did until step 3e, D389), as two eighths
+# since step 5c (D831). Each machine runs one test at a time: two at a
 # time made each test about twice as slow and saved no minutes that could be
 # measured (D320, D343).
 #
@@ -33,7 +34,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        # Which quarter of the phone tests and which two eighths of the
+        # sign-in tests each part runs (D831). Playwright splits tests by
+        # count, not time, and the sign-in tests that run only at 360px all
+        # fell in part 3: with steps 5b-2 and 5c it would have taken about 72
+        # minutes. On GitHub's times of 6 Dec 2026, the slowest eighth (360px,
+        # journeys-signed-in to sign-in) goes with the lightest quarter of the
+        # phone tests. Every quarter and every eighth is run once
+        # (scripts/workflows.test.ts).
+        include:
+          - { part: 1, phone: 2, eighths: "2 8" }
+          - { part: 2, phone: 3, eighths: "1 7" }
+          - { part: 3, phone: 4, eighths: "3 5" }
+          - { part: 4, phone: 1, eighths: "4 6" }
     steps:
       - name: Check out the code
         uses: actions/checkout@v5
@@ -137,11 +150,18 @@ jobs:
       - name: End-to-end tests at 320px and 360px
         # These never contact Supabase, so they still run if it couldn't start.
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: pnpm --filter @prepenny/web exec playwright test --project=phone-320 --project=phone-360 --shard=${{ matrix.part }}/4 --workers=1
+        run: pnpm --filter @prepenny/web exec playwright test --project=phone-320 --project=phone-360 --shard=${{ matrix.phone }}/4 --workers=1
 
       - name: Sign-in and plan-on-the-server tests at 320px and 360px, against the local Supabase
+        # Its two eighths one after the other, each with a report of its own,
+        # and the second still runs if the first fails (D831).
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: pnpm --filter @prepenny/web exec playwright test --project=sign-in-320 --project=sign-in-360 --shard=${{ matrix.part }}/4 --workers=1
+        run: |
+          failed=0
+          for eighth in ${{ matrix.eighths }}; do
+            PLAYWRIGHT_HTML_OUTPUT_DIR="playwright-report/sign-in-$eighth-of-8" pnpm --filter @prepenny/web exec playwright test --project=sign-in-320 --project=sign-in-360 --shard="$eighth/8" --workers=1 || failed=1
+          done
+          exit "$failed"
 
       - name: Keep the test report when something fails
         if: failure()
