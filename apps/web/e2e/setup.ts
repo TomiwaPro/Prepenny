@@ -124,18 +124,21 @@ export async function fillPay(page: Page, pay: SimplePay) {
 
 export interface ShortDebt {
   readonly name: string;
+  /** "What kind?" (D811), by its words on the screen. */
+  readonly kind: 'Credit card' | 'Pay later, such as Klarna' | 'Loan or something else';
   readonly owed: string;
   readonly perMonth: string;
   readonly date: string;
 }
 
-/** Screen 4 (D798): Yes, then each debt's four boxes, with "Add another debt" between them. */
+/** Screen 4 (D798, D811): Yes, then each debt's name, kind and three boxes, with "Add another debt" between them. */
 export async function fillDebts(page: Page, debts: readonly ShortDebt[]) {
   await page.getByRole('button', { name: 'Yes', exact: true }).click();
   for (const [index, debt] of debts.entries()) {
     if (index > 0) await page.getByRole('button', { name: 'Add another debt' }).click();
     const form = page.getByTestId('debt-form').last();
     await box(form, 'Name').fill(debt.name);
+    await radio(form.getByRole('group', { name: 'What kind?' }), debt.kind).check();
     await box(form, 'What you owe now').fill(debt.owed);
     await box(form, 'Paid each month').fill(debt.perMonth);
     await box(form, 'Next payment').fill(debt.date);
@@ -600,7 +603,7 @@ async function budgetOnScreen(
 export async function setUpPriya(page: Page, at: SetUpAt = async () => {}) {
   await openFresh(page, PRIYA_TODAY);
   await expect(
-    page.getByText('Set it up once, about 2 minutes. After that, just keep it up to date.', {
+    page.getByText('Set it up once, about 3 minutes. After that, just keep it up to date.', {
       exact: true,
     }),
   ).toBeVisible();
@@ -770,7 +773,13 @@ export async function setUpKofi(page: Page, at: SetUpAt = async () => {}) {
 
   await expectStep(page, 4, 'Debts');
   await fillDebts(page, [
-    { name: 'Van finance', owed: '6936', perMonth: '289', date: '2026-11-05' },
+    {
+      name: 'Van finance',
+      kind: 'Loan or something else',
+      owed: '6936',
+      perMonth: '289',
+      date: '2026-11-05',
+    },
   ]);
   await noAxeProblems(page);
   await at(4);
@@ -869,7 +878,13 @@ export async function fillEveryScreen(page: Page) {
   await next(page);
   await expectStep(page, 4, 'Debts');
   await fillDebts(page, [
-    { name: 'Sofa finance', owed: '300', perMonth: '25', date: '2026-11-23' },
+    {
+      name: 'Sofa finance',
+      kind: 'Loan or something else',
+      owed: '300',
+      perMonth: '25',
+      date: '2026-11-23',
+    },
   ]);
   await next(page);
   await expectStep(page, 6, "Here's your plan");

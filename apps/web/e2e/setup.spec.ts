@@ -10,7 +10,7 @@
 // (test 9); and the short Debts step (D798, D804). "Today" is the test-only
 // today (D201).
 
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { type PlanRecords, workOutPlan } from '@prepenny/engine';
 import { build, kofiSteps } from '../../../packages/engine/test/fixtures/from-empty.ts';
 import { calendarFor as holidaysFor } from '../../../packages/engine/test/fixtures/holidays.ts';
@@ -136,7 +136,17 @@ async function straightToDebts(page: Page) {
   await expectStep(page, 4, 'Debts');
 }
 
-const MORGAN_CARD = { name: 'Credit card', owed: '600', perMonth: '50', date: '2026-12-21' };
+const MORGAN_CARD = {
+  name: 'Credit card',
+  kind: 'Credit card',
+  owed: '600',
+  perMonth: '50',
+  date: '2026-12-21',
+} as const;
+
+/** "What kind?" on a debt's card in setup (D811), and its three choices in order. */
+const kindGroup = (form: Locator) => form.getByRole('group', { name: 'What kind?' });
+const KIND_CHOICES = ['Credit card', 'Pay later, such as Klarna', 'Loan or something else'];
 
 /** Debts' question, its two buttons, and the words under them (D798). */
 const question = (page: Page) =>
@@ -509,7 +519,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
       // Screen 4: a debt's next payment (D798).
       await expectStep(page, 4, 'Debts');
       await fillDebts(page, [
-        { name: 'Sofa finance', owed: '453.77', perMonth: '37.88', date: '2026-10-23' },
+        {
+          name: 'Sofa finance',
+          kind: 'Loan or something else',
+          owed: '453.77',
+          perMonth: '37.88',
+          date: '2026-10-23',
+        },
       ]);
       const debt = page.getByTestId('debt-form');
       await next(page);
@@ -549,7 +565,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await countTaps(page);
       await openFresh(page, MORGAN_TODAY);
       await expect(
-        page.getByText('Set it up once, about 2 minutes. After that, just keep it up to date.', {
+        page.getByText('Set it up once, about 3 minutes. After that, just keep it up to date.', {
           exact: true,
         }),
       ).toBeVisible();
@@ -612,15 +628,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(taps).toBe(MORGAN_TAPS);
     });
 
-    test('test 7b: Morgan with a credit card sets up in 28 taps', async ({ page }) => {
+    test('test 7b: Morgan with a credit card sets up in 29 taps', async ({ page }) => {
       await countTaps(page);
       await morganToDebts(page);
       const before = await tapsSoFar(page);
       await fillDebts(page, [MORGAN_CARD]);
       await next(page);
       await expectStep(page, 6, "Here's your plan");
-      // Yes, the four boxes and Next.
-      expect((await tapsSoFar(page)) - before).toBe(6);
+      // Yes, its name, its kind, the three boxes and Next (D811).
+      expect((await tapsSoFar(page)) - before).toBe(7);
       const taps = (await tapsSoFar(page)) + 1;
       await goToMyPlan(page);
       test.info().annotations.push({ type: 'setup', description: `${taps} taps with a debt` });
@@ -848,7 +864,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(question(page)).toBeVisible();
     });
 
-    test('Debts (D798, D804): Yes asks four boxes, and Morgan’s card is saved as a loan in pounds, paid monthly, paid off on Sun 21 Nov 2027', async ({
+    test('Debts (D798, D811): Yes asks its name, its kind and three boxes, and Morgan’s card is saved as a credit card in pounds, paid monthly, paid off on Sun 21 Nov 2027', async ({
       page,
     }) => {
       await morganToDebts(page);
@@ -862,17 +878,29 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(
         form.getByText('For example Credit card or Car loan.', { exact: true }),
       ).toBeVisible();
-      // Only its name, what's owed now, and what's paid each month and when (D798).
+      // Only its name, its kind, what's owed now, and what's paid each month and when (D798, D811).
       await expect(form.getByRole('textbox')).toHaveCount(4);
-      await expect(form.getByRole('radio')).toHaveCount(0);
       await expect(form.getByRole('checkbox')).toHaveCount(0);
       for (const label of ['Name', 'What you owe now', 'Paid each month', 'Next payment']) {
         await expect(box(form, label)).toBeVisible();
       }
+      // "What kind?" comes after the name, with its three choices and nothing chosen (D265).
+      await expect(kindGroup(form)).toBeVisible();
+      await expect(form.getByRole('radio')).toHaveCount(3);
+      for (const [index, choice] of KIND_CHOICES.entries()) {
+        await expect(kindGroup(form).getByRole('radio').nth(index)).toHaveAccessibleName(choice);
+        await expect(radio(kindGroup(form), choice)).not.toBeChecked();
+      }
+      const name = await box(form, 'Name').boundingBox();
+      const kind = await kindGroup(form).boundingBox();
+      const owed = await box(form, 'What you owe now').boundingBox();
+      expect(name !== null && kind !== null && owed !== null).toBe(true);
+      expect((name?.y ?? 0) < (kind?.y ?? 0) && (kind?.y ?? 0) < (owed?.y ?? 0)).toBe(true);
       await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Add another debt' })).toBeVisible();
       await noAxeProblems(page);
       await box(form, 'Name').fill(MORGAN_CARD.name);
+      await radio(kindGroup(form), MORGAN_CARD.kind).check();
       await box(form, 'What you owe now').fill(MORGAN_CARD.owed);
       await box(form, 'Paid each month').fill(MORGAN_CARD.perMonth);
       await box(form, 'Next payment').fill(MORGAN_CARD.date);
@@ -887,14 +915,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
       );
       await noAxeProblems(page);
 
-      // Saved as a loan in pounds, with a payment on the 21st of every month, kept on that day.
+      // Saved as a credit card in pounds (D811), with a payment on the 21st of every month, kept on that day.
       const records = await ownRecords(page);
       const current = records.accounts[0];
       expect(records.debts).toHaveLength(1);
       const debt = records.debts?.[0];
       expect(debt).toMatchObject({
         name: 'Credit card',
-        kind: 'loan',
+        kind: 'credit-card',
         currency: 'GBP',
         balance: 60000,
         balanceOn: MORGAN_TODAY,
@@ -915,7 +943,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         isEstimate: false,
       });
 
-      // The Debts tab says the same, and its kind, interest and the rest are there to change.
+      // The Debts tab says the same, and its interest, limit and the rest are there to add.
       await goToMyPlan(page);
       await page.goto('/app/debts/');
       const row = page.getByTestId('debt').filter({ hasText: 'Credit card' });
@@ -925,34 +953,56 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(page.getByTestId('left-now')).toContainText('£600.00');
       await page.getByRole('button', { name: 'Change its details', exact: true }).click();
       const sheet = page.getByRole('dialog', { name: 'Change this debt' });
-      await expect(radio(sheet.getByRole('group', { name: 'What kind' }), 'Loan')).toBeChecked();
+      await expect(
+        radio(sheet.getByRole('group', { name: 'What kind' }), 'Credit card'),
+      ).toBeChecked();
       await noAxeProblems(page);
     });
 
-    test('Debts (D804): each mistake says what to type, and the first takes the cursor', async ({
+    test('Debts (D804, D811): each mistake says what to type, and the first takes the cursor', async ({
       page,
     }) => {
       await straightToDebts(page);
       await page.getByRole('button', { name: 'Yes', exact: true }).click();
       const form = page.getByTestId('debt-form');
-      // Something typed, so it's checked: the rest is missing.
+      const kindMistake = 'Choose what kind of debt it is.';
+      // Something typed, so it's checked: the rest is missing, its kind too.
       await box(form, 'Paid each month').fill('50');
       await next(page);
       await expect(
         form.getByText('Type a name, for example Credit card.', { exact: true }),
       ).toBeVisible();
+      await expect(form.getByText(kindMistake, { exact: true })).toBeVisible();
       await expect(
         form.getByText('Type what you owe, for example 453.77.', { exact: true }),
       ).toBeVisible();
       await expect(form.getByText('Choose a date.', { exact: true })).toBeVisible();
       await expect(box(form, 'Name')).toBeFocused();
       await expect(box(form, 'Name')).toHaveAttribute('aria-invalid', 'true');
+      for (const choice of KIND_CHOICES) {
+        await expect(radio(kindGroup(form), choice)).toHaveAttribute('aria-invalid', 'true');
+      }
+      await noAxeProblems(page);
+      expect((await ownRecords(page)).debts ?? []).toEqual([]);
+
+      // Only its kind missing: the one mistake, read with each choice, and the cursor on the first.
+      await box(form, 'Name').fill('Credit card');
+      await box(form, 'What you owe now').fill('600');
+      await box(form, 'Next payment').fill('2026-12-21');
+      await next(page);
+      await expect(form.getByText(kindMistake, { exact: true })).toBeVisible();
+      await expect(
+        form.getByText('Type a name, for example Credit card.', { exact: true }),
+      ).toHaveCount(0);
+      await expect(radio(kindGroup(form), 'Credit card')).toBeFocused();
+      for (const choice of KIND_CHOICES) {
+        await expect(radio(kindGroup(form), choice)).toHaveAccessibleDescription(kindMistake);
+      }
       await noAxeProblems(page);
       expect((await ownRecords(page)).debts ?? []).toEqual([]);
 
       // A date before today, and nothing paid each month.
-      await box(form, 'Name').fill('Credit card');
-      await box(form, 'What you owe now').fill('600');
+      await radio(kindGroup(form), 'Credit card').check();
       await box(form, 'Paid each month').fill('');
       await box(form, 'Next payment').fill('2026-12-01');
       await next(page);
@@ -965,16 +1015,67 @@ for (const colorScheme of ['light', 'dark'] as const) {
           { exact: true },
         ),
       ).toBeVisible();
-      await expect(
-        form.getByText('Type a name, for example Credit card.', { exact: true }),
-      ).toHaveCount(0);
+      await expect(form.getByText(kindMistake, { exact: true })).toHaveCount(0);
+      await expect(radio(kindGroup(form), 'Credit card')).not.toHaveAttribute('aria-invalid');
       await expect(box(form, 'Paid each month')).toBeFocused();
       await noAxeProblems(page);
       await box(form, 'Paid each month').fill('50');
       await box(form, 'Next payment').fill('2026-12-21');
       await next(page);
       await expectStep(page, 6, "Here's your plan");
-      expect((await ownRecords(page)).debts?.map((one) => one.name)).toEqual(['Credit card']);
+      expect((await ownRecords(page)).debts?.map((one) => [one.name, one.kind])).toEqual([
+        ['Credit card', 'credit-card'],
+      ]);
+    });
+
+    test('Debts (D811): each kind is saved as that kind, so a card’s limit works from day one', async ({
+      page,
+    }) => {
+      await straightToDebts(page);
+      await fillDebts(page, [
+        MORGAN_CARD,
+        {
+          name: 'Klarna',
+          kind: 'Pay later, such as Klarna',
+          owed: '120',
+          perMonth: '40',
+          date: '2026-12-14',
+        },
+        {
+          name: 'Car loan',
+          kind: 'Loan or something else',
+          owed: '2400',
+          perMonth: '200',
+          date: '2026-12-28',
+        },
+      ]);
+      // Each card has its own choice: picking one leaves the others as they are.
+      const forms = page.getByTestId('debt-form');
+      await expect(forms).toHaveCount(3);
+      await expect(radio(kindGroup(forms.nth(0)), 'Credit card')).toBeChecked();
+      await expect(radio(kindGroup(forms.nth(1)), 'Pay later, such as Klarna')).toBeChecked();
+      await expect(radio(kindGroup(forms.nth(2)), 'Loan or something else')).toBeChecked();
+      await noAxeProblems(page);
+      await next(page);
+      await expectStep(page, 6, "Here's your plan");
+      // A pay-later choice is PrePenny's pay-later card kind (D811).
+      expect((await ownRecords(page)).debts?.map((one) => [one.name, one.kind])).toEqual([
+        ['Credit card', 'credit-card'],
+        ['Klarna', 'pay-later'],
+        ['Car loan', 'loan'],
+      ]);
+
+      // A card's limit, added on the Debts tab, shows what's used straight away.
+      await goToMyPlan(page);
+      await page.goto('/app/debts/');
+      await page.getByRole('link', { name: /^Credit card/ }).click();
+      await page.getByRole('button', { name: 'Change its details', exact: true }).click();
+      const sheet = page.getByRole('dialog', { name: 'Change this debt' });
+      await box(sheet, 'Limit, if it has one').fill('1200');
+      await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+      await expect(sheet).toBeHidden();
+      await expect(page.getByTestId('card-limit')).toContainText('£600.00 of £1,200.00 used');
+      await noAxeProblems(page);
     });
 
     test('Debts (D798): "Add another debt", "Remove this debt", and coming back lists each debt with Remove', async ({
@@ -1070,7 +1171,7 @@ test('the welcome says what PrePenny is, how long setting it up takes, with Make
   ).toBeVisible();
   // Before setup starts (D356).
   await expect(
-    page.getByText('Set it up once, about 2 minutes. After that, just keep it up to date.', {
+    page.getByText('Set it up once, about 3 minutes. After that, just keep it up to date.', {
       exact: true,
     }),
   ).toBeVisible();
@@ -1089,8 +1190,11 @@ test('the welcome says what PrePenny is, how long setting it up takes, with Make
  */
 const MORGAN_TAPS = 23;
 
-/** The same with his credit card (test 7b, D803): Yes, its four boxes and Next, where No was one tap. */
-const MORGAN_TAPS_WITH_A_DEBT = 28;
+/**
+ * The same with his credit card (test 7b, D803, D811): Yes, its name, its
+ * kind, the three boxes and Next, where No was one tap.
+ */
+const MORGAN_TAPS_WITH_A_DEBT = 29;
 
 interface StoredSetup {
   readonly layout?: number;

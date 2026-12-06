@@ -680,7 +680,7 @@ fresh.describe("Setup's five screens pass every check", () => {
       await page.getByRole('button', { name: 'Skip this step', exact: true }).click();
       await checkScreen(3, 'Home and bills');
       await page.getByRole('button', { name: 'Skip this step', exact: true }).click();
-      // Debts asks first, then shows a debt's four boxes after Yes (D798): both checked.
+      // Debts asks first, then shows a debt's name, kind and three boxes after Yes (D798, D811): both checked.
       await checkScreen(4, 'Debts');
       await page.getByRole('button', { name: 'Yes', exact: true }).click();
       // Yes takes the cursor to the new debt's name; the checks start from the title.

@@ -96,7 +96,8 @@ test('setup, as Morgan', async ({ page }) => {
   await shoot(page, '03-home-and-bills');
   await next(page);
 
-  // Debts (D798): the question, then Morgan's credit card.
+  // Debts (D798, D811): the question, then Morgan's credit card, its kind
+  // first left out to show its mistake.
   await expect(page.locator('main[data-step="4"]')).toBeVisible();
   await shoot(page, '04-debts');
   await page.getByRole('button', { name: 'Yes', exact: true }).click();
@@ -107,6 +108,13 @@ test('setup, as Morgan', async ({ page }) => {
   await box(debt, 'What you owe now').fill('600');
   await box(debt, 'Paid each month').fill('50');
   await box(debt, 'Next payment').fill('2026-12-21');
+  await next(page);
+  await expect(debt.getByText('Choose what kind of debt it is.', { exact: true })).toBeVisible();
+  await shoot(page, '04-debts-kind-mistake');
+  await debt
+    .getByRole('group', { name: 'What kind?' })
+    .getByRole('radio', { name: 'Credit card', exact: true })
+    .check();
   await shoot(page, '04-debts-filled');
   await next(page);
 
