@@ -296,7 +296,7 @@ export const supportStrings = {
       monthAccess: (day: string) => `Everything works until ${day}`,
       give: 'Give a free month',
       giveLine:
-        'Their next payment a month later, or 30 more days without a subscription. On top of their 3 a year.',
+        'Their next payment a month later, or 30 more days without a subscription. On top of their 3 a year. No email: their Subscription screen says so.',
       giveTitle: 'Give a free month?',
       giveIntro:
         "With a subscription, their next payment moves a month later. Without one, everything works for 30 more days. It doesn't use up their 3 a year, and it's recorded with the time.",
@@ -354,7 +354,8 @@ export const supportStrings = {
 
     /** Actions (D621, D622). Each asks once, and the person is emailed. */
     actionsHeading: 'Actions',
-    actionsLine: 'Each one is recorded with the time, and they get an email saying so.',
+    actionsLine:
+      'Each one is recorded with the time, and they get an email saying so, apart from a free month.',
     signOut: 'Sign out everywhere',
     signOutLine: 'Ends every sign-in on every phone and computer.',
     signOutTitle: (email: string) => `Sign ${email} out everywhere?`,
