@@ -64,8 +64,8 @@ describe('Progress from the old 8 steps (D356)', () => {
     [2, 2, "How you're paid"],
     [3, 3, 'Rent or mortgage → Home and bills'],
     [4, 3, 'Bills → Home and bills'],
-    [5, 4, 'Debts'],
-    [6, 5, 'Spending money'],
+    [5, 6, 'Debts → Here’s your plan, since debts left setup (step 5b-2)'],
+    [6, 6, 'Spending money → Here’s your plan, since it left setup (step 5b-2)'],
     [7, 6, 'Savings → Here’s your plan, where Add a goal is'],
     [8, 6, 'Here’s your plan'],
   ] as const;
@@ -106,13 +106,25 @@ describe('Progress from the old 8 steps (D356)', () => {
   it('progress in the new layout is kept exactly as it is', () => {
     const now = {
       layout: SETUP_LAYOUT,
-      step: 4,
+      step: 3,
       items: [{ id: 'rent', kind: 'rent', step: 3, edit: edit('rent') }],
       answers: { noRent: false },
     };
     expect(upgradeSetup(now)).toEqual(now);
     // And reading it twice changes nothing.
     expect(upgradeSetup(upgradeSetup(oldProgress(5)))).toEqual(upgradeSetup(oldProgress(5)));
+  });
+
+  it('progress saved on Debts or Spending money carries on at the plan, with everything kept (step 5b-2)', () => {
+    for (const step of [4, 5]) {
+      const saved = {
+        layout: SETUP_LAYOUT,
+        step,
+        items: [{ id: 'sofa', kind: 'debt', step: 4, edit: edit('sofa') }],
+        answers: { noDebts: true },
+      };
+      expect(upgradeSetup(saved)).toEqual({ ...saved, step: 6 });
+    }
   });
 
   it('a screen it can’t read starts at the first screen, and nothing saved is nothing', () => {
@@ -144,27 +156,21 @@ describe('Progress from the old 8 steps (D356)', () => {
   });
 });
 
-describe('Each screen’s part (D356)', () => {
+describe('Each screen’s part (D356, step 5b-2)', () => {
   it('Part 1 of 3: Money in, Part 2 of 3: Money out, Part 3 of 3: Your plan', () => {
-    expect([1, 2, 3, 4, 5, 6].map((screen) => partOf(screen as 1).key)).toEqual([
+    expect([1, 2, 3, 6].map((screen) => partOf(screen as 1).key)).toEqual([
       'money-in',
       'money-in',
-      'money-out',
-      'money-out',
       'money-out',
       'your-plan',
     ]);
-    expect([1, 2, 3, 4, 5, 6].map((screen) => partOf(screen as 1).part)).toEqual([
-      1, 1, 2, 2, 2, 3,
-    ]);
+    expect([1, 2, 3, 6].map((screen) => partOf(screen as 1).part)).toEqual([1, 1, 2, 3]);
   });
 
   it('the bar fills as far as the screen showing', () => {
     expect(partOf(1).filled).toEqual([0.5, 0, 0]);
     expect(partOf(2).filled).toEqual([1, 0, 0]);
-    expect(partOf(3).filled).toEqual([1, 1 / 3, 0]);
-    expect(partOf(4).filled).toEqual([1, 2 / 3, 0]);
-    expect(partOf(5).filled).toEqual([1, 1, 0]);
+    expect(partOf(3).filled).toEqual([1, 1, 0]);
     expect(partOf(6).filled).toEqual([1, 1, 1]);
   });
 });

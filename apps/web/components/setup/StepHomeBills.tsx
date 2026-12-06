@@ -199,7 +199,8 @@ export function StepHomeBills() {
       commands: [],
       ...(asksRent && which === 'none' ? { answers: { noRent: true } } : {}),
       ...(asksRent && which === 'later' ? { answers: { noRent: false } } : {}),
-      step: 4,
+      // Debts and spending money have left setup (step 5b-2): the plan is next.
+      step: 6,
     });
     step.setBusy(false);
     if (!outcome.ok) step.setProblem(strings.setup.problem);
@@ -237,7 +238,10 @@ export function StepHomeBills() {
           accounts={accounts}
           howOften={tenMonths ? ['monthly'] : ['monthly', 'weekly', 'once', 'dates']}
           amountLabel={t.amount}
-          showLeaveOut={!tenMonths}
+          // Only what's needed on day one (step 5b-2): an estimate and months
+          // left out can be set later on the payment itself.
+          showEstimate={false}
+          showLeaveOut={false}
           afterWhen={
             draft.bill === 'council-tax' ? (
               <div
@@ -286,7 +290,7 @@ export function StepHomeBills() {
       step={3}
       title={strings.setup.homeBills.title}
       intro={strings.setup.homeBills.intro}
-      onSkip={() => step.go(4)}
+      onSkip={() => step.go(6)}
       onNext={next}
       onBack={() => step.go(2)}
       busy={step.busy}
@@ -324,6 +328,7 @@ export function StepHomeBills() {
               amountLabel={r.amount}
               amountError={r.amountError}
               showEstimate={false}
+              showLeaveOut={false}
             />
           )}
         </SetupCard>

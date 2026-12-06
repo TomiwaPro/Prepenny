@@ -9,6 +9,9 @@
 //
 // Setup is 6 screens in 3 parts (D356). Before that it was 8 steps, and
 // progress saved then is read as the matching new screen (`upgradeSetup`).
+// Since step 5b-2, debts and spending money (screens 4 and 5) have left
+// setup: Home and bills goes straight to "Here's your plan", and progress
+// saved on screen 4 or 5 carries on there.
 
 import type { Edit } from '@prepenny/engine';
 
@@ -18,12 +21,15 @@ export type SetupStep = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 /** How many screens setup has, after the welcome. */
 export const SETUP_SCREENS = 6;
 
-/** The three parts, in order, and the screens in each (D356). */
+/** The three parts, in order, and the screens in each (D356, step 5b-2). */
 export const SETUP_PARTS = [
   { key: 'money-in', screens: [1, 2] },
-  { key: 'money-out', screens: [3, 4, 5] },
+  { key: 'money-out', screens: [3] },
   { key: 'your-plan', screens: [6] },
 ] as const satisfies readonly { key: string; screens: readonly SetupStep[] }[];
+
+/** Debts and spending money: screens that have left setup (step 5b-2). */
+export const LEFT_SETUP: readonly SetupStep[] = [4, 5];
 
 export type SetupPartKey = (typeof SETUP_PARTS)[number]['key'];
 
@@ -133,8 +139,8 @@ export const OLD_STEP_TO_SCREEN: Readonly<Record<number, SetupStep>> = {
   2: 2, // How you're paid
   3: 3, // Rent or mortgage, now Home and bills
   4: 3, // Bills, now Home and bills
-  5: 4, // Debts
-  6: 5, // Spending money
+  5: 6, // Debts, which left setup in step 5b-2: the plan
+  6: 6, // Spending money, which left setup in step 5b-2: the plan
   7: 6, // Savings, now "Add a goal" on Here's your plan
   8: 6, // Here's your plan
 };
@@ -144,6 +150,8 @@ function screenOf(step: unknown, old: boolean): SetupStep | 'done' {
   if (step === 'done') return 'done';
   if (typeof step !== 'number' || !Number.isInteger(step)) return 1;
   if (old) return OLD_STEP_TO_SCREEN[step] ?? 1;
+  // Debts and spending money have left setup (step 5b-2): carry on at the plan.
+  if (LEFT_SETUP.includes(step as SetupStep)) return 6;
   if (step >= 0 && step <= SETUP_SCREENS) return step as SetupStep;
   // 7 or 8 from a phone still running the old 8 steps (D358): the plan.
   return step === 7 || step === 8 ? 6 : 1;
