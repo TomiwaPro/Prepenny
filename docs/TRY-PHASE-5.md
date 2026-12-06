@@ -99,6 +99,67 @@ Since step 5b, the **Bank holidays** workflow never adds anything to another pul
 
 If a deletion can't be done, README.md part H has a query that removes test accounts by their addresses, and only those. A customer left in Stripe's test mode can be deleted there too: open it, then **Actions**, **Delete customer**. Test mode never takes real money.
 
+## Step 5b-2: simple setup and the payday card (33 minutes)
+
+Part 1, on the pull request's preview, before it's merged: the preview link is on the pull request, in the comment that says the preview is ready. Use a private or incognito tab on your phone, so nothing is kept. Previews have signing in off, so there are no test accounts. The example person is made up: Morgan, a shift worker paid about £520 every Friday. Sections 5b-2-5 to 5b-2-7 are for the live app, once it's merged, and use one test account.
+
+### 5b-2-1. Setup in 5 screens (7 minutes)
+
+1. Open the preview link. The welcome says "Set it up once, about 3 minutes." Tap **Make my plan**.
+2. **Your balance** asks only what your bank shows today, and "It's overdrawn, below £0.00". Tick it: "Overdraft limit, if you have one" appears; untick it. Type 86.40 and tap **Next**.
+3. **Your pay** asks how often (leave **Every week**), the next payday (Friday's date) and "About how much comes in, after tax": type 520. Tap **Next**.
+4. **Home and bills**: choose **Rent**, type 650 and the 1st of next month. Tick **Phone**: it asks only Amount, Next payment, How often and How many months apart. Type 18 and a date this week, and tap **Next**.
+5. **Debts**, still "Part 2 of 3: Money out", asks "Do you owe on any cards or loans?" with **Yes** and **No**, and no **Next** yet. Tap **Yes**: a card, "A debt", asks only Name; "What kind?", with **Credit card**, **Pay later, such as Klarna** and **Loan or something else**, none chosen; What you owe now; Paid each month; and Next payment. Type Credit card, 600, 50 and a date next week, and tap **Next**: it stays on Debts, with "Choose what kind of debt it is." under What kind?. Choose **Credit card** and tap **Next**.
+6. **Here's your plan**, "Part 3 of 3: Your plan", says "First debt paid off" and "Credit card", with the date of its 12th payment: 11 months after the one you typed. Tap **Go to my plan**. On Home, under the balance, Left to spend says "After what's due, keeping at least £20."
+7. Tap **Debts**: Credit card, £600.00, "Paid off on" the same date. Tap it, then **Change its details**: **Credit card** is already chosen under **What kind**. Type 1200 in **Limit, if it has one** and tap **Save**: the debt says "£600.00 of £1,200.00 used".
+
+### 5b-2-1b. Setup with no debts (2 minutes)
+
+1. Close the private tab, open a new one, and open the preview link again. Tap **Make my plan**, type 86.40 and tap **Next**.
+2. Tap **Skip this step** on Your pay, and again on Home and bills.
+3. On **Debts**, tap **No**: Here's your plan opens straight away.
+
+### 5b-2-2. More, Your pay (4 minutes)
+
+1. Tap **More**, then **Your pay**. It says "About £520.00, every Friday, next" and Friday's date.
+2. Tap **My pay changes in a pattern**. Type 452 and 469, tap **Add a payday** twice, then 592 and 618, and tap **Save the pattern**. The card now says "About £452.00" and "It changes in a pattern."
+3. Tap **Coming up**: the next four Fridays show £452.00, £469.00, £592.00 and £618.00, then £452.00 again. Around Christmas and New Year, payday moves to the Thursday before.
+
+### 5b-2-3. The payday card (5 minutes)
+
+1. Close the private tab, open a new one, and open the preview link again. Tap **Look at a payday example**. It's Fri 11 Dec 2026, Morgan's payday.
+2. Home starts with "It's payday" and "What came in, what's due before Fri 18 Dec, and what's left." The box has £520.00; "Due before Fri 18 Dec" is £249.00: Phone £18.00, Council tax £131.00, Energy £72.00 and Broadband £28.00; "Left to spend until Fri 18 Dec" is £345.60.
+3. Change the box to 548.20 and tap **Save what came in**. It says "£548.20 came in today." with **Change**, Left to spend is £373.80, and the balance card says about £642.80.
+4. Tap **Mark paid** next to Phone: it says "Paid", and "Phone marked as paid." with **Undo**. Left to spend stays £373.80, and the balance card says about £624.80.
+5. Tap **Undo**: Phone has **Mark paid** again.
+
+### 5b-2-4. Clean up (1 minute)
+
+Close the private tab: nothing is kept, and your own plan on the live app was never touched.
+
+### 5b-2-5. On the live app: setup on a payday (5 minutes)
+
+After it's merged. On device A, in a private or incognito tab, so your own plan stays as it is. Today is the payday in this section, so the card shows straight away.
+
+1. Open https://prepenny.co.uk/. The welcome says "Set it up once, about 3 minutes." Tap **Make my plan**.
+2. **Your balance**: type 86.40 and tap **Next**.
+3. **Your pay**: leave **Every week**, pick today's date for the next payday, type 520, and tap **Next**.
+4. **Home and bills**: tick **Phone**, type 18 and a date in the next 6 days, and tap **Next**.
+5. **Debts**: tap **No**. **Here's your plan** opens. Tap **Go to my plan**.
+6. Home starts with "It's payday". The box has 520.00, with "About £520.00 was planned. Change it to what your bank shows." "Due before" the same day next week is £18.00, just Phone, and "Left to spend until" that day is £568.40: £86.40 + £520.00 − £18.00, keeping £20 back.
+
+### 5b-2-6. On the live app: the payday card on two devices (6 minutes)
+
+1. On device A, change the box to 548.20 and tap **Save what came in**. It says "£548.20 came in today.", Left to spend is £596.60, and the balance card says "About £634.60 now".
+2. Tap **More**, then **Sign up or sign in**, and sign up with `yourname+payday5@gmail.com`.
+3. On device B, open a private or incognito window, go to https://prepenny.co.uk/app/, tap **More**, then **Sign up or sign in**, and sign in with `yourname+payday5@gmail.com`. Home shows the same: "£548.20 came in today." and £596.60.
+4. On device B, tap **Mark paid** next to Phone. Within a few seconds, device A shows Phone as "Paid" too, and Left to spend stays £596.60 on both.
+
+### 5b-2-7. Delete the test account (3 minutes)
+
+1. On device A, tap **More**, then **Delete my account and all my data**, then **Send me a code**. Type the code from the email to `yourname+payday5@gmail.com`, type `delete`, and tap **Delete my account and all my data**. It says it's deleted.
+2. Close both private windows: nothing is kept. This account never reached Stripe, so there's nothing to delete there.
+
 ## Step 5c: founders, refer a friend and a free month (50 minutes)
 
 Before you start: step 5c merged, and its **Database** run has a green tick (5c-1). Stripe is still in test mode, so no real money moves.
@@ -122,12 +183,12 @@ You'll use:
 
 On device A, in a private or incognito tab.
 
-1. Open https://prepenny.co.uk/, tap **Make my plan**, type a balance, skip the rest, tap **Go to my plan**. Tap **More**, then **Sign up or sign in**, and sign up with `yourname+found5c@gmail.com`.
+1. Open https://prepenny.co.uk/, tap **Make my plan**, type a balance and tap **Next**. Tap **Skip this step** on Your pay and on Home and bills, **No** on Debts, then **Go to my plan**. Tap **More**, then **Sign up or sign in**, and sign up with `yourname+found5c@gmail.com`.
 2. Tap **Subscription**. Note the date in "Free trial: 30 days left, until" a date. Tap **Subscribe**. Under "Who's it for?", **Solo at the founders' price: just me** is chosen, with "500 of 500 founders' places left. You keep this price while you stay subscribed." (fewer than 500 if you've tried it before). "Every month: £1.99, about 46p a week" is chosen, and "Every year: £14.99, about 29p a week" is there too.
 3. Under "Which day of the month?", choose the day of the date you noted, so your first payment is the day your trial ends. (If that's the 29th, 30th or 31st, choose any day, and do 5c-3 on another day of the month.) Tap **Continue to Stripe**.
 4. Stripe's page says **Test mode**, "PrePenny Founders" and £1.99. The ways to pay are a card, and Apple Pay or Google Pay if this phone has one. No Klarna, Link or Revolut Pay. Pay with **4242 4242 4242 4242**.
 5. Back on **Subscription**: "You've subscribed to Founders.", "Founders, £1.99 a month, about 46p a week." and "You have one of the 500 founders' places. You keep this price while you stay subscribed."
-6. On device B, in a private window, open https://prepenny.co.uk/, make a plan and sign up with `yourname+friend5c@gmail.com`. **More**, **Subscription**, **Subscribe**: one fewer place left than in step 2. Close the sheet with **Close**.
+6. On device B, in a private window, open https://prepenny.co.uk/, make a plan as in step 1 and sign up with `yourname+friend5c@gmail.com`. **More**, **Subscription**, **Subscribe**: one fewer place left than in step 2. Close the sheet with **Close**.
 7. On device A, **More**, **Cancel my subscription**. The sheet also says "You'll lose the founders' price. If you subscribe again, it's £2.99 a month, about 69p a week." Tap **Keep my subscription**.
 8. On **Subscription**, tap **Update your card or see receipts**. Stripe's portal offers PrePenny Founders and PrePenny Couple only. Don't change anything; tap the link back to PrePenny.
 
@@ -145,7 +206,7 @@ On device A, still `yourname+found5c@gmail.com`, whose first payment is in 30 da
 2. Tap **Copy link**: "Link copied."
 3. Under "A friend's code", type your own code and tap **Use this code**: "That's your own code. Send it to a friend instead."
 4. On device B (`yourname+friend5c@gmail.com`), **More**, **Refer a friend**. Type the code from step 1 and tap **Use this code**: "That's your own code. Send it to a friend instead." Both addresses are yours, so they can't refer each other.
-5. On a third private window (device B again is fine, after closing its window), open the link from step 1, typed in full. PrePenny opens on **Make my plan**, and the address bar no longer shows `#friend=`. Make a plan and sign up with `sam@example.com` (your second address).
+5. On a third private window (device B again is fine, after closing its window), open the link from step 1, typed in full. PrePenny opens on **Make my plan**, and the address bar no longer shows `#friend=`. Make a plan as in 5c-2's step 1 and sign up with `sam@example.com` (your second address).
 6. **More**, **Subscription**: "A friend referred you. Once your first payment goes through, you both get a free month." On device A, reload **Refer a friend**: "1 friend is waiting for their first payment."
 7. To see the free months without waiting 30 days, end this friend's trial: on supabase.com, **prepenny**, **SQL Editor**, **New query**, paste this with your second address in place of `sam@example.com`, and **Run**. It says "Success. No rows returned".
 

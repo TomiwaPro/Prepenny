@@ -24,17 +24,21 @@ import { layoutProblems } from './coming-up.ts';
 import { expect, settingScript, test } from './fixtures.ts';
 import { noSidewaysScroll } from './journeys.ts';
 import {
+  addBudget,
   billOn,
   box,
+  changeAccount,
   expectStep,
   fillAccount,
+  fillBalance,
+  fillPay,
   fillWhen,
-  lastForm,
+  goToMyPlan,
   next,
   noAxeProblems,
+  noDebts,
   radio,
   rentForm,
-  skip,
   startSetup,
 } from './setup.ts';
 
@@ -310,24 +314,20 @@ for (const colorScheme of ['light', 'dark'] as const) {
 }
 
 /**
- * A plan of one's own, made on setup's screens on Sun 25 Oct: £267.54 in the
- * current account, warned under £100, a £30.00 phone bill today, pay of
- * £452.17 every Friday from Fri 30 Oct and £600.00 rent on the 1st. Home
- * shows "About £237.54 now", and the lowest point is Tight: £89.71 on Mon 2
- * Nov, after Rent, moved off the Sunday (D231).
+ * A plan of one's own, made on setup's screens on Mon 26 Oct: £267.54 in the
+ * current account, a £30.00 phone bill today, pay of about £452.17 every
+ * Friday from Fri 30 Oct and £600.00 rent on the 1st; then, as setup no
+ * longer asks them (D790, D791), its warning of £200 in More, Accounts, and
+ * £40.00 of Food a month in More, Budgets. Home shows "About £197.54 now",
+ * and the lowest point is Tight: £9.71 on Mon 2 Nov, after Rent, moved off
+ * the Sunday (D231).
  */
 async function setUpOwnPlan(page: Page) {
   await startSetup(page, '2026-10-26');
-  await fillAccount(lastForm(page, 'account'), {
-    name: 'Current account',
-    balance: '267.54',
-    warning: '200',
-  });
+  await fillBalance(page, { balance: '267.54' });
   await next(page);
-  const pay = lastForm(page, 'income');
-  await box(pay, 'Next payday').fill('2026-10-30');
-  await box(pay, 'How much comes in, after tax').fill('452.17');
-  await radio(page, 'No').check();
+  await expectStep(page, 2, 'Your pay');
+  await fillPay(page, { often: 'Every week', date: '2026-10-30', amount: '452.17' });
   await next(page);
   await expectStep(page, 3, 'Home and bills');
   await box(rentForm(page), 'Amount').fill('600');
@@ -337,13 +337,15 @@ async function setUpOwnPlan(page: Page) {
   await box(phone, 'Amount').fill('30');
   await fillWhen(phone, { date: '2026-10-26' });
   await next(page);
-  await expectStep(page, 4, 'Debts');
-  await skip(page);
-  await expectStep(page, 5, 'Spending money');
-  await box(page.getByTestId('budget-form').first(), 'Amount').fill('40');
-  await next(page);
-  await expectStep(page, 6, "Here's your plan");
-  await page.getByRole('button', { name: 'Go to my plan' }).click();
+  await noDebts(page);
+  await goToMyPlan(page);
+  await changeAccount(page, 'Current account', { warning: '200' });
+  await addBudget(page, async (sheet) => {
+    await box(sheet, 'Name').fill('Food');
+    await box(sheet, 'Amount').fill('40');
+    await radio(sheet.getByRole('group', { name: 'Every' }), 'Month').check();
+  });
+  await page.goto('/app/');
   await expect(page).toHaveURL(/\/app\/$/);
   await expect(page.getByTestId('lowest-point')).toBeVisible();
   await expect(page.getByTestId('example-banner')).toHaveCount(0);

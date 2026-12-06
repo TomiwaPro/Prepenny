@@ -1,8 +1,9 @@
 // The owner's fixes from testing the live app, step 3f-2, at 320px and 360px
 // wide, in light and dark, checked by axe:
 //
-// A. Setup's "Your account": the name follows the type chosen ("Joint
+// A. Add an account, under More: the name follows the type chosen ("Joint
 //    account", "Savings") until the person types a name of their own (D429).
+//    Setup asks only the balance since step 5b-2 (D791).
 // C. Home: "+ Add an account" right under the account card, opening the same
 //    form as More, Accounts (D431). Since the polish step it's under the four
 //    buttons instead (D442), tested in e2e/polish.spec.ts too.
@@ -25,7 +26,6 @@ import {
   box,
   expectStep,
   fillAccount,
-  lastForm,
   next,
   noAxeProblems,
   ownRecords,
@@ -103,54 +103,25 @@ for (const colorScheme of ['light', 'dark'] as const) {
     });
 
     fresh(
-      "A. setup: the account's name follows the type chosen, until a name of one's own is typed",
-      async ({ page }, info) => {
+      'A. setup asks only the balance, and the account is a current account called Current account (D791)',
+      async ({ page }) => {
+        // Since step 5b-2 the name and type are chosen in More, Accounts,
+        // where the name follows the type (test "A. Add an account, under More").
         await startSetup(page, '2026-10-25');
-        const form = lastForm(page, 'account');
-        const name = box(form, 'Name of the account');
-        await expect(name).toHaveValue(kinds.current);
-        await radio(form, kinds.joint).check();
-        await expect(name).toHaveValue(kinds.joint);
+        await expect(box(page, 'Name of the account')).toHaveCount(0);
+        await expect(page.getByRole('radio', { name: kinds.joint })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: kinds.addAnother })).toHaveCount(0);
         await noAxeProblems(page);
         await noSidewaysScroll(page);
-        if (shoots(info, colorScheme)) {
-          await page.screenshot({ path: `${SCREENS}/setup-joint-account-360-light.png` });
-        }
-        await radio(form, kinds.savings).check();
-        await expect(name).toHaveValue(kinds.savings);
-        await radio(form, kinds.current).check();
-        await expect(name).toHaveValue(kinds.current);
-        // A name of one's own stays, whatever the type.
-        await name.fill('Bills account');
-        await radio(form, kinds.joint).check();
-        await expect(name).toHaveValue('Bills account');
-        // Even when it's the same words as a type.
-        await name.fill('Savings');
-        await radio(form, kinds.current).check();
-        await expect(name).toHaveValue('Savings');
-
-        // "Add another account" starts as Savings, and follows its type too.
-        await page.getByRole('button', { name: kinds.addAnother }).click();
-        const another = lastForm(page, 'account');
-        const anotherName = box(another, 'Name of the account');
-        await expect(anotherName).toHaveValue(kinds.savings);
-        await radio(another, kinds.joint).check();
-        await expect(anotherName).toHaveValue(kinds.joint);
-        await noAxeProblems(page);
-
-        // What's saved is the name shown: "Joint account".
-        await fillAccount(page.getByTestId('account-form').first(), {
-          name: 'Bills account',
-          balance: '100',
-          warning: '20',
-        });
-        await box(another, 'Type what your bank shows today').fill('50');
+        await box(page, 'Type what your bank shows today').fill('100');
         await next(page);
         await expectStep(page, 2, SCREEN_TITLES[1]);
         await back(page);
         await expectStep(page, 1, SCREEN_TITLES[0]);
-        const names = (await ownRecords(page)).accounts.map((one) => one.name);
-        expect(names).toEqual(['Bills account', kinds.joint]);
+        const accounts = (await ownRecords(page)).accounts;
+        expect(
+          accounts.map((one) => [one.name, one.kind, one.overdraftLimit, one.warningLevel]),
+        ).toEqual([[kinds.current, 'current', 0, 2000]]);
       },
     );
   });

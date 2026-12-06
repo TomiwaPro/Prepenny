@@ -309,6 +309,36 @@ function checkPlan(input: PlanInput, plan: Plan): void {
             (one) => one.account.id === shown.account.id,
           ) as AccountPlan)
         : shown;
+    // With no spending money on the account at all (step 5b-2): no budget
+    // still running, and no budget row, spend or Spending money anywhere in
+    // the plan. Left to spend is then what can be spent after everything
+    // due: the lowest end balance from today to the last day worked out,
+    // minus the warning level, never below 0.
+    const hasSpendingMoney =
+      (input.budgets ?? []).some(
+        (budget) =>
+          budget.accountId === shown.account.id &&
+          (budget.endsOn === undefined || budget.endsOn >= today),
+      ) ||
+      account.rows.some(
+        (row) =>
+          row.kind === 'budget' ||
+          row.kind === 'spend' ||
+          (row.kind === 'payment' && row.payment.type === 'spending-money'),
+      );
+    expect(left.basis).toBe(hasSpendingMoney ? 'spending-money' : 'after-due');
+    if (!hasSpendingMoney) {
+      const warning = account.account.warningLevel;
+      const ahead = account.days.filter((day) => day.date >= today);
+      expect(left.amount).toBe(Math.max(0, Math.min(...ahead.map((day) => day.balance)) - warning));
+      const window = ahead.filter((day) => day.date <= last);
+      expect(left.lowest.balance).toBe(Math.min(...window.map((day) => day.balance)));
+      expect(left.underEvenSpendingNothing).toBe(
+        ahead.find((day) => day.balance < warning)?.date ?? null,
+      );
+      expect(left.spendNoMoreThan).toBeNull();
+      continue;
+    }
     const spending = account.rows.filter(
       (row) =>
         row.date >= today &&

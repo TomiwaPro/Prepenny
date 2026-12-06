@@ -113,6 +113,18 @@ async function expectHomeLowest(page: Page, days: Days, account: string, today: 
   await expect(card).toContainText(words(lowest.date, today));
 }
 
+/**
+ * Home, after Priya's or Kofi's setup (setup.ts): from Here's your plan with
+ * "Go to my plan", or, once they've added what setup no longer asks on the
+ * app's own screens (step 5b-2), with the Home tab.
+ */
+async function toHome(page: Page) {
+  const go = page.getByRole('button', { name: 'Go to my plan' });
+  if (await go.isVisible()) await go.click();
+  else await openHome(page);
+  await expect(page).toHaveURL(/\/app\/$/);
+}
+
 /** A practice change in What if: skip one payment in the practice plan's list. */
 async function practiceSkip(page: Page, start: string, name: string) {
   const where = period(page, start);
@@ -146,7 +158,7 @@ const PRIYA_TO = '2027-10-25';
 
 async function priyaJourney(page: Page) {
   await setUpPriya(page);
-  await page.getByRole('button', { name: 'Go to my plan' }).click();
+  await toHome(page);
   await expect(page.getByTestId('balance')).toHaveText('£1,240.00');
   let records = withSetupRules(recordsOfFixture(priyaPlan()), PRIYA_TODAY, PRIYA_ALREADY_SPENT);
   const shifts: Shift[] = [];
@@ -225,7 +237,8 @@ async function priyaJourney(page: Page) {
 
   // What if: no salary on Mon 30 Nov.
   await openWhatIf(page);
-  await practiceSkip(page, '2026-11-30', 'Salary');
+  // Setup's pay screen asks no name, so her salary is saved as "Pay" (D784).
+  await practiceSkip(page, '2026-11-30', 'Pay');
   // Without that payday, her food month runs on to the next one (D81, D108), so
   // that month's £260.00 doesn't leave on Mon 30 Nov either.
   await expectSides(
@@ -343,7 +356,7 @@ const KOFI_TO = '2027-10-27';
 
 async function kofiJourney(page: Page) {
   await setUpKofi(page);
-  await page.getByRole('button', { name: 'Go to my plan' }).click();
+  await toHome(page);
   await expect(page.getByTestId('balance')).toHaveText('£640.00');
   const steps = kofiSteps();
   const atSetup = build(

@@ -13,6 +13,8 @@ import { useAccount } from '../../lib/account.ts';
 import { HELP_ROUTES } from '../../lib/help-routes.ts';
 import { suggestOnWelcome, useHomeScreen } from '../../lib/install.ts';
 import { forgetPayDraft } from '../../lib/pay-draft.ts';
+import { isPreview } from '../../lib/preview.ts';
+import { choosePaydayExample } from '../../lib/preview-example.ts';
 import { strings } from '../../strings/en-GB.ts';
 import formStyles from '../Form.module.css';
 import { SignedInLine } from '../SignedInLine.tsx';
@@ -108,12 +110,31 @@ export function Welcome({ inSetup }: { readonly inSetup: boolean }) {
           // Looking at the example never touches the person's own plan, and
           // pay kept from the public calculator isn't wanted any more (step 2h).
           forgetPayDraft();
+          choosePaydayExample(false);
           await show('example');
           router.push('/app/');
         }}
       >
         {strings.welcome.lookAtExample}
       </button>
+      {/* Only in a pull request's preview: the payday example (step 5b-2). */}
+      {isPreview() ? (
+        <button
+          type="button"
+          className={formStyles.outlined}
+          aria-disabled={!ready}
+          data-testid="payday-example"
+          onClick={async () => {
+            if (!ready) return;
+            forgetPayDraft();
+            choosePaydayExample(true);
+            await show('example');
+            router.push('/app/');
+          }}
+        >
+          {strings.welcome.lookAtPayday}
+        </button>
+      ) : null}
       {account.status === 'signed-out' ? (
         // A plain link, so nothing is fetched ahead of a tap.
         <a className={`${formStyles.quiet} ${styles.signInLink}`} href="/sign-in/">

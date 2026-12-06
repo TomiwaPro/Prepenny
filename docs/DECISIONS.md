@@ -3,7 +3,7 @@
 Decisions made since the brief (`docs/BRIEF.md`). Where this file and the brief disagree, this file wins. Where `docs/VOICE.md` or `docs/DESIGN.md` is stricter than the brief, they win too (D36).
 
 D1 to D26 were agreed by the owner on 27 Oct 2026, before any code was written. D27 to D37 were agreed on 27 Oct 2026 as well, answering the questions left in `PLAN.md`. D38 to D74 were agreed on 27 Oct 2026 too: D38 to D58 are the proposals in `docs/ARCHITECTURE.md`, D59 to D68 answer the Phase 0 questions, and D69 to D74 come from the owner's review of the plan. D75 to D78 were decided while building step 1a, on 29 Oct 2026, and the owner confirmed D75 and D78 the same day. D79 to D85 were decided while building step 1b, on 29 Oct 2026, and the owner confirmed D79 and D81 to D84 the same day. D86 comes from the owner's review of step 1b, on 29 Oct 2026. D87 to D95 were decided while building step 1c, on 29 Oct 2026. D96 and D97 come from the owner's review of step 1c, on 29 Oct 2026, when the owner also confirmed D90 and D92. D98 to D103 were decided while building step 1d, on 29 Oct 2026; D101's minimum rule was set out by the owner. D104 to D106 come from the owner's review of step 1d, on 1 Nov 2026, when the owner also confirmed D98 to D103. D107 to D115 were decided while building step 1e, on 1 Nov 2026. D116 to D119 come from the owner's review of step 1e, on 1 Nov 2026. D120 was agreed by the owner while step 1f was being built, on 1 Nov 2026, and D121 to D128 were decided while building step 1f, the same day. D129 to D133 come from the owner's review of step 1f, on 3 Nov 2026, and D134 to D141 were decided while building step 1g, the same day. D142 to D148 come from the owner's review of step 1g, on 3 Nov 2026, and D149 to D157 were decided while building step 2a, the same day. D158 to D163 come from the owner's review of step 2a, on 3 Nov 2026, and D164 to D175 were decided while building step 2b, the same day. D176 to D182 come from the owner's review of step 2b, on 3 Nov 2026, and D183 to D189 were decided while building step 2c, the same day. D190 to D195 come from the owner's review of step 2c, on 3 Nov 2026, D196 is the owner's instruction for step 2d, and D197 to D203 were decided while building step 2d, the same day. D204 to D207 come from the owner's review of step 2d, on 4 Nov 2026, D208 to D214 are the owner's instructions for step 2d-2, and D215 was decided while building step 2d-2, the same day. D216 to D219 come from the owner's review of step 2d-2, on 4 Nov 2026, and D220 to D229 were decided while building step 2e, the same day. D230 to D233 come from the owner's review of step 2e, on 4 Nov 2026, and D234 to D246 were decided while building step 2f, the same day. D247 to D251 come from the owner's review of step 2f, on 4 Nov 2026, D252 to D260 were decided while building step 2g, the same day, D261 comes from the owner's instruction after step 2g was merged, D262 to D267 come from the owner's review of step 2g, on 4 Nov 2026, and D268 to D275 were decided while building step 2h, the same day. D276 to D287 come from the owner's review of step 2h, on 5 Nov 2026, and D288 to D299 were decided while building step 3a, the same day. D300 to D304 come from the owner's instructions and answers for step 3b, on 6 Nov 2026, D305 to D310 were decided while building step 3b, the same day, D311 to D313 come from the owner's reviewer during step 3b, and D314 from the outside review of step 3b, the same day. D315 to D320 are the owner's answers to step 3b's questions, on 7 Nov 2026, and D321 to D323 come from the owner's message the same day, which also confirmed D315 and D317 to D320 in writing. D324 to D329 are the owner's instructions for step 3c, on 7 Nov 2026, and D330 to D344 were decided while building step 3c, the same day. D345 comes from the owner's reviewer of step 3c, and D346 to D350 are the owner's answers to step 3c's questions, both on 7 Nov 2026. D351 to D354 are the owner's instructions for the step 3c fix, and D355 comes from its outside review, on 8 Nov 2026. D356 and D357 are the owner's decision for the shorter setup and the owner's answer about D352, and D358 to D360 were decided while building the shorter setup, all on 8 Nov 2026. D361 and D362 are the owner's answers about the shorter setup, and D363 and D364 come from the owner's reviewer, the same day. D365 to D374 were decided while building step 3d, offline changes and clashes, on 8 Nov 2026, and D375 comes from its outside review, the same day. D376 to D378 are the owner's answers to step 3d's questions, on 8 Nov 2026. D379 is the owner's answer in the instructions for step 3e, and D380 to D390 were decided while building step 3e, signed-in devices and extra security, on 9 Nov 2026. D391 to D396 are the owner's decisions and answers in the instructions for step 3e hardening, safer recovery, D397 and D398 were decided while building it, D399 comes from its outside review, and D400 from running every test, the same day. D401 and D402 are the owner's answers to step 3e hardening's questions, the same day. D403 to D411 come from step 3e-2 and the owner's change of plan, on 9 and 10 Nov 2026, and D412 to D425 from step 3f, on 10 Nov 2026. D426 to D434 are the owner's answers and instructions for step 3f-2, on 10 Nov 2026, D435 to D437 were decided while building it, and D438 comes from its outside review, the same day. D439 comes from the owner's review of step 3f-2 before merging, on 11 Nov 2026. D440 to D443 are the owner's decisions for the Home and wording polish, on 12 Nov 2026, and D444 and D445 were decided while building it, the same day. D446 to D452 are the owner's answers to its questions and instructions about the public repository, and D453 was decided while building them, the same day. D454 to D486 come from steps 3g and 3h, on 12 Nov 2026; each section says which are the owner's. D487 to D503 come from step 3i, Phase 3 checks, on 12 and 13 Nov 2026: D488 to D494 from its outside review. D508 and D509 are the owner's answers to step 3i's two questions, on 13 Nov 2026. D510 comes from the checks of the Phase 4 plan's pull request, on 13 and 14 Nov 2026. D511 to D513 are the owner's approval of Phase 4's steps and answers to its first two questions, on 14 Nov 2026. D514 to D524 come from step 4a, on 14 Nov 2026: D514 and D523 are the owner's. D525 and D526 are the owner's answer to question 24 and new rule for what to check by hand, on 14 Nov 2026, with the instructions for step 4b, and D527 to D531 were decided while building step 4b, the same day, and D532 comes from its outside review. D533 and D535 come from GitHub's runs of step 4b, and D534 is the owner's answer to question 25, on 15 Nov 2026. D536 to D544 come from step 4c, on 15 Nov 2026: D539 is the owner's. D545 and D546 are the owner's answers to questions 26 and 5, given with the instructions for step 4d on 16 Nov 2026, D547 to D554 come from building step 4d, and D555 to D557 are the owner's answers to step 4d's questions, on 17 Nov 2026.
-D558 comes from step 4d-2, the Next.js update, on 17 Nov 2026, and D559 from the owner's instruction for the same step, the front page's security policy on the live site. D560 to D565 are the owner's answers to questions 6, 7, 29 and 30 and instructions for step 4e, reminders, on 17 Nov 2026, and D566 to D573 were decided while building it, and D574 comes from its outside review, the same day. D575 is the owner's answer to question 8 with step 4f's instructions, on 18 Nov 2026, D576 to D582 were decided while building step 4f, and D583 comes from its outside review, the same day. D584 is the owner's answer to question 9 with step 4g's instructions, on 18 Nov 2026, and D585 to D591 were decided while building step 4g, the help centre, the same day. D592 and D593 are the owner's change to D585 and answer to question 31, on 19 Nov 2026. D594 to D600 come from step 4h, on 19 Nov 2026. D601 to D604, D611 and D612 are the owner's answers to questions 10, 11, 12 and 32 and instructions for step 4i, on 19 Nov 2026, and D605 to D610, D613 and D614 were decided while building it, and D615 comes from its outside review, and D616 from GitHub's end-to-end run on its pull request, the same day. D617 to D625 are the owner's answers to questions 13 and 14 and instructions for step 4j, support tools, on 20 Nov 2026, D626 to D629 the owner's answers for the new step 4n-2, the same day, and D630 to D636 were decided while building step 4j, and D637 and D638 come from its outside review, and D639 from its full end-to-end run, the same day. D640 to D642 are the owner's changes to step 4j before it was merged, on 21 Nov 2026. D643 to D651 come from step 4k, service status and four fixes from step 4j, on 21 Nov 2026, and D652 and D653 from GitHub's runs of its pull request. D654 to D665 come from step 4l, shared plans tidying up, on 22 Nov 2026, and D666 is the owner's answer to question 33, on 23 Nov 2026. D667 and D668 are the owner's answers to questions 17 and 18 with the instructions for step 4m, card limits, on 23 Nov 2026, and D669 to D675 were decided while building it, and D676 comes from its outside review, the same day. D677 to D679 are the owner's answers to questions 34, 35 and 36, on 24 Nov 2026, and D680 comes from GitHub's run of the same pull request. D681 is the owner's answer to question 19 with the instructions for step 4n, "Your bank shows less than PrePenny expected", on 24 Nov 2026, and D682 to D687 were decided while building it, the same day. D688 to D690 are the owner's answers to step 4n's questions 37 to 39, the same day. D691 was decided while running its tests again, the same day. D692 to D697 were decided while building part 1 of step 4n-2, Home charts, fewer words and the colour switch, on 25 Nov 2026, for the owner's approval. D698 is the owner's answer to question 40, the same day, and D699 to D701 were decided while building part 2, and D702 and D703 come from its outside review. D704 comes from the Check run on main after it was merged, and D705 from the end-to-end run of D704's pull request. D706 and D707 are the owner's answers to questions 20 and 21 with the instructions for step 4o, the accessibility check and design tidy-ups, on 25 Nov 2026, and D708 to D716 were decided while building it, the same day. D717 is the owner's answer to question 22 with the instructions for step 4p, the speed check, on 26 Nov 2026, D718 to D725 were decided while building it, D726 comes from its outside review, D727 is the owner's change to the light and dark control, D728 was found by its speed tests, and D729 to D731 come from GitHub's checks on its pull request, on 27 Nov 2026. D732 to D748 come from step 4q, Phase 4 checks, on 27 Nov 2026: D732 to D740 from its outside review, and D748 is Phase 5's plan, proposed for the owner's approval. D749 to D754 are the owner's answers to questions 41 to 46, with the instructions for step 4q-2, on 28 Nov 2026, and D751 has the owner's change to where step 5a goes; D755 comes from its outside review. D756 and D757 are the owner's answers to its two questions, on D749 and D755, the same day. D758 and D759 come from its full end-to-end runs on the building computer. D760 is the owner's instruction for step 5b, subscriptions in test mode, on 1 Dec 2026, D761 to D771 were decided while building it, and D772 comes from its outside review, the same day. D773 to D777 are the owner's answers to step 5b's questions 47 to 51, D778 and D779 come from the owner's two fixes for its pull request, and D780 from GOV.UK's new bank holiday list on it, the same day. D781 to D783 come from the fix to Stripe's portal, on 5 Dec 2026. D813 to D816 are the owner's answers with the instructions for step 5c, founders, referrals and a free month, on 6 Dec 2026, D817 is that instruction, and D818 to D828 were decided while building it, the same day. Add new decisions at the end with the next number, the date and the reason. Never renumber or delete an entry; if a decision changes, add a new one that says which entry it replaces.
+D558 comes from step 4d-2, the Next.js update, on 17 Nov 2026, and D559 from the owner's instruction for the same step, the front page's security policy on the live site. D560 to D565 are the owner's answers to questions 6, 7, 29 and 30 and instructions for step 4e, reminders, on 17 Nov 2026, and D566 to D573 were decided while building it, and D574 comes from its outside review, the same day. D575 is the owner's answer to question 8 with step 4f's instructions, on 18 Nov 2026, D576 to D582 were decided while building step 4f, and D583 comes from its outside review, the same day. D584 is the owner's answer to question 9 with step 4g's instructions, on 18 Nov 2026, and D585 to D591 were decided while building step 4g, the help centre, the same day. D592 and D593 are the owner's change to D585 and answer to question 31, on 19 Nov 2026. D594 to D600 come from step 4h, on 19 Nov 2026. D601 to D604, D611 and D612 are the owner's answers to questions 10, 11, 12 and 32 and instructions for step 4i, on 19 Nov 2026, and D605 to D610, D613 and D614 were decided while building it, and D615 comes from its outside review, and D616 from GitHub's end-to-end run on its pull request, the same day. D617 to D625 are the owner's answers to questions 13 and 14 and instructions for step 4j, support tools, on 20 Nov 2026, D626 to D629 the owner's answers for the new step 4n-2, the same day, and D630 to D636 were decided while building step 4j, and D637 and D638 come from its outside review, and D639 from its full end-to-end run, the same day. D640 to D642 are the owner's changes to step 4j before it was merged, on 21 Nov 2026. D643 to D651 come from step 4k, service status and four fixes from step 4j, on 21 Nov 2026, and D652 and D653 from GitHub's runs of its pull request. D654 to D665 come from step 4l, shared plans tidying up, on 22 Nov 2026, and D666 is the owner's answer to question 33, on 23 Nov 2026. D667 and D668 are the owner's answers to questions 17 and 18 with the instructions for step 4m, card limits, on 23 Nov 2026, and D669 to D675 were decided while building it, and D676 comes from its outside review, the same day. D677 to D679 are the owner's answers to questions 34, 35 and 36, on 24 Nov 2026, and D680 comes from GitHub's run of the same pull request. D681 is the owner's answer to question 19 with the instructions for step 4n, "Your bank shows less than PrePenny expected", on 24 Nov 2026, and D682 to D687 were decided while building it, the same day. D688 to D690 are the owner's answers to step 4n's questions 37 to 39, the same day. D691 was decided while running its tests again, the same day. D692 to D697 were decided while building part 1 of step 4n-2, Home charts, fewer words and the colour switch, on 25 Nov 2026, for the owner's approval. D698 is the owner's answer to question 40, the same day, and D699 to D701 were decided while building part 2, and D702 and D703 come from its outside review. D704 comes from the Check run on main after it was merged, and D705 from the end-to-end run of D704's pull request. D706 and D707 are the owner's answers to questions 20 and 21 with the instructions for step 4o, the accessibility check and design tidy-ups, on 25 Nov 2026, and D708 to D716 were decided while building it, the same day. D717 is the owner's answer to question 22 with the instructions for step 4p, the speed check, on 26 Nov 2026, D718 to D725 were decided while building it, D726 comes from its outside review, D727 is the owner's change to the light and dark control, D728 was found by its speed tests, and D729 to D731 come from GitHub's checks on its pull request, on 27 Nov 2026. D732 to D748 come from step 4q, Phase 4 checks, on 27 Nov 2026: D732 to D740 from its outside review, and D748 is Phase 5's plan, proposed for the owner's approval. D749 to D754 are the owner's answers to questions 41 to 46, with the instructions for step 4q-2, on 28 Nov 2026, and D751 has the owner's change to where step 5a goes; D755 comes from its outside review. D756 and D757 are the owner's answers to its two questions, on D749 and D755, the same day. D758 and D759 come from its full end-to-end runs on the building computer. D760 is the owner's instruction for step 5b, subscriptions in test mode, on 1 Dec 2026, D761 to D771 were decided while building it, and D772 comes from its outside review, the same day. D773 to D777 are the owner's answers to step 5b's questions 47 to 51, D778 and D779 come from the owner's two fixes for its pull request, and D780 from GOV.UK's new bank holiday list on it, the same day. D781 to D783 come from the fix to Stripe's customer portal set-up, on 5 Dec 2026. D784 to D797 come from part 1 of step 5b-2, simple setup and the payday card, on 6 Dec 2026: the owner's answers with its instructions, and what was decided while building it, for the owner's approval before part 2. D798 to D803 are the owner's answers to questions 54 to 59, approving part 1 with one change, debts back in setup as a short step, the same day, and D804 to D809 were decided while building part 2. D810 and D811 are the owner's answers to questions 60 and 61, the same day, and D812 comes from GitHub's run of them. D813 to D816 are the owner's answers with the instructions for step 5c, founders, referrals and a free month, on 6 Dec 2026, D817 is that instruction, D818 to D828 were decided while building it, and D829 comes from GitHub's run of it, the same day. Add new decisions at the end with the next number, the date and the reason. Never renumber or delete an entry; if a decision changes, add a new one that says which entry it replaces.
 
 ## Money rules
 
@@ -9827,6 +9827,300 @@ The owner's answer to question 52, 5 Dec 2026. Confirms D778.
 Test: `supabase/tests/database/54-subscriptions.test.sql` ("Bringing a phone's plan into the shared plan, with the trial over"), `apps/web/e2e/subscriptions.spec.ts` test 5.
 
 Why: the owner's answer.
+
+## Step 5b-2: simple setup and the payday card
+
+D784 to D797 come from the owner's instructions for step 5b-2 on 6 Dec 2026: "PrePenny must be simple, clear and straightforward to use." D784 and D785 are the owner's answers 1 and 2, D786 their answer 3, and D787 their instruction to count every question and tap. D788 to D797 were decided while building part 1, on the pull request's preview, for the owner's approval before part 2. Points marked "decided in this step" weren't in the owner's words. Questions 54 to 59 in `PLAN.md` ask the owner about them. The example person is made up: Morgan, a shift worker on a 4-week rota of days and nights, paid every Friday for the week before, taking home about £452, £469, £592 or £618, plus overtime now and then.
+
+### D784. Setup asks three things about pay: how often, the next payday and about how much
+
+The owner's answer 1, 6 Dec 2026. Replaces the pay questions of D356's screen 2.
+
+- **Setup asks only** how often you're paid, your next payday, and about how much usually comes in, after tax: "Every Friday, about £520". The screen is called **Your pay**: "When it comes in and about how much, so PrePenny can plan payday to payday." The amount's hint: "If it changes, type a usual amount. On payday you can put in what really came in."
+- **Pay that changes is planned with that usual amount.** It's saved as an estimate (decided in this step: question 56), so Home says "About" until the real amount is in, and it's the main pay (D14), into the account from the first screen, a working day early when payday falls on a weekend or bank holiday, as setup always planned.
+- **Everything else is optional, under More, never in setup's way:** the pay pattern, tax code, overtime rate, usual week, putting part aside and more incomes are on a new **More**, **Your pay** screen (D789). Setup says so in one line: "A pay pattern, overtime, your tax code and other money coming in are in More, Your pay, whenever you want them."
+- **How often** offers every week, every 2 weeks, every 4 weeks, monthly on a date, the last working day of the month, and "It changes: plan with a weekly estimate". Pay on chosen dates, such as a student loan, is added under More, Your pay (decided in this step).
+- **Plans made before keep every detail they have.** Nothing is changed in anyone's records: a pattern, a pay profile, money set aside and more incomes stay as they are, and setup saved part-way keeps what it saved (D790).
+
+Test: `packages/engine/test/unit/edit-pay-later.test.ts` (a pattern and money set aside, added later from a payday). Part 2 adds the end-to-end tests.
+
+Why: the owner's answer: setup must be simple, and a shift worker's pay changes every week anyway.
+
+### D785. On payday, Home starts with "It's payday"
+
+The owner's answer 2, 6 Dec 2026.
+
+- **When:** on a day the main pay lands in the account Home shows, and it isn't skipped, all that day, before and after it's marked as arrived. The rest of the week, Home looks as it did.
+- **The card**, with the heading "It's payday" and one sentence: "What came in, what's due before Fri 18 Dec, and what's left." Then:
+  - **(a) What came in**, a box filled in with the planned amount, and "About £520.00 was planned. Change it to what your bank shows." **Save what came in** saves it in one tap and one Undo: the amount for just this payday, no longer an estimate, when it's different or was an estimate (D185), and the pay marked as arrived. After that the card says "£548.20 came in today." with **Change**.
+  - **(b) Due before** the next payday, with their total: every payment, bill and money set aside going out of this account from today to the day before the next main payday, ticked or not, each with its day and amount and **Mark paid**, one tap, the same tick as its own sheet's. Once ticked it says "Paid". Spending money, budgets and spends aren't in the list: they're Left to spend (D3, D28).
+  - **(c) Left to spend until** the next payday, as Home works it out (D3, D788), with its line.
+- **On payday the balance card doesn't repeat Left to spend**, and "This pay has to cover" isn't shown, as the payday card says both (decided in this step).
+- **After the free trial**, only ticks save (D762): the card says "£520.00 coming in today." with **It came in**, and Mark paid works as before.
+- **The sums are the engine's** (`workOutPayday`), in whole pence, from the same records and plan as every other screen.
+
+Test: `packages/engine/test/unit/payday.test.ts` (12 tests, with Morgan's figures: £520.00 planned, £249.00 due, £345.60 left; £548.20 typed, £373.80 left; Phone paid early, £231.00 still to pay; Christmas Day moving payday to Thu 24 Dec; Sam's payday, £603.06 and Rent £600.00).
+
+Why: the owner's answer.
+
+### D786. How the payday card fits with Update balance and the bank's figure
+
+The owner's instruction with answer 2, "Work out how this fits with Update balance and the bank's figure, keep the money right in the engine", 6 Dec 2026. Nothing new about the balance rule: it follows D33 and D138.
+
+- **Ticked on the card, then Update balance later:** a pay or payment ticked after the last balance check counts from its own day (D33), so the balance moves at once, and the next Update balance takes it in (D138). Nothing is counted twice: Morgan's bank shows £94.60 on Thu 10 Dec; on Fri 11 Dec they save £548.20 and mark Phone paid, so Home has £624.80; that evening Update balance says £624.80, and the card still shows £231.00 still to pay and £373.80 left to spend.
+- **Update balance first, on payday:** its last step lists the pay with the payments of today or earlier to tick, as always. Once ticked inside the check, the card says "£520.00 came in today." with **Change**: changing it to £548.20 then fixes the record only, as the bank's figure already has the pay (D138). The engine finds the pay from the schedule, not from the plan's rows, for this.
+- **A payment removed for today** isn't payday: no card.
+
+Test: `packages/engine/test/unit/payday.test.ts` ("after Update balance that evening, the pay and Phone are in the balance: the same money left").
+
+Why: the owner's instruction; the balance rule stays the one every screen uses.
+
+### D787. Questions and taps, from opening PrePenny to seeing a plan
+
+The owner's instruction, 6 Dec 2026: "count every question and tap from opening PrePenny to seeing a plan, before and after, and cut every one that isn't needed on day one". Counted as D363 does, on a phone at 320px and 360px (the same both): every box, tick box and group of round buttons showing is one question; every tap, and the first typing in each box, is one tap; up to the tap on **Go to my plan**. Morgan, today Tue 8 Dec, with £86.40, rent £650 on the 1st, and council tax, energy, phone and broadband.
+
+| | Before (`main`) | After |
+|---|---|---|
+| Morgan, every detail setup asked | 88 questions, 41 taps, 6 screens | Setup no longer asks them: they're in More, Your pay |
+| Morgan, only what's needed | 72 questions, 26 taps, 6 screens | 34 questions, 22 taps, 4 screens |
+| Skipping all that can be skipped | 40 questions, 8 taps | 18 questions, 6 taps |
+
+On a payday, Morgan putting in £548.20 and marking four bills paid: 13 taps before (the pay's sheet, then each bill's from Next due, two of them only after the first two were ticked), 6 on the card.
+
+Cut in this step: the account's name, kind, warning amount and "Add another account", and the part of the UK (D788); the overdraft unless it's overdrawn; the pay's name, "This is an estimate", the pattern, "On a weekend or bank holiday", the pay details and the usual week; the bills' "This is an estimate", months left out, the name of a bill from the checklist and "On" (D791); and the Debts and Spending money screens (D790).
+
+Why: the owner's instruction.
+
+### D788. Left to spend when no spending money is planned: what's left after what's due
+
+Decided in this step, 6 Dec 2026, as the owner's answer 2(c) needs a figure for everyone, and setup no longer asks for spending money. A money rule, so question 54 asks the owner.
+
+- **Before this step**, Left to spend was the spending money planned until payday (D3). With none planned, it was £0.00, which tells someone who only typed their pay and bills nothing.
+- **Now**, for an account with no budget, spending money or spends anywhere in the plan, Left to spend until the next payday is the lowest balance from today to the end of the plan, less the amount PrePenny warns under, and never under £0.00: what can be spent now without going under that amount later. Its line says "After what's due, keeping at least £20." When even spending nothing it would go under, it's £0.00, and the line says when, as D129 does: for Morgan with an extra £400 bill on Wed 16 Dec, "You'll go under £20 on Wed 16 Dec, even if you spend nothing."
+- **Plans with spending money are as before**: Sam's Left to spend is still £45.00.
+- **Morgan**, on Fri 11 Dec with £614.60 and £249.00 of bills before Fri 18 Dec, has a lowest point of £365.60 on Thu 17 Dec: Left to spend until Fri 18 Dec is £345.60. A £1,000 car repair on Mon 4 Jan makes it £255.60, as later money is kept for it.
+
+Test: `packages/engine/test/unit/payday.test.ts`, `packages/engine/test/property/budgets.property.test.ts` (for any plan, which rule applies and that the figure follows it).
+
+Why: a figure for everyone, from what they've told PrePenny, that never lets today's spending make a later bill short.
+
+### D789. More, Your pay
+
+Decided in this step, 6 Dec 2026, for D784's "under More".
+
+- **More** has **Your pay**, "A pay pattern, overtime and other money coming in", after Accounts. The screen says "What comes in, and the extra details that make your plan more exact." Each income has a card: its name, "About £520.00, every Friday, next Fri 11 Dec", "It changes in a pattern." when it does, and "Main pay" when there's more than one.
+- **Make your plan more exact**, each opening a sheet:
+  - **My pay changes in a pattern**: "Type what comes in each payday, from Fri 11 Dec. Up to 8 paydays." One box for each payday, with its date, and **Add a payday**. Saved as "this and all later ones" from the next payday (D90), so paydays before it keep what they had.
+  - **Overtime and missed shifts**: the overtime rate, tax code and usual week, as setup asked before, saved to Your job.
+  - **Put part of it aside, such as for tax**, once there's a second account; until then, "Add a second account first, in More, Accounts."
+  - **Add another income**: everything setup asked before for an income.
+  - **Which is your main pay?**, only with more than one.
+- **The engine's "this and all later ones"** now takes a pattern of amounts and money set aside (decided in this step), with every check an edit has, a change that would break the plan refused.
+
+Test: `packages/engine/test/unit/edit-pay-later.test.ts` (6 tests: Morgan's pattern from Fri 18 Dec, with Christmas and New Year moving two paydays to Thursday; from the first payday; later changes replaced and earlier ones kept; 10% set aside, £52.00; stopping it; every refusal).
+
+Why: the details stay a tap away for those who want them, and out of everyone else's way.
+
+### D790. Debts and spending money leave setup
+
+Decided in this step, 6 Dec 2026, from the owner's "count every question and tap ... and cut every one that isn't needed on day one". Question 55 asks the owner.
+
+- **Setup is 4 screens in 3 parts**: Your balance and Your pay (Part 1 of 3: Money in), Home and bills (Part 2 of 3: Money out), and Here's your plan (Part 3 of 3: Your plan). The welcome says "Set it up once, about 2 minutes." (question 59).
+- **Debts** are added on the **Debts** tab, and **spending money** in **More**, **Budgets**, as anyone could already. A plan with no spending money has Left to spend after what's due (D788).
+- **Setup saved part-way** on the Debts or Spending money screen carries on at Here's your plan, with everything it saved kept, so nothing typed is lost.
+- The help centre's "Getting started" says the same, with "Added later, when you want" and "On payday".
+
+Test: `apps/web/test/unit/setup-progress.test.ts` ("progress saved on Debts or Spending money carries on at the plan, with everything kept").
+
+Why: neither is needed to see a plan on day one, and each is a whole screen.
+
+### D791. Your balance, and Home and bills, ask only what's needed on day one
+
+Decided in this step, 6 Dec 2026, from the owner's same instruction. Questions 57 and 58 ask the owner.
+
+- **Your balance** asks "Type what your bank shows today" and "It's overdrawn, below £0.00", and the overdraft limit only once that's ticked. The account is a current account called Current account, warned under £20, in England and Wales for bank holidays: "Savings and other accounts, and when PrePenny warns you, are in More, Accounts, whenever you want them." Each can be changed there, the part of the UK too (question 57).
+- **Home and bills** no longer asks "This is an estimate", which months to leave out (council tax keeps "10 payments, April to January"), a name for a bill from the checklist, which is named already, or "On" (the second Tuesday, the last working day): it's the date's day of the month. Each can be changed on the payment's own sheet. A bill added with "Add another bill" still asks its name.
+- **Kept:** how often, and "How many months apart", filled in with 1, so a bill paid every 3 months or once a year still goes in on day one (question 58).
+
+Why: each cut is a question nobody needs on day one, and each is a tap away later.
+
+### D792. A payday example on a pull request's preview only
+
+Decided in this step, 6 Dec 2026, for the owner's "Make it work on the pull request's preview with the made-up shift worker as an example plan".
+
+- **On a preview only**, the welcome has a third button, **Look at a payday example**: Morgan's plan, as on Fri 11 Dec 2026, a payday, with £94.60 in the bank on Thu 10 Dec, pay of about £520 every Friday, rent £650 on the 1st, council tax £131 and energy about £72 on the 15th, the phone £18 on the 14th and broadband £28 on the 17th.
+- It's an example like Sam's: nothing in it is anyone's, and changes to it stay on that phone. **Look at an example plan** goes back to Sam's. The choice is kept on the phone only, and the live app never has the button or the plan.
+
+Why: the owner can tap through a payday on their phone without waiting for a Friday.
+
+### D793. The "Mark paid" button's spoken name starts with its words
+
+Decided in this step, 6 Dec 2026, from the accessibility check on the payday card: each **Mark paid** is read by a screen reader as "Mark paid: Phone", so its visible words come first (WCAG 2.2, 2.5.3).
+
+### D794. Part 1's pictures and counts
+
+Decided in this step, 6 Dec 2026. `apps/web/e2e/screens-5b-2.spec.ts` takes step 5b-2's pictures at 360px in light and dark, from a build made as a preview is, into `docs/screens/5b-2/360`, only when asked, and checks no screen is wider than the phone at 320px or 360px. Each picture is saved with 256 colours, about a third of the size, as the repository keeps them.
+
+### D795. Each payment due shows its name and amount on one line
+
+Decided in this step, 6 Dec 2026, from the pictures: on the payday card, each payment's name and amount are on its first line, as on every other row, and its day with **Mark paid** or "Paid" under them. **Change**, after the pay is in, sits on the right, its words lined up with the card's edge, on its own line on a 320px phone.
+
+### D796. What part 2 adds
+
+Decided in this step, 6 Dec 2026, from the owner's instructions for part 2, once part 1 is approved: end-to-end tests of setup and the payday card at 320px and 360px in light and dark with axe, the setup tests brought up to the 4 screens, the engine's payday sums tested further, the help centre's articles for the payday card and More, Your pay, `docs/TRY-PHASE-5.md`'s section finished, and each of GitHub's four end-to-end parts kept under 70 minutes.
+
+### D797. "This pay has to cover" isn't shown when it would say £0.00 and £0.00
+
+Decided in this step, 6 Dec 2026, from the owner's "look at the whole of setup and Home with the same eye". Made on a Tuesday, Morgan's plan showed "This pay has to cover", "Going out by Thu 10 Dec £0.00" and "Coming in £0.00" until Friday's pay. With nothing going out, nothing coming in and no pay today, Home leaves the card out; it's there again from the first payday. On payday it's left out too, as the payday card says what the pay has to cover (D785).
+
+## Step 5b-2, part 2: the owner's answers, and simple setup's tests
+
+D798 to D803 are the owner's answers to questions 54 to 59, on 6 Dec 2026, after trying both parts of part 1 on the pull request's preview: a payday as Morgan, and setting up from scratch. They found it simple, and approved part 1 with one change, D798. D804 onward were decided while building part 2, the same day.
+
+### D798. Debts come back into setup as a short step, easy to skip
+
+The owner's answer to question 55, 6 Dec 2026, with part 1's approval: "debts come back into setup as a short step that's easy to skip, after Home and bills. It asks first "Do you owe on any cards or loans?" with Yes and No. No moves on in one tap. Yes asks, for each debt, only its name, what's owed now, and what's paid each month and when, with "Add another". Interest, limits and the rest stay optional in the Debts tab." This replaces D790's debts part; spending money stays out of setup, added later from More.
+
+- **Setup is 5 screens in 3 parts**: Your balance and Your pay (Part 1 of 3: Money in), Home and bills and Debts (Part 2 of 3: Money out), and Here's your plan (Part 3 of 3: Your plan).
+- **Debts** says "Add anything you're paying off, to see the date each one is paid off." and asks "Do you owe on any cards or loans?", with **Yes** and **No**. **No** goes on to Here's your plan. **Yes** opens a card, "A debt", with four boxes: **Name** ("For example Credit card or Car loan."), **What you owe now**, **Paid each month** and **Next payment**, then **Remove this debt**, and under it **Add another debt**. Under everything: "Interest, card limits and the rest are in the Debts tab, whenever you want them."
+- **Setup saved part-way** on Debts opens Debts again, with everything kept; on the Spending money screen, as before, it carries on at Here's your plan (D790).
+- The help centre's "Getting started" and "Each debt shows what's left and when it's paid off" say the same.
+
+Test: `apps/web/test/unit/setup-progress.test.ts`, and the end-to-end tests of part 2.
+
+Why: the welcome promises "when each debt is paid off", so most people with debts should add them on day one.
+
+### D799. Left to spend with no spending money planned: Way A
+
+The owner's answer to question 54, 6 Dec 2026: "Way A. Left to spend keeps back what's needed for bigger bills after next payday." D788 stays as built: what's left after everything due, keeping the amount PrePenny warns under, never below £0.00. Morgan's £345.60 on payday is £255.60 with a £1,000 car repair on Mon 4 Jan.
+
+### D800. Setup's pay is the usual amount
+
+The owner's answer to question 56, 6 Dec 2026: "setup's pay is saved as a usual amount, so Home says "About £520.00" until payday." D784 stays as built.
+
+### D801. No part-of-the-UK question in setup
+
+The owner's answer to question 57, 6 Dec 2026: "no part-of-the-UK question in setup; England and Wales to start, changeable in More." D791 stays as built.
+
+### D802. "How many months apart" stays on each bill
+
+The owner's answer to question 58, 6 Dec 2026. D791 stays as built, filled in with 1.
+
+### D803. The welcome says "about 2 minutes", counted again with Debts
+
+The owner's answer to question 59, 6 Dec 2026: "the welcome says "about 2 minutes". Re-count with the debts step and say if that's still honest; the three-person test in step 5h will check it."
+
+Counted again as D787 did, at 320px and 360px (the same both), with **Yes** and **No** counted as one question:
+
+| | Before (`main`) | After, with Debts |
+|---|---|---|
+| Morgan, only what's needed, no debts | 72 questions, 26 taps, 6 screens | 35 questions, 23 taps, 5 screens |
+| Morgan with a credit card, £600 owed, £50 a month from Mon 21 Dec | 89 questions, 32 taps, 6 screens | 39 questions, 28 taps, 5 screens |
+| The Debts screen alone, with that card | 17 questions, 7 taps | 5 questions, 6 taps |
+| Skipping all that can be skipped | 40 questions, 8 taps | 19 questions, 7 taps |
+
+Debts adds one tap for someone with none (**No**, where Next was), and 6 with one debt.
+
+**Is "about 2 minutes" still honest?** An estimate, not a timing, as nobody has been timed yet: at about 6 seconds a tap, finding and typing each figure and reading each screen included, 23 taps is about 2 minutes 20 seconds, and 28 taps about 2 minutes 50 seconds. So it's about right for someone with a few bills and no debts, and a little short for someone with a debt and four bills, who'd be nearer 3 minutes. Kept as the owner said; question 60 asks whether to say "about 3 minutes" instead. Step 5h's three people will time it, against the brief's under 5 minutes.
+
+### D804. What the short debts step saves, and its buttons
+
+Decided in this step, 6 Dec 2026, for D798.
+
+- **Each debt is saved as a loan in pounds**, on the account setup made, with a payment of what's paid each month on the date typed and the same day of every month after, kept on that day on a weekend or bank holiday, as setup's debts were before, and no end date. With no interest rate, a debt's kind changes only its words, never its sums: the paid-off date is what's owed, less each payment. Its kind, interest, a card's limit, statement day and minimum are changed on the Debts tab: tap the debt, then **Change its details**. Question 61 asks the owner about a credit card saved this way.
+- **The buttons**: until **Yes** or **No** is tapped, the screen has only those, **Back** and **Skip this step**, so nobody taps Next without answering. Once a debt is added, the screen has **Add another debt** and **Next**, and coming back to it shows the debts added, each with **Remove**, as every setup screen does.
+- **Mistakes** say what to type: "Type a name, for example Credit card.", "Type what you owe, for example 453.77.", "Type what you pay each month, for example 50.", and a date before today, "Pick today or a later date. If it's already gone, update your balance instead.", as every date in setup.
+- The question is a line in the card, not a headline (`docs/VOICE.md`: no questions as headlines), and the two buttons are a group named by it, so a screen reader reads "Do you owe on any cards or loans?" with them.
+
+Why: four boxes, as the owner asked, and nothing else to decide on day one.
+
+### D805. Tests make a plan the way people now do: the short setup, then the app's own screens
+
+Decided in this step, 6 Dec 2026, for D790 and D798.
+
+Setup no longer asks for a second account, an account's name or warning level, a part of the UK, a second income, overtime, set-aside money or budgets. So every end-to-end test that set those up in setup now goes through the short setup, then adds the rest where a person would: **More**, **Accounts** for accounts and warning levels; **More**, **Where you live**; **More**, **Your pay** for a second income, overtime and money set aside; **Budgets** for spending money; and the **Debts** tab for a debt's interest, limit and the rest. Every expected figure stays as it was: the plans are the same, only the way in is different. The checks that were about setup's old screens now check the new ones: setup's own answers, its tap counts (23 with no debts, 28 with a credit card, D803), and each of its 5 screens at 320px and 360px, light and dark, with axe.
+
+Why: a test should do what a person does, and the brief's numbers mustn't move because the route to them did.
+
+### D806. Two new help articles: on payday, and Your pay
+
+Decided in this step, 6 Dec 2026, for D796.
+
+"On payday, Home shows what came in and what's due" says what the payday card shows and how Left to spend is worked out with no spending money planned (D799). "Your pay, under More, makes your plan more exact" says what setup's usual amount means (D800) and how to add a pattern, overtime, a second income and money set aside. Getting started links to both.
+
+Why: setup now asks less, so the help says where the rest is.
+
+### D807. A bill of £0.00 isn't listed as due on the payday card
+
+Decided in this step, 6 Dec 2026, found by part 2's property test of the payday card.
+
+"Due before" lists only payments that take money out: a payment of £0.00 isn't listed, though it's still in Coming up. Nothing changes in any sum, since it adds nothing. The property test checks the card on 300 made-up paydays: what came in, what's due worked out from the schedule alone, still to pay, the balance the day before next payday, and Left to spend.
+
+Test: `packages/engine/test/property/payday.property.test.ts`, and three more worked examples in `packages/engine/test/unit/payday.test.ts`: money set aside (£52.00 of £520.00 leaves £293.60), an overdrawn start (£0.00 to spend, under £20 on Tue 15 Dec) and a second income the same day (counted in Left to spend, £385.60, not in what came in).
+
+Why: "Phone £0.00" in a list of what's due would only be noise.
+
+### D808. On payday, Home's Left to spend figure has the same test name on the payday card
+
+Decided in this step, 6 Dec 2026, found by the full end-to-end run.
+
+On payday Home shows Left to spend on the payday card, not on the balance card (D785), so tests that read Home's Left to spend on one of the example's paydays found nothing. The payday card's figure now has the same hidden test name, `left-to-spend`, as the balance card's: there's only ever one on Home. Nothing a person sees changes. Brief 8.4 test 5 reads its payday figures, £603.06 came in and £600.00 due before Fri 6 Nov, from the payday card too, as "This pay has to cover" isn't shown on payday (D797).
+
+Why: the tests check the figure Home shows, wherever Home shows it, with every expected amount unchanged.
+
+### D809. Your pay's line on More is shorter: "Pay pattern, overtime and other income"
+
+Decided in this step, 6 Dec 2026, found by the full end-to-end run. This replaces the line in D789.
+
+Each row on More has one short line of at most 40 letters (D628). Your pay's, "A pay pattern, overtime and other money coming in", had 51, so it's now "Pay pattern, overtime and other income", 38.
+
+Why: on a 320px phone a long line wraps to two, and More is a list to scan.
+
+## Step 5b-2, part 2: the owner's answers to questions 60 and 61
+
+D810 and D811 are the owner's answers to questions 60 and 61, on 6 Dec 2026, after part 2 was built and every check on GitHub passed. D812 comes from GitHub's run of them, the same day.
+
+### D810. The welcome says "about 3 minutes"
+
+The owner's answer to question 60, 6 Dec 2026: "the welcome says "Set it up once, about 3 minutes." instead of "about 2 minutes"." This replaces the words in D803; its counts stand.
+
+The welcome now says "Set it up once, about 3 minutes. After that, just keep it up to date." The help centre's "Getting started" and `docs/TESTING-WITH-PEOPLE.md` say the same. At about 6 seconds a tap, Morgan's 23 taps with no debts is about 2 minutes 20 seconds, and 29 with a credit card about 2 minutes 55 seconds (D811), so "about 3 minutes" is honest either way. Step 5h's three people will time it.
+
+Why: someone with a debt and four bills shouldn't feel slow at 2 minutes and 50 seconds.
+
+### D811. Setup's Debts asks each debt's kind, and saves it as that kind
+
+The owner's answer to question 61, 6 Dec 2026: "setup's Debts step asks each debt's kind, with nothing chosen at the start (D265): "What kind?" with "Credit card", "Pay later, such as Klarna" and "Loan or something else". It's saved as that kind, so card features (limits, "£420.99 of £1,200.00 used", the statement reminder) work from day one. A pay-later choice is saved as PrePenny's pay-later card kind." This replaces D804's "Each debt is saved as a loan"; the rest of D804 stands.
+
+- **The card**, "A debt", asks **Name**, then **What kind?**, a group of three round buttons, with none chosen: **Credit card**, **Pay later, such as Klarna** and **Loan or something else**. Then **What you owe now**, **Paid each month** and **Next payment**, as before.
+- **Each kind is saved as**: Credit card as a credit card, Pay later as PrePenny's pay-later kind, and Loan or something else as a loan. The two card kinds take a limit (D667), so once a limit is added in the Debts tab ("Change its details", "Limit, if it has one") the debt shows "£600.00 of £1,200.00 used", and with a statement day the statement reminder works too. An overdraft or money owed to a person is still added on the Debts tab, where all five kinds are.
+- **The sums don't change.** With no interest rate, a debt's kind changes no sum: Morgan's £600 card at £50 a month is still paid off on Sun 21 Nov 2027, its 12th payment. A credit card with no rate says "No interest added, because no rate is saved", as every credit card does.
+- **If no kind is chosen**, Next stays on Debts and says under the group "Choose what kind of debt it is.", with every round button marked as wrong and the first one focused, as every setup mistake is.
+- **The counts** (D787, D803), at 320px and 360px, the same both:
+
+| | Before (`main`) | D803 | Now |
+|---|---|---|---|
+| Morgan, only what's needed, no debts | 72 questions, 26 taps, 6 screens | 35 questions, 23 taps, 5 screens | 35 questions, 23 taps, 5 screens |
+| Morgan with a credit card, £600 owed, £50 a month from Mon 21 Dec | 89 questions, 32 taps, 6 screens | 39 questions, 28 taps, 5 screens | 40 questions, 29 taps, 5 screens |
+| The Debts screen alone, with that card | 17 questions, 7 taps | 5 questions, 6 taps | 6 questions, 7 taps |
+| Skipping all that can be skipped | 40 questions, 8 taps | 19 questions, 7 taps | 19 questions, 7 taps |
+
+The kind is one more question and one more tap for each debt, and nothing for someone with none.
+
+Test: `apps/web/e2e/setup.spec.ts`: each kind saved as that kind, the card's limit added in the Debts tab showing "£600.00 of £1,200.00 used", the mistake, and 29 taps with a credit card; `apps/web/e2e/accessibility.spec.ts`, light and dark, with axe.
+
+Why: a card saved as a loan would have hidden its limit and its statement reminder until someone found "Change its details".
+
+### D812. The app lock test looks for the PIN outside its random salt and scrambled PIN
+
+Decided 6 Dec 2026, found by GitHub's end-to-end run of D810 and D811.
+
+- The app lock test checks that the PIN, 2580, is nowhere on the phone once the lock is on. What's kept is a random salt and the PIN scrambled with it (D385), each a long run of the digits 0 to 9 and the letters a to f, and on GitHub the salt happened to be `4a60bdbc7258067c...`, with 2580 inside it. The PIN itself wasn't there. Any random salt or scrambled PIN can do the same, about once in 400 runs.
+- The test now checks the salt is 32 of those characters and the scrambled PIN 64, then looks for 2580 in everything else that's kept, so a PIN saved anywhere else, under any name, still fails it. Nothing in the app changes.
+
+Test: `apps/web/e2e/app-lock.spec.ts` ("6. locking and opening with the PIN"), at 320px and 360px, light and dark.
+
+Why: as D691, a secret is looked for where it could leak, not inside a random number that only looks like it.
 
 ## Step 5c: founders, referrals and a free month
 

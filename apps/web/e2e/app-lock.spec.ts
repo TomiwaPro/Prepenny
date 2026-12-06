@@ -94,8 +94,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
         db.close();
         return JSON.stringify({ value, small: { ...localStorage } });
       });
-      expect(kept).not.toContain('2580');
-      expect(kept).toContain('"hash"');
+      // The random salt and the scrambled PIN are long runs of 0 to 9 and a
+      // to f, which can hold 2580 by chance (D812): the PIN is looked for
+      // everywhere else.
+      expect(kept).toMatch(/"salt":"[0-9a-f]{32}"/);
+      expect(kept).toMatch(/"hash":"[0-9a-f]{64}"/);
+      expect(kept.replace(/"(salt|hash)":"[0-9a-f]+"/g, '')).not.toContain('2580');
 
       // PrePenny opens again: the lock screen, over everything.
       await page.reload();

@@ -6,16 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { expect, type Page, type Request } from '@playwright/test';
 import { LOCAL_SUPABASE } from '../lib/sign-in-config.ts';
-import {
-  box,
-  expectStep,
-  fillAccount,
-  lastForm,
-  next,
-  SCREEN_TITLES,
-  skip,
-  startSetup,
-} from './setup.ts';
+import { box, goToMyPlan, setUpBalanceOnly } from './setup.ts';
 
 /** The local test inbox's own address (supabase/config.toml, [local_smtp]). */
 const INBOX = 'http://127.0.0.1:24324';
@@ -127,21 +118,8 @@ export function makeCodeRunOut(address: string) {
  * signing up: one account with £267.54 today, every other step skipped.
  */
 export async function makeAPlan(page: Page) {
-  await startSetup(page, TODAY);
-  await fillAccount(lastForm(page, 'account'), {
-    name: 'Current account',
-    balance: '267.54',
-    warning: '20',
-  });
-  await next(page);
-  // Each screen is waited for before the next tap, so a tap never lands between two.
-  for (const [screen, title] of SCREEN_TITLES.slice(1, 5).entries()) {
-    await expectStep(page, (screen + 2) as 2, title);
-    await skip(page);
-  }
-  await expectStep(page, 6, "Here's your plan");
-  await page.getByRole('button', { name: 'Go to my plan' }).click();
-  await expect(page).toHaveURL(/\/app\/$/);
+  await setUpBalanceOnly(page, TODAY, '267.54');
+  await goToMyPlan(page);
   await expect(page.getByTestId('balance')).toContainText('£267.54');
 }
 

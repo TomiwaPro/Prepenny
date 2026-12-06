@@ -1,12 +1,16 @@
 // First-time setup (brief 4.1, D163, step 2e), from a phone with nothing on
 // it, at 320px and 360px wide, in light and dark, checked by axe: the
-// owner's tests 1 to 6, now on 6 screens in 3 parts. And for the shorter
-// setup (D356): the whole of it from the welcome to the plan, counting its
-// screens and taps (test 7); progress saved on each of the old 8 steps opens
-// the matching new screen with nothing lost (test 8); and "Add a goal" on
-// the plan (test 9). "Today" is the test-only today (D201).
+// owner's tests 1 to 6, now on setup's 5 screens in 3 parts (D790, D798):
+// Your balance, Your pay, Home and bills, Debts and Here's your plan. What
+// setup no longer asks (D784, D791) is added after it on the app's own
+// screens, and each person's plan comes out the same as before. And the
+// whole of setup from the welcome to the plan, counting its screens and
+// taps (test 7, D803); progress saved on each of the old 8 steps opens the
+// matching screen with nothing lost (test 8); "Add a goal" on the plan
+// (test 9); and the short Debts step (D798, D804). "Today" is the test-only
+// today (D201).
 
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { type PlanRecords, workOutPlan } from '@prepenny/engine';
 import { build, kofiSteps } from '../../../packages/engine/test/fixtures/from-empty.ts';
 import { calendarFor as holidaysFor } from '../../../packages/engine/test/fixtures/holidays.ts';
@@ -25,17 +29,21 @@ import {
   datesTyped,
   expectAddedOn,
   expectStep,
-  fillAccount,
+  fillBalance,
+  fillDebts,
+  fillPay,
   fillWhen,
-  lastForm,
+  goToMyPlan,
   next,
   noAxeProblems,
+  noDebts,
   OLD_STEP_OPENS,
   openFresh,
   ownRecords,
   radio,
   rentForm,
   SCREEN_TITLES,
+  SETUP_SCREENS,
   setUpEverything,
   setUpKofi,
   setUpPriya,
@@ -48,10 +56,10 @@ import {
   buildFrom,
   KOFI_ALREADY_SPENT,
   KOFI_TODAY,
-  kofiCommands,
+  kofiSetupCommands,
   PRIYA_ALREADY_SPENT,
   PRIYA_TODAY,
-  priyaCommands,
+  priyaSetupCommands,
   withSetupRules,
 } from './setup-answers.ts';
 
@@ -84,43 +92,103 @@ function datesOf(records: PlanRecords, today: string, name: string): string[] {
     .map((row) => row.date);
 }
 
+/** The title of each of setup's screens, by its number (D798). */
+const titleOf = (screen: number) =>
+  SCREEN_TITLES[SETUP_SCREENS.indexOf(screen as (typeof SETUP_SCREENS)[number])] ?? '';
+
+/** Morgan, a made-up shift worker (step 5b-2), sets up on Tue 8 Dec 2026. */
+const MORGAN_TODAY = '2026-12-08';
+
+/** Morgan's first three screens: £86.40, about £520 every Friday, rent and four bills. */
+async function morganToDebts(page: Page) {
+  await startSetup(page, MORGAN_TODAY);
+  await fillBalance(page, { balance: '86.40' });
+  await next(page);
+  await expectStep(page, 2, 'Your pay');
+  await fillPay(page, { date: '2026-12-11', amount: '520' });
+  await next(page);
+  await expectStep(page, 3, 'Home and bills');
+  await box(rentForm(page), 'Amount').fill('650');
+  await fillWhen(rentForm(page), { date: '2027-01-01' });
+  for (const [key, name, amount, date] of [
+    ['council-tax', 'Council tax', '131', '2026-12-15'],
+    ['energy', 'Energy', '72', '2026-12-15'],
+    ['phone', 'Phone', '18', '2026-12-14'],
+    ['broadband', 'Broadband', '28', '2026-12-17'],
+  ] as const) {
+    await billOn(page, key).getByRole('checkbox', { name, exact: true }).check();
+    await box(billOn(page, key), 'Amount').fill(amount);
+    await fillWhen(billOn(page, key), { date });
+  }
+  await next(page);
+  await expectStep(page, 4, 'Debts');
+}
+
+/** The quickest way to Debts: a balance, then Your pay and Home and bills skipped. */
+async function straightToDebts(page: Page) {
+  await startSetup(page, MORGAN_TODAY);
+  await fillBalance(page, { balance: '86.40' });
+  await next(page);
+  await expectStep(page, 2, 'Your pay');
+  await skip(page);
+  await expectStep(page, 3, 'Home and bills');
+  await skip(page);
+  await expectStep(page, 4, 'Debts');
+}
+
+const MORGAN_CARD = {
+  name: 'Credit card',
+  kind: 'Credit card',
+  owed: '600',
+  perMonth: '50',
+  date: '2026-12-21',
+} as const;
+
+/** "What kind?" on a debt's card in setup (D811), and its three choices in order. */
+const kindGroup = (form: Locator) => form.getByRole('group', { name: 'What kind?' });
+const KIND_CHOICES = ['Credit card', 'Pay later, such as Klarna', 'Loan or something else'];
+
+/** Debts' question, its two buttons, and the words under them (D798). */
+const question = (page: Page) =>
+  page.getByRole('group', { name: 'Do you owe on any cards or loans?' });
+
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`Setup, in ${colorScheme} mode`, () => {
     // Each test goes through several steps of setup, checking each with axe.
-    test.describe.configure({ timeout: 120_000 });
+    test.describe.configure({ timeout: 180_000 });
 
     test.beforeEach(async ({ page }) => {
       await page.emulateMedia({ colorScheme });
     });
 
-    test('test 1: Priya sets up through the screens, and her plan is the one the commands build', async ({
+    test('test 1: Priya sets up in 5 screens, adds the rest on the app’s own screens, and her plan is her test plan', async ({
       page,
     }) => {
-      await setUpPriya(page);
-      const summary = page.getByTestId('setup-summary');
-      await expect(page.getByTestId('setup-lowest')).toContainText('Lowest point ahead');
+      await setUpPriya(page, async (screen) => {
+        if (screen !== 6) return;
+        // The plan setup saved is the plan the step 2a commands build from the same answers.
+        expect(comparable(await ownRecords(page))).toEqual(
+          comparable(buildFrom(priyaSetupCommands(), PRIYA_TODAY)),
+        );
+        await expect(page.getByTestId('setup-first-debt')).toHaveCount(0);
+      });
+      // With the rest added in More (D789, D791), Home has the figures setup gave before step 5b-2.
       // £35.00 lower than before step 2f: what's left of this month's Food
       // (£30.00) and this week's Travel (£5.00) leaves today (D230).
-      await expect(page.getByTestId('setup-lowest')).toContainText('£1,187.73');
-      await expect(page.getByTestId('setup-lowest')).toContainText('Thu 29 Oct');
-      await expect(page.getByTestId('setup-left-to-spend')).toContainText(
-        'Left to spend until Fri 30 Oct',
-      );
-      await expect(page.getByTestId('setup-left-to-spend')).toContainText('£49.28');
-      // The holiday fund is reached with the 8th move of £150 (D137).
-      await expect(page.getByTestId('setup-first-goal')).toHaveText(
-        'First savings goal reachedHoliday, Fri 28 May 2027',
-      );
-      await expect(summary.getByTestId('setup-first-debt')).toHaveCount(0);
+      await expect(page.getByTestId('lowest-point')).toContainText('Lowest point ahead');
+      await expect(page.getByTestId('lowest-point')).toContainText('£1,187.73');
+      await expect(page.getByTestId('lowest-point')).toContainText('Thu 29 Oct');
+      await expect(page.getByText('Left to spend until Fri 30 Oct', { exact: true })).toBeVisible();
+      await expect(page.getByTestId('left-to-spend')).toHaveText('£49.28');
+      await expect(page.getByTestId('balance')).toContainText('£1,240.00');
+      await expect(page.getByTestId('example-banner')).toHaveCount(0);
+      await noAxeProblems(page);
 
-      // The plan the screens built is the plan the step 2a commands build from the same answers.
+      // Every day's balance is her test plan's (D137), a year ahead, with the
+      // owner's two answers for setup made on it: her budgets start this week
+      // and month, with what she's already spent inside her balance (D230),
+      // and rent and bills move to the next working day (D231).
       const saved = await ownRecords(page);
-      const commands = buildFrom(priyaCommands(), PRIYA_TODAY);
-      expect(comparable(saved)).toEqual(comparable(commands));
-      // And every day's balance is her test plan's (D137), a year ahead, with
-      // the owner's two answers for setup made on it: her budgets start this
-      // week and month, with what she's already spent inside her balance
-      // (D230), and rent and bills move to the next working day (D231).
       const fixture = priyaPlan();
       expect(dayBalances(saved, PRIYA_TODAY, '2027-10-24')).toEqual(
         dayBalances(
@@ -135,8 +203,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       );
       // Rent on Sun 1 Nov moves to Mon 2 Nov; on a Tuesday it keeps its date (D231).
       expect(datesOf(saved, PRIYA_TODAY, 'Rent').slice(0, 2)).toEqual(['2026-11-02', '2026-12-01']);
-      // Salary on the last working day, moved to the working day before (brief 8.5).
-      expect(datesOf(saved, PRIYA_TODAY, 'Salary').slice(0, 4)).toEqual([
+      // Her pay on the last working day, moved to the working day before (brief 8.5).
+      expect(datesOf(saved, PRIYA_TODAY, 'Pay').slice(0, 4)).toEqual([
         '2026-10-30',
         '2026-11-30',
         '2026-12-31',
@@ -148,12 +216,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
         datesOf(saved, PRIYA_TODAY, 'Council tax').filter((date) => /-0[23]-/.test(date)),
       ).toEqual([]);
 
-      await page.getByRole('button', { name: 'Go to my plan' }).click();
-      await expect(page).toHaveURL(/\/app\/$/);
-      await expect(page.getByTestId('balance')).toContainText('£1,240.00');
-      await expect(page.getByTestId('example-banner')).toHaveCount(0);
+      // The holiday fund is reached with the 8th move of £150 (D137).
+      await page.goto('/app/goals/');
+      await expect(page.getByTestId('goal')).toContainText('Reached on Fri 28 May 2027');
 
-      // Coming up shows her salary on Thu 31 Dec 2026 and Fri 29 Jan 2027.
+      // Coming up shows her pay on Thu 31 Dec 2026 and Fri 29 Jan 2027.
+      await page.goto('/app/');
       await page
         .getByRole('navigation', { name: 'Main' })
         .getByRole('link', { name: 'Coming up', exact: true })
@@ -172,21 +240,24 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await noAxeProblems(page);
     });
 
-    test('test 2: Kofi sets up three irregular incomes, 25% for tax and his van finance', async ({
+    test('test 2: Kofi sets up his van finance in Debts, then three irregular incomes with 25% for tax in More, Your pay', async ({
       page,
     }) => {
-      await setUpKofi(page);
-      await expectStep(page, 6, "Here's your plan");
-      await expect(page.getByTestId('setup-first-debt')).toContainText('Van finance');
+      await setUpKofi(page, async (screen) => {
+        if (screen !== 6) return;
+        expect(comparable(await ownRecords(page))).toEqual(
+          comparable(buildFrom(kofiSetupCommands(), KOFI_TODAY)),
+        );
+      });
       // £70.00 lower than before step 2f: what's left of this week's Fuel
       // (£40.00) and Food (£30.00) leaves today (D230).
-      await expect(page.getByTestId('setup-lowest')).toContainText('£86.00');
-      await expect(page.getByTestId('setup-lowest')).toContainText('Thu 5 Nov');
-      await expect(page.getByTestId('setup-left-to-spend')).toContainText('£70.00');
+      await expect(page.getByTestId('lowest-point')).toContainText('£86.00');
+      await expect(page.getByTestId('lowest-point')).toContainText('Thu 5 Nov');
+      await expect(page.getByTestId('left-to-spend')).toHaveText('£70.00');
+      await expect(page.getByTestId('balance')).toContainText('£640.00');
       await noAxeProblems(page);
 
       const saved = await ownRecords(page);
-      expect(comparable(saved)).toEqual(comparable(buildFrom(kofiCommands(), KOFI_TODAY)));
       // Every day's balance is his test plan's as he set it up (D137, D157),
       // with the owner's two answers for setup made on it (D230, D231).
       const steps = kofiSteps();
@@ -202,9 +273,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
       );
       // Rent on Sun 1 Nov moves to Mon 2 Nov; his van finance keeps its date (D231).
       expect(datesOf(saved, KOFI_TODAY, 'Rent')[0]).toBe('2026-11-02');
+      expect(datesOf(saved, KOFI_TODAY, 'Van finance').slice(0, 2)).toEqual([
+        '2026-11-05',
+        '2026-12-05',
+      ]);
 
-      await page.getByRole('button', { name: 'Go to my plan' }).click();
-      await expect(page.getByTestId('balance')).toContainText('£640.00');
       // Weeks from Monday to Sunday (D14).
       await page
         .getByRole('navigation', { name: 'Main' })
@@ -224,31 +297,26 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }) => {
       await countTaps(page);
       await startSetup(page, '2026-11-04');
-      await fillAccount(lastForm(page, 'account'), {
-        name: 'Current account',
-        balance: '412.30',
-        warning: '20',
-      });
+      await fillBalance(page, { balance: '412.30' });
       await next(page);
-      for (const [step, title] of [
-        [2, "How you're paid"],
-        [3, 'Home and bills'],
-        [4, 'Debts'],
-        [5, 'Spending money'],
-      ] as const) {
-        await expectStep(page, step, title);
+      for (const screen of [2, 3, 4] as const) {
+        await expectStep(page, screen, titleOf(screen));
         await skip(page);
       }
       await expectStep(page, 6, "Here's your plan");
-      // Make my plan, 3 boxes and Next, then 4 Skips (D356): 9 taps, then Go to my plan.
-      expect(await tapsSoFar(page)).toBe(9);
+      // Make my plan, 1 box and Next, then 3 Skips (D798): 6 taps, then Go to my plan.
+      expect(await tapsSoFar(page)).toBe(6);
       await expect(page.getByTestId('setup-lowest')).toContainText('£412.30');
       await expect(page.getByTestId('setup-left-to-spend')).toHaveCount(0);
       await noAxeProblems(page);
       const saved = await ownRecords(page);
       expect(saved.accounts).toHaveLength(1);
+      expect(saved.accounts[0]?.name).toBe('Current account');
+      expect(saved.accounts[0]?.warningLevel).toBe(2000);
+      expect(saved.settings?.nation).toBe('england-and-wales');
       expect(saved.series).toEqual([]);
-      await page.getByRole('button', { name: 'Go to my plan' }).click();
+      expect(saved.debts ?? []).toEqual([]);
+      await goToMyPlan(page);
       await expect(page.getByTestId('balance')).toHaveText('£412.30');
       await expect(page.getByText('Current account', { exact: true }).first()).toBeVisible();
       await noAxeProblems(page);
@@ -273,17 +341,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       context,
     }) => {
       await startSetup(page, '2026-11-04');
-      await fillAccount(lastForm(page, 'account'), {
-        name: 'Current account',
-        balance: '500',
-        warning: '20',
-      });
+      await fillBalance(page, { balance: '500' });
       await next(page);
-      await expectStep(page, 2, "How you're paid");
-      const pay = lastForm(page, 'income');
-      await box(pay, 'Next payday').fill('2026-11-06');
-      await box(pay, 'How much comes in, after tax').fill('450');
-      await radio(page, 'No').check();
+      await expectStep(page, 2, 'Your pay');
+      await fillPay(page, { date: '2026-11-06', amount: '450' });
       await next(page);
       await expectStep(page, 3, 'Home and bills');
       await box(rentForm(page), 'Amount').fill('550');
@@ -350,9 +411,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(radio(rentForm(again), "I don't pay rent or a mortgage")).toBeChecked();
       // …except something a later step uses: the pay arrives in the account.
       await back(again);
-      await expectStep(again, 2, "How you're paid");
+      await expectStep(again, 2, 'Your pay');
       await back(again);
-      await expectStep(again, 1, 'Your account');
+      await expectStep(again, 1, 'Your balance');
       await again.getByRole('button', { name: 'Remove Current account' }).click();
       await expect(again.getByTestId('added').getByRole('alert')).toHaveText(
         'Something added after this uses it. Remove that first.',
@@ -364,20 +425,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
       page,
     }) => {
       await startSetup(page, '2026-11-04');
-      await fillAccount(lastForm(page, 'account'), {
-        name: 'Current account',
-        balance: '321.00',
-        warning: '20',
-      });
+      await fillBalance(page, { balance: '321.00' });
       await next(page);
-      await expectStep(page, 2, "How you're paid");
+      await expectStep(page, 2, 'Your pay');
       const before = await ownRecords(page);
       const plansBefore = (await storedPlans(page)).filter(
         (plan) => (plan as { isExample: boolean }).isExample === false,
       );
 
       await back(page);
-      await expectStep(page, 1, 'Your account');
+      await expectStep(page, 1, 'Your balance');
       await back(page);
       await expect(page.getByRole('button', { name: 'Carry on making my plan' })).toBeVisible();
       await page.getByRole('button', { name: 'Look at an example plan' }).click();
@@ -398,7 +455,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Go back to making my plan' }).click();
       await expect(page).toHaveURL(/\/setup\/$/);
       await page.getByRole('button', { name: 'Carry on making my plan' }).click();
-      await expectStep(page, 1, 'Your account');
+      await expectStep(page, 1, 'Your balance');
       await expect(page.getByTestId('added')).toContainText('Current account');
       expect(await ownRecords(page)).toEqual(before);
       const plansAfter = (await storedPlans(page)).filter(
@@ -409,35 +466,21 @@ for (const colorScheme of ['light', 'dark'] as const) {
       );
     });
 
-    test('test 6: a date before today on any step says so in plain words', async ({ page }) => {
+    test('test 6: a date before today on any screen says so in plain words', async ({ page }) => {
       const message =
         "Pick today or a later date. If it's already gone, update your balance instead.";
       await startSetup(page, '2026-11-04');
-      await fillAccount(lastForm(page, 'account'), {
-        name: 'Current account',
-        balance: '500',
-        warning: '20',
-      });
-      await page.getByRole('button', { name: 'Add another account' }).click();
-      await fillAccount(lastForm(page, 'account'), {
-        name: 'Savings',
-        kind: 'Savings',
-        balance: '100',
-        warning: '0',
-      });
+      await fillBalance(page, { balance: '500' });
       await next(page);
 
-      // Step 2: the next payday.
-      await expectStep(page, 2, "How you're paid");
-      const pay = lastForm(page, 'income');
-      await box(pay, 'Next payday').fill('2026-11-03');
-      await box(pay, 'How much comes in, after tax').fill('450');
+      // Screen 2: the next payday.
+      await expectStep(page, 2, 'Your pay');
+      await fillPay(page, { date: '2026-11-03', amount: '450' });
       await next(page);
-      await expect(pay.getByText(message, { exact: true })).toBeVisible();
-      await expect(box(pay, 'Next payday')).toBeFocused();
+      await expect(page.getByText(message, { exact: true })).toBeVisible();
+      await expect(box(page, 'Next payday')).toBeFocused();
       await noAxeProblems(page);
-      await box(pay, 'Next payday').fill('2026-11-06');
-      await radio(page, 'No').check();
+      await box(page, 'Next payday').fill('2026-11-06');
       await next(page);
 
       // Screen 3: rent and a bill, both before today. Nothing is saved until
@@ -473,41 +516,35 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await box(rent, 'Amount').fill('550');
       await next(page);
 
-      // Screen 4: a debt's payments.
+      // Screen 4: a debt's next payment (D798).
       await expectStep(page, 4, 'Debts');
-      await page.getByRole('button', { name: 'Add a debt' }).click();
-      const debt = lastForm(page, 'debt');
-      await box(debt, 'Name').fill('Sofa finance');
-      await box(debt, 'What you owe now').fill('453.77');
-      await box(debt, 'Each payment').fill('37.88');
-      await fillWhen(debt, { date: '2026-10-23' });
+      await fillDebts(page, [
+        {
+          name: 'Sofa finance',
+          kind: 'Loan or something else',
+          owed: '453.77',
+          perMonth: '37.88',
+          date: '2026-10-23',
+        },
+      ]);
+      const debt = page.getByTestId('debt-form');
       await next(page);
       await expect(debt.getByText(message, { exact: true })).toBeVisible();
       await expect(box(debt, 'Next payment')).toBeFocused();
-      await fillWhen(debt, { date: '2026-11-23', payments: '12' });
+      await noAxeProblems(page);
+      expect((await ownRecords(page)).debts ?? []).toEqual([]);
+      await box(debt, 'Next payment').fill('2026-11-23');
       await next(page);
 
-      // Screen 5: a budget starts this week or month, so there's no date to pick
-      // (D230). What's already spent is an amount, explained in words too.
-      await expectStep(page, 5, 'Spending money');
-      const food = page.getByTestId('budget-form').first();
-      await box(food, 'Amount').fill('200');
-      await box(food, 'Already spent this month').fill('lots');
-      await next(page);
-      await expect(
-        food.getByText('Type an amount, for example 6, or leave it empty.', { exact: true }),
-      ).toBeVisible();
-      await expect(box(food, 'Already spent this month')).toBeFocused();
-      await box(food, 'Already spent this month').fill('');
-      await next(page);
-
-      // Screen 6: money moved into a savings goal, from "Add a goal" (D356).
+      // Here's your plan: money moved into a savings goal, from "Add a goal" (D356).
       await expectStep(page, 6, "Here's your plan");
       await page.getByRole('button', { name: 'Add a goal', exact: true }).click();
       const goal = page.getByRole('dialog', { name: 'Add a savings goal' });
       await box(goal, 'What are you saving for?').fill('Holiday');
       await box(goal, 'Target').fill('1200');
       await box(goal, 'Move into it').fill('50');
+      // With one account, it's kept in a new savings account, named here (D226).
+      await box(goal, 'Name of the savings account').fill('Savings');
       await radio(goal, 'Another way').check();
       await fillWhen(goal, { date: '2026-11-01' });
       await goal.getByRole('button', { name: 'Add goal', exact: true }).click();
@@ -521,48 +558,89 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(page.getByTestId('add-goal').getByTestId('added')).toContainText('Holiday');
     });
 
-    test('test 7: the whole of setup, from the welcome to the plan, is 6 screens in 3 parts', async ({
+    test('test 7: the whole of setup, from the welcome to the plan, is 5 screens in 3 parts: Morgan with no debts in 23 taps', async ({
       page,
     }) => {
-      // Priya uses every screen, and adds her holiday goal from the plan (D356).
+      // Counted as D363 and D787 do: every tap from Make my plan to Go to my plan (D803).
       await countTaps(page);
+      await openFresh(page, MORGAN_TODAY);
+      await expect(
+        page.getByText('Set it up once, about 3 minutes. After that, just keep it up to date.', {
+          exact: true,
+        }),
+      ).toBeVisible();
+      expect(await tapsSoFar(page)).toBe(0);
       const seen: string[] = [];
-      await setUpPriya(page, async (screen) => {
-        if (screen === 0) {
-          seen.push('welcome');
-          // Counting starts on the welcome.
-          expect(await tapsSoFar(page)).toBe(0);
-          return;
-        }
+      const bar = page.getByTestId('setup-parts');
+      const fills = () =>
+        bar
+          .locator('span > span')
+          .evaluateAll((parts) => parts.map((part) => (part as HTMLElement).style.width));
+      const look = async () => {
         // Each screen's part at the top, with its bar of three, filled this far.
-        const bar = page.getByTestId('setup-parts');
         await expect(bar.locator('span > span')).toHaveCount(3);
         seen.push((await page.getByRole('heading', { level: 1 }).textContent()) ?? '');
-      });
-      expect(seen).toEqual(['welcome', ...SCREEN_TITLES]);
-      const fills = await page
-        .getByTestId('setup-parts')
-        .locator('span > span')
-        .evaluateAll((parts) => parts.map((part) => (part as HTMLElement).style.width));
-      expect(fills).toEqual(['100%', '100%', '100%']);
-      const taps = await tapsSoFar(page);
-      // Nothing was left out on the way: the plan is the one the commands build
-      // from Priya's answers, every date typed included.
-      expect(comparable(await ownRecords(page))).toEqual(
-        comparable(buildFrom(priyaCommands(), PRIYA_TODAY)),
-      );
-      // Her 12 date boxes (pay, rent, 9 bills and the goal's date) are each a tap.
-      expect(await datesTyped(page)).toBe(12);
-      await page.getByRole('button', { name: 'Go to my plan' }).click();
-      await expect(page).toHaveURL(/\/app\/$/);
-      await expect(page.getByTestId('balance')).toContainText('£1,240.00');
-      // 6 screens after the welcome, and every tap from Make my plan to Go to my plan.
+        await noAxeProblems(page);
+      };
+      await page.getByRole('button', { name: 'Make my plan' }).click();
+      await expectStep(page, 1, 'Your balance');
+      await look();
+      expect(await fills()).toEqual(['50%', '0%', '0%']);
+      await fillBalance(page, { balance: '86.40' });
+      await next(page);
+      await expectStep(page, 2, 'Your pay');
+      await look();
+      expect(await fills()).toEqual(['100%', '0%', '0%']);
+      await fillPay(page, { date: '2026-12-11', amount: '520' });
+      await next(page);
+      await expectStep(page, 3, 'Home and bills');
+      await look();
+      expect(await fills()).toEqual(['100%', '50%', '0%']);
+      await box(rentForm(page), 'Amount').fill('650');
+      await fillWhen(rentForm(page), { date: '2027-01-01' });
+      for (const [key, name, amount, date] of [
+        ['council-tax', 'Council tax', '131', '2026-12-15'],
+        ['energy', 'Energy', '72', '2026-12-15'],
+        ['phone', 'Phone', '18', '2026-12-14'],
+        ['broadband', 'Broadband', '28', '2026-12-17'],
+      ] as const) {
+        await billOn(page, key).getByRole('checkbox', { name, exact: true }).check();
+        await box(billOn(page, key), 'Amount').fill(amount);
+        await fillWhen(billOn(page, key), { date });
+      }
+      await next(page);
+      await expectStep(page, 4, 'Debts');
+      await look();
+      expect(await fills()).toEqual(['100%', '100%', '0%']);
+      await noDebts(page);
+      await look();
+      expect(await fills()).toEqual(['100%', '100%', '100%']);
+      expect(seen).toEqual([...SCREEN_TITLES]);
+      // His 6 date boxes (payday, rent and 4 bills) are each a tap.
+      expect(await datesTyped(page)).toBe(6);
+      const taps = (await tapsSoFar(page)) + 1;
+      await goToMyPlan(page);
       test.info().annotations.push({
         type: 'setup',
-        description: `${seen.length - 1} screens after the welcome, ${taps + 1} taps`,
+        description: `${seen.length} screens after the welcome, ${taps} taps`,
       });
-      expect(seen.length - 1).toBe(6);
-      expect(taps + 1).toBe(PRIYA_TAPS);
+      expect(seen.length).toBe(5);
+      expect(taps).toBe(MORGAN_TAPS);
+    });
+
+    test('test 7b: Morgan with a credit card sets up in 29 taps', async ({ page }) => {
+      await countTaps(page);
+      await morganToDebts(page);
+      const before = await tapsSoFar(page);
+      await fillDebts(page, [MORGAN_CARD]);
+      await next(page);
+      await expectStep(page, 6, "Here's your plan");
+      // Yes, its name, its kind, the three boxes and Next (D811).
+      expect((await tapsSoFar(page)) - before).toBe(7);
+      const taps = (await tapsSoFar(page)) + 1;
+      await goToMyPlan(page);
+      test.info().annotations.push({ type: 'setup', description: `${taps} taps with a debt` });
+      expect(taps).toBe(MORGAN_TAPS_WITH_A_DEBT);
     });
 
     test('test 8: progress saved on each of the old 8 steps opens the matching new screen, with nothing lost', async ({
@@ -582,9 +660,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
         if (screen === null) {
           await expect(page.getByRole('button', { name: 'Carry on making my plan' })).toBeVisible();
           await page.getByRole('button', { name: 'Carry on making my plan' }).click();
-          await expectStep(page, 1, 'Your account');
+          await expectStep(page, 1, 'Your balance');
         } else {
-          await expectStep(page, screen, SCREEN_TITLES[screen - 1] ?? '');
+          await expectStep(page, screen, titleOf(screen));
         }
         await expectAddedOn(page, screen ?? 1);
         // Nothing lost: the plan is as it was.
@@ -639,23 +717,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
       page,
     }) => {
       await startSetup(page, '2026-11-04');
-      await fillAccount(lastForm(page, 'account'), {
-        name: 'Current account',
-        balance: '500',
-        warning: '20',
-      });
+      await fillBalance(page, { balance: '500' });
       await next(page);
-      const pay = lastForm(page, 'income');
-      await box(pay, 'Next payday').fill('2026-11-06');
-      await box(pay, 'How much comes in, after tax').fill('450');
-      await radio(page, 'No').check();
+      await fillPay(page, { date: '2026-11-06', amount: '450' });
       await next(page);
-      for (const [step, title] of [
-        [3, 'Home and bills'],
-        [4, 'Debts'],
-        [5, 'Spending money'],
-      ] as const) {
-        await expectStep(page, step, title);
+      for (const screen of [3, 4] as const) {
+        await expectStep(page, screen, titleOf(screen));
         await skip(page);
       }
       await expectStep(page, 6, "Here's your plan");
@@ -695,8 +762,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await addGoalOnPlan(page, { name: 'New phone', target: '300', move: '50' }, async (sheet) => {
         await box(sheet, 'Name of the savings account').fill('Savings');
       });
-      await page.getByRole('button', { name: 'Go to my plan' }).click();
-      await expect(page).toHaveURL(/\/app\/$/);
+      await goToMyPlan(page);
       await page
         .getByRole('navigation', { name: 'Main' })
         .getByRole('link', { name: 'More', exact: true })
@@ -706,14 +772,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await noAxeProblems(page);
     });
 
-    test('test 10: on a slow phone, a form added with "Add another" never takes the cursor from a box being typed in (D533)', async ({
+    test('test 10: on a slow phone, a debt added with "Add another debt" never takes the cursor from a box being typed in (D533)', async ({
       page,
     }) => {
       // The screen's next frame is held, as on a slow phone or a busy
-      // computer, until the test lets it through: "Add another" moves the
-      // cursor to the new form's name in that frame. GitHub's run found the
-      // cursor taken from "What you owe now" while it was being typed in,
-      // so the typing went into the debt's name.
+      // computer, until the test lets it through: "Add another debt" moves
+      // the cursor to the new form's name in that frame. GitHub's run found
+      // the cursor taken from "What you owe now" while it was being typed
+      // in, so the typing went into the debt's name.
       const holdFrames = () =>
         page.evaluate(() => {
           const held: FrameRequestCallback[] = [];
@@ -726,44 +792,360 @@ for (const colorScheme of ['light', 'dark'] as const) {
           for (const callback of held.splice(0)) callback(performance.now());
         });
 
-      await startSetup(page, '2026-11-04');
-      // Screen 1: "Add another account", then typing a balance before the frame comes.
-      await fillAccount(lastForm(page, 'account'), {
-        name: 'Current account',
-        balance: '500',
-        warning: '20',
-      });
+      await straightToDebts(page);
+      // Yes, then typing what's owed before the frame comes.
       await holdFrames();
-      await page.getByRole('button', { name: 'Add another account' }).click();
-      const savings = lastForm(page, 'account');
-      await box(savings, 'Type what your bank shows today').fill('100');
+      await page.getByRole('button', { name: 'Yes', exact: true }).click();
+      const first = page.getByTestId('debt-form').first();
+      await box(first, 'What you owe now').fill('600');
       await letFramesThrough();
-      await expect(box(savings, 'Type what your bank shows today')).toBeFocused();
-      await expect(box(savings, 'Type what your bank shows today')).toHaveValue('100');
-      await expect(box(savings, 'Name of the account')).not.toBeFocused();
-      await box(savings, 'Name of the account').fill('Savings');
-      await box(savings, 'Warn me when it goes under').fill('0');
+      await expect(box(first, 'What you owe now')).toBeFocused();
+      await expect(box(first, 'What you owe now')).toHaveValue('600');
+      await expect(box(first, 'Name')).toHaveValue('');
+      await box(first, 'Name').fill('Credit card');
+
+      // "Add another debt", then typing what's owed before the frame comes.
+      await page.getByRole('button', { name: 'Add another debt' }).click();
+      const second = page.getByTestId('debt-form').last();
+      await box(second, 'What you owe now').fill('453.77');
+      await letFramesThrough();
+      await expect(box(second, 'What you owe now')).toBeFocused();
+      await expect(box(second, 'What you owe now')).toHaveValue('453.77');
+      await expect(box(second, 'Name')).toHaveValue('');
+
+      // With nothing typed before the frame, the cursor still goes to the new form's name.
+      await page.getByRole('button', { name: 'Add another debt' }).click();
+      await letFramesThrough();
+      await expect(box(page.getByTestId('debt-form').last(), 'Name')).toBeFocused();
+    });
+
+    test('Debts (D798): the question has Yes and No and no Next, and No goes straight to the plan with no debt', async ({
+      page,
+    }) => {
+      await morganToDebts(page);
+      await expect(page.getByText('Part 2 of 3: Money out', { exact: true })).toBeVisible();
+      await expect(
+        page.getByText("Add anything you're paying off, to see the date each one is paid off.", {
+          exact: true,
+        }),
+      ).toBeVisible();
+      // A line in its card, not a headline (VOICE.md), naming the group of two buttons.
+      await expect(question(page)).toBeVisible();
+      await expect(question(page).getByRole('button')).toHaveText(['Yes', 'No']);
+      await expect(
+        page.getByRole('heading', { name: 'Do you owe on any cards or loans?' }),
+      ).toHaveCount(0);
+      // Nothing to go on with until it's answered, but Skip this step and Back as every screen.
+      await expect(page.getByRole('button', { name: 'Next', exact: true })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Skip this step', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Add another debt' })).toHaveCount(0);
+      await expect(
+        page.getByText(
+          'Interest, card limits and the rest are in the Debts tab, whenever you want them.',
+          { exact: true },
+        ),
+      ).toBeVisible();
+      await noAxeProblems(page);
+
+      // No moves on in one tap.
+      await page.getByRole('button', { name: 'No', exact: true }).click();
+      await expectStep(page, 6, "Here's your plan");
+      await expect(page.getByTestId('setup-first-debt')).toHaveCount(0);
+      const records = await ownRecords(page);
+      expect(records.debts ?? []).toEqual([]);
+      expect(records.series.filter((one) => one.type === 'debt')).toEqual([]);
+      expect((await ownSetup(page)).answers.noDebts).toBe(true);
+      await noAxeProblems(page);
+
+      // Back from the plan asks again: nothing was added.
+      await back(page);
+      await expectStep(page, 4, 'Debts');
+      await expect(question(page)).toBeVisible();
+    });
+
+    test('Debts (D798, D811): Yes asks its name, its kind and three boxes, and Morgan’s card is saved as a credit card in pounds, paid monthly, paid off on Sun 21 Nov 2027', async ({
+      page,
+    }) => {
+      await morganToDebts(page);
+      await page.getByRole('button', { name: 'Yes', exact: true }).click();
+      const form = page.getByTestId('debt-form');
+      await expect(form).toHaveCount(1);
+      // The cursor goes to its name, and the question has gone.
+      await expect(box(form, 'Name')).toBeFocused();
+      await expect(question(page)).toHaveCount(0);
+      await expect(form.getByRole('heading', { name: 'A debt' })).toBeVisible();
+      await expect(
+        form.getByText('For example Credit card or Car loan.', { exact: true }),
+      ).toBeVisible();
+      // Only its name, its kind, what's owed now, and what's paid each month and when (D798, D811).
+      await expect(form.getByRole('textbox')).toHaveCount(4);
+      await expect(form.getByRole('checkbox')).toHaveCount(0);
+      for (const label of ['Name', 'What you owe now', 'Paid each month', 'Next payment']) {
+        await expect(box(form, label)).toBeVisible();
+      }
+      // "What kind?" comes after the name, with its three choices and nothing chosen (D265).
+      await expect(kindGroup(form)).toBeVisible();
+      await expect(form.getByRole('radio')).toHaveCount(3);
+      for (const [index, choice] of KIND_CHOICES.entries()) {
+        await expect(kindGroup(form).getByRole('radio').nth(index)).toHaveAccessibleName(choice);
+        await expect(radio(kindGroup(form), choice)).not.toBeChecked();
+      }
+      const name = await box(form, 'Name').boundingBox();
+      const kind = await kindGroup(form).boundingBox();
+      const owed = await box(form, 'What you owe now').boundingBox();
+      expect(name !== null && kind !== null && owed !== null).toBe(true);
+      expect((name?.y ?? 0) < (kind?.y ?? 0) && (kind?.y ?? 0) < (owed?.y ?? 0)).toBe(true);
+      await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Add another debt' })).toBeVisible();
+      await noAxeProblems(page);
+      await box(form, 'Name').fill(MORGAN_CARD.name);
+      await radio(kindGroup(form), MORGAN_CARD.kind).check();
+      await box(form, 'What you owe now').fill(MORGAN_CARD.owed);
+      await box(form, 'Paid each month').fill(MORGAN_CARD.perMonth);
+      await box(form, 'Next payment').fill(MORGAN_CARD.date);
+      await expect(form.getByText('Mon 21 Dec', { exact: true })).toBeVisible();
+      await noAxeProblems(page);
       await next(page);
-      await expectStep(page, 2, "How you're paid");
-      await skip(page);
+
+      await expectStep(page, 6, "Here's your plan");
+      // £600 at £50 a month from Mon 21 Dec 2026: its 12th payment, kept on a Sunday (D804).
+      await expect(page.getByTestId('setup-first-debt')).toHaveText(
+        'First debt paid offCredit card, Sun 21 Nov 2027',
+      );
+      await noAxeProblems(page);
+
+      // Saved as a credit card in pounds (D811), with a payment on the 21st of every month, kept on that day.
+      const records = await ownRecords(page);
+      const current = records.accounts[0];
+      expect(records.debts).toHaveLength(1);
+      const debt = records.debts?.[0];
+      expect(debt).toMatchObject({
+        name: 'Credit card',
+        kind: 'credit-card',
+        currency: 'GBP',
+        balance: 60000,
+        balanceOn: MORGAN_TODAY,
+        startingBalance: 60000,
+      });
+      const payments = records.series.filter((one) => one.debtId === debt?.id);
+      expect(payments).toHaveLength(1);
+      expect(payments[0]).toMatchObject({
+        accountId: current?.id,
+        name: 'Credit card',
+        direction: 'out',
+        amount: 5000,
+        start: '2026-12-21',
+        schedule: { kind: 'monthly', every: 1, on: { kind: 'day', day: 21 } },
+        end: { kind: 'never' },
+        holidayRule: 'keep',
+        type: 'debt',
+        isEstimate: false,
+      });
+
+      // The Debts tab says the same, and its interest, limit and the rest are there to add.
+      await goToMyPlan(page);
+      await page.goto('/app/debts/');
+      const row = page.getByTestId('debt').filter({ hasText: 'Credit card' });
+      await expect(row).toContainText('£600.00');
+      await expect(row).toContainText('Paid off on Sun 21 Nov 2027');
+      await page.getByRole('link', { name: /^Credit card/ }).click();
+      await expect(page.getByTestId('left-now')).toContainText('£600.00');
+      await page.getByRole('button', { name: 'Change its details', exact: true }).click();
+      const sheet = page.getByRole('dialog', { name: 'Change this debt' });
+      await expect(
+        radio(sheet.getByRole('group', { name: 'What kind' }), 'Credit card'),
+      ).toBeChecked();
+      await noAxeProblems(page);
+    });
+
+    test('Debts (D804, D811): each mistake says what to type, and the first takes the cursor', async ({
+      page,
+    }) => {
+      await straightToDebts(page);
+      await page.getByRole('button', { name: 'Yes', exact: true }).click();
+      const form = page.getByTestId('debt-form');
+      const kindMistake = 'Choose what kind of debt it is.';
+      // Something typed, so it's checked: the rest is missing, its kind too.
+      await box(form, 'Paid each month').fill('50');
+      await next(page);
+      await expect(
+        form.getByText('Type a name, for example Credit card.', { exact: true }),
+      ).toBeVisible();
+      await expect(form.getByText(kindMistake, { exact: true })).toBeVisible();
+      await expect(
+        form.getByText('Type what you owe, for example 453.77.', { exact: true }),
+      ).toBeVisible();
+      await expect(form.getByText('Choose a date.', { exact: true })).toBeVisible();
+      await expect(box(form, 'Name')).toBeFocused();
+      await expect(box(form, 'Name')).toHaveAttribute('aria-invalid', 'true');
+      for (const choice of KIND_CHOICES) {
+        await expect(radio(kindGroup(form), choice)).toHaveAttribute('aria-invalid', 'true');
+      }
+      await noAxeProblems(page);
+      expect((await ownRecords(page)).debts ?? []).toEqual([]);
+
+      // Only its kind missing: the one mistake, read with each choice, and the cursor on the first.
+      await box(form, 'Name').fill('Credit card');
+      await box(form, 'What you owe now').fill('600');
+      await box(form, 'Next payment').fill('2026-12-21');
+      await next(page);
+      await expect(form.getByText(kindMistake, { exact: true })).toBeVisible();
+      await expect(
+        form.getByText('Type a name, for example Credit card.', { exact: true }),
+      ).toHaveCount(0);
+      await expect(radio(kindGroup(form), 'Credit card')).toBeFocused();
+      for (const choice of KIND_CHOICES) {
+        await expect(radio(kindGroup(form), choice)).toHaveAccessibleDescription(kindMistake);
+      }
+      await noAxeProblems(page);
+      expect((await ownRecords(page)).debts ?? []).toEqual([]);
+
+      // A date before today, and nothing paid each month.
+      await radio(kindGroup(form), 'Credit card').check();
+      await box(form, 'Paid each month').fill('');
+      await box(form, 'Next payment').fill('2026-12-01');
+      await next(page);
+      await expect(
+        form.getByText('Type what you pay each month, for example 50.', { exact: true }),
+      ).toBeVisible();
+      await expect(
+        form.getByText(
+          "Pick today or a later date. If it's already gone, update your balance instead.",
+          { exact: true },
+        ),
+      ).toBeVisible();
+      await expect(form.getByText(kindMistake, { exact: true })).toHaveCount(0);
+      await expect(radio(kindGroup(form), 'Credit card')).not.toHaveAttribute('aria-invalid');
+      await expect(box(form, 'Paid each month')).toBeFocused();
+      await noAxeProblems(page);
+      await box(form, 'Paid each month').fill('50');
+      await box(form, 'Next payment').fill('2026-12-21');
+      await next(page);
+      await expectStep(page, 6, "Here's your plan");
+      expect((await ownRecords(page)).debts?.map((one) => [one.name, one.kind])).toEqual([
+        ['Credit card', 'credit-card'],
+      ]);
+    });
+
+    test('Debts (D811): each kind is saved as that kind, so a card’s limit works from day one', async ({
+      page,
+    }) => {
+      await straightToDebts(page);
+      await fillDebts(page, [
+        MORGAN_CARD,
+        {
+          name: 'Klarna',
+          kind: 'Pay later, such as Klarna',
+          owed: '120',
+          perMonth: '40',
+          date: '2026-12-14',
+        },
+        {
+          name: 'Car loan',
+          kind: 'Loan or something else',
+          owed: '2400',
+          perMonth: '200',
+          date: '2026-12-28',
+        },
+      ]);
+      // Each card has its own choice: picking one leaves the others as they are.
+      const forms = page.getByTestId('debt-form');
+      await expect(forms).toHaveCount(3);
+      await expect(radio(kindGroup(forms.nth(0)), 'Credit card')).toBeChecked();
+      await expect(radio(kindGroup(forms.nth(1)), 'Pay later, such as Klarna')).toBeChecked();
+      await expect(radio(kindGroup(forms.nth(2)), 'Loan or something else')).toBeChecked();
+      await noAxeProblems(page);
+      await next(page);
+      await expectStep(page, 6, "Here's your plan");
+      // A pay-later choice is PrePenny's pay-later card kind (D811).
+      expect((await ownRecords(page)).debts?.map((one) => [one.name, one.kind])).toEqual([
+        ['Credit card', 'credit-card'],
+        ['Klarna', 'pay-later'],
+        ['Car loan', 'loan'],
+      ]);
+
+      // A card's limit, added on the Debts tab, shows what's used straight away.
+      await goToMyPlan(page);
+      await page.goto('/app/debts/');
+      await page.getByRole('link', { name: /^Credit card/ }).click();
+      await page.getByRole('button', { name: 'Change its details', exact: true }).click();
+      const sheet = page.getByRole('dialog', { name: 'Change this debt' });
+      await box(sheet, 'Limit, if it has one').fill('1200');
+      await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+      await expect(sheet).toBeHidden();
+      await expect(page.getByTestId('card-limit')).toContainText('£600.00 of £1,200.00 used');
+      await noAxeProblems(page);
+    });
+
+    test('Debts (D798): "Add another debt", "Remove this debt", and coming back lists each debt with Remove', async ({
+      page,
+    }) => {
+      await straightToDebts(page);
+      await fillDebts(page, [MORGAN_CARD]);
+      await page.getByRole('button', { name: 'Add another debt' }).click();
+      const second = page.getByTestId('debt-form').last();
+      await expect(page.getByTestId('debt-form')).toHaveCount(2);
+      await expect(box(second, 'Name')).toBeFocused();
+      await box(second, 'Name').fill('Car loan');
+      await noAxeProblems(page);
+      // Removing a form keeps nothing of it, and the cursor goes to "Add another debt".
+      await second.getByRole('button', { name: 'Remove this debt' }).click();
+      await expect(page.getByTestId('debt-form')).toHaveCount(1);
+      await expect(page.getByRole('button', { name: 'Add another debt' })).toBeFocused();
+      await next(page);
+      await expectStep(page, 6, "Here's your plan");
+      expect((await ownRecords(page)).debts?.map((one) => one.name)).toEqual(['Credit card']);
+
+      // Back on Debts: the card, with Remove, and no question.
+      await back(page);
+      await expectStep(page, 4, 'Debts');
+      const added = page.getByTestId('added').getByRole('listitem');
+      await expect(added).toHaveCount(1);
+      await expect(added.first()).toContainText(
+        'Credit card£600.00 owed. £50.00, monthly on the 21st, next Mon 21 Dec',
+      );
+      await expect(question(page)).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Add another debt' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeVisible();
+      await noAxeProblems(page);
+
+      // Back to Home and bills, skipped as before, and on again: still there.
+      await back(page);
       await expectStep(page, 3, 'Home and bills');
       await skip(page);
       await expectStep(page, 4, 'Debts');
+      await expect(added).toHaveCount(1);
 
-      // Screen 4: "Add a debt", then typing what's owed before the frame comes.
-      await holdFrames();
-      await page.getByRole('button', { name: 'Add a debt' }).click();
-      const debt = lastForm(page, 'debt');
-      await box(debt, 'What you owe now').fill('453.77');
-      await letFramesThrough();
-      await expect(box(debt, 'What you owe now')).toBeFocused();
-      await expect(box(debt, 'What you owe now')).toHaveValue('453.77');
-      await expect(box(debt, 'Name')).toHaveValue('');
+      // Remove takes the debt and its payment back, as one undo (D221), and the question is asked again.
+      await page.getByRole('button', { name: 'Remove Credit card' }).click();
+      await expect(page.getByTestId('added')).toHaveCount(0);
+      await expect(question(page)).toBeVisible();
+      const records = await ownRecords(page);
+      expect(records.debts ?? []).toEqual([]);
+      expect(records.series.filter((one) => one.type === 'debt')).toEqual([]);
+    });
 
-      // With nothing typed before the frame, the cursor still goes to the new form's name.
-      await page.getByRole('button', { name: 'Add a debt' }).click();
-      await letFramesThrough();
-      await expect(box(lastForm(page, 'debt'), 'Name')).toBeFocused();
+    test('Debts (D798): Skip this step goes on to the plan, and progress saved on Debts opens Debts again', async ({
+      page,
+      context,
+    }) => {
+      await straightToDebts(page);
+      await page.close();
+      const again = await context.newPage();
+      await again.emulateMedia({ colorScheme });
+      await openAgain(again, MORGAN_TODAY);
+      await expectStep(again, 4, 'Debts');
+      await expect(question(again)).toBeVisible();
+      await noAxeProblems(again);
+      await skip(again);
+      await expectStep(again, 6, "Here's your plan");
+      expect((await ownRecords(again)).debts ?? []).toEqual([]);
+      // Skipped, not answered: Back asks the question again.
+      expect((await ownSetup(again)).answers.noDebts).toBeUndefined();
+      await back(again);
+      await expectStep(again, 4, 'Debts');
+      await expect(question(again)).toBeVisible();
     });
   });
 }
@@ -789,7 +1171,7 @@ test('the welcome says what PrePenny is, how long setting it up takes, with Make
   ).toBeVisible();
   // Before setup starts (D356).
   await expect(
-    page.getByText('Set it up once, about 5 minutes. After that, just keep it up to date.', {
+    page.getByText('Set it up once, about 3 minutes. After that, just keep it up to date.', {
       exact: true,
     }),
   ).toBeVisible();
@@ -801,12 +1183,18 @@ test('the welcome says what PrePenny is, how long setting it up takes, with Make
 });
 
 /**
- * Every tap of Priya's whole setup, from Make my plan to Go to my plan (test
- * 7, D356). 67, with each box typed into counted once (D363). It was 79 when
- * each of her 12 date boxes counted twice: a browser can say a date box got
- * focus twice when it's filled, and the counter counted focus.
+ * Every tap of Morgan's whole setup with no debts, from Make my plan to Go
+ * to my plan (test 7, D803), counted as D363 does: Make my plan, the
+ * balance and Next; the payday, the amount and Next; rent's amount and
+ * date, each bill's tick, amount and date, and Next; No; Go to my plan.
  */
-const PRIYA_TAPS = 67;
+const MORGAN_TAPS = 23;
+
+/**
+ * The same with his credit card (test 7b, D803, D811): Yes, its name, its
+ * kind, the three boxes and Next, where No was one tap.
+ */
+const MORGAN_TAPS_WITH_A_DEBT = 29;
 
 interface StoredSetup {
   readonly layout?: number;

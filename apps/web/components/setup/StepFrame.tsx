@@ -28,6 +28,7 @@ export function StepFrame({
   onNext,
   onBack,
   nextLabel = t.next,
+  showNext = true,
   busy = false,
   problem = null,
   children,
@@ -41,6 +42,8 @@ export function StepFrame({
   readonly onNext: () => void;
   readonly onBack: () => void;
   readonly nextLabel?: string;
+  /** False while a screen's own buttons answer it, such as Debts' Yes and No (D798). */
+  readonly showNext?: boolean;
   readonly busy?: boolean;
   readonly problem?: string | null;
   readonly children: ReactNode;
@@ -90,9 +93,11 @@ export function StepFrame({
         {children}
         <Problem text={problem} />
         <div className={styles.buttons}>
-          <button type="submit" className={formStyles.main} aria-disabled={busy}>
-            {nextLabel}
-          </button>
+          {showNext ? (
+            <button type="submit" className={formStyles.main} aria-disabled={busy}>
+              {nextLabel}
+            </button>
+          ) : null}
           <button type="button" className={formStyles.outlined} onClick={onBack}>
             {t.back}
           </button>
