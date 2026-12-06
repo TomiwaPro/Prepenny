@@ -99,19 +99,19 @@ Since step 5b, the **Bank holidays** workflow never adds anything to another pul
 
 If a deletion can't be done, README.md part H has a query that removes test accounts by their addresses, and only those. A customer left in Stripe's test mode can be deleted there too: open it, then **Actions**, **Delete customer**. Test mode never takes real money.
 
-## Step 5b-2: simple setup and the payday card (30 minutes)
+## Step 5b-2: simple setup and the payday card (33 minutes)
 
 Part 1, on the pull request's preview, before it's merged: the preview link is on the pull request, in the comment that says the preview is ready. Use a private or incognito tab on your phone, so nothing is kept. Previews have signing in off, so there are no test accounts. The example person is made up: Morgan, a shift worker paid about £520 every Friday. Sections 5b-2-5 to 5b-2-7 are for the live app, once it's merged, and use one test account.
 
-### 5b-2-1. Setup in 5 screens (6 minutes)
+### 5b-2-1. Setup in 5 screens (7 minutes)
 
-1. Open the preview link. The welcome says "Set it up once, about 2 minutes." Tap **Make my plan**.
+1. Open the preview link. The welcome says "Set it up once, about 3 minutes." Tap **Make my plan**.
 2. **Your balance** asks only what your bank shows today, and "It's overdrawn, below £0.00". Tick it: "Overdraft limit, if you have one" appears; untick it. Type 86.40 and tap **Next**.
 3. **Your pay** asks how often (leave **Every week**), the next payday (Friday's date) and "About how much comes in, after tax": type 520. Tap **Next**.
 4. **Home and bills**: choose **Rent**, type 650 and the 1st of next month. Tick **Phone**: it asks only Amount, Next payment, How often and How many months apart. Type 18 and a date this week, and tap **Next**.
-5. **Debts**, still "Part 2 of 3: Money out", asks "Do you owe on any cards or loans?" with **Yes** and **No**, and no **Next** yet. Tap **Yes**: a card, "A debt", asks only Name, What you owe now, Paid each month and Next payment. Type Credit card, 600, 50 and a date next week, and tap **Next**.
+5. **Debts**, still "Part 2 of 3: Money out", asks "Do you owe on any cards or loans?" with **Yes** and **No**, and no **Next** yet. Tap **Yes**: a card, "A debt", asks only Name; "What kind?", with **Credit card**, **Pay later, such as Klarna** and **Loan or something else**, none chosen; What you owe now; Paid each month; and Next payment. Type Credit card, 600, 50 and a date next week, and tap **Next**: it stays on Debts, with "Choose what kind of debt it is." under What kind?. Choose **Credit card** and tap **Next**.
 6. **Here's your plan**, "Part 3 of 3: Your plan", says "First debt paid off" and "Credit card", with the date of its 12th payment: 11 months after the one you typed. Tap **Go to my plan**. On Home, under the balance, Left to spend says "After what's due, keeping at least £20."
-7. Tap **Debts**: Credit card, £600.00, "Paid off on" the same date. Tap it, then **Change its details**: it's a loan. Choose **Credit card** under **What kind** to see its interest rate, statement day and limit, then close it without saving.
+7. Tap **Debts**: Credit card, £600.00, "Paid off on" the same date. Tap it, then **Change its details**: **Credit card** is already chosen under **What kind**. Type 1200 in **Limit, if it has one** and tap **Save**: the debt says "£600.00 of £1,200.00 used".
 
 ### 5b-2-1b. Setup with no debts (2 minutes)
 
@@ -141,7 +141,7 @@ Close the private tab: nothing is kept, and your own plan on the live app was ne
 
 After it's merged. On device A, in a private or incognito tab, so your own plan stays as it is. Today is the payday in this section, so the card shows straight away.
 
-1. Open https://prepenny.co.uk/. The welcome says "Set it up once, about 2 minutes." Tap **Make my plan**.
+1. Open https://prepenny.co.uk/. The welcome says "Set it up once, about 3 minutes." Tap **Make my plan**.
 2. **Your balance**: type 86.40 and tap **Next**.
 3. **Your pay**: leave **Every week**, pick today's date for the next payday, type 520, and tap **Next**.
 4. **Home and bills**: tick **Phone**, type 18 and a date in the next 6 days, and tap **Next**.
