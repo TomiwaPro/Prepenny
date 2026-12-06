@@ -956,7 +956,7 @@ The app has four places in the bottom navigation: **Home, Coming up, Debts, More
 
 ### 4.2 First-time setup
 
-4 screens in 3 parts since step 5b-2 (D784, D790, D791), after 6 since the shorter setup (D356) and step 2e's 8 steps. Every screen can be skipped and changed later (brief 4.1), except the first, the balance (D163), and the last, which has nothing to skip. Sketches are in 4.6. Built in step 2e (D220 to D229), made shorter in D356 and again in step 5b-2. The screen numbers 4 and 5 are no longer used, so progress saved before still opens the right screen (`lib/setup-progress.ts`).
+5 screens in 3 parts since step 5b-2 (D784, D790, D791, D798), after 6 since the shorter setup (D356) and step 2e's 8 steps. Every screen can be skipped and changed later (brief 4.1), except the first, the balance (D163), and the last, which has nothing to skip. Sketches are in 4.6. Built in step 2e (D220 to D229), made shorter in D356 and again in step 5b-2. Screen number 5 is no longer used, so progress saved before still opens the right screen (`lib/setup-progress.ts`).
 
 | Screen | Brief | Who needs it most |
 | --- | --- | --- |
@@ -966,9 +966,10 @@ The app has four places in the bottom navigation: **Home, Coming up, Debts, More
 | 2. Your pay: how often, the next payday and about how much, saved as an estimate (D784). A pattern, overtime, money set aside and more incomes are in More, Your pay (D789) | 4.1, 4.3 | Everyone |
 | **Part 2 of 3: Money out** | | |
 | 3. Home and bills: rent or mortgage at the top, then the bills checklist with UK defaults, on one screen, asking only the amount, the next payment and how often (D791) | 4.1 | Sam, Ali (rent each term), Jess and Tom; everyone for bills, Priya's yearly bills, Dee's council tax |
-| Debts and spending money: no longer in setup (D790), added on the Debts tab and in More, Budgets | 4.1, 4.5, 4.6 | Sam, Kofi, Ali |
+| 4. Debts: "Do you owe on any cards or loans?" with Yes and No. No moves on in one tap; Yes asks each debt's name, what's owed now, and what's paid each month and when, with "Add another debt". Each is saved as a loan, its interest, limit and the rest in the Debts tab (D798, D804) | 4.1, 4.6 | Sam, Kofi, Ali |
+| Spending money: no longer in setup (D790), added in More, Budgets | 4.1, 4.5 | Sam |
 | **Part 3 of 3: Your plan** | | |
-| 6, the fourth screen. Here's your plan, ending "From now on: update your balance when you check your bank, and tick payments as they go out.", with "Saving for something? Add a goal", which opens the savings goal sheet | 4.1, 4.7 | Everyone; Priya, Jess and Tom for savings |
+| 6, the fifth screen. Here's your plan, ending "From now on: update your balance when you check your bank, and tick payments as they go out.", with "Saving for something? Add a goal", which opens the savings goal sheet | 4.1, 4.7 | Everyone; Priya, Jess and Tom for savings |
 
 ### 4.3 Main screens
 

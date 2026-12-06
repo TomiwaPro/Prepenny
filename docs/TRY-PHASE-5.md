@@ -103,13 +103,21 @@ If a deletion can't be done, README.md part H has a query that removes test acco
 
 Part 1, on the pull request's preview, before it's merged: the preview link is on the pull request, in the comment that says the preview is ready. Use a private or incognito tab on your phone, so nothing is kept. Previews have signing in off, so there are no test accounts. The example person is made up: Morgan, a shift worker paid about £520 every Friday. Part 2 adds the same checks for the live app.
 
-### 5b-2-1. Setup in 4 screens (5 minutes)
+### 5b-2-1. Setup in 5 screens (6 minutes)
 
 1. Open the preview link. The welcome says "Set it up once, about 2 minutes." Tap **Make my plan**.
 2. **Your balance** asks only what your bank shows today, and "It's overdrawn, below £0.00". Tick it: "Overdraft limit, if you have one" appears; untick it. Type 86.40 and tap **Next**.
 3. **Your pay** asks how often (leave **Every week**), the next payday (Friday's date) and "About how much comes in, after tax": type 520. Tap **Next**.
 4. **Home and bills**: choose **Rent**, type 650 and the 1st of next month. Tick **Phone**: it asks only Amount, Next payment, How often and How many months apart. Type 18 and a date this week, and tap **Next**.
-5. **Here's your plan**, "Part 3 of 3: Your plan". Tap **Go to my plan**. On Home, under the balance, Left to spend says "After what's due, keeping at least £20."
+5. **Debts**, still "Part 2 of 3: Money out", asks "Do you owe on any cards or loans?" with **Yes** and **No**, and no **Next** yet. Tap **Yes**: a card, "A debt", asks only Name, What you owe now, Paid each month and Next payment. Type Credit card, 600, 50 and a date next week, and tap **Next**.
+6. **Here's your plan**, "Part 3 of 3: Your plan", says "First debt paid off" and "Credit card", with the date of its 12th payment: 11 months after the one you typed. Tap **Go to my plan**. On Home, under the balance, Left to spend says "After what's due, keeping at least £20."
+7. Tap **Debts**: Credit card, £600.00, "Paid off on" the same date. Tap it, then **Change its details**: it's a loan. Choose **Credit card** under **What kind** to see its interest rate, statement day and limit, then close it without saving.
+
+### 5b-2-1b. Setup with no debts (2 minutes)
+
+1. Close the private tab, open a new one, and open the preview link again. Tap **Make my plan**, type 86.40 and tap **Next**.
+2. Tap **Skip this step** on Your pay, and again on Home and bills.
+3. On **Debts**, tap **No**: Here's your plan opens straight away.
 
 ### 5b-2-2. More, Your pay (4 minutes)
 

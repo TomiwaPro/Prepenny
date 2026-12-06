@@ -2,15 +2,15 @@
 
 A short script for watching three people who have never seen PrePenny set it up on their own phone, without help. Brief Part 10 counts PrePenny as done only when three people manage it in under 5 minutes. It takes about 20 minutes a person.
 
-Setup is 4 screens in 3 parts (D356, and D790 from step 5b-2). The top of each screen says which part it's in, such as "Part 2 of 3: Money out":
+Setup is 5 screens in 3 parts (D356, and D790 and D798 from step 5b-2). The top of each screen says which part it's in, such as "Part 2 of 3: Money out":
 
 | Part | Screens |
 | --- | --- |
 | Part 1 of 3: Money in | 1. Your balance. 2. Your pay. |
-| Part 2 of 3: Money out | 3. Home and bills. |
-| Part 3 of 3: Your plan | 4. Here's your plan, with "Saving for something? Add a goal". |
+| Part 2 of 3: Money out | 3. Home and bills. 4. Debts, which asks "Do you owe on any cards or loans?". |
+| Part 3 of 3: Your plan | 5. Here's your plan, with "Saving for something? Add a goal". |
 
-Debts and spending money aren't in setup: they're added later, on the Debts tab and in More, Budgets.
+Spending money isn't in setup: it's added later, in More, Budgets.
 
 ## Before you start
 
