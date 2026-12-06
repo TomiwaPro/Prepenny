@@ -28,7 +28,7 @@ function linksIn(article: Article): Extract<Inline, { kind: 'link' }>[] {
 }
 
 describe('The help articles', () => {
-  it("are the brief's topics, with Help when money is tight, and billing since step 5b", () => {
+  it("are the brief's topics, with Help when money is tight, billing since step 5b, and payday and Your pay since step 5b-2", () => {
     expect(articles.map((one) => one.slug)).toEqual([
       'getting-started',
       'how-the-balance-works',
@@ -41,6 +41,8 @@ describe('The help articles', () => {
       'deleting-your-data',
       MONEY_TIGHT_SLUG,
       'billing',
+      'on-payday',
+      'your-pay',
     ]);
   });
 
