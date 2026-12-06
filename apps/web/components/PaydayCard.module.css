@@ -47,6 +47,12 @@
   font-weight: 600;
 }
 
+/* "Change" on the right, its words lined up with the card's edge, on a small phone too. */
+.change {
+  margin-left: auto;
+  margin-right: calc(-1 * var(--space-4));
+}
+
 .section {
   display: flex;
   flex-direction: column;
@@ -79,7 +85,10 @@
   color: var(--ink-muted);
 }
 
-/* (b) Each payment due: its name and day, its amount, and Mark paid or Paid. */
+/*
+ * (b) Each payment due: its name and amount on one line, as on every row,
+ * then its day with Mark paid or Paid beside it.
+ */
 .dueList {
   margin: 0;
   padding: 0;
@@ -90,13 +99,12 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
-    "text amount"
-    "text action"
+    "name amount"
+    "when action"
     "problem problem";
   column-gap: var(--space-3);
-  row-gap: var(--space-1);
   align-items: center;
-  padding: var(--space-2) 0;
+  padding: var(--space-3) 0 var(--space-2);
   border-top: 1px solid var(--divider);
 }
 
@@ -104,18 +112,16 @@
   border-top: 0;
 }
 
-.dueText {
-  grid-area: text;
-  min-width: 0;
-}
-
 .dueName {
+  grid-area: name;
+  min-width: 0;
   font-size: var(--size-name);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .dueWhen {
+  grid-area: when;
   font-size: var(--size-second);
   color: var(--ink-muted);
 }

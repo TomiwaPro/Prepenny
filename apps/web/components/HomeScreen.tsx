@@ -161,8 +161,14 @@ function Figures({
       <HolidayNote today={home.today} />
       {/* Adding PrePenny to the home screen, once, on the second day (D546), in the same place. */}
       <InstallSuggestion today={home.today} />
-      {/* On payday the payday card says what this pay has to cover (step 5b-2). */}
-      {cover === null || home.payday !== null ? null : (
+      {/*
+        On payday the payday card says what this pay has to cover, and with
+        nothing going out or coming in before payday there's nothing to say,
+        as on the day a plan is made mid-week (step 5b-2).
+      */}
+      {cover === null ||
+      home.payday !== null ||
+      (cover.goingOut === 0 && cover.comingIn === 0 && cover.payToday === null) ? null : (
         <TotalsCard
           testId="this-pay"
           heading={t.thisPayHasToCover}

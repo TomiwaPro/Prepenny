@@ -94,7 +94,7 @@ function PayIn({ payday }: { readonly payday: PaydayView }) {
         {only === undefined || limited ? null : (
           <button
             type="button"
-            className={formStyles.quiet}
+            className={`${formStyles.quiet} ${styles.change}`}
             aria-label={t.changeCameIn}
             onClick={() => {
               setText(amountForTyping(only.amount));
@@ -169,11 +169,9 @@ function DueRow({ row, today }: { readonly row: RowView; readonly today: string 
   }
   return (
     <li className={styles.due} data-testid="payday-due">
-      <div className={styles.dueText}>
-        <p className={styles.dueName}>{row.name}</p>
-        <p className={styles.dueWhen}>{formatDay(row.paymentDate, today)}</p>
-      </div>
+      <p className={styles.dueName}>{row.name}</p>
       <p className={`${styles.dueAmount} num`}>{formatMoney(-row.change)}</p>
+      <p className={styles.dueWhen}>{formatDay(row.paymentDate, today)}</p>
       <div className={styles.dueAction}>
         {row.ticked ? (
           <p className={styles.paid}>{t.paid}</p>

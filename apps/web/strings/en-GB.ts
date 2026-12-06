@@ -603,7 +603,7 @@ export const strings = {
       dueBefore: (date: string) => `Due before ${date}`,
       nothingDue: (date: string) => `Nothing else is due before ${date}.`,
       markPaid: 'Mark paid',
-      markPaidFor: (name: string) => `Mark ${name} as paid`,
+      markPaidFor: (name: string) => `Mark paid: ${name}`,
       paid: 'Paid',
       afterDue: (warning: string) => `After what's due, keeping at least ${warning}.`,
       underEvenSpendingNothing: (warning: string, date: string) =>
