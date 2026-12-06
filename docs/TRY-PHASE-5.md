@@ -98,3 +98,33 @@ Since step 5b, the **Bank holidays** workflow never adds anything to another pul
 4. Close both private windows: nothing is kept.
 
 If a deletion can't be done, README.md part H has a query that removes test accounts by their addresses, and only those. A customer left in Stripe's test mode can be deleted there too: open it, then **Actions**, **Delete customer**. Test mode never takes real money.
+
+## Step 5b-2: simple setup and the payday card (15 minutes)
+
+Part 1, on the pull request's preview, before it's merged: the preview link is on the pull request, in the comment that says the preview is ready. Use a private or incognito tab on your phone, so nothing is kept. Previews have signing in off, so there are no test accounts. The example person is made up: Morgan, a shift worker paid about £520 every Friday. Part 2 adds the same checks for the live app.
+
+### 5b-2-1. Setup in 4 screens (5 minutes)
+
+1. Open the preview link. The welcome says "Set it up once, about 2 minutes." Tap **Make my plan**.
+2. **Your balance** asks only what your bank shows today, and "It's overdrawn, below £0.00". Tick it: "Overdraft limit, if you have one" appears; untick it. Type 86.40 and tap **Next**.
+3. **Your pay** asks how often (leave **Every week**), the next payday (Friday's date) and "About how much comes in, after tax": type 520. Tap **Next**.
+4. **Home and bills**: choose **Rent**, type 650 and the 1st of next month. Tick **Phone**: it asks only Amount, Next payment, How often and How many months apart. Type 18 and a date this week, and tap **Next**.
+5. **Here's your plan**, "Part 3 of 3: Your plan". Tap **Go to my plan**. On Home, under the balance, Left to spend says "After what's due, keeping at least £20."
+
+### 5b-2-2. More, Your pay (4 minutes)
+
+1. Tap **More**, then **Your pay**. It says "About £520.00, every Friday, next" and Friday's date.
+2. Tap **My pay changes in a pattern**. Type 452 and 469, tap **Add a payday** twice, then 592 and 618, and tap **Save the pattern**. The card now says "About £452.00" and "It changes in a pattern."
+3. Tap **Coming up**: the next four Fridays show £452.00, £469.00, £592.00 and £618.00, then £452.00 again. Around Christmas and New Year, payday moves to the Thursday before.
+
+### 5b-2-3. The payday card (5 minutes)
+
+1. Close the private tab, open a new one, and open the preview link again. Tap **Look at a payday example**. It's Fri 11 Dec 2026, Morgan's payday.
+2. Home starts with "It's payday" and "What came in, what's due before Fri 18 Dec, and what's left." The box has £520.00; "Due before Fri 18 Dec" is £249.00: Phone £18.00, Council tax £131.00, Energy £72.00 and Broadband £28.00; "Left to spend until Fri 18 Dec" is £345.60.
+3. Change the box to 548.20 and tap **Save what came in**. It says "£548.20 came in today." with **Change**, Left to spend is £373.80, and the balance card says about £642.80.
+4. Tap **Mark paid** next to Phone: it says "Paid", and "Phone marked as paid." with **Undo**. Left to spend stays £373.80, and the balance card says about £624.80.
+5. Tap **Undo**: Phone has **Mark paid** again.
+
+### 5b-2-4. Clean up (1 minute)
+
+Close the private tab: nothing is kept, and your own plan on the live app was never touched.
