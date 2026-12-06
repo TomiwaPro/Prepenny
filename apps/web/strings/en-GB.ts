@@ -2050,7 +2050,7 @@ export const strings = {
     jobLine: 'Tax code, pension and overtime',
     /** Since step 5b-2: what setup no longer asks about pay. */
     yourPay: 'Your pay',
-    yourPayLine: 'A pay pattern, overtime and other money coming in',
+    yourPayLine: 'Pay pattern, overtime and other income',
     colours: 'Colours',
     matchPhone: 'Match this phone',
     light: 'Light',

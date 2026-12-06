@@ -10067,3 +10067,11 @@ Decided in this step, 6 Dec 2026, found by the full end-to-end run.
 On payday Home shows Left to spend on the payday card, not on the balance card (D785), so tests that read Home's Left to spend on one of the example's paydays found nothing. The payday card's figure now has the same hidden test name, `left-to-spend`, as the balance card's: there's only ever one on Home. Nothing a person sees changes. Brief 8.4 test 5 reads its payday figures, £603.06 came in and £600.00 due before Fri 6 Nov, from the payday card too, as "This pay has to cover" isn't shown on payday (D797).
 
 Why: the tests check the figure Home shows, wherever Home shows it, with every expected amount unchanged.
+
+### D809. Your pay's line on More is shorter: "Pay pattern, overtime and other income"
+
+Decided in this step, 6 Dec 2026, found by the full end-to-end run. This replaces the line in D789.
+
+Each row on More has one short line of at most 40 letters (D628). Your pay's, "A pay pattern, overtime and other money coming in", had 51, so it's now "Pay pattern, overtime and other income", 38.
+
+Why: on a 320px phone a long line wraps to two, and More is a list to scan.
