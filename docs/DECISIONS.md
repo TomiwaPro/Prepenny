@@ -10039,3 +10039,14 @@ Decided in step 5c, 6 Dec 2026.
 Test: `apps/web/e2e/founders-referrals.spec.ts` test 3.
 
 Why: a link that works on the phone it's opened on, without sending anyone's code to the site.
+
+### D800. The speed test times the offline helper against the frame that draws Home's figures
+
+Decided in step 5c, 6 Dec 2026, from GitHub's checks. Adds to D722.
+
+- **What was found.** On GitHub, the speed test said the offline helper's first download started at 3,782 thousandths of a second, before Home's figures at 3,794. The figures' time was when the test saw them, and opening a page in the test also waits for the page's load, which can come after the figures are drawn; checking the text takes a moment too. On this computer, with the page noting each moment on the same clock, the order was the same in every run: the figures worked out, drawn 30 to 60 thousandths later, the helper put on the phone after that, and its first download 0.3 to 0.8 seconds later. In one run the old check failed here too: figures drawn at 3,435, the helper's first download at 3,477, the test seeing the figures at 3,478.
+- **Now** the page notes the frame that first draws Home's figures, and the test checks that the helper's first download starts after it, as D722 says. The test's own time for the figures, which the 5-second aim uses, is unchanged, and the report shows both.
+
+Test: `apps/web/e2e/speed.spec.ts`.
+
+Why: the check is about the app, so it measures what the phone shows, not when the test gets round to looking.
