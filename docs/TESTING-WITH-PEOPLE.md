@@ -40,7 +40,7 @@ Then give them the link.
 
 ## What to time
 
-- **Start** when they tap **Make my plan** on the first screen. The welcome above it says "Set it up once, about 2 minutes": note whether they read it.
+- **Start** when they tap **Make my plan** on the first screen. The welcome above it says "Set it up once, about 3 minutes": note whether they read it.
 - **Stop** when they reach **Here's your plan** (Part 3 of 3: Your plan) and tap **Go to my plan**.
 - **Under 5 minutes is a pass.** Write the time down to the second, even if it's over.
 - **A savings goal is optional.** If they tap **Add a goal** on Here's your plan, keep the clock running: it's part of their setup. Note whether they added one.
@@ -95,7 +95,7 @@ Copy this for each person.
 | How they're paid | Weekly, monthly, or other |
 | Phone and browser | For example, Android, Chrome |
 | Setup time | Minutes and seconds, and whether they finished |
-| Read the "about 2 minutes" line | Yes or no |
+| Read the "about 3 minutes" line | Yes or no |
 | Screens skipped | Which screens, and whether they meant to |
 | Added a savings goal | Yes or no |
 | Where they got stuck | The screen's name and what happened |

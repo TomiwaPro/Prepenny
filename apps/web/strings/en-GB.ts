@@ -26,8 +26,8 @@ export const strings = {
     lookAtPayday: 'Look at a payday example',
     /** The welcome's buttons (step 2e). */
     makeMyPlan: 'Make my plan',
-    /** Said before setup starts (D356). */
-    once: 'Set it up once, about 2 minutes. After that, just keep it up to date.',
+    /** Said before setup starts (D356, D810). */
+    once: 'Set it up once, about 3 minutes. After that, just keep it up to date.',
     carryOn: 'Carry on making my plan',
     goToMyPlan: 'Go to my plan',
     loading: 'Getting PrePenny ready.',

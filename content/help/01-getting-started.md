@@ -1,6 +1,6 @@
 # Your plan starts from what your bank shows today
 
-PrePenny works forward from what your banking app shows now, and every payment coming up. Setting it up takes about 2 minutes.
+PrePenny works forward from what your banking app shows now, and every payment coming up. Setting it up takes about 3 minutes.
 
 ## Making your plan
 

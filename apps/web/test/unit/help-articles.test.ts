@@ -111,8 +111,8 @@ describe('The help articles', () => {
     const has = (slug: string, words: string) =>
       expect(textsOf(bySlug(slug)).join(' '), slug).toContain(words);
     // Each figure, beside the words or constant in the app that it comes from.
-    expect(strings.welcome.once).toContain('about 2 minutes');
-    has('getting-started', 'about 2 minutes');
+    expect(strings.welcome.once).toContain('about 3 minutes');
+    has('getting-started', 'about 3 minutes');
     expect(strings.setup.partOf(3, 3, strings.setup.parts['your-plan'])).toBe(
       'Part 3 of 3: Your plan',
     );
