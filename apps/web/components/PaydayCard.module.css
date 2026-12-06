@@ -1,0 +1,172 @@
+/*
+ * "It's payday", first on Home on a payday (step 5b-2): a card like any
+ * other, its heading in 17 / 700 with one plain sentence under it, then what
+ * came in, what's due before the next payday and Left to spend, each ruled
+ * off by a row divider. Its buttons are outlined: Home keeps its one navy
+ * button, Update balance (DESIGN.md).
+ */
+
+.card {
+  container-type: inline-size;
+  background: var(--card);
+  border-radius: var(--radius-card);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.heading {
+  font-size: var(--size-heading);
+  font-weight: 700;
+}
+
+.intro {
+  margin-top: calc(-1 * var(--space-2));
+  font-size: var(--size-second);
+  color: var(--ink-muted);
+}
+
+/* (a) What came in: the box and its button, one under the other. */
+.payIn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.came {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-3);
+}
+
+.cameLine {
+  font-size: var(--size-name);
+  font-weight: 600;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--divider);
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  column-gap: var(--space-3);
+}
+
+.subheading {
+  font-size: var(--size-name);
+  font-weight: 600;
+}
+
+.total {
+  margin-left: auto;
+  font-size: var(--size-name);
+  font-weight: 600;
+}
+
+.none {
+  font-size: var(--size-second);
+  color: var(--ink-muted);
+}
+
+/* (b) Each payment due: its name and day, its amount, and Mark paid or Paid. */
+.dueList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.due {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "text amount"
+    "text action"
+    "problem problem";
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  align-items: center;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--divider);
+}
+
+.due:first-child {
+  border-top: 0;
+}
+
+.dueText {
+  grid-area: text;
+  min-width: 0;
+}
+
+.dueName {
+  font-size: var(--size-name);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.dueWhen {
+  font-size: var(--size-second);
+  color: var(--ink-muted);
+}
+
+.dueAmount {
+  grid-area: amount;
+  justify-self: end;
+  font-size: var(--size-name);
+  font-weight: 600;
+}
+
+.dueAction {
+  grid-area: action;
+  justify-self: end;
+}
+
+.dueProblem {
+  grid-area: problem;
+}
+
+/* 44px to tap, a little lower than a full button so each row stays short. */
+.markPaid {
+  min-height: var(--tap);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--size-second);
+}
+
+.paid {
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  font-size: var(--size-second);
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+/* (c) Left to spend until the next payday: the key figure size, as the lowest point. */
+.leftLabel {
+  font-size: var(--size-second);
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.leftFigure {
+  font-size: min(var(--size-key-figure), calc(100cqi / 4));
+  line-height: 1.2;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.leftLine {
+  font-size: var(--size-second);
+  color: var(--ink-muted);
+}

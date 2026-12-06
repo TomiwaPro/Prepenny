@@ -26,6 +26,7 @@ describe('Home for Sam’s example plan', () => {
   it('has £30.00 left to spend until Fri 30 Oct, and no more than £22.54 to keep £20 (D3)', () => {
     expect(home.leftToSpend).toEqual({
       amount: 3000,
+      basis: 'spending-money',
       runsTo: 'payday',
       until: '2026-10-30',
       lastDay: '2026-10-29',

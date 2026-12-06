@@ -10,6 +10,7 @@ import {
   type Pence,
   type Plan,
   type PlanRecords,
+  workOutPayday,
   workOutPayments,
 } from '@prepenny/engine';
 import { holidaysOf } from './holidays.ts';
@@ -51,6 +52,11 @@ export interface HomeView {
     readonly lastDay: string;
     readonly line: LeftToSpendLine | null;
     readonly payLater: readonly { readonly left: Pence; readonly until: string }[];
+    /**
+     * "after-due" with no spending money on the account: the most that can
+     * be spent after everything due, keeping the warning level (step 5b-2).
+     */
+    readonly basis: 'spending-money' | 'after-due';
   } | null;
   readonly mainPayEnded: boolean;
   readonly lowest: LowestView;
@@ -70,6 +76,12 @@ export interface HomeView {
      */
     readonly payToday: { readonly amount: Pence; readonly ticked: boolean } | null;
   } | null;
+  /**
+   * On payday, the "It's payday" card first on Home (step 5b-2): what came
+   * in, what's due before the next payday with one tap to mark each paid,
+   * and Left to spend until then. Null on any other day.
+   */
+  readonly payday: PaydayView | null;
   /** The next three rows from today on that aren't ticked (D168, D179). */
   readonly nextDue: readonly RowView[];
   /**
@@ -83,6 +95,30 @@ export interface HomeView {
    * plan as every figure above them, so they never disagree.
    */
   readonly charts: HomeCharts;
+}
+
+/** The "It's payday" card (step 5b-2), worked out by the engine's workOutPayday. */
+export interface PaydayView {
+  /** The main pay landing in Home's account today: usually one payment. */
+  readonly pay: readonly {
+    readonly seriesId: string;
+    readonly originalDate: string;
+    readonly name: string;
+    /** What the plan has for it: the usual amount, or what was typed in for today. */
+    readonly amount: Pence;
+    readonly isEstimate: boolean;
+    readonly ticked: boolean;
+  }[];
+  readonly cameIn: Pence;
+  readonly payTicked: boolean;
+  /** The next main payday, or the 1st of next month when the pay has stopped (D144). */
+  readonly until: string;
+  readonly runsTo: 'payday' | 'month-end';
+  readonly lastDay: string;
+  /** What goes out from today to `lastDay`, ticked or not: not spending money (D3). */
+  readonly due: readonly RowView[];
+  readonly dueTotal: Pence;
+  readonly stillToPay: Pence;
 }
 
 /** Lowest point ahead, with its warning (brief 5.5, D8, D82). */
@@ -159,6 +195,7 @@ function leftToSpendOf(account: AccountPlan): HomeView['leftToSpend'] {
     lastDay: left.lastDay,
     line,
     payLater: left.payLater.map((one) => ({ left: one.left, until: one.until })),
+    basis: left.basis,
   };
 }
 
@@ -231,6 +268,35 @@ function coverOf(records: PlanRecords, plan: Plan, accountId: string): HomeView[
   return { goingOut, comingIn, by: first.to, payToday: pay };
 }
 
+/** The payday card's figures (step 5b-2), from the same plan as everything else on Home. */
+function paydayOf(
+  records: PlanRecords,
+  plan: Plan,
+  accountId: string,
+  makeRow: ReturnType<typeof rowMaker>,
+): PaydayView | null {
+  const input = {
+    ...records,
+    mainPayFamilyId: settingsOf(records).mainPayFamilyId,
+    holidays: holidaysOf(records),
+    today: plan.today,
+    to: plan.to,
+  };
+  const payday = workOutPayday(input, plan, accountId);
+  if (payday === null) return null;
+  return {
+    pay: payday.pay,
+    cameIn: payday.cameIn,
+    payTicked: payday.payTicked,
+    until: payday.until,
+    runsTo: payday.leftToSpend?.runsTo ?? 'payday',
+    lastDay: payday.lastDay,
+    due: payday.due.map((row) => makeRow(row, null)),
+    dueTotal: payday.dueTotal,
+    stillToPay: payday.stillToPay,
+  };
+}
+
 /** Everything Home shows, from the stored records and today. */
 export function workOutHome(records: PlanRecords, today: string): HomeView {
   const plan = workOutHomePlan(records, today);
@@ -255,6 +321,7 @@ export function workOutHome(records: PlanRecords, today: string): HomeView {
     mainPayEnded: plan.mainPayEnded,
     lowest: lowestOf(account, plan.mainPay === 'none' ? [] : plan.mainPaydays),
     cover: coverOf(records, plan, accountId),
+    payday: paydayOf(records, plan, accountId, makeRow),
     nextDue: account.rows
       .filter((row) => !row.atStart && !row.ticked && row.date >= today)
       .slice(0, 3)
