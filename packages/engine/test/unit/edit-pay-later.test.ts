@@ -10,6 +10,7 @@ import {
   EngineInputError,
   editPlan,
   formatPounds,
+  type PlanInput,
   workOutPayments,
   workOutPlan,
 } from '../../src/index.ts';
@@ -125,7 +126,7 @@ describe('"My pay changes in a pattern", added after setup (step 5b-2)', () => {
 });
 
 describe('"Put part of it aside", added after setup (step 5b-2, D64, D113)', () => {
-  const withSavings = (): EditInput =>
+  const withSavings = (): PlanInput =>
     morganPlan({
       accounts: [account('current'), account('savings', { kind: 'savings', warningLevel: 0 })],
       balanceUpdates: [morganCheck, balanceUpdate('savings', '0.00', '2026-12-10')],
