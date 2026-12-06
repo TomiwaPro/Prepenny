@@ -430,7 +430,13 @@ test("database.yml puts the billing function online, then Stripe's test keys and
     /select app\.use_stripe\(\$1, \$2\) as stripe", parameters: \[\$key, \$secret\]/,
   );
   assert.match(keys, /node scripts\/stripe-prices\.ts/);
-  assert.match(keys, /select app\.set_prices\(\$1::jsonb, \$2\)/);
+  // Step 5c (D789): the founders' portal settings too.
+  assert.match(
+    keys,
+    /select app\.set_prices\(\$1::jsonb, \$2, \$3\) as prices", parameters: \[\(\.prices \| tojson\), \.portal, \.founders_portal\]/,
+  );
+  // Without invoice.paid, refer a friend can't give its months: said plainly (D793).
+  assert.match(keys, /::warning title=Stripe's messages::[^\n]*README\.md, part AD\./);
   assert.ok(keys.indexOf('select app.use_stripe') < keys.indexOf('node scripts/stripe-prices.ts'));
   assert.ok(keys.indexOf('node scripts/stripe-prices.ts') < keys.indexOf('select app.set_prices'));
   assert.match(keys, /::warning title=Stripe::[^\n]*\n\s+exit 0/);
@@ -438,7 +444,11 @@ test("database.yml puts the billing function online, then Stripe's test keys and
   // D781: it says what was made and what found again, in counts, never an id.
   assert.match(keys, /jq -r '\.said' "\$RUNNER_TEMP\/prices\.json"/);
   assert.match(keys, /Running it again makes nothing twice\./);
-  assert.doesNotMatch(keys, /jq -r '\.(portal|prices)'/, "Stripe's ids are never printed");
+  assert.doesNotMatch(
+    keys,
+    /jq -r '\.(portal|prices|founders_portal)'/,
+    "Stripe's ids are never printed",
+  );
   for (const at of [online, address, stripe]) {
     assert.match(step(at), /if: steps\.supabase\.outputs\.ready == 'true'\n/);
   }

@@ -9,12 +9,14 @@
 // customer_portal/configurations/create, update and list. Read there on
 // 6 Dec 2026 for step 5c: checkout/sessions/create (with subscription_data,
 // line_items and wallet_options opened up) and expire,
-// payment_method_configurations/create, subscriptions/update,
+// payment_method_configurations/create, subscriptions/retrieve and update,
 // invoices/list and void, charges/list, customers/list_payment_methods and
 // webhook_endpoints/list and update. An object whose insides PrePenny never
 // sends is "loose": taken, but not looked into.
 //
-// Only the tests use this file. It sends nothing anywhere.
+// Only the tests use this file, and stripe-prices.ts for its list of the
+// ways to pay a payment method setting can switch off. It sends nothing
+// anywhere.
 
 export type Spec =
   | { readonly type: 'string'; readonly required?: true; readonly values?: readonly string[] }
@@ -492,6 +494,7 @@ export const REFERENCE: Readonly<Record<string, Endpoint>> = {
   },
   'GET /v1/checkout/sessions/{id}': { fields: { ...EVERY_REQUEST } },
   'POST /v1/checkout/sessions/{id}/expire': { fields: { ...EVERY_REQUEST } },
+  'GET /v1/subscriptions/{id}': { fields: { ...EVERY_REQUEST } },
   'POST /v1/subscriptions/{id}': {
     fields: {
       ...EVERY_REQUEST,

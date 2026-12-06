@@ -381,8 +381,8 @@ language plpgsql volatile security definer set search_path = '' as $$
 declare
   its_customer text := coalesce(invoice ->> 'customer', invoice -> 'customer' ->> 'id');
   its_person uuid;
-  sub text := coalesce(invoice #>> '{parent,subscription_details,subscription}',
-    invoice #>> '{parent,subscription_details,subscription,id}', invoice ->> 'subscription');
+  sub text := coalesce(invoice #>> '{parent,subscription_details,subscription,id}',
+    invoice #>> '{parent,subscription_details,subscription}', invoice ->> 'subscription');
   paid bigint;
 begin
   select c.person_id into its_person from app.billing_customers c where c.customer = its_customer;
