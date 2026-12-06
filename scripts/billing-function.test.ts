@@ -1,5 +1,5 @@
 // The rules of PrePenny's billing function (steps 5b and 5c, D760 to D772
-// and D789 to D797):
+// and D818 to D826):
 // supabase/functions/billing/rules.ts, which the function runs in Deno and
 // the app runs in the browser. No network to Stripe: messages are signed
 // here as Stripe signs them.
@@ -169,7 +169,7 @@ test('subscribing in the free trial: nothing until the chosen day on or after th
   ]);
 });
 
-test('Checkout offers a card only, with Apple Pay and Google Pay, whatever the plan or day (D786)', () => {
+test('Checkout offers a card only, with Apple Pay and Google Pay, whatever the plan or day (D815)', () => {
   const trialEnds = at('2026-12-24T15:00:00Z');
   const cases = [
     // In the trial, more than 48 hours ahead: a trial.
@@ -203,7 +203,7 @@ test('Checkout offers a card only, with Apple Pay and Google Pay, whatever the p
       assert.ok(
         Object.keys(fields).every((key) => !key.startsWith('excluded_payment_method_types')),
       );
-      // Open for 31 minutes: Stripe's least is 30 (D790).
+      // Open for 31 minutes: Stripe's least is 30 (D819).
       assert.equal(fields.expires_at, String(now + 31 * 60));
       // And Stripe's reference takes every field as sent.
       assert.equal(refusal('POST', '/v1/checkout/sessions', Object.entries(fields), now), null);
@@ -428,7 +428,7 @@ test("Stripe's fields go in its form encoding, and its time comes from its Date 
 });
 
 // ---------------------------------------------------------------------------
-// A free month (D791, D792, D794).
+// A free month (D820, D821, D823).
 
 test('a free month moves the next payment a month later, on the same day, at the same time', () => {
   assert.equal(monthLater(at('2027-01-01T09:00:00Z')), at('2027-02-01T09:00:00Z'));
@@ -459,7 +459,7 @@ test("Priya can't afford it this month: her £2.99 on Fri 1 Jan moves to Mon 1 F
     freeMonth({ ...priya, status: 'trialing', trialEnd: priya.periodEnd }, now, AFFORD_WITHIN),
     { ok: true, how: 'move', from: at('2027-01-01T09:00:00Z'), to: at('2027-02-01T09:00:00Z') },
   );
-  // A yearly payment 40 days away: not this month, so not yet (D792).
+  // A yearly payment 40 days away: not this month, so not yet (D821).
   const yearly = { ...priya, periodEnd: at('2027-01-29T09:00:00Z') };
   assert.deepEqual(freeMonth(yearly, now, AFFORD_WITHIN), { ok: false, why: 'not-now' });
   assert.equal(AFFORD_WITHIN, 31 * 86_400);
@@ -557,7 +557,7 @@ test("Stripe's card fingerprints, from saved cards and from payments, and nothin
   assert.deepEqual(fingerprintsOf({ data: 'no' }), []);
 });
 
-test('refer a friend: the same card on both sides gives neither a month (D794)', () => {
+test('refer a friend: the same card on both sides gives neither a month (D823)', () => {
   assert.equal(sharedCard(['fpA', 'fpB'], ['fpC', 'fpB']), true);
   assert.equal(sharedCard(['fpA'], ['fpC']), false);
   assert.equal(sharedCard([], ['fpC']), false);

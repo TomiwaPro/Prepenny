@@ -1,7 +1,7 @@
 'use client';
 
 // Subscriptions on the phone (steps 5b and 5c, brief 4.17, D760 to D772,
-// D789 to D797).
+// D818 to D826).
 //
 // - What the account says: the server sends the person's subscription with
 //   every look at the account (hello), and the phone keeps the last one in
@@ -17,7 +17,7 @@
 // - Payments happen on Stripe's own pages: the billing function gives the
 //   phone the page's address, and the phone goes there. No Stripe script
 //   runs on any PrePenny screen.
-// - Founders' places and free months (D789 to D795): how many places are
+// - Founders' places and free months (D818 to D824): how many places are
 //   left, and whether "Can't afford it this month" is there now, worked out
 //   with the same rules as the billing function's.
 //
@@ -70,14 +70,14 @@ export interface OwnSubscription {
   readonly extraPence: number;
 }
 
-/** The founders' places (D790): how many there are, how many are left, and this person's. */
+/** The founders' places (D819): how many there are, how many are left, and this person's. */
 export interface Founders {
   readonly inAll: number;
   readonly left: number;
   readonly mine: 'held' | 'taken' | 'lost' | null;
 }
 
-/** A free month given in the last 31 days (D791), to say what it did. */
+/** A free month given in the last 31 days (D820), to say what it did. */
 export interface GivenMonth {
   readonly why: 'afford' | 'support' | 'friend' | 'referrer';
   readonly how: 'move' | 'let-go' | null;
@@ -85,7 +85,7 @@ export interface GivenMonth {
   readonly accessUntil: string | null;
 }
 
-/** Free months (D791 to D795): what's used, what's waiting, and the newest given. */
+/** Free months (D820 to D824): what's used, what's waiting, and the newest given. */
 export interface FreeMonths {
   readonly affordUsed: number;
   readonly affordInAll: number;
@@ -231,7 +231,7 @@ export function billingOf(raw: unknown): Billing | null {
 }
 
 // ---------------------------------------------------------------------------
-// Founders' places and free months (D789 to D795).
+// Founders' places and free months (D818 to D824).
 
 /** Whether the founders' price is offered to this person: places left, and never had one. */
 export function foundersOffered(billing: Billing): boolean {
@@ -244,7 +244,7 @@ export function foundersOffered(billing: Billing): boolean {
   );
 }
 
-/** The prices this person can subscribe at: the founders' only while they're offered (D789). */
+/** The prices this person can subscribe at: the founders' only while they're offered (D818). */
 export function offeredPrices(billing: Billing | null): readonly Price[] {
   if (billing === null) return [];
   const founders = foundersOffered(billing);
@@ -257,7 +257,7 @@ const secondsOf = (moment: string | null) =>
     : Math.floor(Date.parse(moment) / 1000);
 
 /**
- * "Can't afford it this month" (D792): what it would do now, by the same
+ * "Can't afford it this month" (D821): what it would do now, by the same
  * rules as the billing function, or why it isn't there. Only for the
  * person who pays, on a subscription that carries on, with the next
  * payment within 31 days, and with one of their 3 left.

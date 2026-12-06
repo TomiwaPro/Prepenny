@@ -1,5 +1,5 @@
 // Puts PrePenny's prices into Stripe, in test mode, from supabase/prices.json
-// (steps 5b and 5c, brief 4.17, D763, D789): "Prices are settings, not code,
+// (steps 5b and 5c, brief 4.17, D763, D818): "Prices are settings, not code,
 // so they can change without releasing the app." Run by the Database
 // workflow on main, which then gives the database what it prints
 // (app.set_prices), so the app and the billing function read the same prices
@@ -13,13 +13,13 @@
 //   subscription on its own price (brief 4.17: existing subscribers keep
 //   their price for at least 12 months after any rise).
 // - A payment method setting, "PrePenny: card only": a card, Apple Pay and
-//   Google Pay, and nothing else, for adding a card in the portal (D786).
+//   Google Pay, and nothing else, for adding a card in the portal (D815).
 // - The customer portal's settings: update a card, see receipts, change
 //   email, change between Solo and Couple, monthly or yearly, and cancel at
 //   the end of what's paid for. Founders have settings of their own: their
-//   price, monthly or yearly, or Couple, which gives it up (D789).
+//   price, monthly or yearly, or Couple, which gives it up (D818).
 // - Stripe's messages to the billing function: invoice.paid is added to the
-//   webhook the owner made in step 5b, for refer a friend (D793). If there's
+//   webhook the owner made in step 5b, for refer a friend (D822). If there's
 //   no such webhook, or Stripe won't change it, it says so, and README.md,
 //   part AD, says how to add it by hand. Nothing else about it changes.
 //
@@ -59,7 +59,7 @@ const NAMES: Record<Kind, string> = {
 };
 /** The payment method setting's name, by which it's found again: it has no metadata. */
 export const CARD_ONLY = 'PrePenny: card only';
-/** The only ways to pay: a card, and Apple Pay and Google Pay, which are cards on a phone (D786). */
+/** The only ways to pay: a card, and Apple Pay and Google Pay, which are cards on a phone (D815). */
 export const CARD_ONLY_ON = ['card', 'apple_pay', 'google_pay'] as const;
 /** The billing function's address, at supabase.co or, from step 5h, PrePenny's own. */
 const BILLING_PATH = /^https:\/\/[^/\s]+\/functions\/v1\/billing\/?$/;
@@ -230,7 +230,7 @@ async function stripePrices(
 /**
  * The payment method setting for the portal: a card, Apple Pay and Google
  * Pay, and every other way Stripe has switched on by default switched off
- * (D786). Found again by its name. What Stripe answers is checked, and a
+ * (D815). Found again by its name. What Stripe answers is checked, and a
  * way to pay still on is an error, not a warning.
  */
 async function cardOnly(call: Call): Promise<{ id: string; made: boolean }> {
@@ -273,12 +273,12 @@ async function portal(
   paymentMethods: string,
 ): Promise<{ id: string; made: boolean }> {
   // Everyone else: Solo or Couple. A founder: their own price, or Couple,
-  // which gives it up (D789). Nobody else can choose the founders' price here.
+  // which gives it up (D818). Nobody else can choose the founders' price here.
   const kinds: readonly Kind[] = which === 'portal' ? ['solo', 'couple'] : ['founders', 'couple'];
   const fields: Record<string, string> = {
     'features[invoice_history][enabled]': 'true',
     'features[payment_method_update][enabled]': 'true',
-    // A new card in the portal is a card, Apple Pay or Google Pay only (D786).
+    // A new card in the portal is a card, Apple Pay or Google Pay only (D815).
     'features[payment_method_update][payment_method_configuration]': paymentMethods,
     'features[customer_update][enabled]': 'true',
     'features[customer_update][allowed_updates][0]': 'email',

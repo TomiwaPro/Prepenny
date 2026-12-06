@@ -1,6 +1,6 @@
 'use client';
 
-// Refer a friend, under More (step 5c, brief 4.17, D793, D794): the person's
+// Refer a friend, under More (step 5c, brief 4.17, D822, D823): the person's
 // link, to copy or share, how it works, how many friends are waiting for their
 // first payment and how many free months friends have given this year. For
 // someone who hasn't subscribed before, and hasn't come with a friend's code

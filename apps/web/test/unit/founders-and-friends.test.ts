@@ -1,4 +1,4 @@
-// Step 5c on the phone (D789 to D799): a friend's code and link, whether the
+// Step 5c on the phone (D818 to D828): a friend's code and link, whether the
 // founders' price is offered, and what "Can't afford it this month" would do.
 // The rules that stop any of it being gamed are on the server, and are tested
 // there (supabase/tests/database/55-founders-referrals-free-months.test.sql);
@@ -73,7 +73,7 @@ function paying(own: Record<string, unknown> = {}, changes: Record<string, unkno
 const at = (moment: string) => Date.parse(moment);
 const seconds = (moment: string) => Date.parse(moment) / 1000;
 
-describe("a friend's code (D793)", () => {
+describe("a friend's code (D822)", () => {
   it('is 8 letters and numbers, leaving out 0, O, 1 and I, which look alike', () => {
     expect(looksLikeCode('7K3QX9PA')).toBe(true);
     expect(looksLikeCode('23456789')).toBe(true);
@@ -98,7 +98,7 @@ describe("a friend's code (D793)", () => {
     expect(cleanCode('')).toBe('');
   });
 
-  it("is sent after a '#', so it never reaches the website (D799)", () => {
+  it("is sent after a '#', so it never reaches the website (D828)", () => {
     expect(friendLink('7K3QX9PA', 'https://prepenny.co.uk')).toBe(
       'https://prepenny.co.uk/app/#friend=7K3QX9PA',
     );
@@ -132,7 +132,7 @@ describe("a friend's code (D793)", () => {
   });
 });
 
-describe("a friend's code kept on the phone until someone signs in (D799)", () => {
+describe("a friend's code kept on the phone until someone signs in (D828)", () => {
   afterEach(() => {
     Reflect.deleteProperty(globalThis, 'localStorage');
   });
@@ -187,7 +187,7 @@ describe("a friend's code kept on the phone until someone signs in (D799)", () =
   });
 });
 
-describe("the founders' price on the subscribe sheet (D789, D790)", () => {
+describe("the founders' price on the subscribe sheet (D818, D819)", () => {
   it('is offered while places are left, in place of Solo at its own price', () => {
     const now = billing();
     expect(now.founders).toEqual({ inAll: 500, left: 3, mine: null });
@@ -237,7 +237,7 @@ describe("the founders' price on the subscribe sheet (D789, D790)", () => {
   });
 });
 
-describe('free months as the phone reads them (D791 to D795)', () => {
+describe('free months as the phone reads them (D820 to D824)', () => {
   it('each count and the newest month given', () => {
     const months = billing({
       free_months: {
@@ -282,7 +282,7 @@ describe('free months as the phone reads them (D791 to D795)', () => {
   });
 });
 
-describe('"Can\'t afford it this month" (D792)', () => {
+describe('"Can\'t afford it this month" (D821)', () => {
   it('moves a payment due within 31 days to the same day a month later', () => {
     const now = affordNow(paying(), at('2026-12-06T10:00:00Z'));
     expect(now).toEqual({
@@ -332,7 +332,7 @@ describe('"Can\'t afford it this month" (D792)', () => {
     ).toEqual({ ok: false, why: 'not-now' });
   });
 
-  it("isn't there for someone a partner's Couple covers, or in a free trial: only for whoever pays (D797)", () => {
+  it("isn't there for someone a partner's Couple covers, or in a free trial: only for whoever pays (D826)", () => {
     expect(
       affordNow(billing({ access: 'partner', payer: 'Jess' }), at('2026-12-06T10:00:00Z')),
     ).toEqual({

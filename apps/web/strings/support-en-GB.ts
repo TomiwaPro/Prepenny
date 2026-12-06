@@ -87,7 +87,7 @@ export const supportStrings = {
     sharedPlans: 'Shared plans',
     remindersOn: 'People with reminders on',
     waitingCount: 'Messages waiting for a reply',
-    /** Step 5c (D790, D796). */
+    /** Step 5c (D819, D825). */
     billingEmails: (aDay: number) =>
       `Billing emails sent in the last 24 hours, out of ${aDay} a day at most`,
     billingEmailsWaiting: 'Billing emails waiting to go',
@@ -257,7 +257,7 @@ export const supportStrings = {
       ended: (day: string) => `Ended on ${day}`,
       chargeDay: (day: number) => `Paid on day ${day} of the month`,
       noCard: 'PrePenny never has their card details. Stripe keeps them.',
-      /** Step 5c (D789 to D795). */
+      /** Step 5c (D818 to D824). */
       founders: {
         held: "Founders' place: held while Stripe's page is open",
         taken: "Founders' place: theirs, while they stay subscribed",

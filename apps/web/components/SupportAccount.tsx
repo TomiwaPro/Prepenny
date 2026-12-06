@@ -180,7 +180,7 @@ export function SupportAccountView({ id }: { readonly id: string }) {
       };
     },
   };
-  // One more free month (step 5c, D795): never refused for being more than 3.
+  // One more free month (step 5c, D824): never refused for being more than 3.
   const freeMonth: Action = {
     key: 'free-month',
     title: t.billing.giveTitle,

@@ -1,7 +1,7 @@
 'use client';
 
 // The Subscription screen, under More (steps 5b and 5c, brief 4.17, D760 to
-// D772, D789 to D795): where the person is, what they pay and when, and what
+// D772, D818 to D824): where the person is, what they pay and when, and what
 // they can do: in the free trial or after it, Subscribe, at the founders'
 // price while places are left; once subscribed, "Can't afford it this
 // month" in the month before a payment (one tap, no questions), change the
@@ -59,13 +59,13 @@ const t = strings.billing;
 
 type Back = 'paid' | 'not-paid' | 'portal' | null;
 
-/** What a free month from a friend or support did, in words (D791). */
+/** What a free month from a friend or support did, in words (D820). */
 function givenWords(last: GivenMonth, covered: boolean): string | null {
   if (last.why === 'afford') return null;
   const who = t.givenWho[last.why];
   if (last.accessUntil !== null) return t.givenAccess(who, dayWords(last.accessUntil));
   if (last.how === 'let-go') return t.givenLetGo(who);
-  // A partner's Couple pays for them: the month moves that payment (D797).
+  // A partner's Couple pays for them: the month moves that payment (D826).
   if (last.movedTo !== null)
     return (covered ? t.givenMovedCouple : t.givenMoved)(who, dayWords(last.movedTo));
   return t.givenWaiting(who);
@@ -196,8 +196,8 @@ export function SubscriptionScreen() {
         } else if (own.endsAt !== null) {
           lines.push(t.endsOn(kind, dayWords(own.endsAt)), t.untilThen);
         } else if (own.status === 'trialing' && own.trialEnd !== null && own.extraPence === 0) {
-          // In the free trial, the first payment waits for it (D785). After it,
-          // Stripe's free days are a free month's (D791) or a new day's (D764),
+          // In the free trial, the first payment waits for it (D814). After it,
+          // Stripe's free days are a free month's (D820) or a new day's (D764),
           // so it's the next payment, not the trial's.
           const inTrial = billing.trialEndsAt !== null && Date.parse(billing.trialEndsAt) > now;
           lines.push(
@@ -242,7 +242,7 @@ export function SubscriptionScreen() {
           t.trialLine,
         );
       }
-      // Free months (D791 to D795): what one did, what's waiting, and a friend's code.
+      // Free months (D820 to D824): what one did, what's waiting, and a friend's code.
       const months = billing.freeMonths;
       const given =
         months.last === null ? null : givenWords(months.last, billing.access === 'partner');
@@ -467,7 +467,7 @@ export function SubscriptionScreen() {
 }
 
 /**
- * "Can't afford it this month" (brief 4.17, D792): one tap, no questions,
+ * "Can't afford it this month" (brief 4.17, D821): one tap, no questions,
  * 3 in any 12 months, in the month before a payment. What it does is said
  * before the tap, with the exact money and dates.
  */
@@ -545,7 +545,7 @@ function SubscribeSheet({
 }) {
   const base = useId();
   const now = useNow();
-  // Solo at the founders' price takes Solo's place while places are left (D789).
+  // Solo at the founders' price takes Solo's place while places are left (D818).
   const founders = foundersOffered(billing);
   const single: Kind = founders ? 'founders' : 'solo';
   const [kind, setKind] = useState<Kind>(single);

@@ -393,7 +393,7 @@ export const REFERENCE: Readonly<Record<string, Endpoint>> = {
     },
   },
   // Not in this version's list: payment_method_types, which Stripe now
-  // refuses as a parameter it doesn't know (D786).
+  // refuses as a parameter it doesn't know (D815).
   'POST /v1/checkout/sessions': {
     fields: {
       ...EVERY_REQUEST,

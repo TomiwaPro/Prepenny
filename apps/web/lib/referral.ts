@@ -1,4 +1,4 @@
-// Refer a friend (step 5c, brief 4.17, D793, D794).
+// Refer a friend (step 5c, brief 4.17, D822, D823).
 //
 // Each person has a code of 8 letters and numbers, made the first time they
 // open Refer a friend. Their link is the app's address with the code after a
@@ -7,7 +7,7 @@
 // the code until someone is signed in, then hands it to the account once.
 // Signing out clears it with everything else (data/forget.ts).
 //
-// The rules that stop it being gamed are all on the server (D794): the free
+// The rules that stop it being gamed are all on the server (D823): the free
 // months come only after the friend's first real payment, never for one's
 // own code or another address or card of one's own, and 12 a year at most.
 

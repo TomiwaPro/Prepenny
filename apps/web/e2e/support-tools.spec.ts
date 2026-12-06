@@ -339,7 +339,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await openAsSupport(support);
       await expect(support.getByTestId('support-inbox')).toContainText(t.inboxHeading);
       await expect(support.getByTestId('support-tax-year')).toContainText(t.taxYearFine);
-      // Step 5b's five counts, and step 5c's billing emails and founders' places (D795).
+      // Step 5b's five counts, and step 5c's billing emails and founders' places (D824).
       await expect(support.getByTestId('support-usage').getByTestId('support-count')).toHaveCount(
         8,
       );
@@ -809,7 +809,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       );
       await expect(tax).toContainText('6');
       const usage = page.getByTestId('support-usage');
-      // Each count by its name, in order: step 5c added the last three (D795).
+      // Each count by its name, in order: step 5c added the last three (D824).
       await expect(usage.getByTestId('support-count')).toHaveCount(8);
       const labels = [
         t.opened7,

@@ -126,7 +126,7 @@ delete from app.prices;
 select tests.as_nobody();
 select is(public.prices(), '[]'::jsonb, 'With no prices set, there are none to show, and nothing breaks');
 select tests.as_test();
--- Step 5c adds the founders' two prices, and their portal's settings (D789).
+-- Step 5c adds the founders' two prices, and their portal's settings (D818).
 select is(app.set_prices('[{"kind":"solo","every":"month","pence":299,"price":"price_solo_month"},
   {"kind":"solo","every":"year","pence":2499,"price":"price_solo_year"},
   {"kind":"couple","every":"month","pence":449,"price":"price_couple_month"},
@@ -326,7 +326,7 @@ select is(public.stripe_event(pg_temp.event('evt_same_second', 'customer.subscri
 select is(public.stripe_event(pg_temp.event('evt_not_ours', 'customer.subscription.created', 1796200000,
     pg_temp.sub('sub_other', 'cus_someone_else', 'price_solo_month', 'prepenny_solo_month', 299, 'active'))) ->> 'result',
   'not-ours', 'A customer PrePenny doesn''t know is noted and left alone');
--- invoice.paid is read from step 5c on (D793), so another kind stands in here.
+-- invoice.paid is read from step 5c on (D822), so another kind stands in here.
 select is(public.stripe_event(pg_temp.event('evt_invoice', 'customer.updated', 1796200001, '{}'::jsonb)) ->> 'result',
   'not-needed', 'Other messages are noted and change nothing');
 

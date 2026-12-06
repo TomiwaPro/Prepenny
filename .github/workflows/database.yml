@@ -194,7 +194,7 @@ jobs:
         # setting, and the customer portal's settings, for everyone and for
         # founders, each found again before anything is made, so a run that
         # stopped part-way is finished by the next and nothing is made twice,
-        # D781; and step 5c's invoice.paid added to the webhook, D793), and
+        # D781; and step 5c's invoice.paid added to the webhook, D822), and
         # the database is told the same prices and both portals' settings, so
         # the app shows what Stripe charges. A live key is refused, here and in the database, so
         # nothing can take real money. Until both are set, subscribing says
@@ -241,7 +241,7 @@ jobs:
           echo "Stripe's test keys are in the Vault, and the prices are in Stripe and the database."
           # What was made and what found again, in counts only (D781).
           jq -r '.said' "$RUNNER_TEMP/prices.json"
-          # Without invoice.paid, refer a friend never gives its free months (D793).
+          # Without invoice.paid, refer a friend never gives its free months (D822).
           if [ "$(jq -r '.messages' "$RUNNER_TEMP/prices.json")" = "not-found" ] || [ "$(jq -r '.messages' "$RUNNER_TEMP/prices.json")" = "refused" ]; then
             echo "::warning title=Stripe's messages::Stripe isn't sending invoice.paid to the billing function yet, so refer a friend can't give its free months. Add it by hand: README.md, part AD."
           fi

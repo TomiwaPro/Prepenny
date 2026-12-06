@@ -1,19 +1,19 @@
 -- Step 5c: founders' prices, refer a friend, "Can't afford it this month",
 -- and the emails before a trial ends and before a yearly renewal (brief
--- 4.17, D786 to D799).
+-- 4.17, D815 to D828).
 --
--- - Founders (D789, D790): Solo at the founders' price, for one person, for
+-- - Founders (D818, D819): Solo at the founders' price, for one person, for
 --   the first 500 subscribers. Each founder has one of 500 numbered places,
 --   so a 501st can't be kept, whatever happens at the same moment. A place
 --   is held while Stripe's Checkout page is open, taken once the
 --   subscription starts, and never comes back; the price lasts only while
 --   that subscription goes on.
--- - A free month (D791): the next payment moves a month later, the same day
+-- - A free month (D820): the next payment moves a month later, the same day
 --   of the month; after a payment that didn't go through, that payment is
---   let go instead. Given by "Can't afford it this month" (3 a year, D792),
---   by a friend's first real payment (12 a year, D793, D794), or by support
---   (D795).
--- - The billing emails (D796): before a first payment, before a yearly
+--   let go instead. Given by "Can't afford it this month" (3 a year, D821),
+--   by a friend's first real payment (12 a year, D822, D823), or by support
+--   (D824).
+-- - The billing emails (D825): before a first payment, before a yearly
 --   renewal, and before a free trial ends with nothing to pay, 20 a day at
 --   most, so sign-in codes and support's emails keep their room in Resend's
 --   free 100 a day.
@@ -22,7 +22,7 @@
 -- customers' cards in Stripe and tells the database only "the same" or not.
 
 -- ---------------------------------------------------------------------------
--- 1. Founders' prices (D789).
+-- 1. Founders' prices (D818).
 
 alter table app.prices drop constraint prices_kind_check;
 alter table app.prices add constraint prices_kind_check check (kind in ('solo', 'couple', 'founders'));
@@ -34,7 +34,7 @@ alter table app.subscriptions add constraint subscriptions_kind_check
   check (kind in ('solo', 'couple', 'founders'));
 
 -- The customer portal's settings for founders: their own price, monthly or
--- yearly, or Couple, which gives up the founders' price (D789). The Database
+-- yearly, or Couple, which gives up the founders' price (D818). The Database
 -- workflow makes it beside the other.
 alter table app.billing_settings add column founders_portal text
   check (founders_portal ~ '^bpc_[A-Za-z0-9_]{1,100}$');
@@ -44,15 +44,15 @@ create function app.founders_places_in_all() returns integer
 language sql immutable set search_path = '' as $$ select 500 $$;
 
 -- How long a place is held for a Checkout page: the page's 31 minutes and
--- a little more (D790).
+-- a little more (D819).
 create function app.founders_hold() returns interval
 language sql immutable set search_path = '' as $$ select interval '40 minutes' $$;
 
--- The 500 places, numbered 1 to 500: the table can't hold a 501st (D790).
+-- The 500 places, numbered 1 to 500: the table can't hold a 501st (D819).
 create table app.founders_places (
   place smallint primary key check (place between 1 and 500),
   -- Whose it is. A deleted account's taken place stays taken: places never
-  -- come back (D790).
+  -- come back (D819).
   person_id uuid unique references public.people (id) on delete set null,
   -- "held" while their Checkout page is open; "taken" once the subscription starts.
   state text not null check (state in ('held', 'taken')),
@@ -71,7 +71,7 @@ create table app.founders_places (
 
 -- What's been paid on a subscription, from Stripe's invoice.paid message:
 -- when it was first paid, and the largest payment, to tell a whole payment
--- from a part one (D793). No card, no invoice, nothing else.
+-- from a part one (D822). No card, no invoice, nothing else.
 create table app.subscription_payments (
   subscription text primary key check (subscription ~ '^sub_[A-Za-z0-9_]{1,100}$'),
   person_id uuid not null references public.people (id) on delete cascade,
@@ -80,7 +80,7 @@ create table app.subscription_payments (
 );
 
 -- Each person's code for refer a friend: 8 letters and numbers, leaving out
--- 0, O, 1 and I, which look alike (D793).
+-- 0, O, 1 and I, which look alike (D822).
 create table app.referral_codes (
   person_id uuid primary key references public.people (id) on delete cascade,
   code text not null unique check (code ~ '^[2-9A-HJ-NP-Z]{8}$'),
@@ -94,7 +94,7 @@ create table app.referrals (
   friend_id uuid not null unique references public.people (id) on delete cascade,
   referrer_id uuid references public.people (id) on delete set null,
   -- "waiting" for the friend's first whole payment; then "given", or
-  -- "refused" when it's the same person (D794).
+  -- "refused" when it's the same person (D823).
   state text not null check (state in ('waiting', 'given', 'refused')),
   refused_why text check (refused_why in ('same-address', 'same-card')),
   made_at timestamptz not null default now(),
@@ -102,7 +102,7 @@ create table app.referrals (
 );
 create index referrals_by_referrer on app.referrals (referrer_id, made_at desc);
 
--- Each free month (D791): who it's for, why, and what it did.
+-- Each free month (D820): who it's for, why, and what it did.
 create table app.free_months (
   id uuid primary key default gen_random_uuid(),
   person_id uuid not null references public.people (id) on delete cascade,
@@ -120,14 +120,14 @@ create table app.free_months (
   moved_from timestamptz,
   moved_to timestamptz,
   -- Support's month for someone with no subscription: 30 more days of
-  -- everything, until then (D795).
+  -- everything, until then (D824).
   access_until timestamptz,
   made_at timestamptz not null default now(),
   given_at timestamptz
 );
 create index free_months_by_person on app.free_months (person_id, made_at desc);
 
--- The billing emails sent (D796): who, which, and the moment it was about.
+-- The billing emails sent (D825): who, which, and the moment it was about.
 create table app.billing_emails (
   person_id uuid not null references public.people (id) on delete cascade,
   kind text not null check (kind in ('trial-ends', 'first-payment', 'renewal')),
@@ -150,7 +150,7 @@ alter table app.billing_jobs add constraint billing_jobs_what check (
   or (job = 'free-month' and free_month is not null)
   or (job = 'founders-place' and place is not null));
 
--- Support gives a free month (D795).
+-- Support gives a free month (D824).
 alter table app.support_actions drop constraint support_actions_action_check;
 alter table app.support_actions add constraint support_actions_action_check
   check (action in ('reply', 'looked', 'signed-out', 'two-step-wait', 'two-step-stopped', 'two-step-kept',
@@ -169,19 +169,19 @@ revoke all on app.founders_places, app.subscription_payments, app.referral_codes
 -- ---------------------------------------------------------------------------
 -- 3. The rules.
 
--- Up to 3 a year (brief 4.17): in any 12 months, so never 6 around New Year (D792).
+-- Up to 3 a year (brief 4.17): in any 12 months, so never 6 around New Year (D821).
 create function app.afford_a_year() returns integer
 language sql immutable set search_path = '' as $$ select 3 $$;
 
--- Up to 12 a year from friends (brief 4.17), in any 12 months (D793).
+-- Up to 12 a year from friends (brief 4.17), in any 12 months (D822).
 create function app.friend_months_a_year() returns integer
 language sql immutable set search_path = '' as $$ select 12 $$;
 
--- "Can't afford it this month" is there when the next payment is this close (D792).
+-- "Can't afford it this month" is there when the next payment is this close (D821).
 create function app.afford_within() returns interval
 language sql immutable set search_path = '' as $$ select interval '31 days' $$;
 
--- The billing emails a day, of Resend's free 100 (D796).
+-- The billing emails a day, of Resend's free 100 (D825).
 create function app.billing_emails_a_day() returns integer
 language sql immutable set search_path = '' as $$ select 20 $$;
 
@@ -213,7 +213,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- An address as one person's, for telling whether two addresses are the
--- same person's (D794): in lower case, without anything after a "+", and,
+-- same person's (D823): in lower case, without anything after a "+", and,
 -- at Gmail, without dots, with googlemail.com as gmail.com.
 create function app.owner_address(address text) returns text
 language sql immutable set search_path = '' as $$
@@ -240,7 +240,7 @@ language sql stable security definer set search_path = '' as $$
   select a = b or app.owner_addresses(a) && app.owner_addresses(b)
 $$;
 
--- The subscription a free month goes on (D791, D797): the person's own,
+-- The subscription a free month goes on (D820, D826): the person's own,
 -- or, for someone a partner's Couple covers, that Couple, as both have it.
 -- Never one that's been cancelled: it stops anyway.
 create function app.free_month_target(person uuid) returns app.subscriptions
@@ -260,7 +260,7 @@ $$;
 
 -- A free month on its way, from a friend or support: the billing function
 -- gives it at once when there's a subscription to give it on, or when one
--- starts (D791).
+-- starts (D820).
 create function app.queue_free_month(free_month uuid) returns void
 language plpgsql volatile security definer set search_path = '' as $$
 begin
@@ -272,7 +272,7 @@ begin
 end;
 $$;
 
--- A month from a friend, up to 12 in any 12 months (D793). Past that it's
+-- A month from a friend, up to 12 in any 12 months (D822). Past that it's
 -- noted as refused, so the person can be told.
 create function app.add_friend_month(person uuid, why text, referral uuid) returns void
 language plpgsql volatile security definer set search_path = '' as $$
@@ -292,8 +292,8 @@ begin
 end;
 $$;
 
--- A friend's first whole payment has gone through: both get a month (D793),
--- unless it's the same person (D794). Never at sign-up, and never in the
+-- A friend's first whole payment has gone through: both get a month (D822),
+-- unless it's the same person (D823). Never at sign-up, and never in the
 -- free trial, as nothing is paid then.
 create function app.referral_check(person uuid) returns void
 language plpgsql volatile security definer set search_path = '' as $$
@@ -325,10 +325,10 @@ end;
 $$;
 
 -- A founders' subscription takes its place, and a founder who stops
--- paying it, or moves to another plan, loses it for good (D790). Any free
--- months waiting for a subscription go on when one starts (D791). A friend
+-- paying it, or moves to another plan, loses it for good (D819). Any free
+-- months waiting for a subscription go on when one starts (D820). A friend
 -- whose payment came before Stripe's message about their subscription is
--- looked at again (D793).
+-- looked at again (D822).
 create function app.after_subscription() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -343,7 +343,7 @@ begin
     if not found and not exists (select 1 from app.founders_places f where f.subscription = new.id) then
       -- No place was held for it: only if the billing function stopped
       -- between Stripe making the page and the database noting it, and
-      -- Stripe's message came days late (D790). One is taken now if any is left.
+      -- Stripe's message came days late (D819). One is taken now if any is left.
       perform pg_advisory_xact_lock(hashtext('prepenny-founders-places'));
       select n into free from generate_series(1, app.founders_places_in_all()) n
         where not exists (select 1 from app.founders_places f where f.place = n) order by n limit 1;
@@ -374,7 +374,7 @@ $$;
 create trigger prepenny_after_subscription after insert or update on app.subscriptions
   for each row execute function app.after_subscription();
 
--- A paid invoice from Stripe (D793): what was paid, for which subscription.
+-- A paid invoice from Stripe (D822): what was paid, for which subscription.
 -- Answers "saved", "nothing-paid" for a £0 one, or "not-ours".
 create function app.invoice_paid(invoice jsonb) returns text
 language plpgsql volatile security definer set search_path = '' as $$
@@ -412,7 +412,7 @@ end;
 $$;
 
 -- Which kind of subscription a Stripe price is, as step 5b made it, with
--- the founders' prices (D789).
+-- the founders' prices (D818).
 create or replace function app.kind_of_price(price jsonb) returns table (kind text, every text)
 language sql stable security definer set search_path = '' as $$
   select k.kind, k.every from (
@@ -423,7 +423,7 @@ language sql stable security definer set search_path = '' as $$
   order by k.rank limit 1
 $$;
 
--- A message from Stripe, as step 5b made it, with a paid invoice (D793).
+-- A message from Stripe, as step 5b made it, with a paid invoice (D822).
 create or replace function public.stripe_event(event jsonb) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -509,7 +509,7 @@ $$;
 
 -- A subscription as the phone shows it, as step 5b made it, with when what's
 -- paid for began: after a payment that didn't go through, that's the
--- payment "Can't afford it this month" lets go of (D792).
+-- payment "Can't afford it this month" lets go of (D821).
 create or replace function app.subscription_json(s app.subscriptions) returns jsonb
 language sql stable set search_path = '' as $$
   select case when s.id is null then null else jsonb_build_object(
@@ -522,7 +522,7 @@ language sql stable set search_path = '' as $$
 $$;
 
 -- The person's subscription as their phone shows it, as step 5b made it,
--- with founders' places and free months (D789 to D793).
+-- with founders' places and free months (D818 to D822).
 create or replace function app.billing_json(person uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -548,7 +548,7 @@ end;
 $$;
 
 -- An account's subscription as support sees it, as step 5b made it, with
--- the founders' place, free months and refer a friend (D795).
+-- the founders' place, free months and refer a friend (D824).
 create or replace function app.billing_for_support(person uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
@@ -574,7 +574,7 @@ language sql stable security definer set search_path = '' as $$
       '[]'::jsonb))
 $$;
 
--- The person's code for refer a friend, made the first time they ask (D793).
+-- The person's code for refer a friend, made the first time they ask (D822).
 create function public.referral_code() returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -608,7 +608,7 @@ begin
 end;
 $$;
 
--- A friend's code, from the link they were sent (D793, D794): kept once,
+-- A friend's code, from the link they were sent (D822, D823): kept once,
 -- before the person's first subscription, and never their own. Answers
 -- "saved", or refuses: "friend-code-unknown", "friend-code-own",
 -- "friend-code-already" (another friend's code is kept) or
@@ -700,7 +700,7 @@ end;
 $$;
 
 -- Holds a founders' place for the person while their Checkout page is open
--- (D790). One at a time, so two people at the same moment never get the
+-- (D819). One at a time, so two people at the same moment never get the
 -- same place, and never a 501st. The place they hold already, if any, is
 -- held again, and its old page's id is given back, to close it in Stripe.
 -- Refused: "founders-full" with every place gone, "founders-gone" for a
@@ -773,7 +773,7 @@ end;
 $$;
 
 -- What Stripe said about a held place's Checkout page once it had closed
--- (D790): "expired" gives the place back; "complete" takes it, for the
+-- (D819): "expired" gives the place back; "complete" takes it, for the
 -- subscription Stripe made, whether or not its message has come yet.
 create function public.billing_place_checked(place smallint, session text, status text,
   subscription text default null) returns jsonb
@@ -801,7 +801,7 @@ $$;
 
 -- A free month as the billing function needs it: what it's for, the
 -- subscription it goes on, and, for a month from a friend, both Stripe
--- customers, so it can check they didn't pay with the same card (D794).
+-- customers, so it can check they didn't pay with the same card (D823).
 -- Null when there's nothing to do.
 create function app.free_month_job(free_month uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
@@ -839,7 +839,7 @@ end;
 $$;
 
 -- The billing function's work, as step 5b made it, with free months to give
--- and founders' places whose page has closed (D790, D791). Only with the
+-- and founders' places whose page has closed (D819, D820). Only with the
 -- database's own tick.
 create or replace function public.billing_jobs(tick text) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
@@ -856,7 +856,7 @@ begin
 end;
 $$;
 
--- "Can't afford it this month" (D792): one tap, up to 3 in any 12 months,
+-- "Can't afford it this month" (D821): one tap, up to 3 in any 12 months,
 -- for the person who pays, with no question asked. Notes the month as
 -- being given, with exactly what the billing function will ask Stripe, so
 -- a second try asks the same and never gives two. Refused:
@@ -896,7 +896,7 @@ end;
 $$;
 
 -- A free month from a friend or support, about to be given on a
--- subscription (D791): what the billing function will ask Stripe, noted
+-- subscription (D820): what the billing function will ask Stripe, noted
 -- first, so a second try asks exactly the same.
 create function public.billing_free_month_start(free_month uuid, subscription text, how text,
   moved_from bigint, moved_to bigint) returns jsonb
@@ -916,10 +916,10 @@ begin
 end;
 $$;
 
--- How a free month went (D791): "given", with Stripe's answer saved at
+-- How a free month went (D820): "given", with Stripe's answer saved at
 -- once; "waiting" when there was no subscription to give it on, so it goes
 -- on when one starts; "refused" for a referral paid with the same card as
--- the friend's (D794), which refuses every month of that referral; or
+-- the friend's (D823), which refuses every month of that referral; or
 -- "failed", when Stripe couldn't be asked: a month being given by "Can't
 -- afford it this month" is let go of, so it isn't counted, and any other is
 -- tried again at the next tick.
@@ -974,7 +974,7 @@ $$;
 
 -- Asks the billing function to do its work now, as step 5b made it, with
 -- free months to give and founders' places whose Checkout page has closed
--- (D790, D791). A free month for "Can't afford it this month" left part-way
+-- (D819, D820). A free month for "Can't afford it this month" left part-way
 -- is looked at again here: it was noted with exactly what Stripe was asked.
 create or replace function app.billing_tick() returns void
 language plpgsql volatile security definer set search_path = '' as $$
@@ -986,7 +986,7 @@ begin
   delete from app.billing_grace g where g.until < now() - interval '30 days';
   -- A held place whose page Stripe never made (the billing function
   -- stopped first) goes back after 4 days, longer than Stripe goes on
-  -- sending a message that wasn't answered (D790).
+  -- sending a message that wasn't answered (D819).
   delete from app.founders_places f where f.state = 'held'
     and (f.person_id is null or (f.session is null and f.held_until < now() - interval '4 days'));
   insert into app.billing_jobs (job, place)
@@ -1006,7 +1006,7 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- 6. Support gives a free month (D795).
+-- 6. Support gives a free month (D824).
 
 -- One more free month, from the support dashboard, on top of the 3 a year
 -- (brief 4.17), recorded with the time. On a subscription, its next
@@ -1046,7 +1046,7 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- 7. The billing emails (D796).
+-- 7. The billing emails (D825).
 
 -- "£2.99" for a number of pence.
 create function app.pounds(pence bigint) returns text
@@ -1105,7 +1105,7 @@ language sql stable security definer set search_path = '' as $$
       where e.person_id = x.person_id and e.kind = x.kind and e.about = x.about)
 $$;
 
--- One billing email (D796). The words are in docs: TRY-PHASE-5.md, 5c.
+-- One billing email (D825). The words are in docs: TRY-PHASE-5.md, 5c.
 create function app.send_billing_email(person uuid, kind text, about timestamptz) returns void
 language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -1160,7 +1160,7 @@ begin
 end;
 $$;
 
--- Sends the billing emails due, within 20 a day (D796): the soonest first,
+-- Sends the billing emails due, within 20 a day (D825): the soonest first,
 -- money before the free trial, and early only when later days would have
 -- more than their 20. Every hour, from the scheduled job.
 create function app.send_billing_emails() returns integer
@@ -1200,7 +1200,7 @@ $$;
 select cron.schedule('prepenny-billing-emails', '37 * * * *', $$select app.send_billing_emails()$$);
 
 -- support_usage as step 4j made it, with the billing emails: sent in the
--- last 24 hours, and waiting to go (D796).
+-- last 24 hours, and waiting to go (D825).
 create or replace function public.support_usage() returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -1231,7 +1231,7 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- 8. For the Database workflow: the six prices, both portals' settings (D789).
+-- 8. For the Database workflow: the six prices, both portals' settings (D818).
 
 drop function app.set_prices(jsonb, text);
 create function app.set_prices(prices jsonb, portal text, founders_portal text) returns text

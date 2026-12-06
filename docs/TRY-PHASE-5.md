@@ -108,7 +108,7 @@ You'll use:
 - `yourname+found5c@gmail.com` on device A: a founder.
 - `yourname+friend5c@gmail.com` on device B: one of your own addresses, which can't be your friend.
 - **A second address of your own that isn't a "+" or dotted version of your Gmail**, such as a free Outlook.com address, written `sam@example.com` below: the friend. PrePenny treats every `yourname+…@gmail.com` as you, so only another address can show a referral working.
-- Stripe's test cards: **4242 4242 4242 4242** for the founder and **5555 5555 5555 4444** for the friend, each with any date in the future, any 3 numbers and any postcode. Two different cards, as the same card can't give free months (D794).
+- Stripe's test cards: **4242 4242 4242 4242** for the founder and **5555 5555 5555 4444** for the friend, each with any date in the future, any 3 numbers and any postcode. Two different cards, as the same card can't give free months (D823).
 
 ### 5c-1. The Database workflow and Stripe (5 minutes)
 
@@ -178,13 +178,13 @@ On device C, the support dashboard at https://admin.prepenny.co.uk, signed in as
 
 2. Within the hour (emails go at 37 minutes past), your inbox gets "Your PrePenny free trial ends on" that day: "Your free trial ends on" the day, "When it ends, nothing is deleted. You can still see your plan, update your balance, tick payments and get warnings.", "To keep changing your plan, subscribe from £1.99 a month, about 46p a week. Nothing is taken unless you subscribe.", a **See how to subscribe** button, and "We send this once, before your free trial ends."
 
-The emails before a first payment and before a yearly renewal follow the same pattern, and the end-to-end tests check their words (D796).
+The emails before a first payment and before a yearly renewal follow the same pattern, and the end-to-end tests check their words (D825).
 
 ### 5c-7. Delete the test accounts (5 minutes)
 
 1. On each window, **More**, **Delete my account and all my data**, with the code sent to `yourname+found5c@gmail.com`, `yourname+friend5c@gmail.com` and `sam@example.com`.
 2. Within 10 minutes, on stripe.com, **Customers**: the founder's and the friend's customers have gone, with their subscriptions.
-3. The founders' place stays taken, by nobody, as places never come back (D790): **Usage** shows one fewer. Every test place, subscription and free month is cleared before launch, with the live keys (D787, launch checklist item 12).
+3. The founders' place stays taken, by nobody, as places never come back (D819): **Usage** shows one fewer. Every test place, subscription and free month is cleared before launch, with the live keys (D816, launch checklist item 12).
 4. Close every private window.
 
 If a deletion can't be done, README.md part H has a query that removes test accounts by their addresses, and only those.

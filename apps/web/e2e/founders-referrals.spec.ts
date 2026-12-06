@@ -1,5 +1,5 @@
 // Founders, refer a friend and a free month when money's tight (step 5c,
-// brief 4.17, D789 to D797), at 320px and 360px wide (the sign-in-320 and
+// brief 4.17, D818 to D826), at 320px and 360px wide (the sign-in-320 and
 // sign-in-360 projects), in light and dark, checked by axe, against the
 // local Supabase with its billing function and the stand-in for Stripe
 // (e2e/fake-stripe.ts), whose messages are signed as Stripe signs them.

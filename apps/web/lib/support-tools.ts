@@ -219,14 +219,14 @@ export interface AccountDetail {
       readonly chargeDay: number | null;
       readonly trialEnd: string | null;
     } | null;
-    /** Their founders' place (step 5c, D790): held, taken or lost, or null. */
+    /** Their founders' place (step 5c, D819): held, taken or lost, or null. */
     readonly founders: 'held' | 'taken' | 'lost' | null;
     readonly affordUsed: number;
     readonly friendUsed: number;
     /** Friends who came with their code. */
     readonly friends: number;
     readonly fromAFriend: 'waiting' | 'given' | 'refused' | null;
-    /** Their newest free months, newest first (D795). */
+    /** Their newest free months, newest first (D824). */
     readonly freeMonths: readonly FreeMonthEntry[];
   };
   readonly devices: number;
@@ -406,7 +406,7 @@ export async function supportSendBackupLink(person: string): Promise<Done<'start
 }
 
 /**
- * One more free month (step 5c, D795), on top of the 3 a year: their next
+ * One more free month (step 5c, D824), on top of the 3 a year: their next
  * payment a month later, or, with no subscription, 30 more days. Recorded
  * with the time. Answers "payment", or the day everything works until.
  */
@@ -437,7 +437,7 @@ export interface Usage {
   readonly sharedPlans: number;
   readonly remindersOn: number;
   readonly waiting: number;
-  /** Billing emails (step 5c, D796): sent in the last 24 hours, the most a day, and waiting. */
+  /** Billing emails (step 5c, D825): sent in the last 24 hours, the most a day, and waiting. */
   readonly billingEmails: {
     readonly sent: number;
     readonly aDay: number;

@@ -85,7 +85,7 @@ const WATCH = (figures: typeof FIGURES) => {
       Reflect.set(window, '__skeleton', true);
     }
     // The frame that first draws Home's figures, on the same clock as the
-    // test's own: the offline helper starts after it (D722, D800).
+    // test's own: the offline helper starts after it (D722, D829).
     if (
       Reflect.get(window, '__figuresDrawn') === null &&
       document.querySelector('[data-testid="balance"]')?.textContent?.includes(figures.balance) &&
@@ -274,7 +274,7 @@ test.describe('on a £150 to £250 phone, on slow 4G (step 4p)', () => {
       note(info, report);
 
       expect(first.figures).toBeLessThan(AIM.firstVisit);
-      // After the frame that drew the figures; the test itself may see them a little later (D800).
+      // After the frame that drew the figures; the test itself may see them a little later (D829).
       expect(helperStarted).toBeGreaterThanOrEqual(figuresDrawn);
       expect(helperTook).toBeLessThan(AIM.helper);
       expect(middle(cold)).toBeLessThan(AIM.cold);

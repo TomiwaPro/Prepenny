@@ -3,7 +3,7 @@
 Decisions made since the brief (`docs/BRIEF.md`). Where this file and the brief disagree, this file wins. Where `docs/VOICE.md` or `docs/DESIGN.md` is stricter than the brief, they win too (D36).
 
 D1 to D26 were agreed by the owner on 27 Oct 2026, before any code was written. D27 to D37 were agreed on 27 Oct 2026 as well, answering the questions left in `PLAN.md`. D38 to D74 were agreed on 27 Oct 2026 too: D38 to D58 are the proposals in `docs/ARCHITECTURE.md`, D59 to D68 answer the Phase 0 questions, and D69 to D74 come from the owner's review of the plan. D75 to D78 were decided while building step 1a, on 29 Oct 2026, and the owner confirmed D75 and D78 the same day. D79 to D85 were decided while building step 1b, on 29 Oct 2026, and the owner confirmed D79 and D81 to D84 the same day. D86 comes from the owner's review of step 1b, on 29 Oct 2026. D87 to D95 were decided while building step 1c, on 29 Oct 2026. D96 and D97 come from the owner's review of step 1c, on 29 Oct 2026, when the owner also confirmed D90 and D92. D98 to D103 were decided while building step 1d, on 29 Oct 2026; D101's minimum rule was set out by the owner. D104 to D106 come from the owner's review of step 1d, on 1 Nov 2026, when the owner also confirmed D98 to D103. D107 to D115 were decided while building step 1e, on 1 Nov 2026. D116 to D119 come from the owner's review of step 1e, on 1 Nov 2026. D120 was agreed by the owner while step 1f was being built, on 1 Nov 2026, and D121 to D128 were decided while building step 1f, the same day. D129 to D133 come from the owner's review of step 1f, on 3 Nov 2026, and D134 to D141 were decided while building step 1g, the same day. D142 to D148 come from the owner's review of step 1g, on 3 Nov 2026, and D149 to D157 were decided while building step 2a, the same day. D158 to D163 come from the owner's review of step 2a, on 3 Nov 2026, and D164 to D175 were decided while building step 2b, the same day. D176 to D182 come from the owner's review of step 2b, on 3 Nov 2026, and D183 to D189 were decided while building step 2c, the same day. D190 to D195 come from the owner's review of step 2c, on 3 Nov 2026, D196 is the owner's instruction for step 2d, and D197 to D203 were decided while building step 2d, the same day. D204 to D207 come from the owner's review of step 2d, on 4 Nov 2026, D208 to D214 are the owner's instructions for step 2d-2, and D215 was decided while building step 2d-2, the same day. D216 to D219 come from the owner's review of step 2d-2, on 4 Nov 2026, and D220 to D229 were decided while building step 2e, the same day. D230 to D233 come from the owner's review of step 2e, on 4 Nov 2026, and D234 to D246 were decided while building step 2f, the same day. D247 to D251 come from the owner's review of step 2f, on 4 Nov 2026, D252 to D260 were decided while building step 2g, the same day, D261 comes from the owner's instruction after step 2g was merged, D262 to D267 come from the owner's review of step 2g, on 4 Nov 2026, and D268 to D275 were decided while building step 2h, the same day. D276 to D287 come from the owner's review of step 2h, on 5 Nov 2026, and D288 to D299 were decided while building step 3a, the same day. D300 to D304 come from the owner's instructions and answers for step 3b, on 6 Nov 2026, D305 to D310 were decided while building step 3b, the same day, D311 to D313 come from the owner's reviewer during step 3b, and D314 from the outside review of step 3b, the same day. D315 to D320 are the owner's answers to step 3b's questions, on 7 Nov 2026, and D321 to D323 come from the owner's message the same day, which also confirmed D315 and D317 to D320 in writing. D324 to D329 are the owner's instructions for step 3c, on 7 Nov 2026, and D330 to D344 were decided while building step 3c, the same day. D345 comes from the owner's reviewer of step 3c, and D346 to D350 are the owner's answers to step 3c's questions, both on 7 Nov 2026. D351 to D354 are the owner's instructions for the step 3c fix, and D355 comes from its outside review, on 8 Nov 2026. D356 and D357 are the owner's decision for the shorter setup and the owner's answer about D352, and D358 to D360 were decided while building the shorter setup, all on 8 Nov 2026. D361 and D362 are the owner's answers about the shorter setup, and D363 and D364 come from the owner's reviewer, the same day. D365 to D374 were decided while building step 3d, offline changes and clashes, on 8 Nov 2026, and D375 comes from its outside review, the same day. D376 to D378 are the owner's answers to step 3d's questions, on 8 Nov 2026. D379 is the owner's answer in the instructions for step 3e, and D380 to D390 were decided while building step 3e, signed-in devices and extra security, on 9 Nov 2026. D391 to D396 are the owner's decisions and answers in the instructions for step 3e hardening, safer recovery, D397 and D398 were decided while building it, D399 comes from its outside review, and D400 from running every test, the same day. D401 and D402 are the owner's answers to step 3e hardening's questions, the same day. D403 to D411 come from step 3e-2 and the owner's change of plan, on 9 and 10 Nov 2026, and D412 to D425 from step 3f, on 10 Nov 2026. D426 to D434 are the owner's answers and instructions for step 3f-2, on 10 Nov 2026, D435 to D437 were decided while building it, and D438 comes from its outside review, the same day. D439 comes from the owner's review of step 3f-2 before merging, on 11 Nov 2026. D440 to D443 are the owner's decisions for the Home and wording polish, on 12 Nov 2026, and D444 and D445 were decided while building it, the same day. D446 to D452 are the owner's answers to its questions and instructions about the public repository, and D453 was decided while building them, the same day. D454 to D486 come from steps 3g and 3h, on 12 Nov 2026; each section says which are the owner's. D487 to D503 come from step 3i, Phase 3 checks, on 12 and 13 Nov 2026: D488 to D494 from its outside review. D508 and D509 are the owner's answers to step 3i's two questions, on 13 Nov 2026. D510 comes from the checks of the Phase 4 plan's pull request, on 13 and 14 Nov 2026. D511 to D513 are the owner's approval of Phase 4's steps and answers to its first two questions, on 14 Nov 2026. D514 to D524 come from step 4a, on 14 Nov 2026: D514 and D523 are the owner's. D525 and D526 are the owner's answer to question 24 and new rule for what to check by hand, on 14 Nov 2026, with the instructions for step 4b, and D527 to D531 were decided while building step 4b, the same day, and D532 comes from its outside review. D533 and D535 come from GitHub's runs of step 4b, and D534 is the owner's answer to question 25, on 15 Nov 2026. D536 to D544 come from step 4c, on 15 Nov 2026: D539 is the owner's. D545 and D546 are the owner's answers to questions 26 and 5, given with the instructions for step 4d on 16 Nov 2026, D547 to D554 come from building step 4d, and D555 to D557 are the owner's answers to step 4d's questions, on 17 Nov 2026.
-D558 comes from step 4d-2, the Next.js update, on 17 Nov 2026, and D559 from the owner's instruction for the same step, the front page's security policy on the live site. D560 to D565 are the owner's answers to questions 6, 7, 29 and 30 and instructions for step 4e, reminders, on 17 Nov 2026, and D566 to D573 were decided while building it, and D574 comes from its outside review, the same day. D575 is the owner's answer to question 8 with step 4f's instructions, on 18 Nov 2026, D576 to D582 were decided while building step 4f, and D583 comes from its outside review, the same day. D584 is the owner's answer to question 9 with step 4g's instructions, on 18 Nov 2026, and D585 to D591 were decided while building step 4g, the help centre, the same day. D592 and D593 are the owner's change to D585 and answer to question 31, on 19 Nov 2026. D594 to D600 come from step 4h, on 19 Nov 2026. D601 to D604, D611 and D612 are the owner's answers to questions 10, 11, 12 and 32 and instructions for step 4i, on 19 Nov 2026, and D605 to D610, D613 and D614 were decided while building it, and D615 comes from its outside review, and D616 from GitHub's end-to-end run on its pull request, the same day. D617 to D625 are the owner's answers to questions 13 and 14 and instructions for step 4j, support tools, on 20 Nov 2026, D626 to D629 the owner's answers for the new step 4n-2, the same day, and D630 to D636 were decided while building step 4j, and D637 and D638 come from its outside review, and D639 from its full end-to-end run, the same day. D640 to D642 are the owner's changes to step 4j before it was merged, on 21 Nov 2026. D643 to D651 come from step 4k, service status and four fixes from step 4j, on 21 Nov 2026, and D652 and D653 from GitHub's runs of its pull request. D654 to D665 come from step 4l, shared plans tidying up, on 22 Nov 2026, and D666 is the owner's answer to question 33, on 23 Nov 2026. D667 and D668 are the owner's answers to questions 17 and 18 with the instructions for step 4m, card limits, on 23 Nov 2026, and D669 to D675 were decided while building it, and D676 comes from its outside review, the same day. D677 to D679 are the owner's answers to questions 34, 35 and 36, on 24 Nov 2026, and D680 comes from GitHub's run of the same pull request. D681 is the owner's answer to question 19 with the instructions for step 4n, "Your bank shows less than PrePenny expected", on 24 Nov 2026, and D682 to D687 were decided while building it, the same day. D688 to D690 are the owner's answers to step 4n's questions 37 to 39, the same day. D691 was decided while running its tests again, the same day. D692 to D697 were decided while building part 1 of step 4n-2, Home charts, fewer words and the colour switch, on 25 Nov 2026, for the owner's approval. D698 is the owner's answer to question 40, the same day, and D699 to D701 were decided while building part 2, and D702 and D703 come from its outside review. D704 comes from the Check run on main after it was merged, and D705 from the end-to-end run of D704's pull request. D706 and D707 are the owner's answers to questions 20 and 21 with the instructions for step 4o, the accessibility check and design tidy-ups, on 25 Nov 2026, and D708 to D716 were decided while building it, the same day. D717 is the owner's answer to question 22 with the instructions for step 4p, the speed check, on 26 Nov 2026, D718 to D725 were decided while building it, D726 comes from its outside review, D727 is the owner's change to the light and dark control, D728 was found by its speed tests, and D729 to D731 come from GitHub's checks on its pull request, on 27 Nov 2026. D732 to D748 come from step 4q, Phase 4 checks, on 27 Nov 2026: D732 to D740 from its outside review, and D748 is Phase 5's plan, proposed for the owner's approval. D749 to D754 are the owner's answers to questions 41 to 46, with the instructions for step 4q-2, on 28 Nov 2026, and D751 has the owner's change to where step 5a goes; D755 comes from its outside review. D756 and D757 are the owner's answers to its two questions, on D749 and D755, the same day. D758 and D759 come from its full end-to-end runs on the building computer. D760 is the owner's instruction for step 5b, subscriptions in test mode, on 1 Dec 2026, D761 to D771 were decided while building it, and D772 comes from its outside review, the same day. D773 to D777 are the owner's answers to step 5b's questions 47 to 51, D778 and D779 come from the owner's two fixes for its pull request, and D780 from GOV.UK's new bank holiday list on it, the same day. D781 to D783 come from the fix to Stripe's portal, on 5 Dec 2026. D784 to D787 are the owner's answers with the instructions for step 5c, founders, referrals and a free month, on 6 Dec 2026, D788 is that instruction, and D789 to D799 were decided while building it, the same day. Add new decisions at the end with the next number, the date and the reason. Never renumber or delete an entry; if a decision changes, add a new one that says which entry it replaces.
+D558 comes from step 4d-2, the Next.js update, on 17 Nov 2026, and D559 from the owner's instruction for the same step, the front page's security policy on the live site. D560 to D565 are the owner's answers to questions 6, 7, 29 and 30 and instructions for step 4e, reminders, on 17 Nov 2026, and D566 to D573 were decided while building it, and D574 comes from its outside review, the same day. D575 is the owner's answer to question 8 with step 4f's instructions, on 18 Nov 2026, D576 to D582 were decided while building step 4f, and D583 comes from its outside review, the same day. D584 is the owner's answer to question 9 with step 4g's instructions, on 18 Nov 2026, and D585 to D591 were decided while building step 4g, the help centre, the same day. D592 and D593 are the owner's change to D585 and answer to question 31, on 19 Nov 2026. D594 to D600 come from step 4h, on 19 Nov 2026. D601 to D604, D611 and D612 are the owner's answers to questions 10, 11, 12 and 32 and instructions for step 4i, on 19 Nov 2026, and D605 to D610, D613 and D614 were decided while building it, and D615 comes from its outside review, and D616 from GitHub's end-to-end run on its pull request, the same day. D617 to D625 are the owner's answers to questions 13 and 14 and instructions for step 4j, support tools, on 20 Nov 2026, D626 to D629 the owner's answers for the new step 4n-2, the same day, and D630 to D636 were decided while building step 4j, and D637 and D638 come from its outside review, and D639 from its full end-to-end run, the same day. D640 to D642 are the owner's changes to step 4j before it was merged, on 21 Nov 2026. D643 to D651 come from step 4k, service status and four fixes from step 4j, on 21 Nov 2026, and D652 and D653 from GitHub's runs of its pull request. D654 to D665 come from step 4l, shared plans tidying up, on 22 Nov 2026, and D666 is the owner's answer to question 33, on 23 Nov 2026. D667 and D668 are the owner's answers to questions 17 and 18 with the instructions for step 4m, card limits, on 23 Nov 2026, and D669 to D675 were decided while building it, and D676 comes from its outside review, the same day. D677 to D679 are the owner's answers to questions 34, 35 and 36, on 24 Nov 2026, and D680 comes from GitHub's run of the same pull request. D681 is the owner's answer to question 19 with the instructions for step 4n, "Your bank shows less than PrePenny expected", on 24 Nov 2026, and D682 to D687 were decided while building it, the same day. D688 to D690 are the owner's answers to step 4n's questions 37 to 39, the same day. D691 was decided while running its tests again, the same day. D692 to D697 were decided while building part 1 of step 4n-2, Home charts, fewer words and the colour switch, on 25 Nov 2026, for the owner's approval. D698 is the owner's answer to question 40, the same day, and D699 to D701 were decided while building part 2, and D702 and D703 come from its outside review. D704 comes from the Check run on main after it was merged, and D705 from the end-to-end run of D704's pull request. D706 and D707 are the owner's answers to questions 20 and 21 with the instructions for step 4o, the accessibility check and design tidy-ups, on 25 Nov 2026, and D708 to D716 were decided while building it, the same day. D717 is the owner's answer to question 22 with the instructions for step 4p, the speed check, on 26 Nov 2026, D718 to D725 were decided while building it, D726 comes from its outside review, D727 is the owner's change to the light and dark control, D728 was found by its speed tests, and D729 to D731 come from GitHub's checks on its pull request, on 27 Nov 2026. D732 to D748 come from step 4q, Phase 4 checks, on 27 Nov 2026: D732 to D740 from its outside review, and D748 is Phase 5's plan, proposed for the owner's approval. D749 to D754 are the owner's answers to questions 41 to 46, with the instructions for step 4q-2, on 28 Nov 2026, and D751 has the owner's change to where step 5a goes; D755 comes from its outside review. D756 and D757 are the owner's answers to its two questions, on D749 and D755, the same day. D758 and D759 come from its full end-to-end runs on the building computer. D760 is the owner's instruction for step 5b, subscriptions in test mode, on 1 Dec 2026, D761 to D771 were decided while building it, and D772 comes from its outside review, the same day. D773 to D777 are the owner's answers to step 5b's questions 47 to 51, D778 and D779 come from the owner's two fixes for its pull request, and D780 from GOV.UK's new bank holiday list on it, the same day. D781 to D783 come from the fix to Stripe's portal, on 5 Dec 2026. D813 to D816 are the owner's answers with the instructions for step 5c, founders, referrals and a free month, on 6 Dec 2026, D817 is that instruction, and D818 to D828 were decided while building it, the same day. Add new decisions at the end with the next number, the date and the reason. Never renumber or delete an entry; if a decision changes, add a new one that says which entry it replaces.
 
 ## Money rules
 
@@ -9830,9 +9830,9 @@ Why: the owner's answer.
 
 ## Step 5c: founders, referrals and a free month
 
-D784 to D787 are the owner's answers since step 5b's fix to Stripe's portal, given on 6 Dec 2026 with the instructions for step 5c, and D788 is that instruction. Later entries were decided while building it, the same day. Points marked "decided in step 5c" weren't in the owner's words.
+D813 to D816 are the owner's answers since step 5b's fix to Stripe's portal, given on 6 Dec 2026 with the instructions for step 5c, and D817 is that instruction. Later entries were decided while building it, the same day. Points marked "decided in step 5c" weren't in the owner's words.
 
-### D784. Question 53: a change of plan on Stripe's portal during the free trial keeps the trial, as built
+### D813. Question 53: a change of plan on Stripe's portal during the free trial keeps the trial, as built
 
 The owner's answer to question 53, 6 Dec 2026. Confirms D782.
 
@@ -9843,7 +9843,7 @@ Test: as D782 (`scripts/stripe-prices.test.ts`, and `docs/TRY-PHASE-5.md` 5b-4b 
 
 Why: the owner's answer.
 
-### D785. The first payment after the trial waits for the chosen day, as built
+### D814. The first payment after the trial waits for the chosen day, as built
 
 The owner's answer, 6 Dec 2026. Confirms D764.
 
@@ -9854,20 +9854,20 @@ Test: as D764 (`scripts/billing-function.test.ts`, "subscribing in the free tria
 
 Why: the owner's answer.
 
-### D786. Card only, with Apple Pay and Google Pay, on Stripe's pages
+### D815. Card only, with Apple Pay and Google Pay, on Stripe's pages
 
 The owner's answer, 6 Dec 2026.
 
 - **Stripe's Checkout page offers a card only, and Apple Pay and Google Pay**, which are a card kept on the phone. No Klarna, Revolut Pay, Amazon Pay or Link. "Pay later" is credit, and credit doesn't fit an app that helps people avoid debt.
 - **It's set in the Checkout request itself**, so nothing in Stripe's dashboard can bring the others back: `allowed_payment_method_types[0]=card`. Stripe's reference for `2026-11-18.endive`, read on docs.stripe.com on 6 Dec 2026: "Only payment methods that are both dynamically eligible and present in this list will be offered to the customer." Stripe's guide to wallets says Apple Pay and Google Pay are offered as cards, so `card` keeps them. `payment_method_types`, the older way, can't be sent with this version: Stripe refuses it, and the tests' stand-in for Stripe now refuses it too, in Stripe's words.
 - **Link** is a way of paying of its own (`link`), so it's already left out by the list above; `wallet_options[link][display]=never` is sent as well, so Checkout never shows Link's button with a card either (decided in step 5c).
-- **Stripe's customer portal**, where someone updates their card, follows a payment method setting of its own, and without one it uses the dashboard's. So the Database workflow now makes one, "PrePenny: card only", with a card, Apple Pay and Google Pay on and everything else the account offers off, and the portal's settings name it (decided in step 5c, D798).
+- **Stripe's customer portal**, where someone updates their card, follows a payment method setting of its own, and without one it uses the dashboard's. So the Database workflow now makes one, "PrePenny: card only", with a card, Apple Pay and Google Pay on and everything else the account offers off, and the portal's settings name it (decided in step 5c, D827).
 
 Test: `scripts/billing-function.test.ts` ("Checkout offers a card only, with Apple Pay and Google Pay"): every Checkout request, whatever the plan, trial or day, sends exactly `card` and never `payment_method_types`; `scripts/stripe-prices.test.ts` for the portal's setting; `apps/web/e2e/subscriptions.spec.ts` checks the request the stand-in for Stripe received.
 
 Why: the owner's answer.
 
-### D787. Before launch, every test-mode subscription and customer is cleared from PrePenny's database
+### D816. Before launch, every test-mode subscription and customer is cleared from PrePenny's database
 
 The owner's answer, 6 Dec 2026. Adds to launch checklist item 10.
 
@@ -9876,7 +9876,7 @@ The owner's answer, 6 Dec 2026. Adds to launch checklist item 10.
 
 Why: the owner's answer.
 
-### D788. Step 5c: founders, referrals, a free month when money's tight, and the reminder emails
+### D817. Step 5c: founders, referrals, a free month when money's tight, and the reminder emails
 
 The owner's instruction, 6 Dec 2026. Builds brief 4.17 and PLAN.md's step 5c.
 
@@ -9889,14 +9889,14 @@ The owner's instruction, 6 Dec 2026. Builds brief 4.17 and PLAN.md's step 5c.
 
 Why: the owner's instruction.
 
-### D789. Founders: Solo at the founders' price, for one person
+### D818. Founders: Solo at the founders' price, for one person
 
-Decided in step 5c, 6 Dec 2026. Builds brief 4.17's founders' row. Questions 54 and 60 ask the owner.
+Decided in step 5c, 6 Dec 2026. Builds brief 4.17's founders' row. Questions 62 and 68 ask the owner.
 
-- **Founders is Solo at £1.99 a month or £14.99 a year**, for one person, as the brief's table puts it beside Solo. Couple has no founders' price: a founder who moves to Couple pays Couple's price and gives up the founders' one (D790).
+- **Founders is Solo at £1.99 a month or £14.99 a year**, for one person, as the brief's table puts it beside Solo. Couple has no founders' price: a founder who moves to Couple pays Couple's price and gives up the founders' one (D819).
 - **While places are left, it takes Solo's place** on the subscribe sheet: "Solo at the founders' price: just me", with "3 of 500 founders' places left. You keep this price while you stay subscribed." Nobody is offered Solo at £2.99 while they could have £1.99. Once the places have gone, the sheet offers Solo again, by itself, with nothing to switch off.
 - **Everywhere a price is said** ("Subscribe from £1.99 a month, about 46p a week", the trial-ends email) uses the cheapest price someone can choose now: the founders' while places are left.
-- **It's a plan of its own in Stripe**, "PrePenny Founders", with its two prices made by the Database workflow from `supabase/prices.json` like the others, and a customer portal of its own, where a founder can move between monthly and yearly at the founders' price, or to Couple (D798).
+- **It's a plan of its own in Stripe**, "PrePenny Founders", with its two prices made by the Database workflow from `supabase/prices.json` like the others, and a customer portal of its own, where a founder can move between monthly and yearly at the founders' price, or to Couple (D827).
 - **The cancel sheet tells a founder** what they'd lose: "You'll lose the founders' price. If you subscribe again, it's £2.99 a month, about 69p a week."
 - **The brief's "pricing page counting the places left"** is the subscribe sheet for now. The website's prices come with the front page in step 5e, which reads the same count (`public.founders_places()`, open to anyone).
 
@@ -9904,9 +9904,9 @@ Test: `supabase/tests/database/55-founders-referrals-free-months.test.sql`; `app
 
 Why: the brief gives founders the Solo plan's shape, and offering two Solo prices side by side would only confuse.
 
-### D790. 500 numbered places, held while Stripe's page is open, and never back once taken
+### D819. 500 numbered places, held while Stripe's page is open, and never back once taken
 
-Decided in step 5c, 6 Dec 2026. Builds D788's "never more than 500". Question 55 asks the owner.
+Decided in step 5c, 6 Dec 2026. Builds D817's "never more than 500". Question 63 asks the owner.
 
 - **Each founder has one of 500 numbered places**, in a table that can't hold a 501st: the numbers are 1 to 500 and each can be used once. Two people at the same moment are handled one at a time, so 501 is impossible whatever happens at once.
 - **A place is held while Stripe's page is open**: from "Continue to Stripe" for 40 minutes, the page's 31 and a little more. The count goes down at once, so nobody is shown a place that's being paid for.
@@ -9919,13 +9919,13 @@ Test: the database test (500 at most, held, given back, taken, lost, a deleted a
 
 Why: the owner's "never more than 500, even when many subscribe at once" and "a founder keeps the price only while subscribed".
 
-### D791. What a free month does
+### D820. What a free month does
 
-Decided in step 5c, 6 Dec 2026. For "Can't afford it this month" (D792), a friend (D793) and support (D795).
+Decided in step 5c, 6 Dec 2026. For "Can't afford it this month" (D821), a friend (D822) and support (D824).
 
 - **On a subscription that's paying,** the next payment moves a month later, on the same day of the month (31 Jan moves to 28 Feb, or 29th in a leap year), at the same time. Stripe is asked to start free days until then (`trial_end`, with `proration_behavior=none`), so nothing is taken until the new day and nothing extra is added. **Example:** Priya's £2.99 is due on Fri 1 Jan 2027; a free month moves it to Mon 1 Feb 2027, then the 1st of each month as before.
 - **After a payment that didn't go through,** the free month lets that payment go instead: Stripe is asked to void the unpaid invoice, so it's never taken, and the next payment is the one after. Stripe's reference, read on 6 Dec 2026: "Voided invoices don't affect subscription status", and the status comes from "the most recent non-voided invoice".
-- **With no subscription,** a month from a friend waits, and goes on as soon as there is one (the person's own, or a partner's Couple, D797); support's gives 30 more days of everything (D795).
+- **With no subscription,** a month from a friend waits, and goes on as soon as there is one (the person's own, or a partner's Couple, D826); support's gives 30 more days of everything (D824).
 - **The Subscription screen says what's next:** "Next payment: £2.99 on Mon 1 Feb." Stripe calls those free days a trial, but once PrePenny's free trial is over the screen never mentions a trial; during it, as in step 5b, "No payment until" the day, "when your free trial has ended." The same goes for the free days before a new day of the month (D764).
 - **Nothing is ever given twice:** each month asks Stripe once, with its own key, and the database notes what it asked before it asks.
 - A subscription that's been cancelled gets none: it stops anyway.
@@ -9934,37 +9934,37 @@ Test: `scripts/billing-function.test.ts` ("a free month moves…", "…lets go�
 
 Why: a month later, on the same day, is what "a free month" means to someone paid monthly, and letting go of a payment that failed is the help someone needs when it already has.
 
-### D792. "Can't afford it this month": one tap, 3 in any 12 months, for the payer
+### D821. "Can't afford it this month": one tap, 3 in any 12 months, for the payer
 
-Decided in step 5c, 6 Dec 2026. Builds brief 4.17. Questions 57 and 58 ask the owner.
+Decided in step 5c, 6 Dec 2026. Builds brief 4.17. Questions 65 and 66 ask the owner.
 
 - **One tap, never a question.** The card says what will happen first, then one button: "If you can't afford it this month, your £2.99 on Fri 1 Jan can move to Mon 1 Feb. Nothing extra to pay, and no questions." Tapping it does it, with no sheet and no box to type in.
-- **Up to 3 in any 12 months,** not in a calendar year, so nobody can use 6 around New Year. Once all 3 are used: "You've used "Can't afford it this month" 3 times this year. It's there again from" the day the oldest is a year old, then "If you need more time, write to us. We can help." with **Write to us**. Support can give more (D795).
+- **Up to 3 in any 12 months,** not in a calendar year, so nobody can use 6 around New Year. Once all 3 are used: "You've used "Can't afford it this month" 3 times this year. It's there again from" the day the oldest is a year old, then "If you need more time, write to us. We can help." with **Write to us**. Support can give more (D824).
 - **Only when it can help:** when the next payment is in the next 31 days, or a payment didn't go through. Further off, the card isn't shown.
-- **Only the person who pays.** In a Couple, the partner who's covered doesn't see it (D797).
+- **Only the person who pays.** In a Couple, the partner who's covered doesn't see it (D826).
 - **The words** say what happens, kindly, and never why someone might need it.
 
 Test: `scripts/billing-function.test.ts`; the database test (3 a year, not now, let go, a failed one not counted, the person who pays); `apps/web/e2e/founders-referrals.spec.ts` test 2.
 
 Why: the owner's "one tap, up to 3 a year, never asks why", and "kind and never judging".
 
-### D793. Refer a friend: a code, a link, and a month each after the friend's first real payment
+### D822. Refer a friend: a code, a link, and a month each after the friend's first real payment
 
-Decided in step 5c, 6 Dec 2026. Builds brief 4.17. Question 57 asks the owner.
+Decided in step 5c, 6 Dec 2026. Builds brief 4.17. Question 65 asks the owner.
 
-- **Each person has a code** of 8 letters and numbers, leaving out 0, O, 1 and I, which look alike, such as `7K3QX9PA`, made the first time they open **Refer a friend** under **More**. Their link is `https://prepenny.co.uk/app/#friend=7K3QX9PA` (D799).
+- **Each person has a code** of 8 letters and numbers, leaving out 0, O, 1 and I, which look alike, such as `7K3QX9PA`, made the first time they open **Refer a friend** under **More**. Their link is `https://prepenny.co.uk/app/#friend=7K3QX9PA` (D828).
 - **A friend's code is kept once,** before their first subscription. Someone who has subscribed before, or who has another friend's code kept already, is told so.
-- **The free months come only after the friend's first real payment:** a whole payment of their plan's price, noted from Stripe's `invoice.paid` message. Never at sign-up, never in the free trial (Stripe's first invoice for a trial is £0), and never for the part paid for the days to a chosen day of the month. Then both get a month (D791). The referrer's waits until they subscribe, if they haven't.
+- **The free months come only after the friend's first real payment:** a whole payment of their plan's price, noted from Stripe's `invoice.paid` message. Never at sign-up, never in the free trial (Stripe's first invoice for a trial is £0), and never for the part paid for the days to a chosen day of the month. Then both get a month (D820). The referrer's waits until they subscribe, if they haven't.
 - **Up to 12 in any 12 months** for anyone, from friends and as a friend together. Past that, the month is noted as refused and the phone says so: "A friend subscribed, but you've had 12 free months from friends this year, the most there can be."
-- **The billing function needs Stripe's `invoice.paid` message** as well as the three it had (D798).
+- **The billing function needs Stripe's `invoice.paid` message** as well as the three it had (D827).
 
 Test: `scripts/billing-function.test.ts`; the database test (the code's shape, own and other address, unknown, already, too late, £0 and part payments, a whole payment giving both, the 12); `apps/web/e2e/founders-referrals.spec.ts` test 3.
 
 Why: the owner's "the free month comes only after the friend's first real payment" and "at most 12 a year".
 
-### D794. Nobody can refer themselves: the same person, address or card
+### D823. Nobody can refer themselves: the same person, address or card
 
-Decided in step 5c, 6 Dec 2026. Builds D788's "can't be gamed".
+Decided in step 5c, 6 Dec 2026. Builds D817's "can't be gamed".
 
 - **The same person:** one's own code is refused at once ("That's your own code. Send it to a friend instead."), and so is a code from an account that shares an address with theirs: their sign-in address or backup email, in lower case, without anything after a "+", and at Gmail without dots, with googlemail.com as gmail.com. So `yourname+jess@gmail.com` and `your.name@googlemail.com` are the same person. It's checked again when the months would be given, in case an address changed in between.
 - **The same card:** before either month is given, the billing function asks Stripe for both customers' cards, by Stripe's fingerprint for each card, and tells the database only "the same" or "not the same". The same card refuses both months of that referral. PrePenny never keeps anything about a card. If Stripe can't say, nothing is given until it can.
@@ -9973,12 +9973,12 @@ Test: the database test (address, and the card's answer); `scripts/billing-funct
 
 Why: the owner's "nobody can refer themselves, by another of their own addresses or the same card".
 
-### D795. Support's free month, from the dashboard, recorded with the time
+### D824. Support's free month, from the dashboard, recorded with the time
 
 Decided in step 5c, 6 Dec 2026. Builds brief 4.17's "support can give more".
 
 - **"Give a free month"** is one of support's actions on an account, asked once ("Give a free month?"), never refused for being more than 3, and recorded in **What support did** with the time.
-- **With a subscription,** the next payment moves a month (D791). **Without one,** everything works for 30 more days from the end of their trial, or from today if that's later.
+- **With a subscription,** the next payment moves a month (D820). **Without one,** everything works for 30 more days from the end of their trial, or from today if that's later.
 - **The person's Subscription screen says so:** "PrePenny has given you a free month. Your next payment is now on" the day, or "Everything works until" the day. No email: it's a kindness, not a notice.
 - **Support sees** each account's founders' place, "Can't afford it this month" used, months from friends, friends referred, whether they came with a friend's code, and their last 20 free months, with no amounts and nothing about a card. **Usage** adds billing emails sent and waiting, and founders' places left.
 
@@ -9986,9 +9986,9 @@ Test: the database test; `apps/web/e2e/founders-referrals.spec.ts` test 4.
 
 Why: the brief, and D617's rule that support's actions are recorded with the time.
 
-### D796. The billing emails: 20 a day at most, payments first
+### D825. The billing emails: 20 a day at most, payments first
 
-Decided in step 5c, 6 Dec 2026. Builds brief 4.17's emails and D788. Question 59 asks the owner.
+Decided in step 5c, 6 Dec 2026. Builds brief 4.17's emails and D817. Question 67 asks the owner.
 
 - **Three emails, each sent once:**
   - before a first payment, 3 days before (from 7 days before, if the day's 20 are full): "Your first PrePenny payment is on" the day;
@@ -10002,32 +10002,32 @@ Test: the database test (which are due, sent once, the words, no banned words, 3
 
 Why: the owner's "within Resend's free 100 a day, together with sign-in codes and support's".
 
-### D797. Couple: free months go on the Couple, and only the payer can use "Can't afford it this month"
+### D826. Couple: free months go on the Couple, and only the payer can use "Can't afford it this month"
 
-Decided in step 5c, 6 Dec 2026. Question 56 asks the owner.
+Decided in step 5c, 6 Dec 2026. Question 64 asks the owner.
 
 - **A free month for someone a partner's Couple covers** (from a friend or support) goes on that Couple, as both have it: the Couple payment moves a month. The partner's Subscription screen says "The next payment for Couple is now on" the day, as it isn't their payment. **Example:** Jess pays £4.49 for Couple on the 5th, covering Tom. Support gives Tom a free month: Jess's next £4.49 moves from Tue 5 Jan to Fri 5 Feb.
 - **"Can't afford it this month" is only for the person who pays.** Tom doesn't see it; Jess does.
 - **Months waiting** for someone with no subscription go on when their own, or their partner's Couple, starts.
-- **Founders' prices are Solo only** (D789). Each person has their own code for refer a friend.
+- **Founders' prices are Solo only** (D818). Each person has their own code for refer a friend.
 
 Test: the database test (the Couple's month, the payer only); `apps/web/e2e/founders-referrals.spec.ts` test 4.
 
 Why: a free month has to land on a payment, and a covered partner's only payment is the Couple.
 
-### D798. Stripe set up by the Database workflow: the founders' plan, its portal, card only, and invoice.paid
+### D827. Stripe set up by the Database workflow: the founders' plan, its portal, card only, and invoice.paid
 
 Decided in step 5c, 6 Dec 2026.
 
-- **The Database workflow's Stripe step** (`scripts/stripe-prices.ts`) now also makes "PrePenny Founders" with its two prices, a second customer portal setting for founders (founders' prices and Couple), and Stripe's payment method setting "PrePenny: card only" (a card, Apple Pay and Google Pay on, every other way off), which both portals use (D786). As before, a run finds what's there and makes nothing twice.
+- **The Database workflow's Stripe step** (`scripts/stripe-prices.ts`) now also makes "PrePenny Founders" with its two prices, a second customer portal setting for founders (founders' prices and Couple), and Stripe's payment method setting "PrePenny: card only" (a card, Apple Pay and Google Pay on, every other way off), which both portals use (D815). As before, a run finds what's there and makes nothing twice.
 - **It adds `invoice.paid` to the webhook** that sends Stripe's messages to the billing function, so refer a friend works with nothing done by hand. If it can't (no such webhook, or Stripe refuses), the run goes on with a yellow warning, "Stripe's messages", and README.md part AD says how to add it by hand.
 - **Every request the billing function makes to Stripe** is checked against Stripe's own API reference in the tests (D781), including the new ones: reading and closing a Checkout page, reading a subscription, its invoices and voiding one, and a customer's cards.
 
 Test: `scripts/stripe-prices.test.ts`; `scripts/workflows.test.ts`; `scripts/billing-function.test.ts`.
 
-Why: the owner's rule that nothing is set up by hand that a workflow can do, and D786.
+Why: the owner's rule that nothing is set up by hand that a workflow can do, and D815.
 
-### D799. The friend's link is kept on their phone until they sign up
+### D828. The friend's link is kept on their phone until they sign up
 
 Decided in step 5c, 6 Dec 2026.
 
@@ -10040,7 +10040,7 @@ Test: `apps/web/e2e/founders-referrals.spec.ts` test 3.
 
 Why: a link that works on the phone it's opened on, without sending anyone's code to the site.
 
-### D800. The speed test times the offline helper against the frame that draws Home's figures
+### D829. The speed test times the offline helper against the frame that draws Home's figures
 
 Decided in step 5c, 6 Dec 2026, from GitHub's checks. Adds to D722.
 

@@ -33,13 +33,13 @@ export const LAST_DAY = 28;
 export const PAY_HOUR_UTC = 9;
 /**
  * How long Stripe's Checkout page stays open: a little over its least, 30
- * minutes, so a founders' place is held no longer than it needs (D790).
+ * minutes, so a founders' place is held no longer than it needs (D819).
  */
 export const CHECKOUT_OPEN_FOR = 31 * 60;
 
 const DAY = 86_400;
 
-/** Founders is Solo at the founders' price, for one person (D789). */
+/** Founders is Solo at the founders' price, for one person (D818). */
 export type Kind = 'solo' | 'couple' | 'founders';
 export type Every = 'month' | 'year';
 
@@ -141,7 +141,7 @@ export function checkoutFields(input: {
     locale: 'en-GB',
     // A card only, with Apple Pay and Google Pay, which are cards on a phone:
     // never "pay later" credit, Link or any other way, whatever Stripe's
-    // dashboard says (D786).
+    // dashboard says (D815).
     'allowed_payment_method_types[0]': 'card',
     'wallet_options[link][display]': 'never',
     expires_at: String(input.now + CHECKOUT_OPEN_FOR),
@@ -244,10 +244,10 @@ export function dayChange(
 }
 
 // ---------------------------------------------------------------------------
-// A free month (D791), from "Can't afford it this month" (D792), a friend
-// (D793) or support (D795).
+// A free month (D820), from "Can't afford it this month" (D821), a friend
+// (D822) or support (D824).
 
-/** "Can't afford it this month" is there when the next payment is this close (D792). */
+/** "Can't afford it this month" is there when the next payment is this close (D821). */
 export const AFFORD_WITHIN = 31 * DAY;
 
 /**
@@ -298,8 +298,8 @@ export type FreeMonth =
   | { readonly ok: false; readonly why: 'not-now' };
 
 /**
- * What a free month does to a subscription (D791). `within` is how close
- * the next payment must be, for "Can't afford it this month" (D792); null
+ * What a free month does to a subscription (D820). `within` is how close
+ * the next payment must be, for "Can't afford it this month" (D821); null
  * for a month from a friend or support, which can go on at any time.
  * Never on one that's been cancelled: it stops anyway.
  */
@@ -341,7 +341,7 @@ export function fingerprintsOf(list: unknown): string[] {
   return found;
 }
 
-/** Whether a friend and the person who referred them paid with the same card (D794). */
+/** Whether a friend and the person who referred them paid with the same card (D823). */
 export function sharedCard(friend: readonly string[], referrer: readonly string[]): boolean {
   const theirs = new Set(referrer);
   return friend.some((one) => theirs.has(one));

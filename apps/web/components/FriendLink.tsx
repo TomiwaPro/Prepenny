@@ -1,6 +1,6 @@
 'use client';
 
-// A friend's link (step 5c, D793): https://prepenny.co.uk/app/#friend=7K3QX9PA.
+// A friend's link (step 5c, D822): https://prepenny.co.uk/app/#friend=7K3QX9PA.
 // The phone that opens it keeps the code and takes it out of the address, so
 // going back or opening PrePenny again doesn't bring it back. Once someone is
 // signed in on this phone, the code is handed to their account once. Shows

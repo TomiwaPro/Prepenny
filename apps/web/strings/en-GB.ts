@@ -2426,7 +2426,7 @@ export const strings = {
       ended: 'Subscription ended',
       paymentFailed: "Last payment didn't go through",
       cancel: 'Cancel my subscription',
-      /** Refer a friend (step 5c, D793). */
+      /** Refer a friend (step 5c, D822). */
       refer: 'Refer a friend',
       referLine: 'You both get a free month',
     },
@@ -2494,7 +2494,7 @@ export const strings = {
       "Stripe hasn't said yet. If you paid, it will show here soon. Nothing is paid twice.",
     loading: 'Finding your subscription.',
 
-    /** Founders' places and free months on the Subscription screen (step 5c, D789 to D795). */
+    /** Founders' places and free months on the Subscription screen (step 5c, D818 to D824). */
     foundersLine:
       "You have one of the 500 founders' places. You keep this price while you stay subscribed.",
     fromAFriend:
@@ -2518,7 +2518,7 @@ export const strings = {
     friendLimit:
       "A friend subscribed, but you've had 12 free months from friends this year, the most there can be.",
 
-    /** "Can't afford it this month" (brief 4.17, D792): one tap, no questions. */
+    /** "Can't afford it this month" (brief 4.17, D821): one tap, no questions. */
     afford: {
       button: "Can't afford it this month",
       move: (money: string, from: string, to: string) =>
@@ -2545,7 +2545,7 @@ export const strings = {
       intro: "Choose what suits you. You pay on Stripe's own page.",
       who: "Who's it for?",
       solo: 'Solo: just me',
-      /** Solo at the founders' price, while places are left (D789). */
+      /** Solo at the founders' price, while places are left (D818). */
       founders: "Solo at the founders' price: just me",
       foundersHint: (left: number, inAll: number) =>
         `${left} of ${inAll} founders' places left. You keep this price while you stay subscribed.`,
@@ -2583,7 +2583,7 @@ export const strings = {
         `${kind} stops now. Stripe stops trying to take the payment that didn't go through, and you won't pay again.`,
       nothingDeleted:
         'Nothing in your plan is deleted. After that, you can still see your plan, update your balance and tick payments.',
-      /** A founder cancelling loses the price for good (brief 4.17, D790). */
+      /** A founder cancelling loses the price for good (brief 4.17, D819). */
       founders: (price: string) =>
         `You'll lose the founders' price. If you subscribe again, it's ${price}.`,
       yes: 'Yes, cancel it',
@@ -2657,7 +2657,7 @@ export const strings = {
     changeNeeds: 'Changing payments needs a subscription. You can still mark it as paid.',
   },
 
-  /** Refer a friend, under More (step 5c, brief 4.17, D793, D794). */
+  /** Refer a friend, under More (step 5c, brief 4.17, D822, D823). */
   refer: {
     heading: 'Refer a friend',
     purpose: 'Share PrePenny with a friend, and you both get a free month.',

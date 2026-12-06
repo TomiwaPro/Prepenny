@@ -1,4 +1,4 @@
-// Founders' places in the end-to-end tests (step 5c, D790). The whole local
+// Founders' places in the end-to-end tests (step 5c, D819). The whole local
 // database shares the 500 places, so every test that subscribes says how many
 // are left when it starts. GitHub runs one test at a time in each part
 // (--workers=1, .github/workflows/end-to-end.yml), so one test's places never
@@ -10,7 +10,7 @@ import { sql } from './two-phones.ts';
 
 /**
  * Leaves exactly this many founders' places, with the rest taken by nobody,
- * as a deleted account's are (they never come back, D790). Places held for
+ * as a deleted account's are (they never come back, D819). Places held for
  * an open Stripe page in earlier tests are let go first.
  */
 export function foundersLeft(left: number): void {

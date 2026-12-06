@@ -1,5 +1,5 @@
-// Putting PrePenny's prices into Stripe (steps 5b and 5c, D763, D786, D789,
-// D793): scripts/stripe-prices.ts,
+// Putting PrePenny's prices into Stripe (steps 5b and 5c, D763, D815, D818,
+// D822): scripts/stripe-prices.ts,
 // against a stand-in for Stripe's API on this computer. No network to Stripe.
 // The stand-in refuses every request Stripe's API reference refuses, in
 // Stripe's words (scripts/stripe-reference.ts, D781), and lists in pages of at
@@ -25,7 +25,7 @@ import { CONFIGURABLE_METHODS, refusal } from './stripe-reference.ts';
 /**
  * The ways to pay a new payment method setting has on, in this stand-in, as
  * a UK account's might: a card and the phone wallets, and some PrePenny
- * doesn't take (D786).
+ * doesn't take (D815).
  */
 const ON_BY_DEFAULT = ['card', 'apple_pay', 'google_pay', 'link', 'klarna', 'revolut_pay'];
 
@@ -276,7 +276,7 @@ const PRICES = [
 /**
  * Every field of one of the portal's settings, as Stripe's reference for
  * 2026-11-18.endive requires them and PrePenny needs them (D765, D766, D781,
- * D782, D786, D789): one place for each, nothing else. Prices in the order
+ * D782, D815, D818): one place for each, nothing else. Prices in the order
  * of PRICES: Solo's, Founders', then Couple's.
  */
 function portalFields(
@@ -439,7 +439,7 @@ test("the portal's settings are exactly what Stripe requires and PrePenny needs 
   );
 });
 
-test("only founders can choose the founders' price in the portal; they can move to Couple (D789)", () => {
+test("only founders can choose the founders' price in the portal; they can move to Couple (D818)", () => {
   const [everyone, founders] = stripe.sent('POST', PORTAL);
   const founderPrices = stripe.prices
     .filter((p) => String(p.lookup_key).startsWith('prepenny_founders_'))
@@ -455,7 +455,7 @@ test("only founders can choose the founders' price in the portal; they can move 
   assert.equal(founders?.['metadata[prepenny]'], 'founders-portal');
 });
 
-test('a new card in the portal is a card, Apple Pay or Google Pay, and nothing else (D786)', () => {
+test('a new card in the portal is a card, Apple Pay or Google Pay, and nothing else (D815)', () => {
   assert.equal(stripe.methods.length, 1);
   const setting = stripe.methods[0];
   assert.equal(setting?.name, CARD_ONLY);
@@ -484,7 +484,7 @@ test('a new card in the portal is a card, Apple Pay or Google Pay, and nothing e
   }
 });
 
-test("a way to pay Stripe won't switch off stops the run, saying which (D786)", async () => {
+test("a way to pay Stripe won't switch off stops the run, saying which (D815)", async () => {
   await freshStripe(async (sandbox) => {
     sandbox.stuckOn = ['klarna'];
     await assert.rejects(settlePrices(stripeCaller(KEY, sandbox.address), PRICES), {
@@ -494,7 +494,7 @@ test("a way to pay Stripe won't switch off stops the run, saying which (D786)", 
   });
 });
 
-test("invoice.paid is added to the billing function's webhook, keeping its others (D793)", async () => {
+test("invoice.paid is added to the billing function's webhook, keeping its others (D822)", async () => {
   await freshStripe(async (sandbox) => {
     sandbox.webhooks.push(
       {

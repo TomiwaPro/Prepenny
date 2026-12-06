@@ -133,7 +133,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     test.beforeEach(async ({ page }) => {
       await page.emulateMedia({ colorScheme });
-      // Solo at its own price, as once the 500 founders' places are gone (step 5c, D789).
+      // Solo at its own price, as once the 500 founders' places are gone (step 5c, D818).
       foundersLeft(0);
     });
 
@@ -338,7 +338,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
       // The same message from Stripe twice changes nothing the second time.
       // As Stripe does, the subscription's first invoice, £0 for the free
-      // days, is paid too (step 5c's stand-in sends it, D793).
+      // days, is paid too (step 5c's stand-in sends it, D822).
       const messages = await sentTo(customer?.id ?? '');
       expect(messages.map((one) => one.type)).toEqual([
         'customer.subscription.created',

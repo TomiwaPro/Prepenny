@@ -1,5 +1,5 @@
 // PrePenny's billing function (steps 5b and 5c, brief 4.17, D760 to D772
-// and D789 to D797): the only part of PrePenny that talks to Stripe. Payments happen on Stripe's own
+// and D818 to D826): the only part of PrePenny that talks to Stripe. Payments happen on Stripe's own
 // Checkout page and customer portal; no Stripe script runs on any PrePenny
 // screen, and PrePenny never sees a card.
 //
@@ -21,9 +21,9 @@
 // - From the database: `jobs`: forgetting a deleted account's Stripe
 //   customer, which ends its subscription in Stripe straight away (D769);
 //   asking Stripe how a founders' Checkout page ended, to give its place back
-//   or keep it (D790); and giving a free month from a friend or support
-//   (D791), after checking a friend and the person who referred them didn't
-//   pay with the same card (D794). Stripe says only whether two cards are the
+//   or keep it (D819); and giving a free month from a friend or support
+//   (D820), after checking a friend and the person who referred them didn't
+//   pay with the same card (D823). Stripe says only whether two cards are the
 //   same, by its fingerprints; nothing about a card is kept or sent on.
 //
 // Test mode only (D760): a key that isn't a test key is refused, and so is a
@@ -260,7 +260,7 @@ function subscriptionOf(page: Record<string, unknown>): string | null {
 }
 
 /**
- * Closes a Checkout page, so a founders' place isn't held by two (D790).
+ * Closes a Checkout page, so a founders' place isn't held by two (D819).
  * Answers "paid" with its subscription when it was paid first.
  */
 async function closePage(
@@ -281,7 +281,7 @@ async function closePage(
   return { status: 'unknown', subscription: null };
 }
 
-/** A founders' place whose Checkout page has closed: given back, or kept for its subscription (D790). */
+/** A founders' place whose Checkout page has closed: given back, or kept for its subscription (D819). */
 async function checkPlace(call: Call, rpc: Rpc, job: Job): Promise<boolean> {
   if (job.place === null || !isSession(job.session)) {
     await rpc('billing_job_done', { job_id: job.id, done: true });
@@ -320,7 +320,7 @@ async function cardsOf(call: Call, customer: string): Promise<string[] | null> {
 }
 
 /**
- * Gives a free month in Stripe (D791), as noted first in the database, and
+ * Gives a free month in Stripe (D820), as noted first in the database, and
  * says how it went: "given", with Stripe's answer saved; "failed" when
  * Stripe said no; or "unknown" when Stripe couldn't be reached, so it stays
  * noted as being given and the next tick asks again, exactly the same.
@@ -380,7 +380,7 @@ async function giveMonth(
   return 'given';
 }
 
-/** A free month from a friend or support, or one left part-way (D791, D794). */
+/** A free month from a friend or support, or one left part-way (D820, D823). */
 async function monthJob(call: Call, rpc: Rpc, job: Job): Promise<boolean> {
   const month = job.free_month;
   if (month === null) {
@@ -508,7 +508,7 @@ interface Facts {
   readonly prices: readonly { kind: string; every: string; pence: number; price: string }[];
   readonly portal: string | null;
   readonly founders_portal: string | null;
-  /** The person's founders' place, if they've had one (D790). */
+  /** The person's founders' place, if they've had one (D819). */
   readonly place: {
     readonly place: number;
     readonly state: 'held' | 'taken';
@@ -615,7 +615,7 @@ async function forPerson(
       }
       const first = firstPayment(now, seconds(facts.trial_ends_at), asked.day);
       // A place held for an earlier founders' page: that page is closed
-      // first, so only one page can ever be paid for each place (D790).
+      // first, so only one page can ever be paid for each place (D819).
       if (place !== null && place.state === 'held' && isSession(place.session)) {
         const closed = await closePage(call, place.session);
         if (closed.status === 'paid') {
@@ -633,7 +633,7 @@ async function forPerson(
           await rpc('billing_release_place', { person: facts.person, session: place.session });
         }
       }
-      // One of the 500, held while the page is open (D790).
+      // One of the 500, held while the page is open (D819).
       if (founders) {
         try {
           await rpc('billing_hold_place', { person: facts.person });
@@ -716,7 +716,7 @@ async function forPerson(
       const page = await call('POST', '/v1/billing_portal/sessions', {
         customer: facts.customer,
         return_url: `${facts.site}/app/subscription/?back=portal`,
-        // A founder's own settings: their price, or Couple, which gives it up (D789).
+        // A founder's own settings: their price, or Couple, which gives it up (D818).
         ...(own?.kind === 'founders' && facts.founders_portal !== null
           ? { configuration: facts.founders_portal }
           : facts.portal === null
@@ -811,7 +811,7 @@ async function forPerson(
     }
 
     case 'afford': {
-      // "Can't afford it this month" (D792): no question asked.
+      // "Can't afford it this month" (D821): no question asked.
       if (own === null) return problem(409, 'afford-not-now');
       const plan = freeMonth(
         {

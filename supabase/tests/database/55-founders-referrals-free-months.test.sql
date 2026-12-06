@@ -1,5 +1,5 @@
 -- Step 5c: founders' prices, refer a friend, "Can't afford it this month"
--- and the billing emails (brief 4.17, D786 to D799).
+-- and the billing emails (brief 4.17, D815 to D828).
 --
 -- Proves:
 -- 1. Founders' places: 500 numbered places, so a 501st can't be kept; one
@@ -279,7 +279,7 @@ insert into app.prices (kind, every, pence, stripe_price) values ('founders', 'm
   ('founders', 'year', 1499, 'price_founders_year');
 
 -- ---------------------------------------------------------------------------
--- 2. "Can't afford it this month" (D792).
+-- 2. "Can't afford it this month" (D821).
 
 -- Jess pays Solo, and her next payment is in 10 days.
 select pg_temp.said(pg_temp.event('evt_jess_sub', 'customer.subscription.created',
@@ -350,7 +350,7 @@ select is(pg_temp.refusal($$ select public.billing_afford(tests.id('jess'), 'sub
   'permission denied for function billing_afford', 'A phone can''t give itself a free month');
 
 -- ---------------------------------------------------------------------------
--- 3. Refer a friend (D793, D794).
+-- 3. Refer a friend (D822, D823).
 
 select tests.as_test();
 delete from app.free_months;
@@ -521,7 +521,7 @@ select pg_temp.said(pg_temp.event('evt_sam_new', 'customer.subscription.created'
 select is(pg_temp.queued_for('sam'), 1::bigint, 'and goes on when he subscribes');
 
 -- ---------------------------------------------------------------------------
--- 5. Support gives more (D795).
+-- 5. Support gives more (D824).
 
 select tests.as_test();
 delete from app.support_actions;
@@ -562,7 +562,7 @@ select ok((pg_temp.billing('priya') ->> 'ends_at')::timestamptz between now() + 
   and now() + interval '30 days' + interval '1 minute', 'for 30 days');
 
 -- ---------------------------------------------------------------------------
--- 6. The billing emails (D796).
+-- 6. The billing emails (D825).
 
 select tests.as_test();
 delete from app.billing_emails;

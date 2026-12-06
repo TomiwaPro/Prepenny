@@ -156,7 +156,7 @@ export function AppShell({ children }: { readonly children: ReactNode }) {
   const bottomNotes = useBottomNotesHeight();
   return (
     <PlanProvider>
-      {/* Before the move to set-up, so a friend's link is kept on a new phone (D793). */}
+      {/* Before the move to set-up, so a friend's link is kept on a new phone (D822). */}
       <FriendLink />
       <Lock />
       <ToSetup />
