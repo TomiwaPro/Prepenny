@@ -9972,3 +9972,62 @@ Decided in this step, 6 Dec 2026, from the owner's instructions for part 2, once
 ### D797. "This pay has to cover" isn't shown when it would say £0.00 and £0.00
 
 Decided in this step, 6 Dec 2026, from the owner's "look at the whole of setup and Home with the same eye". Made on a Tuesday, Morgan's plan showed "This pay has to cover", "Going out by Thu 10 Dec £0.00" and "Coming in £0.00" until Friday's pay. With nothing going out, nothing coming in and no pay today, Home leaves the card out; it's there again from the first payday. On payday it's left out too, as the payday card says what the pay has to cover (D785).
+
+## Step 5b-2, part 2: the owner's answers, and simple setup's tests
+
+### D798. Debts come back into setup as a short step, easy to skip
+
+The owner's answer to question 55, 6 Dec 2026, with part 1's approval: "debts come back into setup as a short step that's easy to skip, after Home and bills. It asks first "Do you owe on any cards or loans?" with Yes and No. No moves on in one tap. Yes asks, for each debt, only its name, what's owed now, and what's paid each month and when, with "Add another". Interest, limits and the rest stay optional in the Debts tab." This replaces D790's debts part; spending money stays out of setup, added later from More.
+
+- **Setup is 5 screens in 3 parts**: Your balance and Your pay (Part 1 of 3: Money in), Home and bills and Debts (Part 2 of 3: Money out), and Here's your plan (Part 3 of 3: Your plan).
+- **Debts** says "Add anything you're paying off, to see the date each one is paid off." and asks "Do you owe on any cards or loans?", with **Yes** and **No**. **No** goes on to Here's your plan. **Yes** opens a card, "A debt", with four boxes: **Name** ("For example Credit card or Car loan."), **What you owe now**, **Paid each month** and **Next payment**, then **Remove this debt**, and under it **Add another debt**. Under everything: "Interest, card limits and the rest are in the Debts tab, whenever you want them."
+- **Setup saved part-way** on Debts opens Debts again, with everything kept; on the Spending money screen, as before, it carries on at Here's your plan (D790).
+- The help centre's "Getting started" and "Each debt shows what's left and when it's paid off" say the same.
+
+Test: `apps/web/test/unit/setup-progress.test.ts`, and the end-to-end tests of part 2.
+
+Why: the welcome promises "when each debt is paid off", so most people with debts should add them on day one.
+
+### D799. Left to spend with no spending money planned: Way A
+
+The owner's answer to question 54, 6 Dec 2026: "Way A. Left to spend keeps back what's needed for bigger bills after next payday." D788 stays as built: what's left after everything due, keeping the amount PrePenny warns under, never below £0.00. Morgan's £345.60 on payday is £255.60 with a £1,000 car repair on Mon 4 Jan.
+
+### D800. Setup's pay is the usual amount
+
+The owner's answer to question 56, 6 Dec 2026: "setup's pay is saved as a usual amount, so Home says "About £520.00" until payday." D784 stays as built.
+
+### D801. No part-of-the-UK question in setup
+
+The owner's answer to question 57, 6 Dec 2026: "no part-of-the-UK question in setup; England and Wales to start, changeable in More." D791 stays as built.
+
+### D802. "How many months apart" stays on each bill
+
+The owner's answer to question 58, 6 Dec 2026. D791 stays as built, filled in with 1.
+
+### D803. The welcome says "about 2 minutes", counted again with Debts
+
+The owner's answer to question 59, 6 Dec 2026: "the welcome says "about 2 minutes". Re-count with the debts step and say if that's still honest; the three-person test in step 5h will check it."
+
+Counted again as D787 did, at 320px and 360px (the same both), with **Yes** and **No** counted as one question:
+
+| | Before (`main`) | After, with Debts |
+|---|---|---|
+| Morgan, only what's needed, no debts | 72 questions, 26 taps, 6 screens | 35 questions, 23 taps, 5 screens |
+| Morgan with a credit card, £600 owed, £50 a month from Mon 21 Dec | 89 questions, 32 taps, 6 screens | 39 questions, 28 taps, 5 screens |
+| The Debts screen alone, with that card | 17 questions, 7 taps | 5 questions, 6 taps |
+| Skipping all that can be skipped | 40 questions, 8 taps | 19 questions, 7 taps |
+
+Debts adds one tap for someone with none (**No**, where Next was), and 6 with one debt.
+
+**Is "about 2 minutes" still honest?** An estimate, not a timing, as nobody has been timed yet: at about 6 seconds a tap, finding and typing each figure and reading each screen included, 23 taps is about 2 minutes 20 seconds, and 28 taps about 2 minutes 50 seconds. So it's about right for someone with a few bills and no debts, and a little short for someone with a debt and four bills, who'd be nearer 3 minutes. Kept as the owner said; question 60 asks whether to say "about 3 minutes" instead. Step 5h's three people will time it, against the brief's under 5 minutes.
+
+### D804. What the short debts step saves, and its buttons
+
+Decided in this step, 6 Dec 2026, for D798.
+
+- **Each debt is saved as a loan in pounds**, on the account setup made, with a payment of what's paid each month on the date typed and the same day of every month after, kept on that day on a weekend or bank holiday, as setup's debts were before, and no end date. With no interest rate, a debt's kind changes only its words, never its sums: the paid-off date is what's owed, less each payment. Its kind, interest, a card's limit, statement day and minimum are changed on the Debts tab: tap the debt, then **Change its details**. Question 61 asks the owner about a credit card saved this way.
+- **The buttons**: until **Yes** or **No** is tapped, the screen has only those, **Back** and **Skip this step**, so nobody taps Next without answering. Once a debt is added, the screen has **Add another debt** and **Next**, and coming back to it shows the debts added, each with **Remove**, as every setup screen does.
+- **Mistakes** say what to type: "Type a name, for example Credit card.", "Type what you owe, for example 453.77.", "Type what you pay each month, for example 50.", and a date before today, "Pick today or a later date. If it's already gone, update your balance instead.", as every date in setup.
+- The question is a line in the card, not a headline (`docs/VOICE.md`: no questions as headlines), and the two buttons are a group named by it, so a screen reader reads "Do you owe on any cards or loans?" with them.
+
+Why: four boxes, as the owner asked, and nothing else to decide on day one.
