@@ -17,7 +17,9 @@
 //    moves a month; a payment that didn't go through is let go; after 3 in a
 //    year, kind words and a way to write to us.
 // 3. Refer a friend: the link and its code; one's own code refused; the
-//    friend's link kept on their phone until they sign up; no free month for
+//    friend's link kept on their phone through the whole of step 5b-2's
+//    setup, a debt and its kind included, to Home's "It's payday" card, and
+//    until they sign up; no free month for
 //    a £0 first invoice; both get one after the friend's first real payment,
 //    the referrer's waiting until they subscribe; and nothing for a friend
 //    paying with the referrer's own card.
@@ -43,7 +45,19 @@ import { settingScript } from './fixtures.ts';
 import { foundersLeft, placesLeft, runBillingJobs } from './founders.ts';
 import { allSentOn, jessAndTom } from './jess-and-tom.ts';
 import { noSidewaysScroll } from './journeys.ts';
-import { box, noAxeProblems } from './setup.ts';
+import {
+  billOn,
+  box,
+  expectStep,
+  fillBalance,
+  fillDebts,
+  fillPay,
+  fillWhen,
+  goToMyPlan,
+  next,
+  noAxeProblems,
+  rentForm,
+} from './setup.ts';
 import { makeAPlan, newEmail, TODAY } from './sign-in-helpers.ts';
 import { linkKeyFor, SUPPORT, supportKey, tokenFor, withSupport } from './support-account.ts';
 import { appCode } from './totp.ts';
@@ -70,6 +84,52 @@ const plain = (text: string) => text.replaceAll(' ', ' ');
 /** True for the one run that saves the screenshots: 360px, light. */
 const shoots = (info: TestInfo, colorScheme: string) =>
   colorScheme === 'light' && info.project.name === 'sign-in-360';
+
+/**
+ * The friend's phone's today: a Monday, and her weekly payday. A payday typed
+ * as today on a weekend moves to the Friday before, which has gone, and setup
+ * can't save it yet: question 69 asks the owner what it should do (D830).
+ */
+const FRIEND_PAYDAY = '2026-10-26';
+
+/**
+ * A friend's setup through step 5b-2's screens (D798, D811) on their payday,
+ * as a friend opening a link would: what the bank shows, their pay, a bill
+ * and a debt with its kind, then Home, which starts with "It's payday" (D785).
+ */
+async function setUpOnPayday(page: Page) {
+  await page.getByRole('button', { name: 'Make my plan' }).click();
+  await expectStep(page, 1, 'Your balance');
+  await fillBalance(page, { balance: '86.40' });
+  await next(page);
+  await expectStep(page, 2, 'Your pay');
+  await fillPay(page, { often: 'Every week', date: FRIEND_PAYDAY, amount: '520' });
+  await next(page);
+  await expectStep(page, 3, 'Home and bills');
+  await box(rentForm(page), 'Amount').fill('650');
+  await fillWhen(rentForm(page), { date: '2026-11-01' });
+  const phone = billOn(page, 'phone');
+  await phone.getByRole('checkbox', { name: 'Phone', exact: true }).check();
+  await box(phone, 'Amount').fill('18');
+  await fillWhen(phone, { date: '2026-10-28' });
+  await next(page);
+  await expectStep(page, 4, 'Debts');
+  await fillDebts(page, [
+    { name: 'Credit card', kind: 'Credit card', owed: '600', perMonth: '50', date: '2026-11-01' },
+  ]);
+  await next(page);
+  await expectStep(page, 6, "Here's your plan");
+  // £600.00 at £50.00 a month: 12 payments, the last on Fri 1 Oct 2027.
+  await expect(page.getByRole('heading', { level: 2, name: 'First debt paid off' })).toBeVisible();
+  await expect(page.getByText(/^Credit card, Fri\s1\sOct\s2027$/)).toBeVisible();
+  await goToMyPlan(page);
+  const card = paydayCard(page);
+  await expect(card.getByRole('heading', { level: 2 })).toHaveText("It's payday");
+  await expect(box(card, 'What came in')).toHaveValue('520.00');
+}
+
+/** Home's payday card (step 5b-2, D785). */
+const paydayCard = (page: Page) => page.getByTestId('payday');
 
 /** Ends the person's free trial in the account, as 30 days passing does. */
 function endTrial(person: string) {
@@ -662,14 +722,23 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await page.screenshot({ path: `${SCREENS}/refer-360-light.png`, fullPage: true });
 
       // Priya opens the link on her own phone: it's kept there, out of the address.
-      const priya = await secondPhone(browser, info, colorScheme, TODAY, DEVICES.androidChrome);
+      const priya = await secondPhone(
+        browser,
+        info,
+        colorScheme,
+        FRIEND_PAYDAY,
+        DEVICES.androidChrome,
+      );
+      const kept = () => priya.page.evaluate(() => localStorage.getItem('prepenny-friend-code'));
       try {
         await priya.page.goto(`/app/#friend=${code}`);
         await expect(priya.page).toHaveURL(/\/setup\/$/);
-        expect(await priya.page.evaluate(() => localStorage.getItem('prepenny-friend-code'))).toBe(
-          code,
-        );
-        await makeAPlan(priya.page);
+        expect(await kept()).toBe(code);
+        await setUpOnPayday(priya.page);
+        // Kept through every screen of setup, to Home.
+        expect(await kept()).toBe(code);
+        await noAxeProblems(priya.page);
+        await noSidewaysScroll(priya.page);
         const priyaEmail = newEmail('friend');
         await signUpFromMore(priya.page, priyaEmail);
         const priyaId = await personOn(priya.page);
@@ -678,9 +747,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
           `${jess.person} waiting`,
           "the friend's code is on her account",
         );
-        expect(
-          await priya.page.evaluate(() => localStorage.getItem('prepenny-friend-code')),
-        ).toBeNull();
+        expect(await kept()).toBeNull();
+        // Her plan came with her, payday card and all.
+        await priya.page.goto('/app/');
+        await expect(paydayCard(priya.page)).toBeVisible();
+        await expect(priya.page.getByTestId('balance')).toContainText('£86.40');
 
         // Her Subscription and Refer a friend screens say so.
         await openSubscription(priya.page);
