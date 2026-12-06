@@ -159,6 +159,7 @@ export function DateField({
   max,
   inputRef,
   extraHint,
+  note,
 }: {
   readonly id: string;
   readonly label: string;
@@ -171,6 +172,12 @@ export function DateField({
   readonly inputRef?: Ref<HTMLInputElement> | undefined;
   /** Another line under the box, such as "Every Friday.", with its id. */
   readonly extraHint?: { readonly id: string; readonly text: string } | null;
+  /**
+   * A line the date chosen brings, with its id, read out as it appears: in
+   * setup, "Paid early on Fri 23 Oct, so your plan starts with the next
+   * one, Wed 25 Nov." (D840).
+   */
+  readonly note?: { readonly id: string; readonly text: string } | null;
 }) {
   const words = dateWords(value, today);
   return (
@@ -190,6 +197,7 @@ export function DateField({
         aria-describedby={describedBy(id, error, [
           words === null ? null : `${id}-day`,
           extraHint?.id,
+          note?.id,
         ])}
         onChange={(event) => onChange(event.target.value)}
       />
@@ -201,6 +209,11 @@ export function DateField({
       {extraHint === undefined || extraHint === null ? null : (
         <p id={extraHint.id} className={styles.hint}>
           {extraHint.text}
+        </p>
+      )}
+      {note === undefined || note === null ? null : (
+        <p id={note.id} className={styles.hint} role="status">
+          {note.text}
         </p>
       )}
       {error === undefined ? null : (
