@@ -59,8 +59,14 @@ async function payStart(page: Page): Promise<string | undefined> {
   return records.series.find((one) => one.direction === 'in')?.start;
 }
 
-/** Says the line under Next payday, in words and to a screen reader, then Next moves on. */
+/** The line as it's seen under Next payday. */
+const paidEarlyShown = (page: Page) => page.getByTestId(/-date-note-shown$/);
+
+/** Says the line under Next payday, on screen and to a screen reader. */
 async function expectPaidEarly(page: Page, line: string) {
+  await expect(paidEarlyShown(page)).toHaveText(line);
+  await expect(paidEarlyShown(page)).toBeVisible();
+  // Read out as it comes, from a place that was there before the words.
   await expect(paidEarly(page)).toHaveText(line);
   // Heard with the date box, so a screen reader says it there too.
   await expect(box(page, 'Next payday')).toHaveAccessibleDescription(
@@ -97,7 +103,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       // Back on Your pay, the pay saved says its next payday.
       await back(page);
       await expectStep(page, 2, 'Your pay');
-      await expect(page.getByText(/^£1,900\.00, monthly on the 25th, next Wed\s25\sNov$/)).toBeVisible();
+      await expect(
+        page.getByText(/^£1,900\.00, monthly on the 25th, next Wed\s25\sNov$/),
+      ).toBeVisible();
       await skip(page);
       await expectStep(page, 3, 'Home and bills');
       await skip(page);
@@ -131,6 +139,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await toYourPay(page, today, { often, date: '2026-10-25', amount: '520' });
         if (moved === null) {
           await expect(paidEarly(page)).toHaveCount(0);
+          await expect(paidEarlyShown(page)).toHaveCount(0);
         } else {
           await expectPaidEarly(
             page,

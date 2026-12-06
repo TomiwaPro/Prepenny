@@ -233,13 +233,10 @@ export function StepPay() {
             note={
               passedOver === null
                 ? null
-                : {
-                    id: `${fieldId('date')}-next`,
-                    text: t.paidEarly(
-                      formatDay(passedOver.gone.date, step.today),
-                      formatDay(passedOver.first.date, step.today),
-                    ),
-                  }
+                : t.paidEarly(
+                    formatDay(passedOver.gone.date, step.today),
+                    formatDay(passedOver.first.date, step.today),
+                  )
             }
           />
           {form.often === 'monthly' && monthlyOptions.length > 1 ? (
