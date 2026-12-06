@@ -18,10 +18,11 @@ const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH;
  * notifications in a shared plan (step 4f), and updating an open PrePenny
  * signed in (step 4h), and support (steps 4i and 4j), and the note when
  * PrePenny's server isn't answering (step 4k), and shared plans tidied up (step 4l),
- * and subscriptions, with the stand-in for Stripe (step 5b).
+ * and subscriptions, with the stand-in for Stripe (step 5b), and founders,
+ * refer a friend and free months (step 5c).
  */
 const SIGN_IN_TESTS =
-  /(sign-in|your-plan|clashes|devices|two-step|emails|versions|recovery|sharing|together|your-data|security|brief-8-7|journeys-signed-in|shared-budgets|shared-bank-holidays|reminders|shared-notifications|updating-signed-in|support|support-tools|service-status|tidying-up|subscriptions)\.spec\.ts$/;
+  /(sign-in|your-plan|clashes|devices|two-step|emails|versions|recovery|sharing|together|your-data|security|brief-8-7|journeys-signed-in|shared-budgets|shared-bank-holidays|reminders|shared-notifications|updating-signed-in|support|support-tools|service-status|tidying-up|subscriptions|founders-referrals)\.spec\.ts$/;
 const port = 4173;
 /** The second copy, for the move from the old address (D428). */
 const OLD_ADDRESS_PORT = 4174;

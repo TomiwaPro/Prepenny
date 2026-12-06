@@ -5,7 +5,7 @@
 // needs, the price in weeks too, and that nothing has been deleted.
 
 import Link from 'next/link';
-import { fromPrice, priceWords, useBilling } from '../lib/billing.ts';
+import { fromPrice, offeredPrices, priceWords, useBilling } from '../lib/billing.ts';
 import { strings } from '../strings/en-GB.ts';
 import formStyles from './Form.module.css';
 import styles from './Screens.module.css';
@@ -24,7 +24,7 @@ export function NeedsSubscription({
   readonly inCard?: boolean;
 }) {
   const billing = useBilling();
-  const from = fromPrice(billing?.prices ?? []);
+  const from = fromPrice(offeredPrices(billing));
   const price = from === null ? null : priceWords(from);
   const content = (
     <>

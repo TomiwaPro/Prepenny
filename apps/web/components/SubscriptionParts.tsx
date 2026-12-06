@@ -1,8 +1,9 @@
 'use client';
 
 // The parts of subscriptions shared by More's card and the Subscription
-// screen (step 5b, brief 4.17, D760 to D772): the line saying where someone
-// is, cancelling with its second tap, and changing the day of the month.
+// screen (steps 5b and 5c, brief 4.17, D760 to D772, D789): the line saying
+// where someone is, cancelling with its second tap (a founder is told they
+// lose the founders' price), and changing the day of the month.
 
 import { useEffect, useId, useState } from 'react';
 import { FIRST_DAY, LAST_DAY } from '../../../supabase/functions/billing/rules.ts';
@@ -14,9 +15,11 @@ import {
   type DayChangeAnswer,
   daysLeft,
   dayWords,
+  type Kind,
   type Limit,
   type Problem,
   phoneTrialEndsAt,
+  priceWords,
   problemWords,
 } from '../lib/billing.ts';
 import { formatMoney } from '../lib/money.ts';
@@ -36,7 +39,7 @@ export function usePartnerName(): string | null {
   return hasPartner(shared) ? (partnerOf(shared)?.name ?? strings.together.YourPartner) : null;
 }
 
-export const kindName = (kind: 'solo' | 'couple' | null) => t.kinds[kind ?? 'solo'];
+export const kindName = (kind: Kind | null) => t.kinds[kind ?? 'solo'];
 
 /** The one line on More's card. */
 export function moreLine(
@@ -93,6 +96,11 @@ export function CancelSheet({
   const date = until === null ? '' : dayWords(until);
   // After a payment that didn't go through, it stops now (D765).
   const now = own.status === 'past_due';
+  // A founder loses the founders' price for good (D790): said with Solo's price.
+  const solo =
+    own.kind === 'founders'
+      ? (billing.prices.find((one) => one.kind === 'solo' && one.every === own.every) ?? null)
+      : null;
   return (
     <Sheet
       open={open}
@@ -102,6 +110,11 @@ export function CancelSheet({
       onClose={() => onClose(null)}
     >
       <div className={styles.form} data-testid="cancel-sheet">
+        {solo === null ? null : (
+          <p className={styles.note} data-testid="cancel-founders">
+            {t.cancel.founders(priceWords(solo))}
+          </p>
+        )}
         <p className={styles.note}>{t.cancel.nothingDeleted}</p>
         <div className={styles.actions}>
           <button

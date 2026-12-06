@@ -31,13 +31,20 @@ export const FIRST_DAY = 1;
 export const LAST_DAY = 28;
 /** Payments are taken at 9am UTC on the day: 9am in winter, 10am in summer in the UK (D764). */
 export const PAY_HOUR_UTC = 9;
+/**
+ * How long Stripe's Checkout page stays open: a little over its least, 30
+ * minutes, so a founders' place is held no longer than it needs (D790).
+ */
+export const CHECKOUT_OPEN_FOR = 31 * 60;
 
 const DAY = 86_400;
 
-export type Kind = 'solo' | 'couple';
+/** Founders is Solo at the founders' price, for one person (D789). */
+export type Kind = 'solo' | 'couple' | 'founders';
 export type Every = 'month' | 'year';
 
-export const isKind = (value: unknown): value is Kind => value === 'solo' || value === 'couple';
+export const isKind = (value: unknown): value is Kind =>
+  value === 'solo' || value === 'couple' || value === 'founders';
 export const isEvery = (value: unknown): value is Every => value === 'month' || value === 'year';
 export const isPayDay = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= FIRST_DAY && value <= LAST_DAY;
@@ -132,6 +139,12 @@ export function checkoutFields(input: {
     success_url: `${input.site}/app/subscription/?back=paid`,
     cancel_url: `${input.site}/app/subscription/?back=not-paid`,
     locale: 'en-GB',
+    // A card only, with Apple Pay and Google Pay, which are cards on a phone:
+    // never "pay later" credit, Link or any other way, whatever Stripe's
+    // dashboard says (D786).
+    'allowed_payment_method_types[0]': 'card',
+    'wallet_options[link][display]': 'never',
+    expires_at: String(input.now + CHECKOUT_OPEN_FOR),
   };
   const { first, now } = input;
   if (first.how === 'free-until') {
@@ -228,6 +241,110 @@ export function dayChange(
     days,
     extraPence: daysPence(sub.pence, sub.every, days),
   };
+}
+
+// ---------------------------------------------------------------------------
+// A free month (D791), from "Can't afford it this month" (D792), a friend
+// (D793) or support (D795).
+
+/** "Can't afford it this month" is there when the next payment is this close (D792). */
+export const AFFORD_WITHIN = 31 * DAY;
+
+/**
+ * The same moment a month later, on the same day of the month, or on the
+ * month's last day when it's shorter: 31 Jan becomes 28 Feb. Payment days
+ * are 1 to 28 (D764), so this only matters for a subscription from before.
+ */
+export function monthLater(seconds: number): number {
+  const at = new Date(seconds * 1000);
+  const year = at.getUTCFullYear();
+  const month = at.getUTCMonth() + 1;
+  const last = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return (
+    Date.UTC(
+      year,
+      month,
+      Math.min(at.getUTCDate(), last),
+      at.getUTCHours(),
+      at.getUTCMinutes(),
+      at.getUTCSeconds(),
+    ) / 1000
+  );
+}
+
+/** What a free month needs to know about the subscription it goes on. */
+export interface FreeMonthTarget {
+  readonly status: string;
+  readonly periodStart: number | null;
+  readonly periodEnd: number | null;
+  readonly trialEnd: number | null;
+  readonly endsAt: number | null;
+}
+
+export type FreeMonth =
+  | {
+      readonly ok: true;
+      /**
+       * `move`: the next payment moves a month later, on the same day, and
+       * nothing is taken in between. `let-go`: after a payment that didn't go
+       * through, that payment is let go of, and the next is when it was going
+       * to be.
+       */
+      readonly how: 'move' | 'let-go';
+      /** The payment moved or let go of, and when the next one is now. */
+      readonly from: number;
+      readonly to: number;
+    }
+  | { readonly ok: false; readonly why: 'not-now' };
+
+/**
+ * What a free month does to a subscription (D791). `within` is how close
+ * the next payment must be, for "Can't afford it this month" (D792); null
+ * for a month from a friend or support, which can go on at any time.
+ * Never on one that's been cancelled: it stops anyway.
+ */
+export function freeMonth(sub: FreeMonthTarget, now: number, within: number | null): FreeMonth {
+  if (sub.endsAt !== null) return { ok: false, why: 'not-now' };
+  if (sub.status === 'past_due') {
+    if (sub.periodStart === null || sub.periodEnd === null || sub.periodEnd <= sub.periodStart) {
+      return { ok: false, why: 'not-now' };
+    }
+    return { ok: true, how: 'let-go', from: sub.periodStart, to: sub.periodEnd };
+  }
+  if (sub.status !== 'active' && sub.status !== 'trialing') return { ok: false, why: 'not-now' };
+  const next = sub.periodEnd ?? sub.trialEnd;
+  if (next === null || next <= now) return { ok: false, why: 'not-now' };
+  if (within !== null && next - now > within) return { ok: false, why: 'not-now' };
+  return { ok: true, how: 'move', from: next, to: monthLater(next) };
+}
+
+/**
+ * Stripe's fingerprints of the cards in a list it answered with: a
+ * customer's saved cards (`card.fingerprint`) or their payments
+ * (`payment_method_details.card.fingerprint`). A fingerprint is the same for
+ * the same card number, whoever saved it, and says nothing about the card.
+ */
+export function fingerprintsOf(list: unknown): string[] {
+  const data = (list as { data?: unknown } | null)?.data;
+  if (!Array.isArray(data)) return [];
+  const found: string[] = [];
+  for (const one of data as Record<string, unknown>[]) {
+    const card =
+      (one?.card as { fingerprint?: unknown } | undefined) ??
+      ((one?.payment_method_details as { card?: unknown } | undefined)?.card as
+        | { fingerprint?: unknown }
+        | undefined);
+    if (typeof card?.fingerprint === 'string' && card.fingerprint !== '') {
+      found.push(card.fingerprint);
+    }
+  }
+  return found;
+}
+
+/** Whether a friend and the person who referred them paid with the same card (D794). */
+export function sharedCard(friend: readonly string[], referrer: readonly string[]): boolean {
+  const theirs = new Set(referrer);
+  return friend.some((one) => theirs.has(one));
 }
 
 // ---------------------------------------------------------------------------

@@ -21,6 +21,7 @@ import { ChangedByProvider } from './ChangedBy.tsx';
 import { ClashSheet } from './ClashSheet.tsx';
 import { ExampleNote, useOnHome } from './ExampleNote.tsx';
 import { FinishJoining } from './FinishJoining.tsx';
+import { FriendLink } from './FriendLink.tsx';
 import { GetBackInNotice } from './GetBackInNotice.tsx';
 import { JoinRequestSheet } from './JoinRequest.tsx';
 import { KeepInStep } from './KeepInStep.tsx';
@@ -155,6 +156,8 @@ export function AppShell({ children }: { readonly children: ReactNode }) {
   const bottomNotes = useBottomNotesHeight();
   return (
     <PlanProvider>
+      {/* Before the move to set-up, so a friend's link is kept on a new phone (D793). */}
+      <FriendLink />
       <Lock />
       <ToSetup />
       <KeepInStep />

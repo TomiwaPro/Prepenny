@@ -103,6 +103,8 @@ export const SCREENS = [
     heading: strings.billing.heading,
     purpose: strings.billing.purpose,
   },
+  // Refer a friend, under More (step 5c), signed out: it asks to sign in first.
+  { path: '/app/refer/', heading: strings.refer.heading, purpose: strings.refer.purpose },
   // The help centre, under More (step 4g), and an article, with its first
   // paragraph as the sentence saying what it's for.
   { path: '/app/help/', heading: strings.help.heading, purpose: strings.help.purpose },

@@ -1091,6 +1091,22 @@ Nothing needs setting up for Stripe's customer portal: PrePenny makes its own se
 
 **Stripe's fees** (from Stripe's UK pricing page, read on 27 Nov 2026, D748): no monthly fee; "1.5% + 20p for standard UK cards", and Stripe Billing "0.7% of Billing volume": about 27p of a £2.99 month. Test mode costs nothing.
 
+### AD. Step 5c: founders, refer a friend and a free month
+
+What changed (D789 to D799): Solo at the founders' price, £1.99 a month or £14.99 a year, for the first 500 subscribers, ending by itself; **Refer a friend** under **More**, a free month each once a friend's first payment goes through, up to 12 a year; **"Can't afford it this month"** on **Subscription**, one tap, up to 3 a year; **Give a free month** for support; and emails before a first payment, before a yearly renewal and before a free trial ends, 20 a day at most. A new database change, `20261206100000_founders_referrals_free_months.sql`. Still test mode only.
+
+**What you need to set up: nothing, unless the Database run warns you.** After merging, the **Database** workflow makes PrePenny Founders and its two prices in Stripe, the founders' portal settings and the "PrePenny: card only" payment setting, and adds Stripe's `invoice.paid` message to the webhook from part AC, which refer a friend needs. Open **Actions**, **Database**, its newest run: a green tick, and **Stripe, in test mode** ends "invoice.paid added to the webhook's messages." (later runs: "the webhook already sends invoice.paid.").
+
+**Only if that run has a yellow warning "Stripe's messages"**, add `invoice.paid` by hand:
+
+1. On stripe.com, in test mode, open **Developers** (or **Workbench**), then **Webhooks** (or **Event destinations**), then PrePenny's destination, `PrePenny billing`.
+2. Tap **Edit destination** (or **⋯**, then **Update details**). Under **Events**, search for `invoice.paid` and tick it, keeping the three ticked already: `customer.subscription.created`, `customer.subscription.updated` and `customer.subscription.deleted`. Tap **Save destination** (or **Update endpoint**). The signing secret doesn't change, so nothing changes in GitHub.
+3. Run **Database** again by hand: **Actions**, **Database**, **Run workflow**, keeping **Branch: main**, then **Run workflow**. It now ends "the webhook already sends invoice.paid."
+
+Then `docs/TRY-PHASE-5.md`, step 5c.
+
+**Changing the founders' price:** as any price, in `supabase/prices.json` (part AC). Founders already subscribed keep the price they're on. The number of places, 500, is in the database change (`app.founders_places_in_all`), as the brief sets it.
+
 ## Bank holidays
 
 The engine's copy of the UK bank holiday list is `packages/engine/data/bank-holidays.json`, downloaded unchanged from https://www.gov.uk/bank-holidays.json by the **Bank holidays** workflow on GitHub. The file beside it, `bank-holidays.source.json`, says where it came from and when. It's built into PrePenny, so a phone with no signal still knows the bank holidays. Every Monday morning, when GOV.UK's list is different from the one on main, the workflow saves it on a branch of its own, `bank-holidays/gov-uk`, opens a pull request called "Update the bank holiday list from GOV.UK" (or brings the one already open up to date), and starts that pull request's checks itself. Merge it once they pass, as any other. It never adds anything to anyone else's pull request (D779).

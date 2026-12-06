@@ -145,7 +145,8 @@ select set_eq(
     'check_bringing',
     -- Step 5b: the prices, the person's own facts for the billing function,
     -- and whether they can plan, for importing a backup (D760, D762, D763).
-    'prices', 'billing_facts', 'i_can_plan'],
+    'prices', 'billing_facts', 'founders_places', 'referral_code', 'use_friend_code',
+    'support_give_free_month', 'i_can_plan'],
   'A signed-in person can use only the checks the privacy rules call, and the steps the phone calls'
 );
 
@@ -182,7 +183,8 @@ select set_eq(
     -- Step 4l: bringing a phone's own plan in, and the undo bar's undo (D656, D657).
     'bring_phone_plan', 'save_undo', 'bring_phone_part',
     -- Step 5b: the prices, and the person's own facts for the billing function (D760, D763).
-    'prices', 'billing_facts'],
+    'prices', 'billing_facts', 'founders_places', 'referral_code', 'use_friend_code',
+    'support_give_free_month'],
   'The Data API''s part holds only the steps the phone calls'
 );
 
@@ -197,8 +199,8 @@ select set_eq(
   $$ select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname in ('public', 'app') and has_function_privilege('anon', p.oid, 'execute') $$,
   array['send_get_in_code', 'stop_get_back_in_with_link', 'support_code', 'send_support',
-    'stop_two_step_off_with_link', 'prices'],
-  'Someone who isn''t signed in can only ask for a code at a backup email, use a stop link, write to support and read the prices'
+    'stop_two_step_off_with_link', 'prices', 'founders_places'],
+  'Someone who isn''t signed in can only ask for a code at a backup email, use a stop link, write to support, and read the prices and how many founders'' places are left'
 );
 
 -- The three steps that finish getting back in, and since step 4j the link

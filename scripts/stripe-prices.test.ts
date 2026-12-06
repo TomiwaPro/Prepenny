@@ -1,4 +1,5 @@
-// Putting PrePenny's prices into Stripe (step 5b, D763): scripts/stripe-prices.ts,
+// Putting PrePenny's prices into Stripe (steps 5b and 5c, D763, D786, D789,
+// D793): scripts/stripe-prices.ts,
 // against a stand-in for Stripe's API on this computer. No network to Stripe.
 // The stand-in refuses every request Stripe's API reference refuses, in
 // Stripe's words (scripts/stripe-reference.ts, D781), and lists in pages of at
@@ -11,6 +12,7 @@ import { createServer, type IncomingMessage, type Server } from 'node:http';
 import { after, before, test } from 'node:test';
 import { promisify } from 'node:util';
 import {
+  CARD_ONLY,
   lookupKey,
   PRICES_FILE,
   penceOf,
@@ -18,7 +20,14 @@ import {
   settlePrices,
   stripeCaller,
 } from './stripe-prices.ts';
-import { refusal } from './stripe-reference.ts';
+import { CONFIGURABLE_METHODS, refusal } from './stripe-reference.ts';
+
+/**
+ * The ways to pay a new payment method setting has on, in this stand-in, as
+ * a UK account's might: a card and the phone wallets, and some PrePenny
+ * doesn't take (D786).
+ */
+const ON_BY_DEFAULT = ['card', 'apple_pay', 'google_pay', 'link', 'klarna', 'revolut_pay'];
 
 interface Made {
   id: string;
@@ -30,6 +39,11 @@ class FakeStripe {
   products: Made[] = [];
   prices: Made[] = [];
   portals: Made[] = [];
+  /** Payment method settings, each way to pay with its display_preference, as Stripe answers. */
+  methods: Made[] = [];
+  webhooks: Made[] = [];
+  /** Ways to pay this stand-in won't switch off, to test that it's noticed. */
+  stuckOn: string[] = [];
   requests: {
     method: string;
     path: string;
@@ -180,6 +194,43 @@ class FakeStripe {
       Object.assign(found, { fields, metadata });
       return [200, found];
     }
+    if (route === 'GET /v1/payment_method_configurations') return this.page(this.methods, url);
+    const setting =
+      route === 'POST /v1/payment_method_configurations'
+        ? (() => {
+            const made: Made = { id: this.id('pmc'), active: true, name: null };
+            for (const one of CONFIGURABLE_METHODS) {
+              const on = ON_BY_DEFAULT.includes(one);
+              made[one] = {
+                available: true,
+                display_preference: { preference: 'none', value: on ? 'on' : 'off' },
+              };
+            }
+            this.methods.push(made);
+            return made;
+          })()
+        : this.methods.find((m) => `POST /v1/payment_method_configurations/${m.id}` === route);
+    if (setting !== undefined) {
+      if (fields.name !== undefined) setting.name = fields.name;
+      for (const [name, value] of Object.entries(fields)) {
+        const way = /^([a-z_]+)\[display_preference\]\[preference\]$/.exec(name)?.[1];
+        if (way === undefined) continue;
+        const kept = this.stuckOn.includes(way) && value === 'off';
+        setting[way] = {
+          available: true,
+          display_preference: { preference: value, value: kept ? 'on' : value },
+        };
+      }
+      return [200, setting];
+    }
+    if (route === 'GET /v1/webhook_endpoints') return this.page(this.webhooks, url);
+    const hook = this.webhooks.find((w) => `POST /v1/webhook_endpoints/${w.id}` === route);
+    if (hook !== undefined) {
+      hook.enabled_events = Object.entries(fields)
+        .filter(([k]) => k.startsWith('enabled_events['))
+        .map(([, v]) => v);
+      return [200, hook];
+    }
     return [404, { error: { message: `No such object: ${url.pathname}` } }];
   }
 }
@@ -201,6 +252,14 @@ async function freshStripe<T>(use: (sandbox: FakeStripe) => Promise<T>): Promise
 
 const KEY = 'sk_test_stripeprices1234';
 const PORTAL = '/v1/billing_portal/configurations';
+const METHODS = '/v1/payment_method_configurations';
+/** The webhook step 5b's README had the owner make, at a made-up project's address. */
+const BILLING = 'https://abcdefghijklmnopqrst.supabase.co/functions/v1/billing';
+const STEP_5B_MESSAGES = [
+  'customer.subscription.created',
+  'customer.subscription.updated',
+  'customer.subscription.deleted',
+];
 /** What Stripe answered the Database workflow on main, 5 Dec 2026. */
 const REFUSED_ON_MAIN =
   'Missing required param: features[subscription_cancel][cancellation_reason][options].';
@@ -208,23 +267,33 @@ const REFUSED_ON_MAIN =
 const PRICES = [
   { kind: 'solo', every: 'month', pence: 299 },
   { kind: 'solo', every: 'year', pence: 2499 },
+  { kind: 'founders', every: 'month', pence: 199 },
+  { kind: 'founders', every: 'year', pence: 1499 },
   { kind: 'couple', every: 'month', pence: 449 },
   { kind: 'couple', every: 'year', pence: 3499 },
 ] as const;
 
 /**
- * Every field of the portal's settings, as Stripe's reference for
+ * Every field of one of the portal's settings, as Stripe's reference for
  * 2026-11-18.endive requires them and PrePenny needs them (D765, D766, D781,
- * D782): one place for each, nothing else.
+ * D782, D786, D789): one place for each, nothing else. Prices in the order
+ * of PRICES: Solo's, Founders', then Couple's.
  */
-function portalFields(sandbox: FakeStripe, prices: readonly { price: string }[]) {
+function portalFields(
+  sandbox: FakeStripe,
+  prices: readonly { price: string }[],
+  which: 'portal' | 'founders-portal' = 'portal',
+) {
   const product = (kind: string) =>
     sandbox.products.find(
       (p) => p.metadata && (p.metadata as Record<string, string>).prepenny === kind,
     )?.id;
+  const [first, firstPrices] =
+    which === 'portal' ? ['solo', [0, 1]] : (['founders', [2, 3]] as const);
   return {
     'features[invoice_history][enabled]': 'true',
     'features[payment_method_update][enabled]': 'true',
+    'features[payment_method_update][payment_method_configuration]': sandbox.methods[0]?.id,
     'features[customer_update][enabled]': 'true',
     'features[customer_update][allowed_updates][0]': 'email',
     'features[subscription_cancel][enabled]': 'true',
@@ -233,15 +302,23 @@ function portalFields(sandbox: FakeStripe, prices: readonly { price: string }[])
     'features[subscription_update][default_allowed_updates][0]': 'price',
     'features[subscription_update][proration_behavior]': 'none',
     'features[subscription_update][trial_update_behavior]': 'continue_trial',
-    'features[subscription_update][products][0][product]': product('solo'),
-    'features[subscription_update][products][0][prices][0]': prices[0]?.price,
-    'features[subscription_update][products][0][prices][1]': prices[1]?.price,
+    'features[subscription_update][products][0][product]': product(first),
+    'features[subscription_update][products][0][prices][0]': prices[firstPrices[0]]?.price,
+    'features[subscription_update][products][0][prices][1]': prices[firstPrices[1]]?.price,
     'features[subscription_update][products][1][product]': product('couple'),
-    'features[subscription_update][products][1][prices][0]': prices[2]?.price,
-    'features[subscription_update][products][1][prices][1]': prices[3]?.price,
-    'metadata[prepenny]': 'portal',
+    'features[subscription_update][products][1][prices][0]': prices[4]?.price,
+    'features[subscription_update][products][1][prices][1]': prices[5]?.price,
+    'metadata[prepenny]': which,
   };
 }
+
+/** The ways to pay a payment method setting has on, as Stripe answers. */
+const onIn = (setting: Made | undefined) =>
+  CONFIGURABLE_METHODS.filter(
+    (one) =>
+      (setting?.[one] as { display_preference?: { value?: string } } | undefined)
+        ?.display_preference?.value === 'on',
+  );
 
 test("prices.json has the brief's prices, in pounds, read as whole pence", () => {
   assert.deepEqual(readPrices(readFileSync(PRICES_FILE, 'utf8')), PRICES);
@@ -252,6 +329,11 @@ test("prices.json has the brief's prices, in pounds, read as whole pence", () =>
   assert.equal(penceOf('0.00'), null);
   assert.equal(penceOf(2.99), null);
   assert.match(String(readPrices('{"solo":{"month":"2.99"}}')), /solo year/);
+  assert.match(
+    String(readPrices('{"solo":{"month":"2.99","year":"24.99"}}')),
+    /founders month/,
+    "the founders' prices are needed too",
+  );
   assert.match(String(readPrices('not json')), /isn't written as JSON/);
 });
 
@@ -304,14 +386,18 @@ test("the stand-in refuses what Stripe refused on main, in Stripe's words (D781)
   assert.equal(stripe.portals.length, 0, 'nothing refused was saved');
 });
 
-test("the first run makes both products, all four prices and the portal's settings", async () => {
+test("the first run makes the three products, all six prices and both portals' settings", async () => {
   const call = stripeCaller(KEY, stripe.address);
   const settled = await settlePrices(call, PRICES);
-  assert.equal(settled.made, 4);
+  assert.equal(settled.made, 6);
   assert.equal(settled.kept, 0);
-  assert.equal(settled.productsMade, 2);
+  assert.equal(settled.productsMade, 3);
   assert.equal(settled.portalMade, true);
-  assert.equal(stripe.products.length, 2);
+  assert.equal(stripe.products.length, 3);
+  assert.deepEqual(
+    stripe.products.map((p) => p.name),
+    ['PrePenny Solo', 'PrePenny Founders', 'PrePenny Couple'],
+  );
   assert.deepEqual(
     settled.prices.map(({ kind, every, pence }) => ({ kind, every, pence })),
     PRICES,
@@ -323,6 +409,8 @@ test("the first run makes both products, all four prices and the portal's settin
     assert.deepEqual(price?.recurring, { interval: one.every, interval_count: 1 });
   }
   assert.match(settled.portal, /^bpc_/);
+  assert.match(settled.foundersPortal, /^bpc_/);
+  assert.notEqual(settled.portal, settled.foundersPortal);
   // Every request names the pinned API version and the test key, nothing else.
   assert.ok(stripe.requests.every((r) => r.version === '2026-11-18.endive'));
   assert.ok(stripe.requests.every((r) => r.key === `Bearer ${KEY}`));
@@ -330,9 +418,10 @@ test("the first run makes both products, all four prices and the portal's settin
 
 test("the portal's settings are exactly what Stripe requires and PrePenny needs (D781, D782)", () => {
   const sent = stripe.sent('POST', PORTAL);
-  assert.equal(sent.length, 1);
+  assert.equal(sent.length, 2);
   const prices = stripe.prices.map((p) => ({ price: p.id }));
   assert.deepEqual(sent[0], portalFields(stripe, prices));
+  assert.deepEqual(sent[1], portalFields(stripe, prices, 'founders-portal'));
   const fields = sent[0] ?? {};
   assert.equal(
     fields['features[subscription_update][proration_behavior]'],
@@ -350,22 +439,120 @@ test("the portal's settings are exactly what Stripe requires and PrePenny needs 
   );
 });
 
+test("only founders can choose the founders' price in the portal; they can move to Couple (D789)", () => {
+  const [everyone, founders] = stripe.sent('POST', PORTAL);
+  const founderPrices = stripe.prices
+    .filter((p) => String(p.lookup_key).startsWith('prepenny_founders_'))
+    .map((p) => p.id);
+  assert.equal(founderPrices.length, 2);
+  const offered = (fields: Record<string, string> | undefined) =>
+    Object.entries(fields ?? {})
+      .filter(([k]) => /\[prices\]\[\d+\]$/.test(k))
+      .map(([, v]) => v);
+  assert.ok(offered(everyone).every((id) => !founderPrices.includes(id)));
+  assert.deepEqual(offered(founders).slice(0, 2), founderPrices);
+  assert.equal(offered(founders).length, 4, "the founders' price, monthly or yearly, or Couple");
+  assert.equal(founders?.['metadata[prepenny]'], 'founders-portal');
+});
+
+test('a new card in the portal is a card, Apple Pay or Google Pay, and nothing else (D786)', () => {
+  assert.equal(stripe.methods.length, 1);
+  const setting = stripe.methods[0];
+  assert.equal(setting?.name, CARD_ONLY);
+  assert.deepEqual(onIn(setting), ['apple_pay', 'card', 'google_pay']);
+  // Made with those three on, then everything else Stripe had on switched off.
+  const [made, offs] = [
+    stripe.sent('POST', METHODS),
+    stripe.sent('POST', `${METHODS}/${setting?.id}`),
+  ];
+  assert.deepEqual(made[0], {
+    name: CARD_ONLY,
+    'card[display_preference][preference]': 'on',
+    'apple_pay[display_preference][preference]': 'on',
+    'google_pay[display_preference][preference]': 'on',
+  });
+  assert.deepEqual(offs[0], {
+    'klarna[display_preference][preference]': 'off',
+    'link[display_preference][preference]': 'off',
+    'revolut_pay[display_preference][preference]': 'off',
+  });
+  for (const fields of stripe.sent('POST', PORTAL)) {
+    assert.equal(
+      fields['features[payment_method_update][payment_method_configuration]'],
+      setting?.id,
+    );
+  }
+});
+
+test("a way to pay Stripe won't switch off stops the run, saying which (D786)", async () => {
+  await freshStripe(async (sandbox) => {
+    sandbox.stuckOn = ['klarna'];
+    await assert.rejects(settlePrices(stripeCaller(KEY, sandbox.address), PRICES), {
+      message: `Stripe kept these ways to pay on in "${CARD_ONLY}": klarna.`,
+    });
+    assert.equal(sandbox.portals.length, 0, 'no portal is given a setting that takes Klarna');
+  });
+});
+
+test("invoice.paid is added to the billing function's webhook, keeping its others (D793)", async () => {
+  await freshStripe(async (sandbox) => {
+    sandbox.webhooks.push(
+      {
+        id: 'we_other',
+        url: 'https://example.com/hooks',
+        status: 'enabled',
+        enabled_events: ['charge.succeeded'],
+      },
+      { id: 'we_billing', url: BILLING, status: 'enabled', enabled_events: [...STEP_5B_MESSAGES] },
+    );
+    const call = stripeCaller(KEY, sandbox.address);
+    const first = await settlePrices(call, PRICES);
+    assert.equal(first.messages, 'added');
+    assert.deepEqual(sandbox.webhooks[1]?.enabled_events, [...STEP_5B_MESSAGES, 'invoice.paid']);
+    assert.deepEqual(sandbox.webhooks[0]?.enabled_events, ['charge.succeeded'], 'others untouched');
+    assert.equal(sandbox.sent('POST', '/v1/webhook_endpoints/we_other').length, 0);
+    const again = await settlePrices(call, PRICES);
+    assert.equal(again.messages, 'there');
+    assert.equal(sandbox.sent('POST', '/v1/webhook_endpoints/we_billing').length, 1);
+    assert.equal(sandbox.methods.length, 1, 'the card-only setting is found again by its name');
+  });
+  await freshStripe(async (sandbox) => {
+    const settled = await settlePrices(stripeCaller(KEY, sandbox.address), PRICES);
+    assert.equal(settled.messages, 'not-found');
+  });
+  await freshStripe(async (sandbox) => {
+    sandbox.webhooks.push({
+      id: 'we_billing',
+      url: BILLING,
+      status: 'enabled',
+      enabled_events: [...STEP_5B_MESSAGES],
+    });
+    sandbox.refuseNext = { route: 'POST /v1/webhook_endpoints/we_billing', message: 'Not allowed' };
+    const settled = await settlePrices(stripeCaller(KEY, sandbox.address), PRICES);
+    assert.equal(settled.messages, 'refused', "the prices are still settled; it's said plainly");
+    assert.equal(settled.made, 6);
+  });
+});
+
 test('a second run with the same prices makes nothing new', async () => {
   const call = stripeCaller(KEY, stripe.address);
   const before = stripe.prices.length;
   const settled = await settlePrices(call, PRICES);
   assert.equal(settled.made, 0);
-  assert.equal(settled.kept, 4);
+  assert.equal(settled.kept, 6);
   assert.equal(settled.productsMade, 0);
-  assert.equal(settled.productsKept, 2);
+  assert.equal(settled.productsKept, 3);
   assert.equal(settled.portalMade, false);
   assert.equal(stripe.prices.length, before);
-  assert.equal(stripe.products.length, 2);
-  assert.equal(stripe.portals.length, 1, 'the same portal settings are updated, not made again');
+  assert.equal(stripe.products.length, 3);
+  assert.equal(stripe.portals.length, 2, 'the same portal settings are updated, not made again');
+  assert.equal(stripe.methods.length, 1, 'and the same card-only setting');
   // The update sends the same settings, every one, as Stripe's reference allows.
   const updated = stripe.sent('POST', `${PORTAL}/${settled.portal}`);
   assert.equal(updated.length, 1);
   assert.deepEqual(updated[0], stripe.sent('POST', PORTAL)[0]);
+  const foundersUpdated = stripe.sent('POST', `${PORTAL}/${settled.foundersPortal}`);
+  assert.deepEqual(foundersUpdated[0], stripe.sent('POST', PORTAL)[1]);
 });
 
 test('a new price takes the lookup key over; the old one stays for whoever pays it', async () => {
@@ -394,24 +581,27 @@ test('after a run Stripe stopped at the portal, as on main, the next makes nothi
     await assert.rejects(settlePrices(call, PRICES), {
       message: new RegExp(`400 to POST ${PORTAL}`),
     });
-    // What the failed run left in the sandbox: both products and all four prices.
-    assert.equal(sandbox.products.length, 2);
-    assert.equal(sandbox.prices.length, 4);
+    // What the failed run left in the sandbox: the products, the prices and the card-only setting.
+    assert.equal(sandbox.products.length, 3);
+    assert.equal(sandbox.prices.length, 6);
+    assert.equal(sandbox.methods.length, 1);
     assert.equal(sandbox.portals.length, 0);
     const made = sandbox.requests.length;
 
     const settled = await settlePrices(call, PRICES);
     assert.equal(settled.productsMade, 0);
-    assert.equal(settled.productsKept, 2);
+    assert.equal(settled.productsKept, 3);
     assert.equal(settled.made, 0);
-    assert.equal(settled.kept, 4);
+    assert.equal(settled.kept, 6);
     assert.equal(settled.portalMade, true);
-    assert.equal(sandbox.products.length, 2, 'no product made twice');
-    assert.equal(sandbox.prices.length, 4, 'no price made twice');
-    assert.equal(sandbox.portals.length, 1);
+    assert.equal(sandbox.products.length, 3, 'no product made twice');
+    assert.equal(sandbox.prices.length, 6, 'no price made twice');
+    assert.equal(sandbox.methods.length, 1, 'no card-only setting made twice');
+    assert.equal(sandbox.portals.length, 2);
     const asked = sandbox.requests.slice(made).map((r) => `${r.method} ${r.path}`);
     assert.ok(!asked.includes('POST /v1/products'));
     assert.ok(!asked.includes('POST /v1/prices'));
+    assert.ok(!asked.includes(`POST ${METHODS}`));
     assert.deepEqual(
       settled.prices.map((one) => one.price),
       sandbox.prices.map((p) => p.id),
@@ -441,8 +631,8 @@ test("products and the portal's settings are found again past Stripe's first 100
     const settled = await settlePrices(call, PRICES);
     assert.equal(settled.productsMade, 0);
     assert.equal(settled.portalMade, false);
-    assert.equal(sandbox.products.length, 152);
-    assert.equal(sandbox.portals.length, 121);
+    assert.equal(sandbox.products.length, 153);
+    assert.equal(sandbox.portals.length, 122);
     const pages = sandbox.requests.filter((r) => r.method === 'GET' && r.fields.starting_after);
     assert.ok(pages.some((r) => r.path === '/v1/products'));
     assert.ok(pages.some((r) => r.path === PORTAL));
@@ -483,20 +673,32 @@ test('run as the Database workflow runs it, it prints what the database needs an
     });
     // The next run, after this fix is merged.
     const { stdout } = await run();
-    const result = JSON.parse(stdout) as { prices: unknown[]; portal: string; said: string };
-    assert.equal(result.prices.length, 4);
+    const result = JSON.parse(stdout) as {
+      prices: unknown[];
+      portal: string;
+      founders_portal: string;
+      messages: string;
+      said: string;
+    };
+    assert.equal(result.prices.length, 6);
     assert.match(result.portal, /^bpc_/);
+    assert.match(result.founders_portal, /^bpc_/);
+    assert.equal(result.messages, 'not-found');
     assert.equal(
       result.said,
-      "In Stripe: products, 0 made and 2 found again; prices, 0 made and 4 found again; the customer portal's settings made.",
+      "In Stripe: products, 0 made and 3 found again; prices, 0 made and 6 found again; the customer portal's settings made; no webhook found for the billing function, so add invoice.paid by hand (README.md, part AD).",
     );
     assert.doesNotMatch(stdout, /sk_test/);
-    assert.doesNotMatch(result.said, /prod_|price_|bpc_/, 'the line people read has no ids');
+    assert.doesNotMatch(
+      result.said,
+      /prod_|price_|bpc_|pmc_|we_/,
+      'the line people read has no ids',
+    );
     // Any run after that.
     const again = JSON.parse((await run()).stdout) as { said: string };
     assert.equal(
       again.said,
-      "In Stripe: products, 0 made and 2 found again; prices, 0 made and 4 found again; the customer portal's settings brought up to date.",
+      "In Stripe: products, 0 made and 3 found again; prices, 0 made and 6 found again; the customer portal's settings brought up to date; no webhook found for the billing function, so add invoice.paid by hand (README.md, part AD).",
     );
   });
 });
