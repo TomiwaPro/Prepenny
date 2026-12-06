@@ -160,7 +160,7 @@ After it's merged. On device A, in a private or incognito tab, so your own plan 
 1. On device A, tap **More**, then **Delete my account and all my data**, then **Send me a code**. Type the code from the email to `yourname+payday5@gmail.com`, type `delete`, and tap **Delete my account and all my data**. It says it's deleted.
 2. Close both private windows: nothing is kept. This account never reached Stripe, so there's nothing to delete there.
 
-## Step 5c: founders, refer a friend and a free month (50 minutes)
+## Step 5c: founders, refer a friend and a free month (53 minutes)
 
 Before you start: step 5c merged, and its **Database** run has a green tick (5c-1). Stripe is still in test mode, so no real money moves.
 
@@ -200,13 +200,20 @@ On device A, still `yourname+found5c@gmail.com`, whose first payment is in 30 da
 2. Tap **Can't afford it this month**. Nothing asks why. Within a few seconds: "Done. Your next payment is £1.99 on" the new date. The card goes, as the next payment is now more than a month away.
 3. On stripe.com, **Customers**, open this customer: its subscription is **Trialing** until the new date.
 
-### 5c-4. Refer a friend (15 minutes)
+### 5c-4. Refer a friend (18 minutes)
 
 1. On device A, **More**: under **Subscription**, **Refer a friend**, "You both get a free month". Tap it. **Your link** shows `https://prepenny.co.uk/app/#friend=` and 8 letters and numbers, and "Your code:" the same 8. Note the code. "How it works" has 3 lines, and "Free months from friends this year: 0 of 12."
 2. Tap **Copy link**: "Link copied."
 3. Under "A friend's code", type your own code and tap **Use this code**: "That's your own code. Send it to a friend instead."
 4. On device B (`yourname+friend5c@gmail.com`), **More**, **Refer a friend**. Type the code from step 1 and tap **Use this code**: "That's your own code. Send it to a friend instead." Both addresses are yours, so they can't refer each other.
-5. On a third private window (device B again is fine, after closing its window), open the link from step 1, typed in full. PrePenny opens on **Make my plan**, and the address bar no longer shows `#friend=`. Make a plan as in 5c-2's step 1 and sign up with `sam@example.com` (your second address).
+5. On a third private window (device B again is fine, after closing its window), open the link from step 1, typed in full. PrePenny opens on **Make my plan**, and the address bar no longer shows `#friend=`. Go through every screen of setup, as a friend would:
+   - Tap **Make my plan**, type 86.40 and tap **Next**.
+   - **Your pay**: leave **Every week**, pick today's date for the next payday and type 520, then **Next**. On a Saturday or Sunday, pick Monday's date instead (question 69 in PLAN.md).
+   - **Home and bills**: type 650 for Rent and the 1st of next month. Tick **Phone**, type 18 and a date this week, then **Next**.
+   - **Debts**: tap **Yes**, type Credit card, choose **Credit card** under **What kind?**, then 600, 50 and a date next week, then **Next**.
+   - **Here's your plan** says "First debt paid off" and "Credit card". Tap **Go to my plan**: on a weekday, Home starts with "It's payday".
+
+   Then sign up from **More** with `sam@example.com` (your second address).
 6. **More**, **Subscription**: "A friend referred you. Once your first payment goes through, you both get a free month." On device A, reload **Refer a friend**: "1 friend is waiting for their first payment."
 7. To see the free months without waiting 30 days, end this friend's trial: on supabase.com, **prepenny**, **SQL Editor**, **New query**, paste this with your second address in place of `sam@example.com`, and **Run**. It says "Success. No rows returned".
 
