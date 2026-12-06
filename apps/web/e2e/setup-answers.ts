@@ -1,11 +1,12 @@
-// Priya's and Kofi's answers to setup (step 2e), as the step 2a commands
-// build them (D149), written out by hand with ids of their own. The setup
-// tests type the same answers into the screens and check the plan saved on
-// the phone is the same as these commands build, and that its balances are
-// each person's test plan's (D137, D157) with the owner's two step 2f
-// answers made (`withSetupRules`): budgets start this week or month, with
-// what's already spent inside the balance (D230), and rent and bills move
-// to the next working day (D231).
+// Priya's and Kofi's answers to setup's 5 screens (step 5b-2, D784, D791,
+// D798), as the step 2a commands build them (D149), written out by hand with
+// ids of their own. The setup tests type the same answers into the screens
+// and check the plan setup saves on the phone is the same as these commands
+// build. The rest of each person's plan is added after setup, on the app's
+// own screens, and its balances are checked against each person's test plan
+// (D137, D157) with the owner's two step 2f answers made (`withSetupRules`):
+// budgets start this week or month, with what's already spent inside the
+// balance (D230), and rent and bills move to the next working day (D231).
 
 import {
   applyWrites,
@@ -109,20 +110,32 @@ export const KOFI_ALREADY_SPENT = { Fuel: '30.00', Food: '15.00' } as const;
 const monthlyOn = (day: number, every = 1) =>
   ({ kind: 'monthly', every, on: { kind: 'day', day } }) as const;
 
-/** Priya on Sun 25 Oct 2026 (brief Part 2 and 8.5, D137): her fixture's amounts and dates. */
-export const PRIYA_TODAY = '2026-10-25';
+/** The account setup's first screen makes: a current account warned under £20 (D791). */
+function setupAccount(balance: string, today: string, at: string): EditCommand {
+  return {
+    kind: 'add-account',
+    account: {
+      id: 'current',
+      name: 'Current account',
+      kind: 'current',
+      overdraftLimit: 0,
+      warningLevel: pounds('20.00'),
+    },
+    balance: { id: 'current-balance', balance: pounds(balance), checkedOn: today, checkedAt: at },
+  };
+}
 
-export function priyaCommands(): EditCommand[] {
-  const now = clock('2026-11-04T10:00:00Z');
-  const out = (
-    id: string,
-    name: string,
-    amount: string,
-    start: string,
-    schedule: NewPayment['schedule'],
-    type: NewPayment['type'],
-    extra: Partial<NewPayment> = {},
-  ): EditCommand => ({
+/** Rent or a bill from Home and bills: it moves to the next working day (D231), no estimate (D791). */
+function setupOut(
+  at: () => string,
+  id: string,
+  name: string,
+  amount: string,
+  start: string,
+  schedule: NewPayment['schedule'],
+  type: NewPayment['type'],
+): EditCommand {
+  return {
     kind: 'add-payment',
     series: {
       id,
@@ -133,55 +146,40 @@ export function priyaCommands(): EditCommand[] {
       start,
       schedule,
       end: { kind: 'never' },
-      // Rent and bills move to the next working day (D231).
       holidayRule: 'working-day-after',
       type,
       isEstimate: false,
-      ...extra,
     },
-    madeAt: now(),
-  });
-  const balanceAt = now();
+    madeAt: at(),
+  };
+}
+
+/** Priya on Sun 25 Oct 2026 (brief Part 2 and 8.5, D137): her fixture's amounts and dates. */
+export const PRIYA_TODAY = '2026-10-25';
+
+/**
+ * What setup saves for Priya: her balance, her pay as a usual amount on the
+ * last working day (D784, D800), rent and her bills, and no debts.
+ */
+export function priyaSetupCommands(): EditCommand[] {
+  const now = clock('2026-11-04T10:00:00Z');
+  const out = (
+    id: string,
+    name: string,
+    amount: string,
+    start: string,
+    schedule: NewPayment['schedule'],
+    type: NewPayment['type'] = 'bills',
+  ) => setupOut(now, id, name, amount, start, schedule, type);
   return [
-    {
-      kind: 'add-account',
-      account: {
-        id: 'current',
-        name: 'Current account',
-        kind: 'current',
-        overdraftLimit: 0,
-        warningLevel: pounds('50.00'),
-      },
-      balance: {
-        id: 'current-balance',
-        balance: pounds('1240.00'),
-        checkedOn: PRIYA_TODAY,
-        checkedAt: balanceAt,
-      },
-    },
-    {
-      kind: 'add-account',
-      account: {
-        id: 'savings',
-        name: 'Holiday savings',
-        kind: 'savings',
-        overdraftLimit: 0,
-        warningLevel: 0,
-      },
-      balance: {
-        id: 'savings-balance',
-        balance: pounds('300.00'),
-        checkedOn: PRIYA_TODAY,
-        checkedAt: now(),
-      },
-    },
+    setupAccount('1240.00', PRIYA_TODAY, now()),
     { kind: 'set-nation', nation: 'england-and-wales' },
     {
       kind: 'add-payment',
       series: {
-        id: 'salary',
+        id: 'pay',
         accountId: 'current',
-        name: 'Salary',
+        name: 'Pay',
         direction: 'in',
         amount: pounds('2100.00'),
         start: '2026-10-30',
@@ -190,232 +188,47 @@ export function priyaCommands(): EditCommand[] {
         // Brief 8.5: the last working day, moved to the working day before.
         holidayRule: 'working-day-before',
         type: 'pay',
-        isEstimate: false,
+        // Setup's pay is a usual amount until payday (D784, D800).
+        isEstimate: true,
       },
       madeAt: now(),
     },
-    { kind: 'choose-main-pay', familyId: 'salary' },
+    { kind: 'choose-main-pay', familyId: 'pay' },
     out('rent', 'Rent', '850.00', '2026-11-01', monthlyOn(1), 'rent'),
-    out(
-      'council-tax',
-      'Council tax',
-      '148.00',
-      '2026-11-01',
-      { ...monthlyOn(1), leaveOut: [2, 3] },
-      'bills',
-    ),
-    out('energy', 'Energy', '96.00', '2026-11-15', monthlyOn(15), 'bills', { isEstimate: true }),
-    out('water', 'Water', '118.60', '2026-11-05', monthlyOn(5, 3), 'bills'),
-    out('phone', 'Phone', '18.00', '2026-11-20', monthlyOn(20), 'bills'),
-    out('broadband', 'Broadband', '30.00', '2026-11-08', monthlyOn(8), 'bills'),
-    out('tv-licence', 'TV licence', '174.50', '2027-03-01', monthlyOn(1, 12), 'bills'),
-    out('car-insurance', 'Car insurance', '612.40', '2027-01-14', monthlyOn(14, 12), 'bills'),
-    out('streaming', 'Streaming', '10.99', '2026-11-12', monthlyOn(12), 'bills'),
-    out('cloud-storage', 'Cloud storage', '2.99', '2026-10-27', monthlyOn(27), 'bills'),
-    {
-      kind: 'add-budget',
-      budget: {
-        id: 'food',
-        accountId: 'current',
-        name: 'Food',
-        amount: pounds('260.00'),
-        every: 'month',
-        leaves: 'at-start',
-        rollOver: false,
-        // It starts this month, her pay month from Wed 30 Sep (D29, D108, D230).
-        startsOn: PRIYA_TODAY,
-        createdAt: now(),
-      },
-    },
-    {
-      kind: 'spend',
-      spend: {
-        id: 'food-already-spent',
-        budgetId: 'food',
-        amount: pounds(PRIYA_ALREADY_SPENT.Food),
-        spentOn: PRIYA_TODAY,
-        recordedAt: justBefore(balanceAt),
-      },
-    },
-    {
-      kind: 'add-budget',
-      budget: {
-        id: 'travel',
-        accountId: 'current',
-        name: 'Travel',
-        amount: pounds('25.00'),
-        every: 'week',
-        leaves: 'spread',
-        rollOver: false,
-        // It starts this week, from Monday, as her pay is monthly (D29, D230).
-        startsOn: PRIYA_TODAY,
-        createdAt: now(),
-      },
-    },
-    {
-      kind: 'spend',
-      spend: {
-        id: 'travel-already-spent',
-        budgetId: 'travel',
-        amount: pounds(PRIYA_ALREADY_SPENT.Travel),
-        spentOn: PRIYA_TODAY,
-        recordedAt: justBefore(balanceAt),
-      },
-    },
-    {
-      kind: 'add-goal',
-      goal: {
-        id: 'holiday',
-        name: 'Holiday',
-        target: pounds('1500.00'),
-        targetDate: '2027-07-30',
-        accountId: 'savings',
-        startingAmount: pounds('300.00'),
-      },
-    },
-    {
-      kind: 'add-payment',
-      series: {
-        id: 'to-holiday',
-        accountId: 'current',
-        toAccountId: 'savings',
-        name: 'Saving for Holiday',
-        direction: 'transfer',
-        amount: pounds('150.00'),
-        // Each payday: her salary's own schedule from her next payday.
-        start: '2026-10-30',
-        schedule: { kind: 'monthly', every: 1, on: { kind: 'last-working-day' } },
-        end: { kind: 'never' },
-        holidayRule: 'working-day-before',
-        type: 'savings',
-        goalId: 'holiday',
-        isEstimate: false,
-      },
-      madeAt: now(),
-    },
+    out('council-tax', 'Council tax', '148.00', '2026-11-01', {
+      ...monthlyOn(1),
+      leaveOut: [2, 3],
+    }),
+    out('energy', 'Energy', '96.00', '2026-11-15', monthlyOn(15)),
+    out('water', 'Water', '118.60', '2026-11-05', monthlyOn(5, 3)),
+    out('phone', 'Phone', '18.00', '2026-11-20', monthlyOn(20)),
+    out('broadband', 'Broadband', '30.00', '2026-11-08', monthlyOn(8)),
+    out('tv-licence', 'TV licence', '174.50', '2027-03-01', monthlyOn(1, 12)),
+    out('car-insurance', 'Car insurance', '612.40', '2027-01-14', monthlyOn(14, 12)),
+    out('streaming', 'Streaming', '10.99', '2026-11-12', monthlyOn(12)),
+    out('cloud-storage', 'Cloud storage', '2.99', '2026-10-27', monthlyOn(27)),
   ];
 }
 
 /** Kofi on Tue 27 Oct 2026, the day he sets up (brief Part 2, D137, D157). */
 export const KOFI_TODAY = '2026-10-27';
 
-export function kofiCommands(): EditCommand[] {
+/**
+ * What setup saves for Kofi: his balance, no pay (he skips it, as his three
+ * platforms go in More, Your pay), rent and two bills, and his van finance
+ * from the short Debts step: a loan in pounds, paid monthly on the date's
+ * day, kept on that day (D798, D804).
+ */
+export function kofiSetupCommands(): EditCommand[] {
   const now = clock('2026-11-04T11:00:00Z');
-  const forTax = { percent: '25', accountId: 'tax' } as const;
-  const platform = (id: string, name: string, amount: string, start: string): EditCommand => ({
-    kind: 'add-payment',
-    series: {
-      id,
-      accountId: 'current',
-      name,
-      direction: 'in',
-      amount: pounds(amount),
-      start,
-      schedule: { kind: 'irregular' },
-      end: { kind: 'never' },
-      holidayRule: 'keep',
-      type: 'pay',
-      setAside: forTax,
-      isEstimate: true,
-    },
-    madeAt: now(),
-  });
-  const out = (
-    id: string,
-    name: string,
-    amount: string,
-    start: string,
-    schedule: NewPayment['schedule'],
-    type: NewPayment['type'],
-    extra: Partial<NewPayment> = {},
-  ): EditCommand => ({
-    kind: 'add-payment',
-    series: {
-      id,
-      accountId: 'current',
-      name,
-      direction: 'out',
-      amount: pounds(amount),
-      start,
-      schedule,
-      end: { kind: 'never' },
-      // Rent and bills move to the next working day; debt payments keep their date (D231).
-      holidayRule: type === 'debt' ? 'keep' : 'working-day-after',
-      type,
-      isEstimate: false,
-      ...extra,
-    },
-    madeAt: now(),
-  });
-  const balanceAt = now();
-  const weekly = (id: string, name: keyof typeof KOFI_ALREADY_SPENT, amount: string) =>
-    [
-      {
-        kind: 'add-budget',
-        budget: {
-          id,
-          accountId: 'current',
-          name,
-          amount: pounds(amount),
-          every: 'week',
-          leaves: 'at-start',
-          rollOver: false,
-          // It starts this week, Monday to Sunday (D14, D108, D230).
-          startsOn: KOFI_TODAY,
-          createdAt: now(),
-        },
-      },
-      {
-        kind: 'spend',
-        spend: {
-          id: `${id}-already-spent`,
-          budgetId: id,
-          amount: pounds(KOFI_ALREADY_SPENT[name]),
-          spentOn: KOFI_TODAY,
-          recordedAt: justBefore(balanceAt),
-        },
-      },
-    ] satisfies EditCommand[];
+  const debtAt = '2026-11-04T11:00:30.000Z';
   return [
-    {
-      kind: 'add-account',
-      account: {
-        id: 'current',
-        name: 'Current account',
-        kind: 'current',
-        overdraftLimit: 0,
-        warningLevel: pounds('50.00'),
-      },
-      balance: {
-        id: 'current-balance',
-        balance: pounds('640.00'),
-        checkedOn: KOFI_TODAY,
-        checkedAt: balanceAt,
-      },
-    },
-    {
-      kind: 'add-account',
-      account: { id: 'tax', name: 'Tax', kind: 'savings', overdraftLimit: 0, warningLevel: 0 },
-      balance: {
-        id: 'tax-balance',
-        balance: pounds('1180.00'),
-        checkedOn: KOFI_TODAY,
-        checkedAt: now(),
-      },
-    },
+    setupAccount('640.00', KOFI_TODAY, now()),
     { kind: 'set-nation', nation: 'england-and-wales' },
-    platform('rides', 'Rides', '380.00', '2026-11-02'),
-    platform('deliveries', 'Deliveries', '145.00', '2026-10-28'),
-    platform('parcels', 'Parcels', '90.00', '2026-10-30'),
-    { kind: 'choose-main-pay', familyId: 'rides' },
-    out('rent', 'Rent', '650.00', '2026-11-01', monthlyOn(1), 'rent'),
-    // The bills in the checklist's order: phone, then insurance (brief 4.1).
-    out('phone', 'Phone', '25.00', '2026-11-20', monthlyOn(20), 'bills'),
-    out('van-insurance', 'Van insurance', '96.00', '2026-11-12', monthlyOn(12), 'bills'),
-    out('tax-bill', 'Self Assessment', '1450.00', '2027-01-29', { kind: 'once' }, 'bills', {
-      accountId: 'tax',
-      isEstimate: true,
-    }),
+    setupOut(now, 'rent', 'Rent', '650.00', '2026-11-01', monthlyOn(1), 'rent'),
+    // The checklist's phone, then his own bill (brief 4.1).
+    setupOut(now, 'phone', 'Phone', '25.00', '2026-11-20', monthlyOn(20), 'bills'),
+    setupOut(now, 'van-insurance', 'Van insurance', '96.00', '2026-11-12', monthlyOn(12), 'bills'),
     {
       kind: 'add-debt',
       debt: {
@@ -425,15 +238,29 @@ export function kofiCommands(): EditCommand[] {
         currency: 'GBP',
         balance: pounds('6936.00'),
         balanceOn: KOFI_TODAY,
-        balanceAt: now(),
-        startingBalance: pounds('10404.00'),
+        balanceAt: debtAt,
+        // What it started at isn't asked, so it's what's owed now (D804).
+        startingBalance: pounds('6936.00'),
       },
     },
-    out('van-payment', 'Van finance', '289.00', '2026-11-05', monthlyOn(5), 'debt', {
-      end: { kind: 'after', payments: 24 },
-      debtId: 'van-finance',
-    }),
-    ...weekly('fuel', 'Fuel', '70.00'),
-    ...weekly('food', 'Food', '45.00'),
+    {
+      kind: 'add-payment',
+      series: {
+        id: 'van-payment',
+        accountId: 'current',
+        name: 'Van finance',
+        direction: 'out',
+        amount: pounds('289.00'),
+        start: '2026-11-05',
+        schedule: monthlyOn(5),
+        end: { kind: 'never' },
+        // Debt payments keep their date (D231).
+        holidayRule: 'keep',
+        type: 'debt',
+        isEstimate: false,
+        debtId: 'van-finance',
+      },
+      madeAt: debtAt,
+    },
   ];
 }

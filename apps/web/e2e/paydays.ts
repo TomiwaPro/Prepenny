@@ -9,15 +9,18 @@ import { openShare } from './jess-and-tom.ts';
 import { type Days, noSidewaysScroll, openNewPhone, phoneDays } from './journeys.ts';
 import {
   type AccountAnswers,
+  addAccount,
+  addIncome,
   box,
+  changeAccount,
   expectStep,
-  fillAccount,
-  lastForm,
+  fillBalance,
+  goToMyPlan,
   next,
   noAxeProblems,
   radio,
   SCREEN_TITLES,
-  skip,
+  skipToPlan,
 } from './setup.ts';
 import { askForCode, newEmail, signInEmail } from './sign-in-helpers.ts';
 import { secondPhone } from './two-phones.ts';
@@ -41,36 +44,35 @@ export interface Person {
   };
 }
 
-/** Setup with an account or two and a monthly pay, skipping the rest, ending on Home. */
+/**
+ * Setup with an account or two and a monthly pay, ending on Home. Setup asks
+ * only the first account's balance (D791), and pay in More, Your pay keeps
+ * its own name and an exact amount, so the rest is added after it: the
+ * account's name and warning and any other account in More, Accounts, and
+ * the pay with Add another income, as setup asked before step 5b-2.
+ */
 export async function setUp(page: Page, person: Person) {
   await openNewPhone(page, TODAY);
   await page.getByRole('button', { name: 'Make my plan' }).click();
   await expectStep(page, 1, SCREEN_TITLES[0]);
-  for (const [index, account] of person.accounts.entries()) {
-    if (index > 0) await page.getByRole('button', { name: 'Add another account' }).click();
-    await fillAccount(lastForm(page, 'account'), account);
-  }
+  const [first, ...others] = person.accounts;
+  if (first === undefined) throw new Error('Everyone has an account.');
+  await fillBalance(page, { balance: first.balance });
   await next(page);
-  await expectStep(page, 2, SCREEN_TITLES[1]);
-  const pay = lastForm(page, 'income');
-  await box(pay, 'Name').fill(person.pay.name);
-  await radio(pay, 'Monthly, on a date').check();
-  await box(pay, 'Next payday').fill(person.pay.payday);
-  await box(pay, 'How much comes in, after tax').fill(person.pay.amount);
-  if (person.pay.into !== undefined) {
-    await radio(pay.getByRole('group', { name: 'Into' }), person.pay.into).check();
-  }
-  await radio(
-    page.getByRole('group', { name: 'Do you ever work extra hours or miss shifts?' }),
-    'No',
-  ).check();
-  await next(page);
-  for (const [index, title] of SCREEN_TITLES.slice(2, 5).entries()) {
-    await expectStep(page, (index + 3) as 3, title);
-    await skip(page);
-  }
-  await expectStep(page, 6, SCREEN_TITLES[5]);
-  await page.getByRole('button', { name: 'Go to my plan' }).click();
+  await skipToPlan(page, 2);
+  await goToMyPlan(page);
+  await changeAccount(page, 'Current account', { name: first.name, warning: first.warning });
+  for (const account of others) await addAccount(page, account);
+  await addIncome(page, async (sheet) => {
+    await box(sheet, 'Name').fill(person.pay.name);
+    await radio(sheet, 'Monthly, on a date').check();
+    await box(sheet, 'Next payday').fill(person.pay.payday);
+    await box(sheet, 'How much comes in, after tax').fill(person.pay.amount);
+    if (person.pay.into !== undefined) {
+      await radio(sheet.getByRole('group', { name: 'Into' }), person.pay.into).check();
+    }
+  });
+  await page.goto('/app/');
   await expect(page.getByTestId('balance')).toBeVisible();
 }
 

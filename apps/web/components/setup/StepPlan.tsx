@@ -181,7 +181,7 @@ export function StepPlan() {
           step.setProblem(strings.setup.problem);
         }
       }}
-      onBack={() => step.go(5)}
+      onBack={() => step.go(4)}
       nextLabel={t.goToMyPlan}
       busy={step.busy}
       problem={step.problem}

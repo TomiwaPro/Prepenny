@@ -26,6 +26,7 @@ const places: readonly {
     label: strings.nav.more,
     under: [
       '/app/accounts/',
+      '/app/your-pay/',
       '/app/budgets/',
       '/app/goals/',
       '/app/pay/',

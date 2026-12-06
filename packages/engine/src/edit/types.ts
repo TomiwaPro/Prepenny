@@ -24,7 +24,7 @@ import type {
   Pension,
   YearSoFar,
 } from '../pay/types.ts';
-import type { HolidayRule, PaymentChange, Schedule, Series } from '../schedule/types.ts';
+import type { HolidayRule, PaymentChange, Schedule, Series, SetAside } from '../schedule/types.ts';
 
 /** Everything stored for a plan that an edit can read or change. */
 export interface PlanRecords {
@@ -111,6 +111,18 @@ export interface ThisAndLaterEdits {
    * pattern, and never together with `amount`.
    */
   readonly stepAmount?: Pence;
+  /**
+   * "My pay changes in a pattern" (step 5b-2): 2 to 8 amounts from this
+   * payment on. This payment gets the first, the next one the second, and so
+   * on, then round again. In place of any amount or pattern it had, and
+   * never together with `amount` or `stepAmount`.
+   */
+  readonly amountCycle?: readonly Pence[];
+  /**
+   * "Put part of it aside" (step 5b-2, D64, D113): money set aside from this
+   * payment on, or null to stop setting any aside. Only for money coming in.
+   */
+  readonly setAside?: SetAside | null;
   readonly name?: string;
   /** An empty note means no note. */
   readonly note?: string;

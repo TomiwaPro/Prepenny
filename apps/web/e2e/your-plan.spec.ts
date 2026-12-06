@@ -29,7 +29,7 @@
 // same moment leave one plan (12), and a first copy cut off part-way is sent
 // again (13).
 //
-// And for the shorter setup, 6 screens in 3 parts (D356): setting up while
+// And for the shorter setup, 5 screens in 3 parts (D356, D798): setting up while
 // signed in saves each screen to the account, a second phone opens at the
 // same screen, and the finished plan is the same on a third (14); and, run
 // once, progress the old 8 steps saved in the account opens the matching new
@@ -53,17 +53,19 @@ import {
   box,
   expectAddedOn,
   expectStep,
-  fillAccount,
+  fillBalance,
   fillEveryScreen,
+  fillPay,
   fillWhen,
-  lastForm,
+  goToMyPlan,
   next,
   noAxeProblems,
+  noDebts,
   OLD_STEP_OPENS,
-  radio,
   rentForm,
   SCREEN_TITLES,
-  skip,
+  SETUP_SCREENS,
+  setUpBalanceOnly,
   startSetup,
 } from './setup.ts';
 import {
@@ -92,15 +94,8 @@ const s = strings.signIn;
 
 /** A plan of the phone's own, set up to the end: one account with this balance today. */
 async function makePlanWith(page: Page, balance: string) {
-  await startSetup(page, TODAY);
-  await fillAccount(lastForm(page, 'account'), { name: 'Current account', balance, warning: '20' });
-  await next(page);
-  for (const [screen, title] of SCREEN_TITLES.slice(1, 5).entries()) {
-    await expectStep(page, (screen + 2) as 2, title);
-    await skip(page);
-  }
-  await expectStep(page, 6, "Here's your plan");
-  await page.getByRole('button', { name: 'Go to my plan' }).click();
+  await setUpBalanceOnly(page, TODAY, balance);
+  await goToMyPlan(page);
   await expect(page.getByTestId('balance')).toContainText(`£${balance}`);
 }
 
@@ -157,11 +152,11 @@ const DATA_API = `${LOCAL_SUPABASE.url}/rest/v1/**`;
  */
 async function startAPlan(page: Page, balance: string) {
   await startSetup(page, TODAY);
-  await fillAccount(lastForm(page, 'account'), { name: 'Current account', balance, warning: '20' });
+  await fillBalance(page, { balance });
   await next(page);
-  await expectStep(page, 2, "How you're paid");
+  await expectStep(page, 2, 'Your pay');
   await back(page);
-  await expectStep(page, 1, 'Your account');
+  await expectStep(page, 1, 'Your balance');
   await back(page);
   await expect(page.getByRole('button', { name: strings.welcome.carryOn })).toBeVisible();
 }
@@ -649,7 +644,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
       // On a setup step too, under the step.
       await page.getByRole('button', { name: strings.welcome.carryOn }).click();
-      await expectStep(page, 1, 'Your account');
+      await expectStep(page, 1, 'Your balance');
       await expect(page.getByTestId('signed-in')).toContainText(t.signedInWelcome(address));
       await page.getByTestId('signed-in').getByRole('button', { name: t.signOut }).click();
       const onStep = page.getByRole('dialog', { name: t.signOut });
@@ -689,24 +684,17 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }, info) => {
       test.slow();
       const address = newEmail('jess');
-      // Signed in before there's a plan, then set up on the 6 screens (D356).
+      // Signed in before there's a plan, then set up on the 5 screens (D356, D798).
       await page.addInitScript(settingScript, [TEST_SETTING_KEY, { today: TODAY }] as const);
       await signIn(page, address);
       await expect(page).toHaveURL(/\/setup\/$/);
       await page.getByRole('button', { name: strings.welcome.makeMyPlan }).click();
-      await expectStep(page, 1, 'Your account');
+      await expectStep(page, 1, 'Your balance');
       await expect(page.getByTestId('signed-in')).toContainText(t.signedInWelcome(address));
-      await fillAccount(lastForm(page, 'account'), {
-        name: 'Current account',
-        balance: '640',
-        warning: '20',
-      });
+      await fillBalance(page, { balance: '640' });
       await next(page);
-      await expectStep(page, 2, "How you're paid");
-      const pay = lastForm(page, 'income');
-      await box(pay, 'Next payday').fill('2026-10-30');
-      await box(pay, 'How much comes in, after tax').fill('450');
-      await radio(page, 'No').check();
+      await expectStep(page, 2, 'Your pay');
+      await fillPay(page, { date: '2026-10-30', amount: '450' });
       await next(page);
       await expectStep(page, 3, 'Home and bills');
       await box(rentForm(page), 'Amount').fill('550');
@@ -744,14 +732,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await second.context.close();
 
       // The first phone finishes, with a goal from the plan.
-      await page.getByRole('button', { name: 'I have no debts' }).click();
-      await expectStep(page, 5, 'Spending money');
-      await skip(page);
-      await expectStep(page, 6, "Here's your plan");
+      await noDebts(page);
       await addGoalOnPlan(page, { name: 'Holiday', target: '600', move: '25' }, async (sheet) => {
         await box(sheet, 'Name of the savings account').fill('Savings');
       });
-      await page.getByRole('button', { name: 'Go to my plan' }).click();
+      await goToMyPlan(page);
       await expect(page).toHaveURL(/\/app\/$/);
       await openMore(page);
       await expect(page.getByTestId('where-kept')).toHaveText(t.savedInAccount);
@@ -934,7 +919,8 @@ test('15. progress saved in the account on each of the old 8 steps opens the mat
     );
   await expect
     .poll(() => (JSON.parse(setupNow() || 'null') as { items?: unknown[] } | null)?.items?.length)
-    .toBe(7);
+    // The account, pay, rent, the phone, the sofa finance and the goal: no budget now (D791).
+    .toBe(6);
   const saved = JSON.parse(setupNow()) as {
     layout: number;
     items: { kind: string; step: number }[];
@@ -966,22 +952,22 @@ test('15. progress saved in the account on each of the old 8 steps opens the mat
     await expect(phone.page).toHaveURL(/\/setup\/$/);
     if (screen === null) {
       await phone.page.getByRole('button', { name: strings.welcome.carryOn }).click();
-      await expectStep(phone.page, 1, 'Your account');
+      await expectStep(phone.page, 1, 'Your balance');
     } else {
-      await expectStep(phone.page, screen, SCREEN_TITLES[screen - 1] ?? '');
+      await expectStep(phone.page, screen, SCREEN_TITLES[SETUP_SCREENS.indexOf(screen)] ?? '');
     }
     await expectAddedOn(phone.page, screen ?? 1);
     if (old === 5) {
       await noAxeProblems(phone.page);
       // Carrying on saves the new layout in the account, with nothing lost.
       await phone.page.getByRole('button', { name: 'Next', exact: true }).click();
-      await expectStep(phone.page, 5, 'Spending money');
+      await expectStep(phone.page, 6, "Here's your plan");
       await expect
         .poll(() => {
           const now = JSON.parse(setupNow()) as typeof saved & { step: number };
           return `${now.layout} ${now.step} ${now.items.length}`;
         })
-        .toBe('2 5 7');
+        .toBe(`2 6 ${saved.items.length}`);
     }
     // Nothing lost: every payment is still in the account.
     expect(rows()).toBe(seriesBefore);

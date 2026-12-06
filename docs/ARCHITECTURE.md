@@ -239,7 +239,7 @@ Each budget has a period (D29), an amount, a way of leaving the account, and rol
   - **Agreed (D61):** each pay-later budget stores a bill day and a statement day. A bill covers spends dated from the day after the previous statement day up to and including this statement day. The statement day starts as the day before the bill day, and can be changed to match the card. Example: bill on the 29th, statement day the 28th, so the bill on Sun 29 Nov covers spends from Thu 29 Oct to Sat 28 Nov. "Spent" and "left" for this budget use the same dates.
   - **Also D61:** how a pay-later budget meets "Left to spend" (D28). What's left on the budget is spent on the card, not from the bank account, so it shows on its own line under Left to spend ("On the pay-later card: £80.00 left until Sat 28 Nov") rather than inside it. The bill itself pays for spending already done, so it doesn't count in Left to spend even when it falls before payday; it shows in the plan like rent.
 - **Roll-over** (D30): when on, a period's budget is the budget plus the unspent amount at the end of the period before, shown as "£25 + £7 from last week". Future periods in the plan assume the current one is spent in full, so roll-over appears once a period has ended.
-- **Left to spend** (D28): all spending money due to leave from today to the day before the next main payday. That's unspent budget rows (including spread days and any full future period that starts inside that window) plus payments of the type Spending money. The extra line from D3 appears only when spending it all would take the balance under the warning level: X = max(0, L + M − W).
+- **Left to spend** (D28): all spending money due to leave from today to the day before the next main payday. **Since step 5b-2** (D788), an account with no budget, spending money or spends anywhere in the plan has Left to spend after what's due instead: its lowest end-of-day balance from today to the end of the plan, less the warning level, never below 0 (`basis: 'after-due'`), and on payday Home starts with the payday card's sums from `workOutPayday` (`packages/engine/src/balance/payday.ts`, D785, D786). That's unspent budget rows (including spread days and any full future period that starts inside that window) plus payments of the type Spending money. The extra line from D3 appears only when spending it all would take the balance under the warning level: X = max(0, L + M − W).
 - **A balance checked in an earlier budget period** follows D67.
 - **Built in step 1e** (D107 to D115):
   - A budget's first period is the one with its start day in it, at the full amount. Its rows count as Spending money, and a pay-later budget's bills as Bills (D107).
@@ -956,20 +956,20 @@ The app has four places in the bottom navigation: **Home, Coming up, Debts, More
 
 ### 4.2 First-time setup
 
-6 screens in 3 parts since the shorter setup (D356), instead of step 2e's 8 steps. Every screen can be skipped and changed later (brief 4.1), except the first, the account and balance (D163), and the last, which has nothing to skip. Sketches are in 4.6. Built in step 2e (D220 to D229), and made shorter in D356.
+5 screens in 3 parts since step 5b-2 (D784, D790, D791, D798), after 6 since the shorter setup (D356) and step 2e's 8 steps. Every screen can be skipped and changed later (brief 4.1), except the first, the balance (D163), and the last, which has nothing to skip. Sketches are in 4.6. Built in step 2e (D220 to D229), made shorter in D356 and again in step 5b-2. Screen number 5 is no longer used, so progress saved before still opens the right screen (`lib/setup-progress.ts`).
 
 | Screen | Brief | Who needs it most |
 | --- | --- | --- |
-| Welcome: the tagline, "Set it up once, about 5 minutes. After that, just keep it up to date.", "Make my plan" and "Look at an example plan" (step 2e, D356) | 4.1, Part 6 | Everyone |
+| Welcome: the tagline, "Set it up once, about 2 minutes. After that, just keep it up to date.", "Make my plan" and "Look at an example plan" (step 2e, D356, D790) | 4.1, Part 6 | Everyone |
 | **Part 1 of 3: Money in** | | |
-| 1. Your account and balance today, with any overdraft limit and warning level | 4.1, 4.2 | Everyone; Ali for the overdraft |
-| 2. How you're paid: every pay choice, "My pay changes in a pattern", linking pattern steps to pay weeks (D5), choosing the main pay when there's more than one (D14) | 4.1, 4.3 | Everyone: Sam's pattern, Priya's last working day, Dee's two incomes, Kofi's estimate, Ali's chosen dates |
+| 1. Your balance today, with "It's overdrawn" and then the overdraft limit (D791) | 4.1, 4.2 | Everyone; Ali for the overdraft |
+| 2. Your pay: how often, the next payday and about how much, saved as an estimate (D784). A pattern, overtime, money set aside and more incomes are in More, Your pay (D789) | 4.1, 4.3 | Everyone |
 | **Part 2 of 3: Money out** | | |
-| 3. Home and bills: rent or mortgage at the top, then the bills checklist with UK defaults, on one screen | 4.1 | Sam, Ali (rent each term), Jess and Tom; everyone for bills, Priya's yearly bills, Dee's council tax |
-| 4. Debts | 4.1, 4.6 | Sam, Kofi, Ali |
-| 5. Spending money | 4.1, 4.5 | Everyone |
+| 3. Home and bills: rent or mortgage at the top, then the bills checklist with UK defaults, on one screen, asking only the amount, the next payment and how often (D791) | 4.1 | Sam, Ali (rent each term), Jess and Tom; everyone for bills, Priya's yearly bills, Dee's council tax |
+| 4. Debts: "Do you owe on any cards or loans?" with Yes and No. No moves on in one tap; Yes asks each debt's name, what's owed now, and what's paid each month and when, with "Add another debt". Each is saved as a loan, its interest, limit and the rest in the Debts tab (D798, D804) | 4.1, 4.6 | Sam, Kofi, Ali |
+| Spending money: no longer in setup (D790), added in More, Budgets | 4.1, 4.5 | Sam |
 | **Part 3 of 3: Your plan** | | |
-| 6. Here's your plan, ending "From now on: update your balance when you check your bank, and tick payments as they go out.", with "Saving for something? Add a goal", which opens the savings goal sheet | 4.1, 4.7 | Everyone; Priya, Jess and Tom for savings |
+| 6, the fifth screen. Here's your plan, ending "From now on: update your balance when you check your bank, and tick payments as they go out.", with "Saving for something? Add a goal", which opens the savings goal sheet | 4.1, 4.7 | Everyone; Priya, Jess and Tom for savings |
 
 ### 4.3 Main screens
 

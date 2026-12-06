@@ -416,11 +416,10 @@ test.describe('Help in the same place on every screen', () => {
   fresh("every one of setup's screens", async ({ page }) => {
     await startSetup(page, '2026-11-04');
     for (const [screen, title] of [
-      [1, 'Your account'],
-      [2, "How you're paid"],
+      [1, 'Your balance'],
+      [2, 'Your pay'],
       [3, 'Home and bills'],
       [4, 'Debts'],
-      [5, 'Spending money'],
     ] as const) {
       await expectStep(page, screen, title);
       await expectHelpLast(page, `setup screen ${screen}`);
@@ -652,13 +651,13 @@ test.describe('Boxes and lists', () => {
   });
 });
 
-fresh.describe("Setup's six screens pass every check", () => {
+fresh.describe("Setup's five screens pass every check", () => {
   for (const colorScheme of ['light', 'dark'] as const) {
     fresh(`in ${colorScheme} mode`, async ({ page }) => {
       fresh.setTimeout(240_000);
       await page.emulateMedia({ colorScheme });
       await startSetup(page, '2026-11-04');
-      const checkScreen = async (screen: 1 | 2 | 3 | 4 | 5 | 6, title: string) => {
+      const checkScreen = async (screen: 1 | 2 | 3 | 4 | 6, title: string) => {
         await expectStep(page, screen, title);
         await noAxeProblems(page);
         await keyboardGoesRound(page);
@@ -672,18 +671,22 @@ fresh.describe("Setup's six screens pass every check", () => {
         // Back at the screen's title, for the next step.
         await page.getByRole('heading', { level: 1 }).focus();
       };
-      await checkScreen(1, 'Your account');
+      await checkScreen(1, 'Your balance');
       await box(page.getByTestId('account-form').last(), 'Type what your bank shows today').fill(
         '800',
       );
       await page.getByRole('button', { name: 'Next', exact: true }).click();
-      await checkScreen(2, "How you're paid");
+      await checkScreen(2, 'Your pay');
       await page.getByRole('button', { name: 'Skip this step', exact: true }).click();
       await checkScreen(3, 'Home and bills');
       await page.getByRole('button', { name: 'Skip this step', exact: true }).click();
+      // Debts asks first, then shows a debt's four boxes after Yes (D798): both checked.
       await checkScreen(4, 'Debts');
-      await page.getByRole('button', { name: 'Skip this step', exact: true }).click();
-      await checkScreen(5, 'Spending money');
+      await page.getByRole('button', { name: 'Yes', exact: true }).click();
+      // Yes takes the cursor to the new debt's name; the checks start from the title.
+      await expect(page.getByTestId('debt-form').getByLabel('Name', { exact: true })).toBeFocused();
+      await page.getByRole('heading', { level: 1 }).focus();
+      await checkScreen(4, 'Debts');
       await page.getByRole('button', { name: 'Skip this step', exact: true }).click();
       await checkScreen(6, "Here's your plan");
     });

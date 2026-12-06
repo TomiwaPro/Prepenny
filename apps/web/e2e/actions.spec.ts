@@ -212,11 +212,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
         'Example plan, as on Fri\u00a030\u00a0Oct\u00a02026',
       );
       await expect(page.getByTestId('lowest-point')).toContainText('£0.00');
-      // On payday, the pay that came in today, never "Coming in £0.00" (D206).
-      const cover = page.getByTestId('this-pay');
-      await expect(cover.getByText('Pay £603.06, came in today', { exact: true })).toBeVisible();
-      await expect(cover.getByRole('term')).toHaveText(['Going out by Thu\u00a05\u00a0Nov']);
-      await expect(cover.getByRole('definition')).toHaveText(['£600.00']);
+      // On payday, the pay that came in today, never "Coming in £0.00" (D206),
+      // and what it has to cover until the day before the next payday. Home
+      // says both on the payday card, so "This pay has to cover" isn't shown (D785, D797).
+      const payday = page.getByTestId('payday');
+      await expect(payday.getByTestId('payday-came-in')).toContainText('£603.06 came in today.');
+      await expect(payday).toContainText(`Due before Fri${s}6${s}Nov£600.00`);
+      await expect(payday.getByTestId('payday-due')).toHaveText([
+        `Rent£600.00Sun${s}1${s}NovMark paid`,
+      ]);
+      await expect(page.getByTestId('this-pay')).toHaveCount(0);
       await expect(undoBar(page)).toContainText(
         'Current account balance updated, and 7 payments ticked.',
       );
@@ -229,10 +234,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
       );
       await expect(page.getByTestId('now')).toHaveText('About £604.53 now');
       await expect(page.getByTestId('lowest-point')).toContainText('£4.53');
-      // Before it's ticked, the pay is still coming in today.
-      await expect(
-        page.getByTestId('this-pay').getByText('Pay £603.06, coming in today', { exact: true }),
-      ).toBeVisible();
+      // Before it's ticked, the pay is still to come in today: the payday
+      // card has it in its box, to save in one tap.
+      await expect(page.getByTestId('payday').getByLabel('What came in')).toHaveValue('603.06');
+      await expect(page.getByTestId('payday')).toContainText(
+        '£603.06 was planned. Change it to what your bank shows.',
+      );
       await openPlan(page);
       await expect(page.getByTestId('not-ticked-yet').locator('[data-row-key]')).toHaveCount(5);
     });

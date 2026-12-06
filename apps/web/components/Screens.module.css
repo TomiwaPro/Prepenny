@@ -150,6 +150,15 @@
   text-decoration: none;
 }
 
+/* The same row as a button, when it opens a sheet instead (step 5b-2). */
+.rowButton {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+}
+
 .rowBody {
   display: flex;
   flex: 1 1 auto;

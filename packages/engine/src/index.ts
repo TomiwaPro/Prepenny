@@ -13,6 +13,7 @@
 // Step 4n: "Your bank shows less than PrePenny expected", and taking it off spending money.
 // Step 4p: the speed check's plan, shared by the engine's speed test and the app's speed page.
 
+export { type Payday, type PaydayPay, workOutPayday } from './balance/payday.ts';
 export { balanceAtEndOf, workOutPlan } from './balance/plan.ts';
 export { paidDate } from './balance/ticks.ts';
 export {

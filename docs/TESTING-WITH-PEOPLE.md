@@ -2,13 +2,15 @@
 
 A short script for watching three people who have never seen PrePenny set it up on their own phone, without help. Brief Part 10 counts PrePenny as done only when three people manage it in under 5 minutes. It takes about 20 minutes a person.
 
-Setup is 6 screens in 3 parts (D356). The top of each screen says which part it's in, such as "Part 2 of 3: Money out":
+Setup is 5 screens in 3 parts (D356, and D790 and D798 from step 5b-2). The top of each screen says which part it's in, such as "Part 2 of 3: Money out":
 
 | Part | Screens |
 | --- | --- |
-| Part 1 of 3: Money in | 1. Your account. 2. How you're paid. |
-| Part 2 of 3: Money out | 3. Home and bills. 4. Debts. 5. Spending money. |
-| Part 3 of 3: Your plan | 6. Here's your plan, with "Saving for something? Add a goal". |
+| Part 1 of 3: Money in | 1. Your balance. 2. Your pay. |
+| Part 2 of 3: Money out | 3. Home and bills. 4. Debts, which asks "Do you owe on any cards or loans?". |
+| Part 3 of 3: Your plan | 5. Here's your plan, with "Saving for something? Add a goal". |
+
+Spending money isn't in setup: it's added later, in More, Budgets.
 
 ## Before you start
 
@@ -38,7 +40,7 @@ Then give them the link.
 
 ## What to time
 
-- **Start** when they tap **Make my plan** on the first screen. The welcome above it says "Set it up once, about 5 minutes": note whether they read it.
+- **Start** when they tap **Make my plan** on the first screen. The welcome above it says "Set it up once, about 2 minutes": note whether they read it.
 - **Stop** when they reach **Here's your plan** (Part 3 of 3: Your plan) and tap **Go to my plan**.
 - **Under 5 minutes is a pass.** Write the time down to the second, even if it's over.
 - **A savings goal is optional.** If they tap **Add a goal** on Here's your plan, keep the clock running: it's part of their setup. Note whether they added one.
@@ -93,7 +95,7 @@ Copy this for each person.
 | How they're paid | Weekly, monthly, or other |
 | Phone and browser | For example, Android, Chrome |
 | Setup time | Minutes and seconds, and whether they finished |
-| Read the "about 5 minutes" line | Yes or no |
+| Read the "about 2 minutes" line | Yes or no |
 | Screens skipped | Which screens, and whether they meant to |
 | Added a savings goal | Yes or no |
 | Where they got stuck | The screen's name and what happened |
