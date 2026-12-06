@@ -242,6 +242,14 @@ export const strings = {
       shortNameError: 'Type a name, for example Credit card.',
       perMonth: 'Paid each month',
       perMonthError: 'Type what you pay each month, for example 50.',
+      /** Each debt's kind, with nothing chosen at the start (D265, D811). */
+      shortKind: 'What kind?',
+      shortKinds: {
+        'credit-card': 'Credit card',
+        'pay-later': 'Pay later, such as Klarna',
+        loan: 'Loan or something else',
+      },
+      kindError: 'Choose what kind of debt it is.',
       addAnother: 'Add another debt',
       moreLater: 'Interest, card limits and the rest are in the Debts tab, whenever you want them.',
       cardOwed: (owed: string) => `${owed} owed`,

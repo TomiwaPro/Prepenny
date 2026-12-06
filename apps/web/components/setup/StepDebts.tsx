@@ -2,10 +2,11 @@
 
 // Screen 4, debts (brief 4.1 and 4.6, D798): a short step, easy to skip.
 // It asks first "Do you owe on any cards or loans?". No moves on in one tap.
-// Yes asks, for each debt, only its name, what's owed now, and what's paid
-// each month and when, with "Add another debt". Each is saved as a loan in
-// pounds, paid on the same day each month; its kind, interest, a limit and
-// the rest are changed in the Debts tab, whenever they're wanted.
+// Yes asks, for each debt, only its name, what kind it is (D811), what's
+// owed now, and what's paid each month and when, with "Add another debt".
+// Each is saved as that kind, in pounds, paid on the same day each month, so
+// a card's features work from day one; its interest, a limit and the rest
+// are added in the Debts tab, whenever they're wanted.
 
 import { useId, useState } from 'react';
 import { newId, timeInOrder } from '../../lib/ids.ts';
@@ -13,6 +14,7 @@ import { formatIn, formatMoney } from '../../lib/money.ts';
 import { seriesWords } from '../../lib/schedule-words.ts';
 import { blankDebt, buildDebt, type DebtErrors, type DebtForm } from '../../lib/setup-forms.ts';
 import { strings } from '../../strings/en-GB.ts';
+import { ChoiceList } from '../ChoiceList.tsx';
 import { DateField, describedBy, Field, MoneyInput } from '../Fields.tsx';
 import formStyles from '../Form.module.css';
 import { focusLater } from '../focusLater.ts';
@@ -24,35 +26,45 @@ import { useStep } from './useStep.ts';
 
 const t = strings.setup.debts;
 
-/** Only what this step asks: a name, what's owed now, and each month's payment and its day. */
+/** The three kinds setup offers (D811): "Loan or something else" is a loan. */
+const KINDS = ['credit-card', 'pay-later', 'loan'] as const;
+type ShortKind = (typeof KINDS)[number];
+
+/** Only what this step asks: a name, its kind, what's owed now, and each month's payment and its day. */
 interface ShortDebt {
   readonly name: string;
+  /** Nothing chosen at the start (D265). */
+  readonly kind: ShortKind | null;
   readonly owed: string;
   readonly amount: string;
   readonly date: string;
 }
+
+/** A mistake on this step: the engine's, or no kind chosen. */
+type ShortErrors = DebtErrors & { readonly kind?: 'kindError' };
 
 interface Draft {
   readonly key: string;
   readonly form: ShortDebt;
 }
 
-const BLANK: ShortDebt = { name: '', owed: '', amount: '', date: '' };
+const BLANK: ShortDebt = { name: '', kind: null, owed: '', amount: '', date: '' };
 
 /** The boxes in the order they show, for focusing the first mistake. */
-const FIELDS = ['name', 'owed', 'amount', 'date'] as const;
+const FIELDS = ['name', 'kind', 'owed', 'amount', 'date'] as const;
 
 const typed = (form: ShortDebt) =>
   form.name.trim() !== '' ||
+  form.kind !== null ||
   form.owed.trim() !== '' ||
   form.amount.trim() !== '' ||
   form.date.trim() !== '';
 
-/** The whole debt form as the engine's commands want it: a loan in pounds, paid monthly (D798). */
-function debtFormOf(form: ShortDebt, accountId: string): DebtForm {
+/** The whole debt form as the engine's commands want it: its kind, in pounds, paid monthly (D798, D811). */
+function debtFormOf(form: ShortDebt, kind: ShortKind, accountId: string): DebtForm {
   return {
     ...blankDebt(accountId),
-    kind: 'loan',
+    kind,
     name: form.name,
     owed: form.owed,
     amount: form.amount,
@@ -69,7 +81,7 @@ export function StepDebts() {
   const saved = step.items('debt');
   const firstAccount = step.accounts[0]?.id ?? '';
   const [drafts, setDrafts] = useState<readonly Draft[]>([]);
-  const [errors, setErrors] = useState<Readonly<Record<string, DebtErrors>>>({});
+  const [errors, setErrors] = useState<Readonly<Record<string, ShortErrors>>>({});
   const setForm = (key: string, change: Partial<ShortDebt>) =>
     setDrafts((now) =>
       now.map((draft) =>
@@ -97,20 +109,25 @@ export function StepDebts() {
 
   async function next() {
     step.setProblem(null);
-    const found: Record<string, DebtErrors> = {};
+    const found: Record<string, ShortErrors> = {};
     const built: { key: string; debtId: string; commands: ReturnType<typeof buildDebt> }[] = [];
     for (const draft of drafts) {
       if (!typed(draft.form)) continue;
       const debtId = newId();
+      // Every box is checked, a kind or not, so all its mistakes show at once.
       const result = buildDebt(
-        debtFormOf(draft.form, firstAccount),
+        debtFormOf(draft.form, draft.form.kind ?? 'loan', firstAccount),
         step.today,
         step.holidays,
         { debtId, seriesId: newId() },
         timeInOrder(),
       );
-      if (result.ok) built.push({ key: draft.key, debtId, commands: result });
-      else found[draft.key] = result.errors;
+      const kindError = draft.form.kind === null ? ({ kind: 'kindError' } as const) : {};
+      if (result.ok && draft.form.kind !== null) {
+        built.push({ key: draft.key, debtId, commands: result });
+      } else {
+        found[draft.key] = { ...(result.ok ? {} : result.errors), ...kindError };
+      }
     }
     setErrors(found);
     if (Object.keys(found).length > 0) {
@@ -144,10 +161,11 @@ export function StepDebts() {
     if (!outcome.ok) step.setProblem(strings.setup.problem);
   }
 
-  const mistake = (mistakes: DebtErrors, field: (typeof FIELDS)[number]) => {
+  const mistake = (mistakes: ShortErrors, field: (typeof FIELDS)[number]) => {
     const found = mistakes[field];
     if (found === undefined) return undefined;
     if (field === 'name') return t.shortNameError;
+    if (field === 'kind') return t.kindError;
     if (field === 'owed') return t.owedError;
     if (field === 'amount') return t.perMonthError;
     if (found === 'beforeToday') return strings.setup.beforeToday;
@@ -227,6 +245,22 @@ export function StepDebts() {
                 onChange={(event) => setForm(draft.key, { name: event.target.value })}
               />
             </Field>
+            <div id={`${base}-kind`}>
+              <ChoiceList<ShortKind>
+                legend={t.shortKind}
+                name={`${base}-kind`}
+                value={form.kind}
+                options={KINDS.map((value) => ({ value, label: t.shortKinds[value] }))}
+                onChange={(kind) => setForm(draft.key, { kind })}
+                describedBy={error('kind') === undefined ? undefined : `${base}-kind-error`}
+                invalid={error('kind') !== undefined}
+              />
+              {error('kind') === undefined ? null : (
+                <p id={`${base}-kind-error`} className={formStyles.error}>
+                  {error('kind')}
+                </p>
+              )}
+            </div>
             <Field id={`${base}-owed`} label={t.owed} error={error('owed')}>
               <MoneyInput
                 id={`${base}-owed`}
