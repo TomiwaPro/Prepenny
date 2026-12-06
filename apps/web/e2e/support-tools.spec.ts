@@ -339,8 +339,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await openAsSupport(support);
       await expect(support.getByTestId('support-inbox')).toContainText(t.inboxHeading);
       await expect(support.getByTestId('support-tax-year')).toContainText(t.taxYearFine);
+      // Step 5b's five counts, and step 5c's billing emails and founders' places (D795).
       await expect(support.getByTestId('support-usage').getByTestId('support-count')).toHaveCount(
-        5,
+        8,
       );
       await checkView(support, 'support');
       // Closing the tab signs out there: a new tab asks to sign in again.
@@ -808,8 +809,21 @@ for (const colorScheme of ['light', 'dark'] as const) {
       );
       await expect(tax).toContainText('6');
       const usage = page.getByTestId('support-usage');
-      await expect(usage.getByTestId('support-count')).toHaveCount(5);
-      for (const count of await usage.getByTestId('support-count').all()) {
+      // Each count by its name, in order: step 5c added the last three (D795).
+      await expect(usage.getByTestId('support-count')).toHaveCount(8);
+      const labels = [
+        t.opened7,
+        t.opened30,
+        t.sharedPlans,
+        t.remindersOn,
+        t.waitingCount,
+        t.billingEmails(20),
+        t.billingEmailsWaiting,
+        t.foundersLeft,
+      ];
+      for (const [index, label] of labels.entries()) {
+        const count = usage.getByTestId('support-count').nth(index);
+        await expect(count).toContainText(label);
         await expect(count).toHaveText(/^.+\d+$/);
       }
       // The last 8 weeks' sign-ups, newest first, each a count.
