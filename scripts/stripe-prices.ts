@@ -15,6 +15,14 @@
 //   email, change between Solo and Couple, monthly or yearly, and cancel at
 //   the end of what's paid for.
 //
+// Safe to run again (D781): everything is found again before anything is
+// made, products and the portal's settings by their metadata, through every
+// page of Stripe's lists, and prices by their lookup key. A run that stopped
+// part-way, as on 5 Dec 2026 when Stripe refused the portal's settings after
+// the products and prices were made, is finished by the next one, which makes
+// nothing twice. Each field sent is checked against Stripe's API reference for
+// the pinned version in scripts/stripe-reference.ts.
+//
 // Test mode only (D760): a key that isn't a test key is refused before
 // anything is asked. Nothing is printed but the result, which holds no key.
 //
@@ -111,23 +119,48 @@ const listOf = (body: Record<string, unknown>) =>
 const metadataOf = (one: Record<string, unknown>) =>
   (one.metadata ?? {}) as Record<string, unknown>;
 
-/** Solo's and Couple's products, made the first time. */
-async function products(call: Call): Promise<Record<Kind, string>> {
-  const found = listOf(await call('GET', '/v1/products?active=true&limit=100'));
+/**
+ * Every item of one of Stripe's lists. Stripe gives at most 100 at a time,
+ * newest first, with has_more while there are others; starting_after the
+ * last one gives the next page.
+ */
+async function everyOne(call: Call, path: string): Promise<Record<string, unknown>[]> {
+  const all: Record<string, unknown>[] = [];
+  let after: string | null = null;
+  for (;;) {
+    const page = await call(
+      'GET',
+      `${path}&limit=100${after === null ? '' : `&starting_after=${encodeURIComponent(after)}`}`,
+    );
+    const items = listOf(page);
+    all.push(...items);
+    const last = items.at(-1)?.id;
+    if (page.has_more !== true || typeof last !== 'string' || last === after) return all;
+    after = last;
+  }
+}
+
+/** Solo's and Couple's products, found again by their metadata, made the first time. */
+async function products(
+  call: Call,
+): Promise<{ ids: Record<Kind, string>; made: number; kept: number }> {
+  const found = await everyOne(call, '/v1/products?active=true');
   const ids = {} as Record<Kind, string>;
+  let made = 0;
   for (const kind of KINDS) {
     const mine = found.find((one) => metadataOf(one).prepenny === kind);
     if (mine !== undefined && typeof mine.id === 'string') {
       ids[kind] = mine.id;
     } else {
-      const made = await call('POST', '/v1/products', {
+      const one = await call('POST', '/v1/products', {
         name: NAMES[kind],
         'metadata[prepenny]': kind,
       });
-      ids[kind] = String(made.id);
+      ids[kind] = String(one.id);
+      made += 1;
     }
   }
-  return ids;
+  return { ids, made, kept: KINDS.length - made };
 }
 
 /** Each price, kept when Stripe already has it, made new when the amount changed. */
@@ -173,20 +206,28 @@ async function portal(
   call: Call,
   productIds: Record<Kind, string>,
   priceIds: readonly { price: Price; id: string }[],
-): Promise<string> {
+): Promise<{ id: string; made: boolean }> {
   const fields: Record<string, string> = {
     'features[invoice_history][enabled]': 'true',
     'features[payment_method_update][enabled]': 'true',
     'features[customer_update][enabled]': 'true',
     'features[customer_update][allowed_updates][0]': 'email',
+    // Cancelling stops at the end of what's paid for (D765), with no reason
+    // asked. Stripe's reference makes cancellation_reason optional, and a new
+    // portal's settings have it off; sent, even switched off, it needs its
+    // options too, which Stripe refused on 5 Dec 2026 (D781). So it isn't sent.
     'features[subscription_cancel][enabled]': 'true',
     'features[subscription_cancel][mode]': 'at_period_end',
-    'features[subscription_cancel][cancellation_reason][enabled]': 'false',
     'features[subscription_update][enabled]': 'true',
     'features[subscription_update][default_allowed_updates][0]': 'price',
     // A change of plan takes effect with no part-payment either way, so the
     // next payment is the new price, as PrePenny says (D766).
     'features[subscription_update][proration_behavior]': 'none',
+    // A change of plan during the free trial, or the free days before a new
+    // day of the month (D764), keeps them: nothing is paid until the day
+    // PrePenny said. Stripe's own is end_trial, "if you don't set it during
+    // creation", which would take the new price at once (D782).
+    'features[subscription_update][trial_update_behavior]': 'continue_trial',
     'metadata[prepenny]': 'portal',
   };
   KINDS.forEach((kind, k) => {
@@ -197,33 +238,48 @@ async function portal(
         fields[`features[subscription_update][products][${k}][prices][${p}]`] = one.id;
       });
   });
-  const found = listOf(
-    await call('GET', '/v1/billing_portal/configurations?active=true&limit=100'),
-  );
+  const found = await everyOne(call, '/v1/billing_portal/configurations?active=true');
   const mine = found.find((one) => metadataOf(one).prepenny === 'portal');
   const saved =
     mine !== undefined && typeof mine.id === 'string'
       ? await call('POST', `/v1/billing_portal/configurations/${mine.id}`, fields)
       : await call('POST', '/v1/billing_portal/configurations', fields);
-  return String(saved.id);
+  return { id: String(saved.id), made: mine === undefined };
 }
 
 export interface Settled {
   readonly prices: readonly { kind: Kind; every: Every; pence: number; price: string }[];
   readonly portal: string;
+  /** Prices made this run, and found again. */
   readonly made: number;
+  readonly kept: number;
+  /** Products made this run, and found again. */
+  readonly productsMade: number;
+  readonly productsKept: number;
+  /** Whether the portal's settings were made this run, rather than brought up to date. */
+  readonly portalMade: boolean;
 }
 
 /** Makes Stripe's prices and portal match prices.json, and says what the database needs. */
 export async function settlePrices(call: Call, wanted: readonly Price[]): Promise<Settled> {
-  const productIds = await products(call);
-  const prices = await stripePrices(call, wanted, productIds);
-  const portalId = await portal(call, productIds, prices);
+  const product = await products(call);
+  const prices = await stripePrices(call, wanted, product.ids);
+  const saved = await portal(call, product.ids, prices);
+  const made = prices.filter((one) => one.made).length;
   return {
     prices: prices.map(({ price, id }) => ({ ...price, price: id })),
-    portal: portalId,
-    made: prices.filter((one) => one.made).length,
+    portal: saved.id,
+    made,
+    kept: prices.length - made,
+    productsMade: product.made,
+    productsKept: product.kept,
+    portalMade: saved.made,
   };
+}
+
+/** The Database workflow's line about Stripe: counts only, never an id or a key. */
+export function saidOf(settled: Settled): string {
+  return `In Stripe: products, ${settled.productsMade} made and ${settled.productsKept} found again; prices, ${settled.made} made and ${settled.kept} found again; the customer portal's settings ${settled.portalMade ? 'made' : 'brought up to date'}.`;
 }
 
 if (import.meta.main) {
@@ -242,6 +298,11 @@ if (import.meta.main) {
   const api = process.env.STRIPE_API ?? STRIPE_API;
   const settled = await settlePrices(stripeCaller(key, api), wanted);
   console.log(
-    JSON.stringify({ prices: settled.prices, portal: settled.portal, made: settled.made }),
+    JSON.stringify({
+      prices: settled.prices,
+      portal: settled.portal,
+      made: settled.made,
+      said: saidOf(settled),
+    }),
   );
 }

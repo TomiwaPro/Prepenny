@@ -190,7 +190,9 @@ jobs:
         # mode: the keys go straight into Supabase's Vault, as parameters,
         # never in a query's text (D494); then supabase/prices.json is put
         # into Stripe (scripts/stripe-prices.ts: a product each for Solo and
-        # Couple, a price for each, and the customer portal's settings), and
+        # Couple, a price for each, and the customer portal's settings, each
+        # found again before anything is made, so a run that stopped part-way
+        # is finished by the next and nothing is made twice, D781), and
         # the database is told the same prices, so the app shows what Stripe
         # charges. A live key is refused, here and in the database, so
         # nothing can take real money. Until both are set, subscribing says
@@ -226,7 +228,7 @@ jobs:
             exit 1
           fi
           if ! node scripts/stripe-prices.ts > "$RUNNER_TEMP/prices.json"; then
-            echo "::error title=Stripe::Stripe didn't take the prices. The message above says why; check STRIPE_SECRET_KEY (README.md, part AC)."
+            echo "::error title=Stripe::Stripe didn't take the prices or the customer portal's settings. The message above says why. If it's about the key, check STRIPE_SECRET_KEY (README.md, part AC); otherwise ask Claude Code to look at this step. Running it again makes nothing twice."
             exit 1
           fi
           status=$(jq '{query: "select app.set_prices($1::jsonb, $2) as prices", parameters: [(.prices | tojson), .portal]}' "$RUNNER_TEMP/prices.json" | query)
@@ -234,7 +236,9 @@ jobs:
             echo "::error title=Stripe::Supabase answered $status when given the prices. Run this workflow again."
             exit 1
           fi
-          echo "Stripe's test keys are in the Vault, and the prices are in Stripe and the database ($(jq -r '.made' "$RUNNER_TEMP/prices.json") new in Stripe)."
+          echo "Stripe's test keys are in the Vault, and the prices are in Stripe and the database."
+          # What was made and what found again, in counts only (D781).
+          jq -r '.said' "$RUNNER_TEMP/prices.json"
 
       - name: Set up pnpm (the version in package.json)
         # Step 4e: the reminders function's work is built from the app's own

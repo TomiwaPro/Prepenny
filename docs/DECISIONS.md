@@ -9782,3 +9782,48 @@ Decided 1 Dec 2026 in step 5b, running the checks on commit c7c4036, the Bank ho
 Test: `packages/engine/test/unit/bank-holidays.test.ts`, `bank-holiday-rules.test.ts`, `bank-holidays-4c.test.ts` and `apps/web/test/unit/bank-holidays.test.ts`, run with both lists on the building computer; `apps/web/e2e/bank-holidays.spec.ts` and `shared-bank-holidays.spec.ts` with the new one.
 
 Why: the owner's instruction to keep GOV.UK's new list. A test about a downloaded list should fail when PrePenny gets a bank holiday wrong, not whenever GOV.UK publishes the next year.
+
+## Fix: Stripe customer portal set-up
+
+D781 to D783 come from the owner's instruction on 5 Dec 2026, after step 5b was merged: GitHub's Database workflow on `main` failed at its step **Stripe, in test mode**. Points marked "decided in this fix" weren't in the owner's words. Question 53 in `PLAN.md` asks the owner about D782.
+
+### D781. The customer portal's settings as Stripe's reference requires them, and a run that stops part-way finished by the next
+
+The owner's instruction, 5 Dec 2026. Corrects D763 and D770.
+
+- **What happened.** On Sat 5 Dec 2026, in the first Database run after the merge, the owner's test keys were accepted, and `scripts/stripe-prices.ts` made both products and all four prices. Then Stripe refused the customer portal's settings: "Stripe answered 400 to POST /v1/billing_portal/configurations: Missing required param: features[subscription_cancel][cancellation_reason][options]." The script sent a reason for cancelling, switched off (`cancellation_reason[enabled]=false`), with no options.
+- **The cause.** Stripe's API reference for `2026-11-18.endive`, the version PrePenny names in every request, says `cancellation_reason` is optional, but once it's sent, its `options` are "required" when the settings are made (on an update they're optional). Step 5b read Stripe's facts from its npm package, as the building computer couldn't reach docs.stripe.com (D770), and its stand-in for Stripe took any field, so nothing caught it. docs.stripe.com is now allowed on the building computer, with the owner's approval, and the reference was read there on 5 Dec 2026; it showed `2026-11-18.endive`.
+- **Now** (decided in this fix): `cancellation_reason` isn't sent. PrePenny asks no reason for cancelling (D765: two taps), and Stripe's own example of settings made without it shows it off. Sending it switched off would need a list of reasons nobody sees.
+- **Every other field was checked against the reference**: making a product (`name`, `metadata`), making a price (`product`, `currency`, `unit_amount`, `recurring[interval]`, `lookup_key`, `transfer_lookup_key`, `nickname`), the three lists (`active`, `limit` up to 100, `lookup_keys`, `starting_after`), and the portal's other settings (`invoice_history`, `payment_method_update`, `customer_update` with `email`, `subscription_cancel` with `mode=at_period_end`, `subscription_update` with `price`, `proration_behavior=none` and its products and prices, `metadata`). All are as the reference allows. One more needed setting was found: D782.
+- **The tests' stand-in for Stripe now refuses what Stripe refuses**, in Stripe's words: `scripts/stripe-reference.ts` holds the reference's rules for each request the script makes, read from the pages above, and every request in `scripts/stripe-prices.test.ts` is checked against them. The settings step 5b sent fail there with exactly the message GitHub showed.
+- **Safe to run again.** The failed run left both products and all four prices in the sandbox. Before making anything, the script finds each again: the products and the portal's settings by their metadata, now through every page of Stripe's lists (at most 100 at a time; before, only the first 100 were looked at, so a sandbox with more products would have had PrePenny's made twice), and the prices by their lookup key. So the next run makes no product or price, and makes the portal's settings.
+- **What the Database step prints**, in counts only, never an id or a key (the repository and its workflow logs are public): "Stripe's test keys are in the Vault, and the prices are in Stripe and the database." then "In Stripe: products, 0 made and 2 found again; prices, 0 made and 4 found again; the customer portal's settings made." on the first run after this fix, and "brought up to date" in place of "made" on every run after that. When Stripe refuses something, the red error says to check the key only if that's what Stripe's message is about, and that running it again makes nothing twice.
+
+Test: `scripts/stripe-prices.test.ts`: the stand-in refuses step 5b's settings with Stripe's message; the portal's exact fields, every one; a run Stripe stops at the portal, then one that makes nothing twice; products and the portal's settings found past the first 100; the workflow's line. Against the script as merged in step 5b, 7 of its 10 tests fail with "Missing required param"; and with only the first page looked at, the test past the first 100 makes 2 products again. `scripts/workflows.test.ts` checks the step prints the counts and never an id.
+
+Why: the owner's instruction: fix it at its cause, check every field against Stripe's reference rather than guess, and never make anything in Stripe twice.
+
+### D782. A change of plan on Stripe's portal during a free trial keeps the free trial
+
+Decided in this fix, 5 Dec 2026, checking the portal's settings against Stripe's reference (D781). Question 53 asks the owner. Adds to D764 and D772.
+
+- **What was found.** Stripe's reference says the portal's `trial_update_behavior` "Defaults to a value of `end_trial` if you don't set it during creation", and its guide to the portal: "By default, when a customer uses the portal to upgrade or downgrade a subscription with a trial, the subscription's trial ends immediately when switching to the new price." PrePenny uses Stripe's trial for the free trial (D764: "No payment until Fri 1 Jan 2027") and for the free days before a new day of the month (D764). Left as it was, changing from Solo to Couple, or monthly to yearly, on Stripe's portal in either would have taken the new price at once and moved the day of the month to that day, which PrePenny never said: the billing article says "If you subscribe during your free trial, nothing is paid until the trial has ended.", and D772 says a change of plan there makes the next payment what PrePenny shows. Step 5b's stand-in for Stripe never tried a change of plan in its portal.
+- **Now** (decided in this fix): the portal's settings say `continue_trial`. The new plan counts at once (a Couple covers the partner from then on), and its first payment is on the day PrePenny said, at the new plan's price.
+- **The example:** Jess's free trial ends on Mon 4 Jan 2027, and she subscribes to Solo on Sat 5 Dec, paying on the 5th: "No payment until Tue 5 Jan 2027." On Tue 8 Dec, with Tom in her plan, she changes to Couple on Stripe's portal. Couple covers Tom straight away, nothing is paid then, and £4.49 is taken on Tue 5 Jan 2027, then on the 5th of each month. Before this fix, £4.49 would have been taken on Tue 8 Dec, and then on the 8th of each month.
+- **In the free days after a new day** (D764), the days added stay as they were said, at the old plan's share: Solo paid up to Tue 15 Dec and moved to the 1st adds £1.67; changing to Couple on Wed 16 Dec makes Fri 1 Jan 2027's payment £4.49 and the £1.67, £6.16. Those 16 days of Couple cost about 79p less than Couple's own share would: accepted, as the alternative takes money on a day PrePenny never said.
+- Changes of plan outside a trial are as before: no part-payment, and a change between monthly and yearly starts its year or month that day, as Stripe does (D772).
+
+Test: `scripts/stripe-prices.test.ts` ("the portal's settings are exactly what Stripe requires and PrePenny needs") checks `continue_trial` is sent, and the stand-in refuses any other word. The change itself happens on Stripe's own page, which no test here can reach: `docs/TRY-PHASE-5.md`, 5b-4b, checks it by hand.
+
+Why: what's charged is exactly what PrePenny said (D764, D772); and never guess with people's money, so the owner is asked (question 53).
+
+### D783. Question 52: bringing a phone's plan into a shared plan after the trial needs a subscription, as built
+
+The owner's answer to question 52, 5 Dec 2026. Confirms D778.
+
+- **The answer: as built.** "Bring this phone's plan in" adds to the shared plan, so after the free trial it needs a subscription, unless a partner's Couple covers the person. The sign-in page says "Bringing this phone's plan in adds to your shared plan, so it needs a subscription. Nothing has changed. To keep this phone's plan for now, sign out: it stays on this phone."
+- **The example**, from the question: Tom's trial ended on Tue 1 Dec and Jess pays for Solo. On Sat 5 Dec he signs in on an old phone that has a plan of its own and chooses to bring it in: it's refused with those words, and he can sign out, subscribe on his usual phone, then sign in on the old one again and bring it in.
+
+Test: `supabase/tests/database/54-subscriptions.test.sql` ("Bringing a phone's plan into the shared plan, with the trial over"), `apps/web/e2e/subscriptions.spec.ts` test 5.
+
+Why: the owner's answer.

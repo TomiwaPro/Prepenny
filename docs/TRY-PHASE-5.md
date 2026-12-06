@@ -9,7 +9,7 @@ You need, for every section:
 
 Each step says what you should see. If something looks different, note the section, the step number and what you saw.
 
-## Step 5b: subscriptions, in Stripe's test mode (42 minutes)
+## Step 5b: subscriptions, in Stripe's test mode (47 minutes)
 
 Before you start: README.md part AC done (a Stripe account in test mode, its two keys in GitHub's secrets, and the webhook), and step 5b merged. Stripe's test mode takes no real money: every card below is one of Stripe's test cards, and no real card ever works there.
 
@@ -17,8 +17,8 @@ You'll use two test accounts, `yourname+solo5@gmail.com` and `yourname+tom5@gmai
 
 ### 5b-1. The Database workflow and Stripe (5 minutes)
 
-1. Open https://github.com/TomiwaPro/Prepenny/actions, tap **Database**, then its newest run from `main`, then **Change the real database**. The step **Put the billing function online** has a green tick. **Tell the database where the billing function is** ends "The database knows where the billing function is." **Stripe, in test mode** ends "Stripe's test keys are in the Vault, and the prices are in Stripe and the database (4 new in Stripe)." On later runs it says "(0 new in Stripe)".
-2. On stripe.com, in test mode (the Dashboard says **Test mode** or **Sandbox** at the top), open **Product catalogue**: **PrePenny Solo** has £2.99 a month and £24.99 a year, and **PrePenny Couple** £4.49 a month and £34.99 a year.
+1. Open https://github.com/TomiwaPro/Prepenny/actions, tap **Database**, then its newest run from `main`, then **Change the real database**. The step **Put the billing function online** has a green tick. **Tell the database where the billing function is** ends "The database knows where the billing function is." **Stripe, in test mode** ends "Stripe's test keys are in the Vault, and the prices are in Stripe and the database." then "In Stripe: products, 0 made and 2 found again; prices, 0 made and 4 found again; the customer portal's settings made." The run that failed on Sat 5 Dec made the products and prices before Stripe refused the portal's settings, and this run found them again (D781). Every later run says "products, 0 made and 2 found again; prices, 0 made and 4 found again; the customer portal's settings brought up to date."
+2. On stripe.com, in test mode (the Dashboard says **Test mode** or **Sandbox** at the top), open **Product catalogue**: exactly one **PrePenny Solo**, with £2.99 a month and £24.99 a year, and one **PrePenny Couple**, with £4.49 a month and £34.99 a year. No second copy of either.
 
 ### 5b-2. The free trial, and subscribing (10 minutes)
 
@@ -43,6 +43,17 @@ On device A, in a private or incognito tab, so your own plan stays as it is.
 
 1. On **Subscription**, tap **Change the day you pay**, and choose another day. While you're in the free trial, it says "Your first payment moves from" one date "to" the other, then "Then £2.99 on" that day "of each month." Tap **Save**: "You'll pay on" that day "from now on."
 2. Tap **Update your card or see receipts**. Stripe's own portal opens, saying **Test mode**, with PrePenny Solo, your card ending 4242, and **Cancel subscription**. Tap the link back to PrePenny: **Subscription** opens again.
+
+### 5b-4b. Changing plan on Stripe's portal, in the free trial (5 minutes)
+
+Added with the fix to the portal's settings (D781, D782). `yourname+solo5@gmail.com` is still in its free trial, so changing plan there must take nothing until the day PrePenny said.
+
+1. On device A, on **Subscription**, note the date in "No payment until". Tap **Update your card or see receipts**.
+2. In Stripe's portal, tap the button to change your plan (it may say **Update subscription** or **Update plan**). Both PrePenny Solo and PrePenny Couple are offered, each monthly and yearly. Choose **PrePenny Couple**, monthly, and confirm. Stripe takes no payment: the free trial goes on.
+3. Tap the link back to PrePenny. Within a few seconds, **Subscription** says "Couple, £4.49 a month, about £1.04 a week." and still "No payment until" the same date. On stripe.com, **Customers**, open your test customer: its subscription is still **Trialing**, now for PrePenny Couple.
+4. Open the portal again and change back to **PrePenny Solo**, monthly, so 5b-6 shows Solo. Then tap **Cancel subscription** and look: Stripe asks no reason for cancelling. Don't confirm it: tap the link back to PrePenny.
+
+Nothing to clean up here: 5b-8 deletes this test account, and Stripe forgets its customer with it.
 
 ### 5b-5. When the trial ends without paying (10 minutes)
 

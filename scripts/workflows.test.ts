@@ -435,6 +435,10 @@ test("database.yml puts the billing function online, then Stripe's test keys and
   assert.ok(keys.indexOf('node scripts/stripe-prices.ts') < keys.indexOf('select app.set_prices'));
   assert.match(keys, /::warning title=Stripe::[^\n]*\n\s+exit 0/);
   assert.doesNotMatch(keys, /echo[^\n]*\$STRIPE_SECRET_KEY/, 'the key is never printed');
+  // D781: it says what was made and what found again, in counts, never an id.
+  assert.match(keys, /jq -r '\.said' "\$RUNNER_TEMP\/prices\.json"/);
+  assert.match(keys, /Running it again makes nothing twice\./);
+  assert.doesNotMatch(keys, /jq -r '\.(portal|prices)'/, "Stripe's ids are never printed");
   for (const at of [online, address, stripe]) {
     assert.match(step(at), /if: steps\.supabase\.outputs\.ready == 'true'\n/);
   }
