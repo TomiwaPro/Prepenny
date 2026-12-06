@@ -88,7 +88,8 @@ const shoots = (info: TestInfo, colorScheme: string) =>
 /**
  * The friend's phone's today: a Monday, and her weekly payday. A payday typed
  * as today on a weekend moves to the Friday before, which has gone, and setup
- * can't save it yet: question 69 asks the owner what it should do (D830).
+ * can't save it yet: the owner chose Way B for question 69, fixed in a pull request
+ * of its own, "Fix: weekend payday in setup" (D830).
  */
 const FRIEND_PAYDAY = '2026-10-26';
 

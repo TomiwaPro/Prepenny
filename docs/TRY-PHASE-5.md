@@ -208,7 +208,7 @@ On device A, still `yourname+found5c@gmail.com`, whose first payment is in 30 da
 4. On device B (`yourname+friend5c@gmail.com`), **More**, **Refer a friend**. Type the code from step 1 and tap **Use this code**: "That's your own code. Send it to a friend instead." Both addresses are yours, so they can't refer each other.
 5. On a third private window (device B again is fine, after closing its window), open the link from step 1, typed in full. PrePenny opens on **Make my plan**, and the address bar no longer shows `#friend=`. Go through every screen of setup, as a friend would:
    - Tap **Make my plan**, type 86.40 and tap **Next**.
-   - **Your pay**: leave **Every week**, pick today's date for the next payday and type 520, then **Next**. On a Saturday or Sunday, pick Monday's date instead (question 69 in PLAN.md).
+   - **Your pay**: leave **Every week**, pick today's date for the next payday and type 520, then **Next**. On a Saturday or Sunday, pick Monday's date instead, until "Fix: weekend payday in setup" is merged (D830).
    - **Home and bills**: type 650 for Rent and the 1st of next month. Tick **Phone**, type 18 and a date this week, then **Next**.
    - **Debts**: tap **Yes**, type Credit card, choose **Credit card** under **What kind?**, then 600, 50 and a date next week, then **Next**.
    - **Here's your plan** says "First debt paid off" and "Credit card". Tap **Go to my plan**: on a weekday, Home starts with "It's payday".
