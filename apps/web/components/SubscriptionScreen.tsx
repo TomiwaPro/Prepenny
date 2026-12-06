@@ -60,12 +60,14 @@ const t = strings.billing;
 type Back = 'paid' | 'not-paid' | 'portal' | null;
 
 /** What a free month from a friend or support did, in words (D791). */
-function givenWords(last: GivenMonth): string | null {
+function givenWords(last: GivenMonth, covered: boolean): string | null {
   if (last.why === 'afford') return null;
   const who = t.givenWho[last.why];
   if (last.accessUntil !== null) return t.givenAccess(who, dayWords(last.accessUntil));
   if (last.how === 'let-go') return t.givenLetGo(who);
-  if (last.movedTo !== null) return t.givenMoved(who, dayWords(last.movedTo));
+  // A partner's Couple pays for them: the month moves that payment (D797).
+  if (last.movedTo !== null)
+    return (covered ? t.givenMovedCouple : t.givenMoved)(who, dayWords(last.movedTo));
   return t.givenWaiting(who);
 }
 
@@ -234,7 +236,8 @@ export function SubscriptionScreen() {
       }
       // Free months (D791 to D795): what one did, what's waiting, and a friend's code.
       const months = billing.freeMonths;
-      const given = months.last === null ? null : givenWords(months.last);
+      const given =
+        months.last === null ? null : givenWords(months.last, billing.access === 'partner');
       if (given !== null) lines.push(given);
       if (months.waiting > 0 && !going) lines.push(t.monthsWaiting(months.waiting));
       if (months.fromAFriend === 'waiting') lines.push(t.fromAFriend);

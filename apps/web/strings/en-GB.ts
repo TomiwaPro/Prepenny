@@ -2498,18 +2498,20 @@ export const strings = {
     foundersLine:
       "You have one of the 500 founders' places. You keep this price while you stay subscribed.",
     fromAFriend:
-      "You came with a friend's link. Once your first payment goes through, you both get a free month.",
+      'A friend referred you. Once your first payment goes through, you both get a free month.',
     monthsWaiting: (count: number) =>
       count === 1
         ? 'You have a free month waiting. It starts when you subscribe.'
         : `You have ${count} free months waiting. They start when you subscribe.`,
     /** A free month given in the last 31 days: who gave it, then what it did. */
     givenWho: {
-      friend: "You have a free month from your friend's link",
+      friend: 'A friend referred you, so you have a free month',
       referrer: "A friend's first payment went through, so you have a free month",
       support: 'PrePenny has given you a free month',
     },
     givenMoved: (who: string, date: string) => `${who}. Your next payment is now on ${date}.`,
+    givenMovedCouple: (who: string, date: string) =>
+      `${who}. The next payment for Couple is now on ${date}.`,
     givenLetGo: (who: string) => `${who}. The payment that didn't go through won't be taken.`,
     givenAccess: (who: string, date: string) => `${who}. Everything works until ${date}.`,
     givenWaiting: (who: string) => `${who}. It's being added to your subscription.`,
@@ -2658,8 +2660,7 @@ export const strings = {
   /** Refer a friend, under More (step 5c, brief 4.17, D793, D794). */
   refer: {
     heading: 'Refer a friend',
-    purpose:
-      'Send your link to a friend. Once their first payment goes through, you both get a free month.',
+    purpose: 'Share PrePenny with a friend, and you both get a free month.',
     back: 'Back to More',
     signIn: 'To refer a friend, sign up or sign in first.',
     signInLink: 'Sign up or sign in',
@@ -2692,9 +2693,9 @@ export const strings = {
       'Saved. Once your first payment goes through, you and your friend both get a free month.',
     fromAFriend: {
       waiting:
-        "You came with a friend's code. Once your first payment goes through, you both get a free month.",
-      given: "You came with a friend's code, and you both got a free month.",
-      refused: "You came with a friend's code, but it couldn't give free months this time.",
+        'A friend referred you. Once your first payment goes through, you both get a free month.',
+      given: 'A friend referred you, and you both got a free month.',
+      refused: "A friend referred you, but it couldn't give free months this time.",
     },
     problems: {
       empty: "Type your friend's code, for example 7K3QX9PA.",
