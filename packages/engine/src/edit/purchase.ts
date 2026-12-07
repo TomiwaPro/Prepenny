@@ -4,6 +4,7 @@
 // records, and every id and time is passed in. The engine makes no ids.
 
 import { addMonths, formatDate, parseDate } from '../dates/day.ts';
+import { workOutDebts } from '../debts/debts.ts';
 import { type PayLaterInput, type PayLaterPlan, payLaterPlan } from '../debts/pay-later.ts';
 import { EngineInputError } from '../errors.ts';
 import { workOutPayments } from '../schedule/payments.ts';
@@ -123,14 +124,36 @@ export function addPurchase(today: string, purchase: NewPurchase): EditCommand[]
 
 const keyOf = (one: PaymentRef) => `${one.seriesId} ${one.originalDate}`;
 
+/** What's been paid off a debt so far, as Debts shows it today. */
+function paidSoFarOf(records: EditInput, debtId: string): number {
+  const plan = workOutDebts({
+    debts: records.debts ?? [],
+    series: records.series,
+    changes: records.changes ?? [],
+    ticks: records.ticks ?? [],
+    budgets: records.budgets ?? [],
+    spends: records.spends ?? [],
+    holidays: records.holidays,
+    today: records.today,
+    to: records.today,
+  });
+  const found = plan.debts.find((one) => one.debt.id === debtId);
+  if (found === undefined) refuse('unknown-debt', `Debt ${debtId} isn't in the plan.`);
+  return found.paidSoFar;
+}
+
 /**
  * The edits that give a pay-later debt new payments, typed as a purchase
  * (step 5b-3, D848). This is how a pay-later debt made before step 5b-3
  * changes into the new form, and how a purchase's payments change later.
  *
- * - Nothing paid is lost: the debt keeps its id, name, starting balance
- *   and every ticked payment, so what's been paid so far stays. Its company
- *   is set or changed only when one is given.
+ * - Nothing paid is lost: the debt keeps its id, name and every ticked
+ *   payment, so what's been paid so far stays, with any payment ticked now
+ *   added to it. What it started at becomes what's been paid so far and
+ *   what's left, so Debts never says something was paid when the new
+ *   payments only add up to less (D848). A plan whose last payment has gone
+ *   has been paid in full: what it started at stays. Its company is set or
+ *   changed only when one is given.
  * - What's owed becomes every new payment added up, from today, as an
  *   update from statement, with any of its earlier payments the person
  *   ticks now inside it (D62, D103). One Undo takes all of it back.
@@ -151,22 +174,10 @@ export function changePurchase(records: EditInput, change: ChangedPurchase): Edi
   const plan = payLaterPlan({ ...change.payments, today: records.today });
   const ticking = new Set(change.ticks.map(keyOf));
   const ticked = new Set((records.ticks ?? []).map(keyOf));
+  const paidSoFar = paidSoFarOf(records, debt.id);
   const commands: EditCommand[] = [];
-  if (change.company !== undefined && change.company !== debt.company) {
-    commands.push({ kind: 'change-debt', debtId: debt.id, edits: { company: change.company } });
-  }
-  commands.push({
-    kind: 'update-from-statement',
-    debtId: debt.id,
-    balance: plan.left,
-    balanceOn: formatDate(today),
-    balanceAt: change.madeAt,
-    ticks: change.ticks.map((one) => ({
-      seriesId: one.seriesId,
-      originalDate: one.originalDate,
-      tickedAt: change.madeAt,
-    })),
-  });
+  const removals: EditCommand[] = [];
+  let tickedNow = 0;
 
   // Each family of linked payments, so a series split in two is taken off once (D49).
   const linked = records.series.filter((one) => one.debtId === debt.id);
@@ -198,8 +209,9 @@ export function changePurchase(records: EditInput, change: ChangedPurchase): Edi
       .sort((a, b) => a.number - b.number);
     const lastKept = payments.reduce((last, one) => (kept(one) ? one.number : last), -1);
     for (const one of payments) {
+      if (ticking.has(keyOf(one)) && !one.skipped) tickedNow += one.amount;
       if (one.number < lastKept && !kept(one) && !one.skipped) {
-        commands.push({
+        removals.push({
           kind: 'remove-this-one',
           seriesId: one.seriesId,
           originalDate: one.originalDate,
@@ -208,13 +220,36 @@ export function changePurchase(records: EditInput, change: ChangedPurchase): Edi
     }
     const firstAfter = payments.find((one) => one.number > lastKept);
     if (firstAfter !== undefined) {
-      commands.push({
+      removals.push({
         kind: 'remove-this-and-later',
         seriesId: firstAfter.seriesId,
         originalDate: firstAfter.originalDate,
       });
     }
   }
+
+  // What it started at: paid so far, with what's ticked now, and what's left (D848).
+  const startingBalance = plan.finished ? debt.startingBalance : paidSoFar + tickedNow + plan.left;
+  const edits = {
+    ...(change.company !== undefined && change.company !== debt.company
+      ? { company: change.company }
+      : {}),
+    ...(startingBalance === debt.startingBalance ? {} : { startingBalance }),
+  };
+  if (Object.keys(edits).length > 0) commands.push({ kind: 'change-debt', debtId: debt.id, edits });
+  commands.push({
+    kind: 'update-from-statement',
+    debtId: debt.id,
+    balance: plan.left,
+    balanceOn: formatDate(today),
+    balanceAt: change.madeAt,
+    ticks: change.ticks.map((one) => ({
+      seriesId: one.seriesId,
+      originalDate: one.originalDate,
+      tickedAt: change.madeAt,
+    })),
+  });
+  commands.push(...removals);
   if (!plan.finished) commands.push(...paymentCommands(change, debt.id, plan));
   return commands;
 }

@@ -199,6 +199,10 @@ describe('its payments from today or earlier that aren’t ticked (D62, D848)', 
     // Typed in from his pay-later app, so the tick doesn't come off it again (D62).
     expect(formatPounds(sofa.leftNow)).toBe('338.89');
     expect(sofa.paidOffOn).toBe('2027-08-23');
+    // Paid so far is the £77.00 he ticks, and no more: Mon 23 Nov was taken
+    // off, not paid. What it started at is that and what's left (D848).
+    expect(formatPounds(sofa.paidSoFar)).toBe('77.00');
+    expect(formatPounds(sofa.debt.startingBalance)).toBe('415.89');
     // Mon 23 Nov isn't planned any more: the new payments are all that's left.
     const planned = workOutPayments({
       series: after.series,
@@ -233,6 +237,32 @@ describe('its payments from today or earlier that aren’t ticked (D62, D848)', 
     expect(sofa.paidOffOn).toBe('2027-08-23');
     expect(sofaLines(after)[0]).toEqual(['2026-12-23', '37.88']);
     expect(sofaLines(after)).toHaveLength(9);
+  });
+});
+
+describe('new payments that add up to less, or more: what’s been paid stays (D848)', () => {
+  const paid = (last: string) => {
+    const { after, edits } = inTurn(sam, change(sam, { payments: { ...sofaPayments, last } }));
+    return { sofa: sofaOf(after), after, edits };
+  };
+
+  it('to Sun 23 May 2027: £225.25 left, still £114.88 paid, of £340.13, 34%', () => {
+    const { sofa, after, edits } = paid('2027-05-23');
+    expect(formatPounds(sofa.leftNow)).toBe('225.25');
+    expect(formatPounds(sofa.paidSoFar)).toBe('114.88');
+    expect(formatPounds(sofa.debt.startingBalance)).toBe('340.13');
+    expect(sofa.percentPaid).toBe(34);
+    expect(sofa.paidOffOn).toBe('2027-05-23');
+    expect(canonical(undone(after, edits))).toEqual(canonical(sam));
+  });
+
+  it('to Thu 23 Dec 2027: £490.41 left, still £114.88 paid, of £605.29, 19%', () => {
+    const { sofa } = paid('2027-12-23');
+    expect(formatPounds(sofa.leftNow)).toBe('490.41');
+    expect(formatPounds(sofa.paidSoFar)).toBe('114.88');
+    expect(formatPounds(sofa.debt.startingBalance)).toBe('605.29');
+    expect(sofa.percentPaid).toBe(19);
+    expect(sofa.paidOffOn).toBe('2027-12-23');
   });
 });
 

@@ -9,12 +9,17 @@
 //   Debts says the same Left now and Paid off on, however far ahead.
 // - A last payment on the pattern is never moved, and one off it is moved
 //   from the pattern date nearest it.
+// - New payments for a purchase that's partly paid (D848): what's been paid
+//   so far stays exactly as it was, and what's left is the new payments
+//   added up, paid off on the new last payment's day.
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   addDays,
+  addMonths,
   addPurchase,
+  changePurchase,
   debtsLookAhead,
   type EditInput,
   formatDate,
@@ -22,6 +27,7 @@ import {
   parseDate,
   payLaterPlan,
   sumPence,
+  type Tick,
   workOutDebts,
   workOutPayments,
 } from '../../src/index.ts';
@@ -174,6 +180,97 @@ describe('pay-later purchases (step 5b-3)', () => {
         }
       }),
       { numRuns: 400 },
+    );
+  });
+
+  it('new payments for a purchase partly paid: what’s been paid stays, what’s left is the new ones (D848)', () => {
+    const change = fc.record({
+      monthly: fc.integer({ min: 100, max: 50_000 }),
+      months: fc.integer({ min: 1, max: 36 }),
+      laterBy: fc.integer({ min: 0, max: 200 }),
+      ticked: fc.integer({ min: 0, max: 12 }),
+      wish: purchaseWish,
+    });
+    fc.assert(
+      fc.property(change, ({ monthly, months, laterBy, ticked, wish }) => {
+        // Bought on Mon 7 Dec: a payment every month from today.
+        const first = editedInTurn(
+          emptyPlan,
+          addPurchase(today, {
+            debtId: 'bought',
+            name: 'Bought',
+            company: 'Klarna',
+            seriesId: 'bought-payments',
+            accountId: 'current',
+            paymentName: 'Bought (Klarna)',
+            payments: {
+              amount: monthly,
+              every: 'month',
+              next: today,
+              last: formatDate(addMonths(parseDate(today), months)),
+            },
+            madeAt: '2026-12-07T10:00:00Z',
+          }),
+        );
+        // Later, some of the payments up to that day ticked as paid.
+        const later = at(today, laterBy);
+        const gone = workOutPayments({
+          series: first.series,
+          changes: first.changes ?? [],
+          holidays: first.holidays,
+          from: today,
+          to: later,
+        });
+        const ticks: Tick[] = gone.slice(0, ticked).map((one) => ({
+          seriesId: one.seriesId,
+          originalDate: one.originalDate,
+          tickedAt: `${one.date}T20:00:00Z`,
+          paidOn: one.date,
+        }));
+        const records: EditInput = { ...first, ticks, today: later };
+        const debtOf = (input: EditInput) =>
+          workOutDebts({
+            debts: input.debts ?? [],
+            series: input.series,
+            changes: input.changes ?? [],
+            ticks: input.ticks ?? [],
+            holidays: input.holidays,
+            today: input.today,
+            to: debtsLookAhead(input.today),
+            purchasesToTheEnd: true,
+          }).debts[0];
+        const before = debtOf(records);
+
+        const next = at(later, wish.nextIn);
+        const payments = {
+          amount: wish.amount,
+          lastAmount: wish.lastAmount,
+          every: wish.every,
+          next,
+          last: at(next, wish.lastAfter),
+        };
+        const plan = payLaterPlan({ ...payments, today: later });
+        const after = debtOf(
+          editedInTurn(
+            records,
+            changePurchase(records, {
+              debtId: 'bought',
+              seriesId: 'bought-new',
+              accountId: 'current',
+              paymentName: 'Bought (Klarna)',
+              payments,
+              madeAt: `${later}T21:00:00Z`,
+              ticks: [],
+            }),
+          ),
+        );
+        expect(after?.paidSoFar).toBe(before?.paidSoFar);
+        expect(after?.paidSoFar).toBe(sumPence(ticks.map(() => monthly)));
+        expect(after?.leftNow).toBe(plan.left);
+        expect(after?.paidOffOn).toBe(plan.paidOffOn);
+        expect(after?.debt.startingBalance).toBe((before?.paidSoFar ?? 0) + plan.left);
+      }),
+      { numRuns: 200 },
     );
   });
 });
