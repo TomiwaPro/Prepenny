@@ -21,12 +21,14 @@ import {
   type MinimumRule,
   type NewSeries,
   type PayFrequency,
+  type PaymentDays,
   type PaymentType,
   parseDate,
   parseTaxCode,
   partsOfDay,
   type Schedule,
   type Series,
+  startFromToday,
   workOutPayments,
 } from '@prepenny/engine';
 import { amountForTyping, parseAmount, parseSignedAmount } from './amount.ts';
@@ -407,6 +409,86 @@ export function buildIncome(
       isEstimate: form.often === 'irregular' ? true : form.isEstimate,
     },
   };
+}
+
+/** A made-up id for a series that's only looked at, never saved. */
+const LOOKED_AT = 'looked-at';
+
+/** The engine's answer, or null for a series it can't use, which saving then refuses. */
+function lookFromToday(request: Parameters<typeof startFromToday>[0]) {
+  try {
+    return startFromToday(request);
+  } catch (error) {
+    if (error instanceof EngineInputError) return null;
+    throw error;
+  }
+}
+
+/**
+ * Setup's next payday when the weekend and bank holiday rule pays it early,
+ * on a day that has gone (D840, the owner's answer to question 69, Way B):
+ * the day it was paid and the next payday, which the plan starts with, for
+ * the line under Next payday. Null when the next payday typed lands today or
+ * later, or the boxes don't give a payday yet. The days are the engine's.
+ */
+export function payPassedOver(
+  form: IncomeForm,
+  today: string,
+  holidays: BankHolidayLookup,
+): { readonly gone: PaymentDays; readonly first: PaymentDays } | null {
+  const date = readDate(form.date);
+  if (date === null || date < today) return null;
+  if (form.often === 'last-working-day' && !isLastWorkingDay(date, holidays)) return null;
+  const schedule = payScheduleOf(form, date, holidays);
+  const looked = lookFromToday({
+    series: {
+      id: LOOKED_AT,
+      accountId: LOOKED_AT,
+      name: LOOKED_AT,
+      direction: 'in',
+      amount: 0,
+      start: date,
+      schedule,
+      end: { kind: 'never' },
+      holidayRule: holidayRuleFor(schedule, form.holidayRule),
+      type: form.kind,
+      isEstimate: true,
+      familyId: LOOKED_AT,
+      familyCreatedAt: '1970-01-01T00:00:00Z',
+    },
+    today,
+    holidays,
+  });
+  if (looked === null || looked.gone === null || looked.first === null) return null;
+  return { gone: looked.gone, first: looked.first };
+}
+
+/**
+ * Setup's pay, planned from its first payday that lands today or later
+ * (D840, Way B): when the next payday typed was paid early on a day that has
+ * gone, the same pay from the next payday on, as the line under Next payday
+ * says. Every payday from then on keeps its day and amount.
+ */
+export function fromNextPayday(
+  series: Omit<NewSeries, 'id'>,
+  today: string,
+  holidays: BankHolidayLookup,
+): Omit<NewSeries, 'id'> {
+  const looked = lookFromToday({
+    series: {
+      ...series,
+      id: LOOKED_AT,
+      familyId: LOOKED_AT,
+      familyCreatedAt: '1970-01-01T00:00:00Z',
+    },
+    today,
+    holidays,
+  });
+  // Pay that never ends always has a next payday. Anything else is saved as
+  // typed, for the engine to check and refuse, as before.
+  if (looked === null || looked.gone === null || looked.first === null) return series;
+  const { id: _id, familyId: _family, familyCreatedAt: _made, ...moved } = looked.series;
+  return moved;
 }
 
 /**

@@ -107,9 +107,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await openPeriod(page, '2026-10-30');
       await rowIn(page, '2026-10-30', 'Pay').click();
       let sheet = page.getByRole('dialog', { name: 'Pay' });
+      // The sheet open first: "not there" is true before it opens too, and axe
+      // must wait for it to finish rising, not start before it has (D841).
+      const arrived = sheet.getByRole('button', { name: 'Mark as arrived' });
+      await expect(arrived).toBeVisible();
       await expect(sheet.getByRole('button', { name: 'Mark as paid' })).toHaveCount(0);
       await noAxeProblems(page);
-      await sheet.getByRole('button', { name: 'Mark as arrived' }).click();
+      await arrived.click();
       await expect(sheet).toBeHidden();
       await expect(undoBar(page)).toContainText('Pay marked as arrived.');
       // Ticked before its day, it counts as arrived today (D1), so it's in this pay now.
