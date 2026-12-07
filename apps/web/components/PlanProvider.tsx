@@ -44,6 +44,7 @@ import {
   examplePlan,
   fingerprint,
 } from '../data/example-plan.ts';
+import { PAY_LATER_EXAMPLE_TODAY, payLaterExample } from '../data/pay-later-example.ts';
 import { PAYDAY_EXAMPLE_TODAY, paydayExample } from '../data/payday-example.ts';
 import { forgetPractice } from '../data/practice.ts';
 import { onPlanBroughtDown, syncSoon } from '../data/sync.ts';
@@ -62,7 +63,7 @@ import type { HomeView } from '../lib/home.ts';
 import { newId } from '../lib/ids.ts';
 import type { PaymentAt } from '../lib/payment-at.ts';
 import { isPreview } from '../lib/preview.ts';
-import { showsPaydayExample } from '../lib/preview-example.ts';
+import { previewExample } from '../lib/preview-example.ts';
 import { noteAppScreen, noteScreenReady } from '../lib/screen-ready.ts';
 import { setupDone } from '../lib/setup-progress.ts';
 import { testSetting } from '../lib/test-setting.ts';
@@ -200,12 +201,18 @@ const ActionsContext = createContext<PlanActions>({
 function theExample(): { readonly records: PlanRecords; readonly version: string } {
   const plan = testSetting()?.plan;
   if (plan !== undefined) return { records: plan, version: fingerprint(plan) };
-  // In a pull request's preview, the payday example when it's chosen (step 5b-2).
-  if (showsPaydayExample()) return { records: paydayExample, version: PAYDAY_EXAMPLE_VERSION };
+  // In a pull request's preview, the payday example (step 5b-2) or the
+  // pay-later example (step 5b-3) when it's chosen.
+  const chosen = previewExample();
+  if (chosen === 'payday') return { records: paydayExample, version: PAYDAY_EXAMPLE_VERSION };
+  if (chosen === 'pay-later') {
+    return { records: payLaterExample, version: PAY_LATER_EXAMPLE_VERSION };
+  }
   return { records: examplePlan, version: EXAMPLE_VERSION };
 }
 
 const PAYDAY_EXAMPLE_VERSION = fingerprint(paydayExample);
+const PAY_LATER_EXAMPLE_VERSION = fingerprint(payLaterExample);
 
 /**
  * True when the plan showing is Sam's example, as people see it: "Example
@@ -221,8 +228,10 @@ export function isSamsExample(plan: StoredPlan): boolean {
 export function todayOf(plan: StoredPlan): string {
   const test = testSetting()?.today;
   if (test !== undefined) return test;
-  // The preview's payday example is always on its payday (step 5b-2).
-  if (plan.isExample && showsPaydayExample()) return PAYDAY_EXAMPLE_TODAY;
+  // The preview's payday and pay-later examples are always on their payday (steps 5b-2, 5b-3).
+  const chosen = plan.isExample ? previewExample() : null;
+  if (chosen === 'payday') return PAYDAY_EXAMPLE_TODAY;
+  if (chosen === 'pay-later') return PAY_LATER_EXAMPLE_TODAY;
   return todayFor(plan);
 }
 

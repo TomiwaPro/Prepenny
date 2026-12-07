@@ -24,6 +24,8 @@ export const strings = {
     lookAtExample: 'Look at an example plan',
     /** Only in a pull request's preview (step 5b-2): a made-up shift worker on payday. */
     lookAtPayday: 'Look at a payday example',
+    /** Only in a pull request's preview (step 5b-3): the same worker a week on, with three Klarna purchases. */
+    lookAtPayLater: 'Look at a pay-later example',
     /** The welcome's buttons (step 2e). */
     makeMyPlan: 'Make my plan',
     /** Said before setup starts (D356, D810). */

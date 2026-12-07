@@ -2,8 +2,9 @@
 // its words in the strings file. Run with `pnpm lint`.
 //
 // - The strings files (apps/web/strings/en-GB.ts, and support-en-GB.ts for
-//   the support dashboard) and the example plan's names
-//   (apps/web/data/example-plan.ts) must have no banned word from VOICE.md,
+//   the support dashboard) and the example plans' names
+//   (apps/web/data/example-plan.ts, and the preview's payday-example.ts and
+//   pay-later-example.ts) must have no banned word from VOICE.md,
 //   no long dash (— or –), no exclamation mark and no emoji. The home-screen
 //   app's details (apps/web/app/manifest.ts) take their words from the strings file.
 // - The help centre's articles (content/help, step 4g) follow the same rules:
@@ -223,6 +224,9 @@ function main(): void {
     // The support dashboard's own words (step 4j, D641).
     join(web, 'strings', 'support-en-GB.ts'),
     join(web, 'data', 'example-plan.ts'),
+    // The preview's payday and pay-later examples (steps 5b-2, 5b-3).
+    join(web, 'data', 'payday-example.ts'),
+    join(web, 'data', 'pay-later-example.ts'),
   ];
   let checked = 0;
   for (const file of readFiles) {

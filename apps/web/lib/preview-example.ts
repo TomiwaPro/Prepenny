@@ -1,27 +1,34 @@
 // Which example a pull request's preview shows (step 5b-2): Sam's, as
-// always, or the payday example, so the owner can try the "It's payday"
-// card on a phone. Kept on this phone only, and never in the live app.
+// always, the payday example, so the owner can try the "It's payday" card
+// on a phone, or the pay-later example (step 5b-3), with three Klarna
+// purchases. Kept on this phone only, and never in the live app.
 
 import { isPreview } from './preview.ts';
 
 const KEY = 'prepenny-preview-example';
 
-/** True when this phone's preview shows the payday example in place of Sam's. */
-export function showsPaydayExample(): boolean {
-  if (!isPreview() || typeof window === 'undefined') return false;
+/** The examples a preview can show in place of Sam's. */
+export type PreviewExample = 'payday' | 'pay-later';
+
+const EXAMPLES: readonly string[] = ['payday', 'pay-later'] satisfies readonly PreviewExample[];
+
+/** The example this phone's preview shows in place of Sam's, or null for Sam's. */
+export function previewExample(): PreviewExample | null {
+  if (!isPreview() || typeof window === 'undefined') return null;
   try {
-    return window.localStorage.getItem(KEY) === 'payday';
+    const chosen = window.localStorage.getItem(KEY);
+    return chosen !== null && EXAMPLES.includes(chosen) ? (chosen as PreviewExample) : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
-/** Chooses the payday example (true) or Sam's (false), in a preview only. */
-export function choosePaydayExample(payday: boolean): void {
+/** Chooses an example to show in place of Sam's, or Sam's (null), in a preview only. */
+export function choosePreviewExample(example: PreviewExample | null): void {
   if (!isPreview() || typeof window === 'undefined') return;
   try {
-    if (payday) window.localStorage.setItem(KEY, 'payday');
-    else window.localStorage.removeItem(KEY);
+    if (example === null) window.localStorage.removeItem(KEY);
+    else window.localStorage.setItem(KEY, example);
   } catch {
     // No storage, for example in some private windows: Sam's example shows.
   }
