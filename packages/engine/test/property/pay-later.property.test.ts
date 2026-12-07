@@ -24,6 +24,8 @@ import {
   type EditInput,
   formatDate,
   PAY_LATER_EVERY,
+  type PayLaterEvery,
+  type PurchasePayments,
   parseDate,
   payLaterPlan,
   sumPence,
@@ -36,6 +38,22 @@ import { englandAndWales } from '../fixtures/holidays.ts';
 
 const today = '2026-12-07';
 const at = (date: string, days: number) => formatDate(addDays(parseDate(date), days));
+
+interface Wish {
+  readonly amount: number;
+  readonly lastAmount: number | undefined;
+  readonly every: PayLaterEvery;
+  readonly lastAfter: number;
+}
+
+/** A wish's payments from its next one, with a different last amount only when it has one. */
+const paymentsOf = (wish: Wish, next: string): PurchasePayments => ({
+  amount: wish.amount,
+  ...(wish.lastAmount === undefined ? {} : { lastAmount: wish.lastAmount }),
+  every: wish.every,
+  next,
+  last: at(next, wish.lastAfter),
+});
 
 // From £1.00: a debt with 1p or less left counts as paid off (D34).
 const purchaseWish = fc.record({
@@ -74,14 +92,7 @@ describe('pay-later purchases (step 5b-3)', () => {
     fc.assert(
       fc.property(purchaseWish, (wish) => {
         const next = at(today, wish.nextIn);
-        const plan = payLaterPlan({
-          amount: wish.amount,
-          lastAmount: wish.lastAmount,
-          every: wish.every,
-          next,
-          last: at(next, wish.lastAfter),
-          today,
-        });
+        const plan = payLaterPlan({ ...paymentsOf(wish, next), today });
         expect(plan.finished).toBe(false);
         expect(plan.count).toBe(plan.payments.length);
         expect(plan.count).toBeGreaterThanOrEqual(1);
@@ -91,7 +102,9 @@ describe('pay-later purchases (step 5b-3)', () => {
         expect(plan.payments.at(-1)?.date).toBe(plan.paidOffOn);
         expect(plan.paidOffOn).toBe(at(next, wish.lastAfter));
         for (let index = 1; index < plan.payments.length; index += 1) {
-          expect(plan.payments[index]?.date > (plan.payments[index - 1]?.date ?? '')).toBe(true);
+          expect((plan.payments[index]?.date ?? '') > (plan.payments[index - 1]?.date ?? '')).toBe(
+            true,
+          );
         }
         plan.payments.slice(0, -1).forEach((one) => {
           expect(one.amount).toBe(wish.amount);
@@ -106,13 +119,7 @@ describe('pay-later purchases (step 5b-3)', () => {
     fc.assert(
       fc.property(purchaseWish, (wish) => {
         const next = at(today, wish.nextIn);
-        const payments = {
-          amount: wish.amount,
-          lastAmount: wish.lastAmount,
-          every: wish.every,
-          next,
-          last: at(next, wish.lastAfter),
-        };
+        const payments = paymentsOf(wish, next);
         const plan = payLaterPlan({ ...payments, today });
         const records = editedInTurn(
           emptyPlan,
@@ -242,13 +249,7 @@ describe('pay-later purchases (step 5b-3)', () => {
         const before = debtOf(records);
 
         const next = at(later, wish.nextIn);
-        const payments = {
-          amount: wish.amount,
-          lastAmount: wish.lastAmount,
-          every: wish.every,
-          next,
-          last: at(next, wish.lastAfter),
-        };
+        const payments = paymentsOf(wish, next);
         const plan = payLaterPlan({ ...payments, today: later });
         const after = debtOf(
           editedInTurn(
