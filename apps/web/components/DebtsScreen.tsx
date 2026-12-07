@@ -7,13 +7,21 @@
 // (D43), its progress and "Estimate" where it depends on one (D100). A card
 // with a limit says what's used of it, and when the plan takes it over the
 // limit, in words (step 4m, D675). Each opens its own page. With no debts,
-// it says so, with "Add a debt".
+// it says so, with "Add a debt". A pay-later company's debts are together
+// under its name, with what's left on them in all, each still saying when
+// it's paid off (step 5b-3, D847).
 
 import Link from 'next/link';
 import { useState } from 'react';
 import { hasPartner, partnerOf } from '../data/shared-plan.ts';
 import { formatDay } from '../lib/dates.ts';
-import type { DebtsView, DebtView, LimitView } from '../lib/debts-view.ts';
+import {
+  type DebtsEntry,
+  type DebtsView,
+  type DebtView,
+  debtsByCompany,
+  type LimitView,
+} from '../lib/debts-view.ts';
 import { formatIn, formatMoney } from '../lib/money.ts';
 import { recordAddress } from '../lib/record-id.ts';
 import { owedWhy, owingCount } from '../lib/why.ts';
@@ -112,6 +120,29 @@ function DebtItem({ debt, view }: { readonly debt: DebtView; readonly view: Debt
   );
 }
 
+/** A pay-later company: its name, what's left on its debts in all, then each one (D847). */
+function CompanyGroup({
+  entry,
+  view,
+}: {
+  readonly entry: Extract<DebtsEntry, { kind: 'company' }>;
+  readonly view: DebtsView;
+}) {
+  return (
+    <li data-testid="company" data-company={entry.company}>
+      <div className={styles.companyHead}>
+        <h3 className={styles.companyName}>{entry.company}</h3>
+        <p className={`${styles.companyLeft} num`}>{t.leftInAll(formatMoney(entry.left))}</p>
+      </div>
+      <ul className={`${styles.list} ${styles.companyList}`} aria-label={entry.company}>
+        {entry.debts.map((debt) => (
+          <DebtItem key={debt.id} debt={debt} view={view} />
+        ))}
+      </ul>
+    </li>
+  );
+}
+
 /**
  * Owed now, with "? Why" for how it adds up (D628), and the debt-free chart
  * under it (D626): the figure, how many debts, then the chart.
@@ -161,9 +192,13 @@ export function DebtsScreen() {
                 {t.eachDebt}
               </h2>
               <ul className={styles.list} data-testid="debts">
-                {view.debts.map((debt) => (
-                  <DebtItem key={debt.id} debt={debt} view={view} />
-                ))}
+                {debtsByCompany(view.debts).map((entry) =>
+                  entry.kind === 'debt' ? (
+                    <DebtItem key={entry.debt.id} debt={entry.debt} view={view} />
+                  ) : (
+                    <CompanyGroup key={`company ${entry.company}`} entry={entry} view={view} />
+                  ),
+                )}
               </ul>
             </section>
           )}

@@ -346,3 +346,37 @@
     flex-wrap: wrap;
   }
 }
+
+/*
+ * A pay-later company's debts together on Debts (step 5b-3, D847): its name
+ * and what's left on them in all, then each one under a thin brass line
+ * (DESIGN.md: brass for lines only).
+ */
+.companyHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  padding-top: var(--space-3);
+}
+
+.companyName {
+  margin: 0;
+  font-size: var(--size-name);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.companyLeft {
+  margin: 0 0 0 auto;
+  font-size: var(--size-second);
+  color: var(--ink-muted);
+  text-align: right;
+}
+
+.companyList {
+  margin-top: var(--space-1);
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--brass);
+}

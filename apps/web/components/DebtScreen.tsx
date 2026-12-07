@@ -10,7 +10,10 @@
 // fix "Make it £20.99 and stop after it" (D63). A credit card with a
 // statement day can compare ways to pay, as numbers only (D102). A card with
 // a limit says what's used of it, and when the plan takes it over, in words
-// (step 4m, D675).
+// (step 4m, D675). A pay-later debt that isn't a card has Change its
+// payments, typed as the pay-later app shows them (step 5b-3, D848); with
+// its company, that's how it's kept up to date, in place of Update from
+// statement, and its kind says the company: "Pay-later plan from Klarna".
 //
 // From the owner's answers to step 2f: tapping a payment opens the same edit
 // sheet as on Coming up; the fix says first which later payments it also
@@ -40,6 +43,7 @@ import { useWarmUp } from './Later.tsx';
 import { EditSheet, SCREEN_SHEETS } from './LaterSheets.tsx';
 import { PaymentRow } from './PaymentRow.tsx';
 import { usePlanActions } from './PlanProvider.tsx';
+import { PurchaseSheet } from './PurchaseSheet.tsx';
 import { RateSheet } from './RateSheet.tsx';
 import { EstimateTag, ProgressBar, ScreenHeader } from './ScreenParts.tsx';
 import styles from './Screens.module.css';
@@ -50,7 +54,7 @@ import { WhoSees } from './WhoSees.tsx';
 
 const t = strings.debt;
 
-type Open = 'statement' | 'rate' | 'payment' | 'details' | 'close' | null;
+type Open = 'statement' | 'payments' | 'rate' | 'payment' | 'details' | 'close' | null;
 
 /** The one-tap fix under a payment that's more than what's left (D63). */
 function Fix({ row, debtName }: { readonly row: DebtPaymentView; readonly debtName: string }) {
@@ -248,8 +252,16 @@ function OneDebt({
   const [open, setOpen] = useState<Open>(null);
   const close = () => setOpen(null);
   const money = (amount: number) => formatIn(amount, debt.currency);
-  const kindWords = strings.setup.debts.kinds[debt.kind];
+  const company = debt.kind === 'pay-later' ? debt.debt.company : undefined;
+  const kindWords =
+    company === undefined
+      ? strings.setup.debts.kinds[debt.kind]
+      : t.fromCompany(strings.setup.debts.kinds[debt.kind], company);
   const names: Readonly<Record<string, string>> = t.currencyNames;
+  // A purchase with its company is kept up to date by its payments, as the
+  // pay-later app shows them, not a statement (D848). One made before step
+  // 5b-3 keeps Update from statement, and changes into the new form here.
+  const byPayments = debt.purchase && company !== undefined;
   return (
     <>
       <p className={styles.second}>
@@ -315,14 +327,26 @@ function OneDebt({
 
       {debt.closed ? null : (
         <section className={styles.actions} aria-label={t.actions}>
-          <button
-            type="button"
-            className={formStyles.main}
-            aria-haspopup="dialog"
-            onClick={() => setOpen('statement')}
-          >
-            {t.updateFromStatement}
-          </button>
+          {byPayments ? null : (
+            <button
+              type="button"
+              className={formStyles.main}
+              aria-haspopup="dialog"
+              onClick={() => setOpen('statement')}
+            >
+              {t.updateFromStatement}
+            </button>
+          )}
+          {debt.purchase ? (
+            <button
+              type="button"
+              className={byPayments ? formStyles.main : formStyles.outlined}
+              aria-haspopup="dialog"
+              onClick={() => setOpen('payments')}
+            >
+              {t.changePayments}
+            </button>
+          ) : null}
           {debt.rate === null ? null : (
             <button
               type="button"
@@ -365,6 +389,9 @@ function OneDebt({
       )}
 
       <StatementSheet open={open === 'statement'} debt={debt} today={view.today} onClose={close} />
+      {debt.purchase ? (
+        <PurchaseSheet open={open === 'payments'} debt={debt} today={view.today} onClose={close} />
+      ) : null}
       {debt.rate === null ? null : <RateSheet open={open === 'rate'} debt={debt} onClose={close} />}
       <AddPaymentSheet
         open={open === 'payment'}

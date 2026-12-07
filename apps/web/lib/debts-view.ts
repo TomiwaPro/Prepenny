@@ -192,6 +192,11 @@ export interface DebtView {
   readonly toTick: readonly DebtTick[];
   /** How many payments are linked to it, so the page can say when there are none. */
   readonly linkedSeries: number;
+  /**
+   * A pay-later debt that isn't a card: no limit and no budget on it, so its
+   * payments can be typed as a purchase's (step 5b-3, D848).
+   */
+  readonly purchase: boolean;
   /** Its payments still to come from today, which closing it can also remove, or null when there are none. */
   readonly planned: PlannedPayments | null;
 }
@@ -240,6 +245,21 @@ export interface DebtsView {
   /** Null with no open debt still owed. */
   readonly freeChart: DebtFreeChart | null;
 }
+
+/**
+ * One entry in the Debts list (step 5b-3, D847): a debt on its own, or a
+ * pay-later company with every open debt that says it, and what's left on
+ * them in all.
+ */
+export type DebtsEntry =
+  | { readonly kind: 'debt'; readonly debt: DebtView }
+  | {
+      readonly kind: 'company';
+      readonly company: string;
+      /** Every one's Left now, in pounds. */
+      readonly left: Pence;
+      readonly debts: readonly DebtView[];
+    };
 
 /** 1p, or 1 cent, or less left counts as paid off (D34, D42). */
 const PAID_OFF_AT = 1;
@@ -581,7 +601,45 @@ function viewOf(
     toTick,
     linkedSeries: records.series.filter((one) => one.debtId === debt.id).length,
     planned: debt.closed === true ? null : plannedOf(records, plan, today, to),
+    purchase:
+      debt.kind === 'pay-later' &&
+      debt.limit === undefined &&
+      !(records.budgets ?? []).some((budget) => budget.cardId === debt.id),
   };
+}
+
+/**
+ * The Debts list with each pay-later company's debts together (step 5b-3,
+ * D847), so "Klarna: £1,241.00 left in all" sits over its purchases. A
+ * company is where its last one is paid off, among the rest, in the order
+ * they're paid off; inside it, its own in that order too. A debt with no
+ * company is on its own, as before.
+ */
+export function debtsByCompany(debts: readonly DebtView[]): DebtsEntry[] {
+  const groups = new Map<string, DebtView[]>();
+  for (const debt of debts) {
+    const company = debt.debt.company;
+    if (company === undefined || debt.kind !== 'pay-later') continue;
+    groups.set(company, [...(groups.get(company) ?? []), debt]);
+  }
+  const entries: DebtsEntry[] = [];
+  for (const debt of debts) {
+    const company = debt.debt.company;
+    const group = company === undefined ? undefined : groups.get(company);
+    if (company === undefined || group === undefined) {
+      entries.push({ kind: 'debt', debt });
+      continue;
+    }
+    // Where its last one comes: every one of them is paid off by then.
+    if (group.at(-1) !== debt) continue;
+    entries.push({
+      kind: 'company',
+      company,
+      left: group.reduce((sum, one) => sum + one.leftNowInPounds, 0),
+      debts: group,
+    });
+  }
+  return entries;
 }
 
 /** Paid off first, first; those still owed at the end last, in the order they were added. */
@@ -614,6 +672,8 @@ export function workOutDebtsView(records: PlanRecords, today: string): DebtsView
     holidays: holidaysOf(records),
     today,
     to,
+    // A pay-later purchase is looked at to its last payment, however far ahead (D845).
+    purchasesToTheEnd: true,
   });
   // The plan as far ahead as the debts look, for the edit sheet's rows (step 2g).
   const whole = workOutPlanTo(records, today, to);
@@ -706,8 +766,10 @@ export function debtFreeChartOf(
         today,
       )
     : null;
-  // Only up to the debt-free day: after it, every figure is £0.00 (D34).
-  const shown = debtFreeOn === null ? points : points.filter((point) => point.date <= debtFreeOn);
+  // Only up to the debt-free day: after it, every figure is £0.00 (D34). Not
+  // all paid off, only up to the last day looked at, though a purchase is
+  // looked at to its last payment (D845).
+  const shown = points.filter((point) => point.date <= (debtFreeOn ?? to));
   let end = to;
   if (debtFreeOn !== null) {
     // A little room after the last one, a tenth of the way again, so £0.00 shows.
@@ -722,7 +784,7 @@ export function debtFreeChartOf(
     stillOwed: debtFreeOn === null ? owedOn(to) : null,
     paidOff: owing
       .flatMap((debt) =>
-        debt.paidOffOn === null
+        debt.paidOffOn === null || (debtFreeOn === null && debt.paidOffOn > to)
           ? []
           : [
               {
