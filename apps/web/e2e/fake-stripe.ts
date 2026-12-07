@@ -1,12 +1,15 @@
-// A stand-in for Stripe, for the end-to-end tests only (step 5b, D770): no
-// network to Stripe is ever needed. Run by Playwright before the tests
+// A stand-in for Stripe, for the end-to-end tests only (steps 5b and 5c,
+// D770): no network to Stripe is ever needed. Run by Playwright before the tests
 // (playwright.config.ts), on port 4177 of the building computer, where the
 // local Supabase's billing function reaches it as host.docker.internal
 // (supabase/seed.sql), with the made-up key the seed gives it.
 //
 // - As Stripe's API, as far as the billing function uses it: customers,
-//   Checkout pages, the customer portal, subscriptions changed, invoice
-//   items, and customers forgotten.
+//   Checkout pages (open, paid or expired), the customer portal,
+//   subscriptions read and changed, invoice items, invoices (paid, failed
+//   and voided), cards by Stripe's fingerprints, and customers forgotten.
+//   A request Stripe's reference refuses is refused here too, in Stripe's
+//   words (scripts/stripe-reference.ts, D781).
 // - In place of Stripe's own Checkout page and portal: a plain test page,
 //   "Pay (test)" or "Go back without paying". Paying makes a subscription,
 //   and, as Stripe does, sends the billing function a signed message about
@@ -14,12 +17,16 @@
 //   sends its message too.
 // - For the tests: what it was asked (GET /_test/asked), its subscriptions
 //   (GET /_test/subscription/:id), and each message sent again, exactly as
-//   it was (POST /_test/send-again), or a new one (POST /_test/send).
+//   it was (POST /_test/send-again), or a new one (POST /_test/send); a
+//   payment taken or failed (POST /_test/renew), a Checkout page reaching
+//   its time (POST /_test/expire-page), and a customer's card
+//   (POST /_test/card), to pay two accounts with the same one.
 //
 // Its messages are signed with the local webhook secret, as Stripe signs
 // them, so the billing function checks them exactly as it checks Stripe's.
 
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { refusal } from '../../../scripts/stripe-reference.ts';
 import { signatureFor } from '../../../supabase/functions/billing/rules.ts';
 
 export const FAKE_STRIPE_PORT = 4177;
@@ -34,6 +41,8 @@ const PRICES: Record<string, { pence: number; interval: 'month' | 'year'; lookup
   price_local_solo_year: { pence: 2499, interval: 'year', lookup: 'prepenny_solo_year' },
   price_local_couple_month: { pence: 449, interval: 'month', lookup: 'prepenny_couple_month' },
   price_local_couple_year: { pence: 3499, interval: 'year', lookup: 'prepenny_couple_year' },
+  price_local_founders_month: { pence: 199, interval: 'month', lookup: 'prepenny_founders_month' },
+  price_local_founders_year: { pence: 1499, interval: 'year', lookup: 'prepenny_founders_year' },
 };
 
 type Fields = Record<string, string>;
@@ -51,10 +60,29 @@ interface Subscription {
   endedAt: number | null;
 }
 
-const customers = new Map<string, { email: string | null; forgotten: boolean }>();
+const customers = new Map<
+  string,
+  { email: string | null; forgotten: boolean; card: string | null; paidWith: string[] }
+>();
 /** Invoice items still to be billed, each with its customer. */
 const items = new Map<string, { customer: string; amount: number }>();
-const sessions = new Map<string, { customer: string; fields: Fields }>();
+const sessions = new Map<
+  string,
+  {
+    customer: string;
+    fields: Fields;
+    status: 'open' | 'complete' | 'expired';
+    subscription: string | null;
+  }
+>();
+interface Invoice {
+  id: string;
+  customer: string;
+  subscription: string;
+  status: 'open' | 'paid' | 'void';
+  amount: number;
+}
+const invoices = new Map<string, Invoice>();
 const subscriptions = new Map<string, Subscription>();
 const sent: { id: string; body: string }[] = [];
 const asked: { method: string; path: string; fields: Fields; key: string | null }[] = [];
@@ -111,15 +139,56 @@ function asStripe(sub: Subscription): Record<string, unknown> {
   };
 }
 
+/** An invoice as Stripe's API (2026-11-18.endive) describes it. */
+function invoiceAsStripe(invoice: Invoice): Record<string, unknown> {
+  return {
+    id: invoice.id,
+    object: 'invoice',
+    customer: invoice.customer,
+    status: invoice.status,
+    amount_due: invoice.amount,
+    amount_paid: invoice.status === 'paid' ? invoice.amount : 0,
+    currency: 'gbp',
+    livemode: false,
+    parent: {
+      type: 'subscription_details',
+      subscription_details: { subscription: invoice.subscription },
+    },
+  };
+}
+
+/**
+ * A payment on a subscription, as Stripe takes it: paid with the customer's
+ * card, then the invoice.paid message; or, failing, left open.
+ */
+async function bill(sub: Subscription, amount: number, paid: boolean): Promise<Invoice> {
+  const invoice: Invoice = {
+    id: next('in'),
+    customer: sub.customer,
+    subscription: sub.id,
+    status: paid ? 'paid' : 'open',
+    amount,
+  };
+  invoices.set(invoice.id, invoice);
+  const customer = customers.get(sub.customer);
+  if (paid && amount > 0 && customer?.card) customer.paidWith.push(customer.card);
+  if (paid) await sendObject('invoice.paid', invoiceAsStripe(invoice));
+  return invoice;
+}
+
 /** Sends the billing function a signed message, as Stripe does. */
 async function send(type: string, sub: Subscription): Promise<string> {
+  return sendObject(type, asStripe(sub));
+}
+
+async function sendObject(type: string, object: Record<string, unknown>): Promise<string> {
   const event = {
     id: next('evt'),
     object: 'event',
     type,
     created: now(),
     livemode: false,
-    data: { object: asStripe(sub) },
+    data: { object },
   };
   const body = JSON.stringify(event);
   sent.push({ id: event.id, body });
@@ -169,6 +238,17 @@ async function api(request: IncomingMessage, response: ServerResponse, url: URL)
     json(response, 401, { error: { message: 'Invalid API Key provided' } });
     return;
   }
+  // What Stripe's reference refuses, refused here in Stripe's words. Requests
+  // step 5b made before the reference was written aren't listed in it yet.
+  const wrong = refusal(
+    request.method ?? '',
+    url.pathname,
+    request.method === 'GET' ? url.searchParams.entries() : new URLSearchParams(text).entries(),
+  );
+  if (wrong !== null && !wrong.startsWith('Unrecognized request URL')) {
+    json(response, 400, { error: { type: 'invalid_request_error', message: wrong } });
+    return;
+  }
   const again = request.headers['idempotency-key'];
   if (typeof again === 'string' && idempotent.has(again)) {
     json(response, 200, idempotent.get(again));
@@ -181,7 +261,7 @@ async function api(request: IncomingMessage, response: ServerResponse, url: URL)
   const parts = url.pathname.split('/').filter((one) => one !== '');
   if (request.method === 'POST' && url.pathname === '/v1/customers') {
     const id = next('cus');
-    customers.set(id, { email: fields.email ?? null, forgotten: false });
+    customers.set(id, { email: fields.email ?? null, forgotten: false, card: null, paidWith: [] });
     answer({ id, object: 'customer', email: fields.email ?? null });
     return;
   }
@@ -204,8 +284,112 @@ async function api(request: IncomingMessage, response: ServerResponse, url: URL)
   }
   if (request.method === 'POST' && url.pathname === '/v1/checkout/sessions') {
     const id = next('cs');
-    sessions.set(id, { customer: fields.customer ?? '', fields });
-    answer({ id, object: 'checkout.session', url: `${FAKE_STRIPE}/pay/${id}` });
+    sessions.set(id, {
+      customer: fields.customer ?? '',
+      fields,
+      status: 'open',
+      subscription: null,
+    });
+    answer({ id, object: 'checkout.session', status: 'open', url: `${FAKE_STRIPE}/pay/${id}` });
+    return;
+  }
+  if (parts[1] === 'checkout' && parts[2] === 'sessions' && parts[3] !== undefined) {
+    const found = sessions.get(parts[3]);
+    if (found === undefined) {
+      json(response, 404, { error: { code: 'resource_missing' } });
+      return;
+    }
+    if (request.method === 'POST' && parts[4] === 'expire') {
+      if (found.status !== 'open') {
+        json(response, 400, {
+          error: { message: `Only Checkout Sessions with a status in ["open"] can be expired.` },
+        });
+        return;
+      }
+      found.status = 'expired';
+    }
+    answer({
+      id: parts[3],
+      object: 'checkout.session',
+      status: found.status,
+      subscription: found.subscription,
+      url: found.status === 'open' ? `${FAKE_STRIPE}/pay/${parts[3]}` : null,
+    });
+    return;
+  }
+  if (request.method === 'GET' && parts[1] === 'subscriptions' && parts[2] !== undefined) {
+    const sub = subscriptions.get(parts[2]);
+    if (sub === undefined) {
+      json(response, 404, { error: { code: 'resource_missing' } });
+      return;
+    }
+    answer(asStripe(sub));
+    return;
+  }
+  if (request.method === 'GET' && url.pathname === '/v1/invoices') {
+    const subscription = url.searchParams.get('subscription');
+    const status = url.searchParams.get('status');
+    answer({
+      object: 'list',
+      has_more: false,
+      data: [...invoices.values()]
+        .filter(
+          (one) => one.subscription === subscription && (status === null || one.status === status),
+        )
+        .map(invoiceAsStripe),
+    });
+    return;
+  }
+  if (request.method === 'POST' && parts[1] === 'invoices' && parts[3] === 'void') {
+    const invoice = invoices.get(parts[2] ?? '');
+    if (invoice === undefined || invoice.status !== 'open') {
+      json(response, 400, { error: { message: 'You can only void an open invoice.' } });
+      return;
+    }
+    invoice.status = 'void';
+    // As Stripe: "Voided invoices don't affect subscription status ... Stripe
+    // determines the status from the most recent non-voided invoice."
+    const sub = subscriptions.get(invoice.subscription);
+    const stillOpen = [...invoices.values()].some(
+      (one) => one.subscription === invoice.subscription && one.status === 'open',
+    );
+    if (sub !== undefined && sub.status === 'past_due' && !stillOpen) {
+      sub.status = 'active';
+      await send('customer.subscription.updated', sub);
+    }
+    answer(invoiceAsStripe(invoice));
+    return;
+  }
+  if (request.method === 'GET' && parts[1] === 'customers' && parts[3] === 'payment_methods') {
+    const found = customers.get(parts[2] ?? '');
+    answer({
+      object: 'list',
+      has_more: false,
+      data:
+        found?.card === null || found === undefined
+          ? []
+          : [
+              {
+                id: `pm_${parts[2]}`,
+                object: 'payment_method',
+                type: 'card',
+                card: { fingerprint: found.card },
+              },
+            ],
+    });
+    return;
+  }
+  if (request.method === 'GET' && url.pathname === '/v1/charges') {
+    const found = customers.get(url.searchParams.get('customer') ?? '');
+    answer({
+      object: 'list',
+      has_more: false,
+      data: (found?.paidWith ?? []).map((fingerprint, n) => ({
+        id: `ch_${n}`,
+        object: 'charge',
+        payment_method_details: { type: 'card', card: { fingerprint } },
+      })),
+    });
     return;
   }
   if (request.method === 'POST' && url.pathname === '/v1/billing_portal/sessions') {
@@ -275,8 +459,12 @@ async function api(request: IncomingMessage, response: ServerResponse, url: URL)
 /** Paying on the stand-in page: the subscription Stripe would make from the Checkout fields. */
 async function pay(id: string): Promise<string | null> {
   const found = sessions.get(id);
-  if (found === undefined) return null;
+  if (found === undefined || found.status !== 'open') return null;
   const { fields } = found;
+  // The card paid with, as Stripe fingerprints it: each customer's own,
+  // unless a test gave two the same (POST /_test/card).
+  const customer = customers.get(found.customer);
+  if (customer !== undefined && customer.card === null) customer.card = `fp_${found.customer}`;
   const price = fields['line_items[0][price]'] ?? '';
   const interval = PRICES[price]?.interval ?? 'month';
   const at = now();
@@ -300,8 +488,19 @@ async function pay(id: string): Promise<string | null> {
     endedAt: null,
   };
   subscriptions.set(sub.id, sub);
-  sessions.delete(id);
+  found.status = 'complete';
+  found.subscription = sub.id;
   await send('customer.subscription.created', sub);
+  // The first invoice, as Stripe makes it: £0 for free days, a part for the
+  // days to the chosen day, or the whole price today.
+  const whole = PRICES[price]?.pence ?? 0;
+  const amount =
+    trialEnd !== undefined || fields['subscription_data[proration_behavior]'] === 'none'
+      ? 0
+      : anchor !== undefined
+        ? Math.max(1, Math.round((whole * (Number(anchor) - at)) / (after(at, interval) - at)))
+        : whole;
+  await bill(sub, amount, true);
   return fields.success_url ?? null;
 }
 
@@ -319,7 +518,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   // The stand-in for Stripe's Checkout page.
   if (parts[0] === 'pay' && parts[1] !== undefined && request.method === 'GET') {
     const found = sessions.get(parts[1]);
-    if (found === undefined) {
+    if (found === undefined || found.status !== 'open') {
       page(response, 'Test payment page', '<p>This page has gone.</p>');
       return;
     }
@@ -405,6 +604,55 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     );
     return;
   }
+  if (url.pathname === '/_test/renew' && request.method === 'POST') {
+    // The next payment, taken or failing, as Stripe does on the day.
+    const { subscription, fail } = JSON.parse(await read(request)) as {
+      subscription: string;
+      fail?: boolean;
+    };
+    const sub = subscriptions.get(subscription);
+    if (sub === undefined) {
+      json(response, 404, null);
+      return;
+    }
+    const interval = PRICES[sub.price]?.interval ?? 'month';
+    sub.periodStart = sub.periodEnd;
+    sub.periodEnd = after(sub.periodEnd, interval);
+    sub.trialEnd = null;
+    sub.status = fail === true ? 'past_due' : 'active';
+    const invoice = await bill(sub, PRICES[sub.price]?.pence ?? 0, fail !== true);
+    await send('customer.subscription.updated', sub);
+    json(response, 200, { invoice: invoice.id, subscription: asStripe(sub) });
+    return;
+  }
+  if (url.pathname === '/_test/expire-page' && request.method === 'POST') {
+    const { session } = JSON.parse(await read(request)) as { session: string };
+    const found = sessions.get(session);
+    if (found?.status === 'open') found.status = 'expired';
+    json(response, found === undefined ? 404 : 200, { status: found?.status ?? null });
+    return;
+  }
+  if (url.pathname === '/_test/card' && request.method === 'POST') {
+    const { customer, fingerprint } = JSON.parse(await read(request)) as {
+      customer: string;
+      fingerprint: string;
+    };
+    const found = customers.get(customer);
+    if (found !== undefined) found.card = fingerprint;
+    json(response, found === undefined ? 404 : 200, { card: found?.card ?? null });
+    return;
+  }
+  if (url.pathname === '/_test/invoices') {
+    const subscription = url.searchParams.get('subscription');
+    json(
+      response,
+      200,
+      [...invoices.values()]
+        .filter((one) => one.subscription === subscription)
+        .map(invoiceAsStripe),
+    );
+    return;
+  }
   if (url.pathname === '/_test/send' && request.method === 'POST') {
     const { subscription, type, status } = JSON.parse(await read(request)) as {
       subscription: string;
@@ -483,5 +731,43 @@ export async function sendNew(
 export async function itemsOf(customer: string): Promise<number[]> {
   return (
     await fetch(`${FAKE_STRIPE}/_test/items?customer=${encodeURIComponent(customer)}`)
+  ).json() as never;
+}
+
+/** The next payment on a subscription, taken, or failing as when a card is declined. */
+export async function renew(
+  subscription: string,
+  fail = false,
+): Promise<{ invoice: string; subscription: Record<string, unknown> }> {
+  return (
+    await fetch(`${FAKE_STRIPE}/_test/renew`, {
+      method: 'POST',
+      body: JSON.stringify({ subscription, fail }),
+    })
+  ).json() as never;
+}
+
+/** A Checkout page reaching its time, closing unpaid, as Stripe closes it. */
+export async function expirePage(session: string): Promise<void> {
+  await fetch(`${FAKE_STRIPE}/_test/expire-page`, {
+    method: 'POST',
+    body: JSON.stringify({ session }),
+  });
+}
+
+/** Gives a customer a card, by Stripe's fingerprint: two the same, for the same card. */
+export async function giveCard(customer: string, fingerprint: string): Promise<void> {
+  await fetch(`${FAKE_STRIPE}/_test/card`, {
+    method: 'POST',
+    body: JSON.stringify({ customer, fingerprint }),
+  });
+}
+
+/** A subscription's invoices, as Stripe has them. */
+export async function invoicesOf(
+  subscription: string,
+): Promise<{ id: string; status: string; amount_paid: number }[]> {
+  return (
+    await fetch(`${FAKE_STRIPE}/_test/invoices?subscription=${encodeURIComponent(subscription)}`)
   ).json() as never;
 }

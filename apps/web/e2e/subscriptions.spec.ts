@@ -24,6 +24,9 @@
 // 5. With his trial ended, Tom can't bring a phone's own plan into the shared
 //    plan, as it adds to it (D778): the words say it needs a subscription and
 //    how to keep the phone's plan, and nothing of it reaches the account.
+//
+// Each test starts with the 500 founders' places all taken (e2e/founders.ts),
+// so Solo is at its own price; step 5c's tests try the founders' price.
 
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
 import {
@@ -36,6 +39,7 @@ import { formatMoney } from '../lib/money.ts';
 import { strings } from '../strings/en-GB.ts';
 import { layoutProblems } from './coming-up.ts';
 import { askedOf, customerOf, itemsOf, sendAgain, sendNew, sentTo } from './fake-stripe.ts';
+import { foundersLeft } from './founders.ts';
 import { allSentOn, jessAndTom } from './jess-and-tom.ts';
 import { addPayment, noSidewaysScroll, openHome, updateBalance } from './journeys.ts';
 import { planOnPhone } from './phone-plan.ts';
@@ -129,6 +133,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     test.beforeEach(async ({ page }) => {
       await page.emulateMedia({ colorScheme });
+      // Solo at its own price, as once the 500 founders' places are gone (step 5c, D818).
+      foundersLeft(0);
     });
 
     test('1. brief 8.7 test 7: a trial that ends without paying deletes nothing; balance, ticks and warnings work; other changes ask to subscribe', async ({
@@ -331,8 +337,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await page.screenshot({ path: `${SCREENS}/subscribed-360-light.png` });
 
       // The same message from Stripe twice changes nothing the second time.
+      // As Stripe does, the subscription's first invoice, £0 for the free
+      // days, is paid too (step 5c's stand-in sends it, D822).
       const messages = await sentTo(customer?.id ?? '');
-      expect(messages.map((one) => one.type)).toEqual(['customer.subscription.created']);
+      expect(messages.map((one) => one.type)).toEqual([
+        'customer.subscription.created',
+        'invoice.paid',
+      ]);
       const saved = sql(
         `select updated_at || ' ' || stripe_at || ' ' || status from app.subscriptions where person_id = ${quoted(person)}`,
       );

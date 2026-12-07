@@ -1,19 +1,27 @@
 // Puts PrePenny's prices into Stripe, in test mode, from supabase/prices.json
-// (step 5b, brief 4.17, D763): "Prices are settings, not code, so they can
-// change without releasing the app." Run by the Database workflow on main,
-// which then gives the database what it prints (app.set_prices), so the app
-// and the billing function read the same prices Stripe charges.
+// (steps 5b and 5c, brief 4.17, D763, D818): "Prices are settings, not code,
+// so they can change without releasing the app." Run by the Database
+// workflow on main, which then gives the database what it prints
+// (app.set_prices), so the app and the billing function read the same prices
+// Stripe charges.
 //
-// - A product each for Solo and Couple, found again by its metadata.
+// - A product each for Solo, Founders and Couple, found again by its metadata.
 // - A price each for monthly and yearly, found again by its lookup key,
 //   prepenny_solo_month and so on. When an amount in prices.json changes, a
 //   new price takes the lookup key over and new subscribers pay it; everyone
 //   already subscribed keeps the price they're on, as Stripe keeps each
 //   subscription on its own price (brief 4.17: existing subscribers keep
 //   their price for at least 12 months after any rise).
+// - A payment method setting, "PrePenny: card only": a card, Apple Pay and
+//   Google Pay, and nothing else, for adding a card in the portal (D815).
 // - The customer portal's settings: update a card, see receipts, change
 //   email, change between Solo and Couple, monthly or yearly, and cancel at
-//   the end of what's paid for.
+//   the end of what's paid for. Founders have settings of their own: their
+//   price, monthly or yearly, or Couple, which gives it up (D818).
+// - Stripe's messages to the billing function: invoice.paid is added to the
+//   webhook the owner made in step 5b, for refer a friend (D822). If there's
+//   no such webhook, or Stripe won't change it, it says so, and README.md,
+//   part AD, says how to add it by hand. Nothing else about it changes.
 //
 // Safe to run again (D781): everything is found again before anything is
 // made, products and the portal's settings by their metadata, through every
@@ -38,12 +46,30 @@ import {
   STRIPE_API,
   STRIPE_VERSION,
 } from '../supabase/functions/billing/rules.ts';
+import { CONFIGURABLE_METHODS } from './stripe-reference.ts';
 
 export const PRICES_FILE = join(import.meta.dirname, '..', 'supabase', 'prices.json');
 
-const KINDS: readonly Kind[] = ['solo', 'couple'];
+const KINDS: readonly Kind[] = ['solo', 'founders', 'couple'];
 const EVERY: readonly Every[] = ['month', 'year'];
-const NAMES: Record<Kind, string> = { solo: 'PrePenny Solo', couple: 'PrePenny Couple' };
+const NAMES: Record<Kind, string> = {
+  solo: 'PrePenny Solo',
+  founders: 'PrePenny Founders',
+  couple: 'PrePenny Couple',
+};
+/** The payment method setting's name, by which it's found again: it has no metadata. */
+export const CARD_ONLY = 'PrePenny: card only';
+/** The only ways to pay: a card, and Apple Pay and Google Pay, which are cards on a phone (D815). */
+export const CARD_ONLY_ON = ['card', 'apple_pay', 'google_pay'] as const;
+/** The billing function's address, at supabase.co or, from step 5h, PrePenny's own. */
+const BILLING_PATH = /^https:\/\/[^/\s]+\/functions\/v1\/billing\/?$/;
+/** Stripe's messages the billing function needs: step 5b's three, and step 5c's paid invoice. */
+export const MESSAGES = [
+  'customer.subscription.created',
+  'customer.subscription.updated',
+  'customer.subscription.deleted',
+  'invoice.paid',
+] as const;
 
 export interface Price {
   readonly kind: Kind;
@@ -60,7 +86,7 @@ export function penceOf(text: unknown): number | null {
   return pence > 0 ? pence : null;
 }
 
-/** The four prices in prices.json, or a plain message saying what's wrong with it. */
+/** The six prices in prices.json, or a plain message saying what's wrong with it. */
 export function readPrices(text: string): readonly Price[] | string {
   let parsed: unknown;
   try {
@@ -130,7 +156,7 @@ async function everyOne(call: Call, path: string): Promise<Record<string, unknow
   for (;;) {
     const page = await call(
       'GET',
-      `${path}&limit=100${after === null ? '' : `&starting_after=${encodeURIComponent(after)}`}`,
+      `${path}${path.includes('?') ? '&' : '?'}limit=100${after === null ? '' : `&starting_after=${encodeURIComponent(after)}`}`,
     );
     const items = listOf(page);
     all.push(...items);
@@ -140,7 +166,7 @@ async function everyOne(call: Call, path: string): Promise<Record<string, unknow
   }
 }
 
-/** Solo's and Couple's products, found again by their metadata, made the first time. */
+/** Solo's, Founders' and Couple's products, found again by their metadata, made the first time. */
 async function products(
   call: Call,
 ): Promise<{ ids: Record<Kind, string>; made: number; kept: number }> {
@@ -201,15 +227,59 @@ async function stripePrices(
   return done;
 }
 
-/** The customer portal's settings, kept up to date with the prices. */
+/**
+ * The payment method setting for the portal: a card, Apple Pay and Google
+ * Pay, and every other way Stripe has switched on by default switched off
+ * (D815). Found again by its name. What Stripe answers is checked, and a
+ * way to pay still on is an error, not a warning.
+ */
+async function cardOnly(call: Call): Promise<{ id: string; made: boolean }> {
+  const found = await everyOne(call, '/v1/payment_method_configurations');
+  const mine = found.find((one) => one.name === CARD_ONLY && one.active !== false);
+  const on: Record<string, string> = { name: CARD_ONLY };
+  for (const method of CARD_ONLY_ON) on[`${method}[display_preference][preference]`] = 'on';
+  let saved =
+    mine !== undefined && typeof mine.id === 'string'
+      ? await call('POST', `/v1/payment_method_configurations/${mine.id}`, on)
+      : await call('POST', '/v1/payment_method_configurations', on);
+  const id = String(saved.id);
+  // Every other way to pay that Stripe shows as on: switched off.
+  const stillOn = (answer: Record<string, unknown>) =>
+    CONFIGURABLE_METHODS.filter((method) => {
+      if ((CARD_ONLY_ON as readonly string[]).includes(method)) return false;
+      const value = (answer[method] as { display_preference?: { value?: unknown } } | undefined)
+        ?.display_preference?.value;
+      return value === 'on';
+    });
+  const off = stillOn(saved);
+  if (off.length > 0) {
+    const fields: Record<string, string> = {};
+    for (const method of off) fields[`${method}[display_preference][preference]`] = 'off';
+    saved = await call('POST', `/v1/payment_method_configurations/${id}`, fields);
+    const left = stillOn(saved);
+    if (left.length > 0) {
+      throw new Error(`Stripe kept these ways to pay on in "${CARD_ONLY}": ${left.join(', ')}.`);
+    }
+  }
+  return { id, made: mine === undefined };
+}
+
+/** One of the customer portal's settings, kept up to date with the prices. */
 async function portal(
   call: Call,
+  which: 'portal' | 'founders-portal',
   productIds: Record<Kind, string>,
   priceIds: readonly { price: Price; id: string }[],
+  paymentMethods: string,
 ): Promise<{ id: string; made: boolean }> {
+  // Everyone else: Solo or Couple. A founder: their own price, or Couple,
+  // which gives it up (D818). Nobody else can choose the founders' price here.
+  const kinds: readonly Kind[] = which === 'portal' ? ['solo', 'couple'] : ['founders', 'couple'];
   const fields: Record<string, string> = {
     'features[invoice_history][enabled]': 'true',
     'features[payment_method_update][enabled]': 'true',
+    // A new card in the portal is a card, Apple Pay or Google Pay only (D815).
+    'features[payment_method_update][payment_method_configuration]': paymentMethods,
     'features[customer_update][enabled]': 'true',
     'features[customer_update][allowed_updates][0]': 'email',
     // Cancelling stops at the end of what's paid for (D765), with no reason
@@ -228,9 +298,9 @@ async function portal(
     // PrePenny said. Stripe's own is end_trial, "if you don't set it during
     // creation", which would take the new price at once (D782).
     'features[subscription_update][trial_update_behavior]': 'continue_trial',
-    'metadata[prepenny]': 'portal',
+    'metadata[prepenny]': which,
   };
-  KINDS.forEach((kind, k) => {
+  kinds.forEach((kind, k) => {
     fields[`features[subscription_update][products][${k}][product]`] = productIds[kind];
     priceIds
       .filter((one) => one.price.kind === kind)
@@ -239,7 +309,7 @@ async function portal(
       });
   });
   const found = await everyOne(call, '/v1/billing_portal/configurations?active=true');
-  const mine = found.find((one) => metadataOf(one).prepenny === 'portal');
+  const mine = found.find((one) => metadataOf(one).prepenny === which);
   const saved =
     mine !== undefined && typeof mine.id === 'string'
       ? await call('POST', `/v1/billing_portal/configurations/${mine.id}`, fields)
@@ -247,9 +317,46 @@ async function portal(
   return { id: String(saved.id), made: mine === undefined };
 }
 
+/**
+ * Adds invoice.paid to the webhook the owner made in step 5b (README.md,
+ * part AC), found by its address, keeping every message it already sends.
+ * Says what it did; never stops the run, as README.md, part AD, says how to
+ * do it by hand.
+ */
+async function messages(call: Call): Promise<'added' | 'there' | 'not-found' | 'refused'> {
+  let found: Record<string, unknown>[];
+  try {
+    found = await everyOne(call, '/v1/webhook_endpoints');
+  } catch {
+    return 'refused';
+  }
+  const mine = found.filter(
+    (one) => typeof one.url === 'string' && BILLING_PATH.test(one.url) && one.status !== 'disabled',
+  );
+  if (mine.length === 0) return 'not-found';
+  let added = false;
+  for (const one of mine) {
+    const events = Array.isArray(one.enabled_events) ? one.enabled_events.map(String) : [];
+    if (events.includes('*') || events.includes('invoice.paid')) continue;
+    const wanted = [...events, ...MESSAGES.filter((event) => !events.includes(event))];
+    const fields: Record<string, string> = {};
+    wanted.forEach((event, n) => {
+      fields[`enabled_events[${n}]`] = event;
+    });
+    try {
+      await call('POST', `/v1/webhook_endpoints/${String(one.id)}`, fields);
+    } catch {
+      return 'refused';
+    }
+    added = true;
+  }
+  return added ? 'added' : 'there';
+}
+
 export interface Settled {
   readonly prices: readonly { kind: Kind; every: Every; pence: number; price: string }[];
   readonly portal: string;
+  readonly foundersPortal: string;
   /** Prices made this run, and found again. */
   readonly made: number;
   readonly kept: number;
@@ -258,28 +365,42 @@ export interface Settled {
   readonly productsKept: number;
   /** Whether the portal's settings were made this run, rather than brought up to date. */
   readonly portalMade: boolean;
+  /** What happened to the webhook's messages. */
+  readonly messages: 'added' | 'there' | 'not-found' | 'refused';
 }
 
 /** Makes Stripe's prices and portal match prices.json, and says what the database needs. */
 export async function settlePrices(call: Call, wanted: readonly Price[]): Promise<Settled> {
   const product = await products(call);
   const prices = await stripePrices(call, wanted, product.ids);
-  const saved = await portal(call, product.ids, prices);
+  const payments = await cardOnly(call);
+  const saved = await portal(call, 'portal', product.ids, prices, payments.id);
+  const founders = await portal(call, 'founders-portal', product.ids, prices, payments.id);
   const made = prices.filter((one) => one.made).length;
   return {
     prices: prices.map(({ price, id }) => ({ ...price, price: id })),
     portal: saved.id,
+    foundersPortal: founders.id,
     made,
     kept: prices.length - made,
     productsMade: product.made,
     productsKept: product.kept,
     portalMade: saved.made,
+    messages: await messages(call),
   };
 }
 
 /** The Database workflow's line about Stripe: counts only, never an id or a key. */
 export function saidOf(settled: Settled): string {
-  return `In Stripe: products, ${settled.productsMade} made and ${settled.productsKept} found again; prices, ${settled.made} made and ${settled.kept} found again; the customer portal's settings ${settled.portalMade ? 'made' : 'brought up to date'}.`;
+  const messages = {
+    added: "invoice.paid added to the webhook's messages.",
+    there: 'the webhook already sends invoice.paid.',
+    'not-found':
+      'no webhook found for the billing function, so add invoice.paid by hand (README.md, part AD).',
+    refused:
+      "Stripe didn't let the webhook be changed, so add invoice.paid by hand (README.md, part AD).",
+  }[settled.messages];
+  return `In Stripe: products, ${settled.productsMade} made and ${settled.productsKept} found again; prices, ${settled.made} made and ${settled.kept} found again; the customer portal's settings ${settled.portalMade ? 'made' : 'brought up to date'}; ${messages}`;
 }
 
 if (import.meta.main) {
@@ -301,7 +422,9 @@ if (import.meta.main) {
     JSON.stringify({
       prices: settled.prices,
       portal: settled.portal,
+      founders_portal: settled.foundersPortal,
       made: settled.made,
+      messages: settled.messages,
       said: saidOf(settled),
     }),
   );

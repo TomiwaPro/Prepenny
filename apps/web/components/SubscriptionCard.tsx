@@ -54,6 +54,15 @@ export function SubscriptionCard() {
             <span className={styles.arrow} aria-hidden="true" />
           </Link>
         </li>
+        <li>
+          <Link className={styles.rowLink} href="/app/refer/" data-testid="refer-row">
+            <span className={styles.rowBody}>
+              <span className={styles.rowName}>{t.refer}</span>
+              <span className={styles.second}>{t.referLine}</span>
+            </span>
+            <span className={styles.arrow} aria-hidden="true" />
+          </Link>
+        </li>
       </ul>
       {said === null ? null : (
         <p className={styles.line} role="status">

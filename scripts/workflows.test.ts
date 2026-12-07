@@ -430,7 +430,13 @@ test("database.yml puts the billing function online, then Stripe's test keys and
     /select app\.use_stripe\(\$1, \$2\) as stripe", parameters: \[\$key, \$secret\]/,
   );
   assert.match(keys, /node scripts\/stripe-prices\.ts/);
-  assert.match(keys, /select app\.set_prices\(\$1::jsonb, \$2\)/);
+  // Step 5c (D818): the founders' portal settings too.
+  assert.match(
+    keys,
+    /select app\.set_prices\(\$1::jsonb, \$2, \$3\) as prices", parameters: \[\(\.prices \| tojson\), \.portal, \.founders_portal\]/,
+  );
+  // Without invoice.paid, refer a friend can't give its months: said plainly (D822).
+  assert.match(keys, /::warning title=Stripe's messages::[^\n]*README\.md, part AD\./);
   assert.ok(keys.indexOf('select app.use_stripe') < keys.indexOf('node scripts/stripe-prices.ts'));
   assert.ok(keys.indexOf('node scripts/stripe-prices.ts') < keys.indexOf('select app.set_prices'));
   assert.match(keys, /::warning title=Stripe::[^\n]*\n\s+exit 0/);
@@ -438,7 +444,11 @@ test("database.yml puts the billing function online, then Stripe's test keys and
   // D781: it says what was made and what found again, in counts, never an id.
   assert.match(keys, /jq -r '\.said' "\$RUNNER_TEMP\/prices\.json"/);
   assert.match(keys, /Running it again makes nothing twice\./);
-  assert.doesNotMatch(keys, /jq -r '\.(portal|prices)'/, "Stripe's ids are never printed");
+  assert.doesNotMatch(
+    keys,
+    /jq -r '\.(portal|prices|founders_portal)'/,
+    "Stripe's ids are never printed",
+  );
   for (const at of [online, address, stripe]) {
     assert.match(step(at), /if: steps\.supabase\.outputs\.ready == 'true'\n/);
   }
@@ -494,4 +504,40 @@ test('deploy.yml puts the support dashboard online from main only, never as a pr
   const upload = text.slice(preview, text.indexOf('- name:', preview + 1));
   assert.match(upload, /pnpm exec wrangler versions upload --preview-alias/);
   assert.doesNotMatch(upload, /--config|admin\//);
+});
+
+// The end-to-end tests in four parts (D653): each runs a quarter of the phone
+// tests and four sixteenths of the sign-in tests, chosen by GitHub's times so
+// no part nears 70 minutes (D831, D832). Every quarter and every sixteenth
+// runs once, so no test is left out or run twice.
+test('end-to-end.yml runs every quarter of the phone tests and every sixteenth of the sign-in tests once', () => {
+  const text = readFileSync(join(folder, 'end-to-end.yml'), 'utf8');
+  const parts = [
+    ...text.matchAll(/- \{ part: (\d), phone: (\d), sixteenths: "(\d+) (\d+) (\d+) (\d+)" \}/g),
+  ].map((found) => ({
+    part: Number(found[1]),
+    phone: Number(found[2]),
+    sixteenths: found.slice(3, 7).map(Number),
+  }));
+  assert.deepEqual(
+    parts.map((one) => one.part),
+    [1, 2, 3, 4],
+  );
+  assert.deepEqual(parts.map((one) => one.phone).sort(), [1, 2, 3, 4]);
+  assert.deepEqual(
+    parts.flatMap((one) => one.sixteenths).sort((a, b) => a - b),
+    Array.from({ length: 16 }, (_, index) => index + 1),
+  );
+  assert.match(
+    text,
+    /--project=phone-320 --project=phone-360 --shard=\$\{\{ matrix\.phone \}\}\/4 /,
+  );
+  assert.match(text, /for sixteenth in \$\{\{ matrix\.sixteenths \}\}; do/);
+  assert.match(text, /--project=sign-in-320 --project=sign-in-360 --shard="\$sixteenth\/16" /);
+  // A failed sixteenth still lets the rest run, and the step fails.
+  assert.match(
+    text,
+    /--shard="\$sixteenth\/16" --workers=1 \|\| failed=1\n {10}done\n {10}exit "\$failed"/,
+  );
+  assert.match(text, /name: Build and end-to-end tests \(part \$\{\{ matrix\.part \}\} of 4\)/);
 });

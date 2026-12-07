@@ -1,4 +1,5 @@
-// The rules of PrePenny's billing function (step 5b, D760 to D772):
+// The rules of PrePenny's billing function (steps 5b and 5c, D760 to D772
+// and D818 to D826):
 // supabase/functions/billing/rules.ts, which the function runs in Deno and
 // the app runs in the browser. No network to Stripe: messages are signed
 // here as Stripe signs them.
@@ -6,6 +7,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  AFFORD_WITHIN,
   CHECKOUT_TRIAL_AT_LEAST,
   checkoutFields,
   checkSignature,
@@ -13,17 +15,22 @@ import {
   dayOfMonth,
   daysPence,
   eventOf,
+  fingerprintsOf,
   firstOnDay,
   firstPayment,
   formOf,
+  freeMonth,
   isPayDay,
   isTestKey,
   isWebhookSecret,
+  monthLater,
   share,
+  sharedCard,
   signatureFor,
   stripeTime,
   weeklyPence,
 } from '../supabase/functions/billing/rules.ts';
+import { refusal } from './stripe-reference.ts';
 
 const at = (text: string) => Date.parse(text) / 1000;
 const SECRET = 'whsec_testsecretfortheseteststhatisntreal';
@@ -148,15 +155,81 @@ test('subscribing in the free trial: nothing until the chosen day on or after th
   assert.equal(fields.cancel_url, 'https://prepenny.co.uk/app/subscription/?back=not-paid');
   // Nothing about the plan goes to Stripe: only these fields.
   assert.deepEqual(Object.keys(fields).sort(), [
+    'allowed_payment_method_types[0]',
     'cancel_url',
     'customer',
+    'expires_at',
     'line_items[0][price]',
     'line_items[0][quantity]',
     'locale',
     'mode',
     'subscription_data[trial_end]',
     'success_url',
+    'wallet_options[link][display]',
   ]);
+});
+
+test('Checkout offers a card only, with Apple Pay and Google Pay, whatever the plan or day (D815)', () => {
+  const trialEnds = at('2026-12-24T15:00:00Z');
+  const cases = [
+    // In the trial, more than 48 hours ahead: a trial.
+    { now: at('2026-12-01T10:00:00Z'), trial: trialEnds, day: 1 },
+    // In the trial, less than 48 hours ahead: an anchor.
+    { now: at('2026-12-23T10:00:00Z'), trial: trialEnds, day: 24 },
+    // After the trial, today: paid now.
+    { now: at('2027-01-05T10:00:00Z'), trial: trialEnds, day: 5 },
+    // After the trial, another day: a part now.
+    { now: at('2027-01-05T10:00:00Z'), trial: null, day: 20 },
+  ];
+  for (const { now, trial, day } of cases) {
+    for (const price of ['price_solo', 'price_couple', 'price_founders']) {
+      const fields = checkoutFields({
+        customer: 'cus_a',
+        price,
+        site: 'https://prepenny.co.uk',
+        first: firstPayment(now, trial, day),
+        now,
+      });
+      // Exactly one kind of payment, a card: Apple Pay and Google Pay are
+      // cards on a phone, so they stay; Klarna, Revolut Pay, Amazon Pay and
+      // Link can't appear whatever Stripe's dashboard says.
+      const kinds = Object.entries(fields).filter(([key]) =>
+        key.startsWith('allowed_payment_method_types'),
+      );
+      assert.deepEqual(kinds, [['allowed_payment_method_types[0]', 'card']]);
+      assert.equal(fields['wallet_options[link][display]'], 'never');
+      // Never the older list, which Stripe refuses on this version.
+      assert.ok(Object.keys(fields).every((key) => !key.startsWith('payment_method_types')));
+      assert.ok(
+        Object.keys(fields).every((key) => !key.startsWith('excluded_payment_method_types')),
+      );
+      // Open for 31 minutes: Stripe's least is 30 (D819).
+      assert.equal(fields.expires_at, String(now + 31 * 60));
+      // And Stripe's reference takes every field as sent.
+      assert.equal(refusal('POST', '/v1/checkout/sessions', Object.entries(fields), now), null);
+    }
+  }
+  // The stand-in refuses the older way, as Stripe does on this version.
+  assert.equal(
+    refusal('POST', '/v1/checkout/sessions', [
+      ['mode', 'subscription'],
+      ['payment_method_types[0]', 'card'],
+    ]),
+    'Received unknown parameter: payment_method_types',
+  );
+  assert.equal(
+    refusal('POST', '/v1/checkout/sessions', [
+      ['mode', 'subscription'],
+      ['allowed_payment_method_types[0]', 'klarna_later'],
+    ]),
+    'Invalid allowed_payment_method_types[0]: must be one of ' +
+      'acss_debit, affirm, afterpay_clearpay, alipay, alma, amazon_pay, au_becs_debit, bacs_debit, ' +
+      'bancontact, billie, bizum, blik, boleto, card, cashapp, crypto, customer_balance, eps, fpx, ' +
+      'giropay, grabpay, ideal, kakao_pay, klarna, konbini, kr_card, link, mb_way, mobilepay, ' +
+      'multibanco, naver_pay, nz_bank_account, oxxo, p24, pay_by_bank, payco, paynow, paypal, ' +
+      'paypay, payto, pix, promptpay, revolut_pay, samsung_pay, satispay, scalapay, sepa_debit, ' +
+      'sequra, sofort, sunbit, swish, twint, upi, us_bank_account, wechat_pay, wero, zip',
+  );
 });
 
 test("a first payment less than 48 hours away starts with its days free, as Checkout's trial can't", () => {
@@ -352,4 +425,141 @@ test("Stripe's fields go in its form encoding, and its time comes from its Date 
   assert.equal(stripeTime(null), null);
   assert.equal(stripeTime('soon'), null);
   assert.equal(dayOfMonth(at('2027-01-01T09:00:00Z')), 1);
+});
+
+// ---------------------------------------------------------------------------
+// A free month (D820, D821, D823).
+
+test('a free month moves the next payment a month later, on the same day, at the same time', () => {
+  assert.equal(monthLater(at('2027-01-01T09:00:00Z')), at('2027-02-01T09:00:00Z'));
+  assert.equal(monthLater(at('2027-12-15T09:00:00Z')), at('2028-01-15T09:00:00Z'));
+  assert.equal(monthLater(at('2027-02-28T09:00:00Z')), at('2027-03-28T09:00:00Z'));
+  // A day from before step 5b's 1 to 28: the month's last day when it's shorter.
+  assert.equal(monthLater(at('2027-01-31T09:00:00Z')), at('2027-02-28T09:00:00Z'));
+  assert.equal(monthLater(at('2028-01-31T09:00:00Z')), at('2028-02-29T09:00:00Z'));
+});
+
+test("Priya can't afford it this month: her £2.99 on Fri 1 Jan moves to Mon 1 Feb", () => {
+  const now = at('2026-12-20T12:00:00Z');
+  const priya = {
+    status: 'active',
+    periodStart: at('2026-12-01T09:00:00Z'),
+    periodEnd: at('2027-01-01T09:00:00Z'),
+    trialEnd: null,
+    endsAt: null,
+  };
+  assert.deepEqual(freeMonth(priya, now, AFFORD_WITHIN), {
+    ok: true,
+    how: 'move',
+    from: at('2027-01-01T09:00:00Z'),
+    to: at('2027-02-01T09:00:00Z'),
+  });
+  // In her free days (a trial, or after a new day of the month): the payment they end with.
+  assert.deepEqual(
+    freeMonth({ ...priya, status: 'trialing', trialEnd: priya.periodEnd }, now, AFFORD_WITHIN),
+    { ok: true, how: 'move', from: at('2027-01-01T09:00:00Z'), to: at('2027-02-01T09:00:00Z') },
+  );
+  // A yearly payment 40 days away: not this month, so not yet (D821).
+  const yearly = { ...priya, periodEnd: at('2027-01-29T09:00:00Z') };
+  assert.deepEqual(freeMonth(yearly, now, AFFORD_WITHIN), { ok: false, why: 'not-now' });
+  assert.equal(AFFORD_WITHIN, 31 * 86_400);
+  // From a friend or support, at any time.
+  assert.deepEqual(freeMonth(yearly, now, null), {
+    ok: true,
+    how: 'move',
+    from: at('2027-01-29T09:00:00Z'),
+    to: at('2027-02-28T09:00:00Z'),
+  });
+});
+
+test("after a payment that didn't go through, that payment is let go of; the next stays put", () => {
+  const now = at('2027-01-03T12:00:00Z');
+  const failed = {
+    status: 'past_due',
+    periodStart: at('2027-01-01T09:00:00Z'),
+    periodEnd: at('2027-02-01T09:00:00Z'),
+    trialEnd: null,
+    endsAt: null,
+  };
+  assert.deepEqual(freeMonth(failed, now, AFFORD_WITHIN), {
+    ok: true,
+    how: 'let-go',
+    from: at('2027-01-01T09:00:00Z'),
+    to: at('2027-02-01T09:00:00Z'),
+  });
+});
+
+test('never a free month on a subscription that stops anyway, or one that has ended', () => {
+  const now = at('2026-12-20T12:00:00Z');
+  const going = {
+    status: 'active',
+    periodStart: at('2026-12-01T09:00:00Z'),
+    periodEnd: at('2027-01-01T09:00:00Z'),
+    trialEnd: null,
+    endsAt: null,
+  };
+  const no = { ok: false, why: 'not-now' };
+  assert.deepEqual(freeMonth({ ...going, endsAt: going.periodEnd }, now, AFFORD_WITHIN), no);
+  assert.deepEqual(freeMonth({ ...going, endsAt: going.periodEnd }, now, null), no);
+  assert.deepEqual(freeMonth({ ...going, status: 'canceled' }, now, null), no);
+  assert.deepEqual(freeMonth({ ...going, status: 'incomplete' }, now, null), no);
+  assert.deepEqual(freeMonth({ ...going, periodEnd: now - 60 }, now, null), no);
+});
+
+test("a free month asks Stripe only for what its reference allows: the day moves, nothing's paid in between", () => {
+  const now = at('2026-12-20T12:00:00Z');
+  const fields = { trial_end: String(at('2027-02-01T09:00:00Z')), proration_behavior: 'none' };
+  assert.equal(refusal('POST', '/v1/subscriptions/sub_1', Object.entries(fields), now), null);
+  assert.equal(
+    refusal(
+      'GET',
+      '/v1/invoices',
+      Object.entries({ subscription: 'sub_1', status: 'open', limit: '100' }),
+      now,
+    ),
+    null,
+  );
+  assert.equal(refusal('POST', '/v1/invoices/in_1/void', [], now), null);
+  assert.equal(refusal('GET', '/v1/subscriptions/sub_1', [], now), null);
+  assert.equal(refusal('POST', '/v1/checkout/sessions/cs_1/expire', [], now), null);
+  assert.equal(refusal('GET', '/v1/checkout/sessions/cs_1', [], now), null);
+  assert.equal(
+    refusal(
+      'GET',
+      '/v1/customers/cus_1/payment_methods',
+      Object.entries({ type: 'card', limit: '100' }),
+      now,
+    ),
+    null,
+  );
+  assert.equal(
+    refusal('GET', '/v1/charges', Object.entries({ customer: 'cus_1', limit: '100' }), now),
+    null,
+  );
+});
+
+test("Stripe's card fingerprints, from saved cards and from payments, and nothing else about a card", () => {
+  const saved = {
+    object: 'list',
+    data: [
+      { id: 'pm_1', card: { brand: 'visa', last4: '4242', fingerprint: 'fpA' } },
+      { id: 'pm_2', card: { brand: 'visa', fingerprint: '' } },
+      { id: 'pm_3', type: 'card' },
+    ],
+  };
+  const paid = {
+    object: 'list',
+    data: [{ id: 'ch_1', payment_method_details: { card: { fingerprint: 'fpB', last4: '0005' } } }],
+  };
+  assert.deepEqual(fingerprintsOf(saved), ['fpA']);
+  assert.deepEqual(fingerprintsOf(paid), ['fpB']);
+  assert.deepEqual(fingerprintsOf(null), []);
+  assert.deepEqual(fingerprintsOf({ data: 'no' }), []);
+});
+
+test('refer a friend: the same card on both sides gives neither a month (D823)', () => {
+  assert.equal(sharedCard(['fpA', 'fpB'], ['fpC', 'fpB']), true);
+  assert.equal(sharedCard(['fpA'], ['fpC']), false);
+  assert.equal(sharedCard([], ['fpC']), false);
+  assert.equal(sharedCard(['fpA'], []), false);
 });

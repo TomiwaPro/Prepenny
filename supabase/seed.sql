@@ -607,7 +607,11 @@ select app.use_stripe('sk_test_localonly0000000000', 'whsec_localonly0000000000'
 select app.set_prices('[{"kind":"solo","every":"month","pence":299,"price":"price_local_solo_month"},
   {"kind":"solo","every":"year","pence":2499,"price":"price_local_solo_year"},
   {"kind":"couple","every":"month","pence":449,"price":"price_local_couple_month"},
-  {"kind":"couple","every":"year","pence":3499,"price":"price_local_couple_year"}]'::jsonb,
-  'bpc_local_portal');
+  {"kind":"couple","every":"year","pence":3499,"price":"price_local_couple_year"},
+  {"kind":"founders","every":"month","pence":199,"price":"price_local_founders_month"},
+  {"kind":"founders","every":"year","pence":1499,"price":"price_local_founders_year"}]'::jsonb,
+  'bpc_local_portal', 'bpc_local_founders_portal');
 update app.billing_settings set test_api = 'http://host.docker.internal:4177' where one;
-select cron.unschedule(jobname) from cron.job where jobname = 'prepenny-billing';
+-- The billing emails' scheduled job is switched off too (step 5c): the
+-- tests send them when they choose (app.send_billing_emails).
+select cron.unschedule(jobname) from cron.job where jobname in ('prepenny-billing', 'prepenny-billing-emails');

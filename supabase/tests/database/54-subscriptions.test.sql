@@ -126,15 +126,20 @@ delete from app.prices;
 select tests.as_nobody();
 select is(public.prices(), '[]'::jsonb, 'With no prices set, there are none to show, and nothing breaks');
 select tests.as_test();
+-- Step 5c adds the founders' two prices, and their portal's settings (D818).
 select is(app.set_prices('[{"kind":"solo","every":"month","pence":299,"price":"price_solo_month"},
   {"kind":"solo","every":"year","pence":2499,"price":"price_solo_year"},
   {"kind":"couple","every":"month","pence":449,"price":"price_couple_month"},
-  {"kind":"couple","every":"year","pence":3499,"price":"price_couple_year"}]'::jsonb, 'bpc_test_portal'),
-  'set', 'The Database workflow sets the four prices and the portal''s settings');
-select is(pg_temp.refusal($$ select app.set_prices('[{"kind":"solo","every":"month","pence":299,"price":"price_a"}]'::jsonb, null) $$),
-  'bad-prices', 'All four prices are set together, never one alone');
+  {"kind":"couple","every":"year","pence":3499,"price":"price_couple_year"},
+  {"kind":"founders","every":"month","pence":199,"price":"price_founders_month"},
+  {"kind":"founders","every":"year","pence":1499,"price":"price_founders_year"}]'::jsonb, 'bpc_test_portal',
+  'bpc_test_founders_portal'),
+  'set', 'The Database workflow sets the six prices and both portals'' settings');
+select is(pg_temp.refusal($$ select app.set_prices('[{"kind":"solo","every":"month","pence":299,"price":"price_a"}]'::jsonb, null, null) $$),
+  'bad-prices', 'All six prices are set together, never one alone');
 select tests.as_nobody();
 select is(public.prices(), '[{"kind":"solo","every":"month","pence":299},{"kind":"solo","every":"year","pence":2499},
+  {"kind":"founders","every":"month","pence":199},{"kind":"founders","every":"year","pence":1499},
   {"kind":"couple","every":"month","pence":449},{"kind":"couple","every":"year","pence":3499}]'::jsonb,
   'Anyone, signed in or not, reads the prices, without Stripe''s ids');
 select is(pg_temp.refusal($$ select public.billing_facts() $$), 'permission denied for function billing_facts',
@@ -321,7 +326,8 @@ select is(public.stripe_event(pg_temp.event('evt_same_second', 'customer.subscri
 select is(public.stripe_event(pg_temp.event('evt_not_ours', 'customer.subscription.created', 1796200000,
     pg_temp.sub('sub_other', 'cus_someone_else', 'price_solo_month', 'prepenny_solo_month', 299, 'active'))) ->> 'result',
   'not-ours', 'A customer PrePenny doesn''t know is noted and left alone');
-select is(public.stripe_event(pg_temp.event('evt_invoice', 'invoice.paid', 1796200001, '{}'::jsonb)) ->> 'result',
+-- invoice.paid is read from step 5c on (D822), so another kind stands in here.
+select is(public.stripe_event(pg_temp.event('evt_invoice', 'customer.updated', 1796200001, '{}'::jsonb)) ->> 'result',
   'not-needed', 'Other messages are noted and change nothing');
 
 select tests.as_test();
@@ -355,7 +361,10 @@ select tests.as_test();
 select app.set_prices('[{"kind":"solo","every":"month","pence":349,"price":"price_solo_month_new"},
   {"kind":"solo","every":"year","pence":2499,"price":"price_solo_year"},
   {"kind":"couple","every":"month","pence":449,"price":"price_couple_month"},
-  {"kind":"couple","every":"year","pence":3499,"price":"price_couple_year"}]'::jsonb, 'bpc_test_portal');
+  {"kind":"couple","every":"year","pence":3499,"price":"price_couple_year"},
+  {"kind":"founders","every":"month","pence":199,"price":"price_founders_month"},
+  {"kind":"founders","every":"year","pence":1499,"price":"price_founders_year"}]'::jsonb, 'bpc_test_portal',
+  'bpc_test_founders_portal');
 select tests.as_supabase_admin();
 select is(public.stripe_event(pg_temp.event('evt_renewed', 'customer.subscription.updated', 1798800050,
     pg_temp.sub('sub_jess_2', 'cus_jess', 'price_solo_month', null, 299, 'active'))) ->> 'result', 'saved',

@@ -46,12 +46,20 @@ const APP = join(import.meta.dirname, '..');
 /** The site and its HTTP/2 front, at addresses of their own for each worker running at once. */
 const portsFor = (index: number) => ({ site: 4300 + 2 * index, front: 4301 + 2 * index });
 
+/** Home's figures for the example plan. */
+const FIGURES = { balance: '£267.54', lowest: '£4.53' } as const;
+
 async function homeShown(page: Page) {
-  await expect(page.getByTestId('balance')).toHaveText('£267.54', { timeout: 60_000 });
-  await expect(page.getByTestId('lowest-point')).toContainText('£4.53');
+  await expect(page.getByTestId('balance')).toHaveText(FIGURES.balance, { timeout: 60_000 });
+  await expect(page.getByTestId('lowest-point')).toContainText(FIGURES.lowest);
 }
 
-/** Opens Home and gives the milliseconds until its figures, then its charts, are on screen. */
+/**
+ * Opens Home and gives the milliseconds until the test sees its figures, then
+ * its charts. Opening waits for the page's load as well, so where the figures
+ * are drawn before it, the test sees them a little after they're drawn: the
+ * page itself notes when that was (`__figuresDrawn`, in WATCH).
+ */
 async function timeHome(page: Page, open: () => Promise<unknown>) {
   const started = Date.now();
   await open();
@@ -61,16 +69,30 @@ async function timeHome(page: Page, open: () => Promise<unknown>) {
   return { figures, charts: Date.now() - started };
 }
 
-/** Watches the page from its first moment: the skeleton, anything that spins, and each tap's time to its answer. */
-const WATCH = () => {
+/**
+ * Watches the page from its first moment: the skeleton, anything that spins,
+ * when Home's figures are first drawn, and each tap's time to its answer.
+ */
+const WATCH = (figures: typeof FIGURES) => {
   const seen: string[] = [];
   const taps: number[] = [];
   Reflect.set(window, '__spinners', seen);
   Reflect.set(window, '__taps', taps);
   Reflect.set(window, '__skeleton', false);
+  Reflect.set(window, '__figuresDrawn', null);
   new MutationObserver(() => {
     if (document.querySelector('[data-testid="home-skeleton"]') !== null) {
       Reflect.set(window, '__skeleton', true);
+    }
+    // The frame that first draws Home's figures, on the same clock as the
+    // test's own: the offline helper starts after it (D722, D829).
+    if (
+      Reflect.get(window, '__figuresDrawn') === null &&
+      document.querySelector('[data-testid="balance"]')?.textContent?.includes(figures.balance) &&
+      document.querySelector('[data-testid="lowest-point"]')?.textContent?.includes(figures.lowest)
+    ) {
+      Reflect.set(window, '__figuresDrawn', 0);
+      requestAnimationFrame(() => Reflect.set(window, '__figuresDrawn', Date.now()));
     }
     for (const element of document.querySelectorAll(
       // The skeleton tells screen readers it's busy (aria-busy); that's a skeleton, not a spinner.
@@ -145,10 +167,16 @@ test.describe('on a £150 to £250 phone, on slow 4G (step 4p)', () => {
     await onASlowPhone(info, { example: true }, async ({ site, phone }) => {
       // 1. The first visit on slow 4G: nothing on the phone yet.
       let page = await phone.open({ slow4g: true });
-      await page.context().addInitScript(WATCH);
+      await page.context().addInitScript(WATCH, FIGURES);
       phone.startCounting();
       const first = await timeHome(page, () => page.goto('/app/'));
       const beforeFigures = phone.downloads();
+      const drawnAt = async () =>
+        (await page.evaluate(() => Reflect.get(window, '__figuresDrawn'))) as number | null;
+      await expect
+        .poll(drawnAt, { message: "the frame Home's figures were first drawn in" })
+        .toBeGreaterThan(0);
+      const figuresDrawn = ((await drawnAt()) ?? Number.POSITIVE_INFINITY) - beforeFigures.since;
       // The engine's worker started with the page, so its file came alongside the app's own (D721).
       const { workerStart, loaded } = await page.evaluate(() => {
         const worker = (
@@ -177,7 +205,7 @@ test.describe('on a £150 to £250 phone, on slow 4G (step 4p)', () => {
       const cold: number[] = [];
       for (let run = 0; run < 3; run += 1) {
         page = await phone.open({ slow4g: true });
-        await page.context().addInitScript(WATCH);
+        await page.context().addInitScript(WATCH, FIGURES);
         cold.push((await timeHome(page, () => page.goto('/app/'))).charts);
       }
 
@@ -232,7 +260,7 @@ test.describe('on a £150 to £250 phone, on slow 4G (step 4p)', () => {
 
       const report = {
         phone: phone.calibrated,
-        firstVisit: { ...first, ...summary(beforeFigures) },
+        firstVisit: { ...first, drawn: figuresDrawn, ...summary(beforeFigures) },
         helperFirstVisit: { startedAt: helperStarted, took: helperTook, ...summary(firstHelper) },
         cold,
         coldMiddle: middle(cold),
@@ -246,7 +274,8 @@ test.describe('on a £150 to £250 phone, on slow 4G (step 4p)', () => {
       note(info, report);
 
       expect(first.figures).toBeLessThan(AIM.firstVisit);
-      expect(helperStarted).toBeGreaterThanOrEqual(first.figures);
+      // After the frame that drew the figures; the test itself may see them a little later (D829).
+      expect(helperStarted).toBeGreaterThanOrEqual(figuresDrawn);
       expect(helperTook).toBeLessThan(AIM.helper);
       expect(middle(cold)).toBeLessThan(AIM.cold);
       expect(middle(warm)).toBeLessThan(AIM.warm);
@@ -377,11 +406,11 @@ test('Home shows a skeleton while the plan is worked out, never a spinner', asyn
     Reflect.set(window, '__prepennyTestSetting', { example: true });
   });
   const page = await context.newPage();
-  await page.addInitScript(WATCH);
+  await page.addInitScript(WATCH, FIGURES);
   const cdp = await context.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await page.goto('/app/');
-  await expect(page.getByTestId('balance')).toHaveText('£267.54');
+  await expect(page.getByTestId('balance')).toHaveText(FIGURES.balance);
   expect(await page.evaluate(() => Reflect.get(window, '__spinners'))).toEqual([]);
   expect(await page.evaluate(() => Reflect.get(window, '__skeleton'))).toBe(true);
   await context.close();

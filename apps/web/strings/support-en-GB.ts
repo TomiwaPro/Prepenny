@@ -87,6 +87,11 @@ export const supportStrings = {
     sharedPlans: 'Shared plans',
     remindersOn: 'People with reminders on',
     waitingCount: 'Messages waiting for a reply',
+    /** Step 5c (D819, D825). */
+    billingEmails: (aDay: number) =>
+      `Billing emails sent in the last 24 hours, out of ${aDay} a day at most`,
+    billingEmailsWaiting: 'Billing emails waiting to go',
+    foundersLeft: "Founders' places left",
 
     /** One message. */
     backToInbox: 'Back to the inbox',
@@ -233,7 +238,10 @@ export const supportStrings = {
       trialEnded: (day: string) => `Free trial ended on ${day}`,
       none: 'No subscription',
       kind: (kind: string, every: string) => `Plan type: ${kind}, paid every ${every}`,
-      kinds: { solo: 'Solo', couple: 'Couple' } as Record<string, string>,
+      kinds: { solo: 'Solo', couple: 'Couple', founders: "Solo at the founders' price" } as Record<
+        string,
+        string
+      >,
       states: {
         trialing: 'State: subscribed, first payment still to come',
         active: 'State: paid up',
@@ -249,6 +257,53 @@ export const supportStrings = {
       ended: (day: string) => `Ended on ${day}`,
       chargeDay: (day: number) => `Paid on day ${day} of the month`,
       noCard: 'PrePenny never has their card details. Stripe keeps them.',
+      /** Step 5c (D818 to D824). */
+      founders: {
+        held: "Founders' place: held while Stripe's page is open",
+        taken: "Founders' place: theirs, while they stay subscribed",
+        lost: "Founders' place: lost, as their founders' subscription ended",
+      } as Record<string, string>,
+      affordUsed: (used: number) =>
+        `"Can't afford it this month" used in the last 12 months: ${used} of 3`,
+      friendUsed: (used: number) => `Free months from friends in the last 12 months: ${used} of 12`,
+      friends: (count: number) => (count === 1 ? 'Referred 1 friend' : `Referred ${count} friends`),
+      fromAFriend: {
+        waiting: "Came with a friend's code: waiting for their first payment",
+        given: "Came with a friend's code: both got a free month",
+        refused: "Came with a friend's code: refused, as it was the same person or card",
+      } as Record<string, string>,
+      monthsHeading: 'Free months',
+      monthWhy: {
+        afford: "Can't afford it this month",
+        support: 'From support',
+        friend: "From a friend's code",
+        referrer: 'For referring a friend',
+      } as Record<string, string>,
+      monthState: {
+        waiting: 'waiting for a subscription',
+        giving: 'being given',
+        given: 'given',
+        refused: 'refused',
+      } as Record<string, string>,
+      monthRefused: {
+        'same-card': 'the same card',
+        limit: 'already had 12 this year',
+      } as Record<string, string>,
+      month: (why: string, state: string, made: string) => `${why}, ${state}, ${made}`,
+      monthRefusedWhy: (why: string, state: string, made: string, reason: string) =>
+        `${why}, ${state}: ${reason}, ${made}`,
+      monthMoved: (day: string) => `Next payment moved to ${day}`,
+      monthAccess: (day: string) => `Everything works until ${day}`,
+      give: 'Give a free month',
+      giveLine:
+        'Their next payment a month later, or 30 more days without a subscription. On top of their 3 a year. No email: their Subscription screen says so.',
+      giveTitle: 'Give a free month?',
+      giveIntro:
+        "With a subscription, their next payment moves a month later. Without one, everything works for 30 more days. It doesn't use up their 3 a year, and it's recorded with the time.",
+      giveYes: 'Give a free month',
+      giveNo: 'Go back',
+      givenPayment: 'Free month given: their next payment moves a month later.',
+      givenAccess: (day: string) => `Free month given: everything works until ${day}.`,
     },
     devices: (count: number) =>
       count === 0
@@ -292,13 +347,15 @@ export const supportStrings = {
       'two-step-off': 'Two-step sign-in was turned off after 7 days',
       'backup-link': 'Sent a link to their backup email',
       'backup-finish-link': 'Sent the link to finish getting back in',
+      'free-month': 'Gave a free month',
     } as Record<string, string>,
     didAt: (what: string, when: string) => `${what}, at ${when}.`,
     emailed: 'They were emailed.',
 
     /** Actions (D621, D622). Each asks once, and the person is emailed. */
     actionsHeading: 'Actions',
-    actionsLine: 'Each one is recorded with the time, and they get an email saying so.',
+    actionsLine:
+      'Each one is recorded with the time, and they get an email saying so, apart from a free month.',
     signOut: 'Sign out everywhere',
     signOutLine: 'Ends every sign-in on every phone and computer.',
     signOutTitle: (email: string) => `Sign ${email} out everywhere?`,

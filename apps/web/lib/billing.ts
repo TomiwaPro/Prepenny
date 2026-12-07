@@ -1,6 +1,7 @@
 'use client';
 
-// Subscriptions on the phone (step 5b, brief 4.17, D760 to D772).
+// Subscriptions on the phone (steps 5b and 5c, brief 4.17, D760 to D772,
+// D818 to D826).
 //
 // - What the account says: the server sends the person's subscription with
 //   every look at the account (hello), and the phone keeps the last one in
@@ -16,15 +17,21 @@
 // - Payments happen on Stripe's own pages: the billing function gives the
 //   phone the page's address, and the phone goes there. No Stripe script
 //   runs on any PrePenny screen.
+// - Founders' places and free months (D818 to D824): how many places are
+//   left, and whether "Can't afford it this month" is there now, worked out
+//   with the same rules as the billing function's.
 //
 // Nothing about money is written to the console or anywhere else.
 
 import type { RecordWrite } from '@prepenny/engine';
 import { useSyncExternalStore } from 'react';
 import {
+  AFFORD_WITHIN,
   type Every,
   type FirstPayment,
+  type FreeMonth,
   firstPayment,
+  freeMonth,
   type Kind,
   weeklyPence,
 } from '../../../supabase/functions/billing/rules.ts';
@@ -55,11 +62,46 @@ export interface OwnSubscription {
   readonly every: Every | null;
   readonly status: string;
   readonly pence: number | null;
+  readonly periodStart: string | null;
   readonly periodEnd: string | null;
   readonly endsAt: string | null;
   readonly trialEnd: string | null;
   readonly chargeDay: number | null;
   readonly extraPence: number;
+}
+
+/** The founders' places (D819): how many there are, how many are left, and this person's. */
+export interface Founders {
+  readonly inAll: number;
+  readonly left: number;
+  readonly mine: 'held' | 'taken' | 'lost' | null;
+}
+
+/** A free month given in the last 31 days (D820), to say what it did. */
+export interface GivenMonth {
+  readonly why: 'afford' | 'support' | 'friend' | 'referrer';
+  readonly how: 'move' | 'let-go' | null;
+  readonly movedTo: string | null;
+  readonly accessUntil: string | null;
+}
+
+/** Free months (D820 to D824): what's used, what's waiting, and the newest given. */
+export interface FreeMonths {
+  readonly affordUsed: number;
+  readonly affordInAll: number;
+  /** When "Can't afford it this month" is free again, once all 3 are used. */
+  readonly affordNextAt: string | null;
+  readonly friendUsed: number;
+  readonly friendInAll: number;
+  /** Months from friends or support waiting for a subscription to go on. */
+  readonly waiting: number;
+  /** Friends who came with this person's code and haven't paid yet. */
+  readonly friendsWaiting: number;
+  /** Whether this person came with a friend's code, and where that's got to. */
+  readonly fromAFriend: 'waiting' | 'given' | 'refused' | null;
+  readonly last: GivenMonth | null;
+  /** A month from a friend the 12 a year stopped, in the last 31 days. */
+  readonly limitAt: string | null;
 }
 
 export interface Billing {
@@ -73,14 +115,73 @@ export interface Billing {
   readonly payingTwice: boolean;
   readonly hadOne: boolean;
   readonly prices: readonly Price[];
+  readonly founders: Founders;
+  readonly freeMonths: FreeMonths;
 }
+
+const NO_FOUNDERS: Founders = { inAll: 500, left: 0, mine: null };
+const NO_MONTHS: FreeMonths = {
+  affordUsed: 0,
+  affordInAll: 3,
+  affordNextAt: null,
+  friendUsed: 0,
+  friendInAll: 12,
+  waiting: 0,
+  friendsWaiting: 0,
+  fromAFriend: null,
+  last: null,
+  limitAt: null,
+};
 
 const ACCESS = new Set<Access>(['trial', 'own', 'partner', 'grace', 'ended']);
 const text = (value: unknown) => (typeof value === 'string' && value !== '' ? value : null);
 const whole = (value: unknown) =>
   typeof value === 'number' && Number.isSafeInteger(value) ? value : null;
 const kindOf = (value: unknown): Kind | null =>
-  value === 'solo' || value === 'couple' ? value : null;
+  value === 'solo' || value === 'couple' || value === 'founders' ? value : null;
+const oneOf = <T extends string>(value: unknown, all: readonly T[]): T | null =>
+  all.includes(value as T) ? (value as T) : null;
+const count = (value: unknown, fallback: number) => {
+  const found = whole(value);
+  return found === null || found < 0 ? fallback : found;
+};
+
+function foundersOf(raw: unknown): Founders {
+  if (raw === null || typeof raw !== 'object') return NO_FOUNDERS;
+  const f = raw as Record<string, unknown>;
+  return {
+    inAll: count(f.in_all, 500),
+    left: count(f.left, 0),
+    mine: oneOf(f.mine, ['held', 'taken', 'lost'] as const),
+  };
+}
+
+function freeMonthsOf(raw: unknown): FreeMonths {
+  if (raw === null || typeof raw !== 'object') return NO_MONTHS;
+  const m = raw as Record<string, unknown>;
+  const l = m.last as Record<string, unknown> | null | undefined;
+  const why = oneOf(l?.why, ['afford', 'support', 'friend', 'referrer'] as const);
+  return {
+    affordUsed: count(m.afford_used, 0),
+    affordInAll: count(m.afford_in_all, 3),
+    affordNextAt: text(m.afford_next_at),
+    friendUsed: count(m.friend_used, 0),
+    friendInAll: count(m.friend_in_all, 12),
+    waiting: count(m.waiting, 0),
+    friendsWaiting: count(m.friends_waiting, 0),
+    fromAFriend: oneOf(m.from_a_friend, ['waiting', 'given', 'refused'] as const),
+    last:
+      l === null || l === undefined || why === null
+        ? null
+        : {
+            why,
+            how: oneOf(l.how, ['move', 'let-go'] as const),
+            movedTo: text(l.moved_to),
+            accessUntil: text(l.access_until),
+          },
+    limitAt: text(m.limit_at),
+  };
+}
 const everyOf = (value: unknown): Every | null =>
   value === 'month' || value === 'year' ? value : null;
 
@@ -98,6 +199,7 @@ export function billingOf(raw: unknown): Billing | null {
           every: everyOf(o.every),
           status: text(o.status) ?? 'active',
           pence: whole(o.pence),
+          periodStart: text(o.period_start),
           periodEnd: text(o.period_end),
           endsAt: text(o.ends_at),
           trialEnd: text(o.trial_end),
@@ -123,7 +225,65 @@ export function billingOf(raw: unknown): Billing | null {
     payingTwice: b.paying_twice === true,
     hadOne: b.had_one === true,
     prices,
+    founders: foundersOf(b.founders),
+    freeMonths: freeMonthsOf(b.free_months),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Founders' places and free months (D818 to D824).
+
+/** Whether the founders' price is offered to this person: places left, and never had one. */
+export function foundersOffered(billing: Billing): boolean {
+  const { left, mine } = billing.founders;
+  return (
+    (left > 0 || mine === 'held') &&
+    mine !== 'taken' &&
+    mine !== 'lost' &&
+    billing.prices.some((one) => one.kind === 'founders')
+  );
+}
+
+/** The prices this person can subscribe at: the founders' only while they're offered (D818). */
+export function offeredPrices(billing: Billing | null): readonly Price[] {
+  if (billing === null) return [];
+  const founders = foundersOffered(billing);
+  return billing.prices.filter((one) => one.kind !== 'founders' || founders);
+}
+
+const secondsOf = (moment: string | null) =>
+  moment === null || !Number.isFinite(Date.parse(moment))
+    ? null
+    : Math.floor(Date.parse(moment) / 1000);
+
+/**
+ * "Can't afford it this month" (D821): what it would do now, by the same
+ * rules as the billing function, or why it isn't there. Only for the
+ * person who pays, on a subscription that carries on, with the next
+ * payment within 31 days, and with one of their 3 left.
+ */
+export type AffordNow =
+  | { readonly ok: true; readonly month: Extract<FreeMonth, { ok: true }>; readonly left: number }
+  | { readonly ok: false; readonly why: 'used-up' | 'not-now' };
+
+export function affordNow(billing: Billing, now: number): AffordNow {
+  const own = billing.own;
+  if (billing.access !== 'own' || own === null) return { ok: false, why: 'not-now' };
+  const month = freeMonth(
+    {
+      status: own.status,
+      periodStart: secondsOf(own.periodStart),
+      periodEnd: secondsOf(own.periodEnd),
+      trialEnd: secondsOf(own.trialEnd),
+      endsAt: secondsOf(own.endsAt),
+    },
+    Math.floor(now / 1000),
+    AFFORD_WITHIN,
+  );
+  if (!month.ok) return { ok: false, why: 'not-now' };
+  const { affordUsed, affordInAll } = billing.freeMonths;
+  if (affordUsed >= affordInAll) return { ok: false, why: 'used-up' };
+  return { ok: true, month, left: affordInAll - affordUsed };
 }
 
 const KEY = 'prepenny-billing';
@@ -314,7 +474,7 @@ export function priceWords(price: Price): string {
   );
 }
 
-/** The lowest price, for "Subscribe from £2.99 a month, about 69p a week". */
+/** The lowest price offered, for "Subscribe from £1.99 a month, about 46p a week". */
 export function fromPrice(prices: readonly Price[]): Price | null {
   const monthly = prices.filter((one) => one.every === 'month');
   const all = monthly.length > 0 ? monthly : prices;
