@@ -296,6 +296,14 @@ export const SHEETS: readonly {
     title,
     open: (page: Page) => page.getByRole('button', { name, exact: true }).click(),
   })),
+  // A pay-later debt's payments, typed as a purchase's (step 5b-3, D848).
+  {
+    path: '/app/debt/#id=sofa-finance',
+    heading: 'Sofa finance',
+    title: 'Change its payments',
+    open: (page: Page) =>
+      page.getByRole('button', { name: 'Change its payments', exact: true }).click(),
+  },
   {
     path: '/app/more/',
     heading: 'More',

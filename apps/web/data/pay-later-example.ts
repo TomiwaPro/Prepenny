@@ -125,5 +125,21 @@ export const payLaterExample: PlanRecords = {
     },
   ],
   series: [...paydayExample.series, ...payments],
+  // Last week's pay and bills, ticked as they went, so they're inside the
+  // balance: the times are the same past time as the rest (above).
+  ticks: (
+    [
+      ['pay', '2026-12-11'],
+      ['phone', '2026-12-14'],
+      ['council-tax', '2026-12-15'],
+      ['energy', '2026-12-15'],
+      ['broadband', '2026-12-17'],
+    ] as const
+  ).map(([seriesId, date]) => ({
+    seriesId,
+    originalDate: date,
+    tickedAt: made,
+    paidOn: date,
+  })),
   debts,
 };

@@ -318,6 +318,15 @@ describe('Every payment on its own line, on its own day', () => {
         .filter((row) => row.name.endsWith('(Klarna)'))
         .map((row) => [row.date, row.name, row.amount]),
     ).toEqual([['2026-12-19', 'Amazon (Klarna)', pounds('128.00')]]);
+    // £365.60 + £520.00 − £128.00, keeping £20 back; last week's are ticked, so nothing's overdue.
+    const home = workOutHome(payLaterExample, PAY_LATER_EXAMPLE_TODAY);
+    expect(home.leftToSpend?.amount).toBe(pounds('737.60'));
+    expect(home.lowest).toMatchObject({ balance: pounds('757.60'), date: '2026-12-19' });
+    const plan = workOutPlanView(payLaterExample, PAY_LATER_EXAMPLE_TODAY, {
+      grouping: 'pay',
+      months: 3,
+    });
+    expect(plan.accounts[0]?.notTickedYet).toEqual([]);
   });
 });
 
