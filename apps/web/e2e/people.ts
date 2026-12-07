@@ -245,7 +245,7 @@ export async function setUpSam(page: Page) {
   // Brief 8.1's debts with the D15 names, each with its first payments (brief 8.2).
   await addDebt(page, {
     name: 'Pay-later card',
-    kind: 'Pay-later plan',
+    kind: 'Pay-later card or other plan',
     owed: '466.07',
     payment: '466.07',
     date: '2026-10-29',
@@ -253,7 +253,7 @@ export async function setUpSam(page: Page) {
   });
   await addDebt(page, {
     name: 'Pay in 3',
-    kind: 'Pay-later plan',
+    kind: 'Pay-later card or other plan',
     owed: '183.89',
     payment: '41.30',
     date: '2026-11-07',
@@ -271,7 +271,7 @@ export async function setUpSam(page: Page) {
   });
   await addDebt(page, {
     name: 'Sofa finance',
-    kind: 'Pay-later plan',
+    kind: 'Pay-later card or other plan',
     owed: '453.77',
     payment: '77',
     date: '2026-11-10',

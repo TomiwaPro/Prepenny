@@ -114,13 +114,24 @@ export {
   workingDayOnOrAfter,
   workingDayOnOrBefore,
 } from './dates/working-days.ts';
-export { CARD_KINDS, isCard } from './debts/check.ts';
+export { CARD_KINDS, COMPANY_LONGEST, isCard } from './debts/check.ts';
 export { compareCardPayments } from './debts/compare.ts';
 export {
   DEBTS_MONTHS_AHEAD,
   debtsLookAhead,
   workOutDebts,
 } from './debts/debts.ts';
+export {
+  PAY_LATER_EVERY,
+  PAY_LATER_YEARS_AHEAD,
+  type PayLaterEvery,
+  type PayLaterInput,
+  type PayLaterPayment,
+  type PayLaterPlan,
+  payLaterLatest,
+  payLaterPlan,
+  payLaterSchedule,
+} from './debts/pay-later.ts';
 export {
   type CardComparison,
   type CardComparisonInput,
@@ -139,6 +150,13 @@ export {
   type PayingOff,
 } from './debts/types.ts';
 export { editPlan } from './edit/edit.ts';
+export {
+  addPurchase,
+  type ChangedPurchase,
+  changePurchase,
+  type NewPurchase,
+  type PurchasePayments,
+} from './edit/purchase.ts';
 export { applyWrites, sameValue } from './edit/records.ts';
 export type {
   AccountEdits,

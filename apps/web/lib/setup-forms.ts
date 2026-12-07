@@ -9,6 +9,7 @@ import {
   type BankHolidayLookup,
   type BudgetEvery,
   type BudgetLeaves,
+  COMPANY_LONGEST,
   coveredToFromDates,
   type Debt,
   type DebtEdits,
@@ -42,6 +43,7 @@ import {
   readDate,
   type WhenForm,
 } from './new-payment.ts';
+import { type CompanyChoice, companyChoiceOf } from './purchase-form.ts';
 
 // Shared
 
@@ -750,6 +752,10 @@ export interface DebtForm extends OutgoingForm {
   readonly limit: string;
   /** "I don't have payments planned for it yet". */
   readonly noPayments: boolean;
+  /** Pay later: its company, if one is chosen (step 5b-3, D847). */
+  readonly company: CompanyChoice | null;
+  /** With "Another": its name. */
+  readonly otherCompany: string;
 }
 
 export type DebtField =
@@ -764,6 +770,7 @@ export type DebtField =
   | 'minimumPercent'
   | 'minimumAtLeast'
   | 'limit'
+  | 'otherCompany'
   | keyof PaymentErrors;
 
 export type DebtMistake =
@@ -777,6 +784,8 @@ export type DebtMistake =
   | 'minimumError'
   | 'percentError'
   | 'limitError'
+  | 'otherCompanyError'
+  | 'otherCompanyLong'
   | NonNullable<PaymentErrors[keyof PaymentErrors]>;
 
 export type DebtErrors = Partial<Record<DebtField, DebtMistake>>;
@@ -802,7 +811,23 @@ export function blankDebt(accountId: string): DebtForm {
     minimumAtLeast: '5.00',
     limit: '',
     noPayments: false,
+    company: null,
+    otherCompany: '',
   };
+}
+
+/**
+ * A pay-later debt's company (step 5b-3, D847): none when none is chosen,
+ * or for any other kind, which has none.
+ */
+function companyOfForm(form: DebtForm, errors: DebtErrors): string | null {
+  if (form.kind !== 'pay-later' || form.company === null) return null;
+  if (form.company !== 'another') return form.company;
+  const typed = form.otherCompany.trim();
+  if (typed === '') errors.otherCompany = 'otherCompanyError';
+  else if ([...typed].length > COMPANY_LONGEST) errors.otherCompany = 'otherCompanyLong';
+  else return typed;
+  return null;
 }
 
 /**
@@ -892,6 +917,7 @@ export function debtFormOf(debt: Debt, accountId: string): DebtForm {
     minimumAtLeast: minimum?.kind === 'rule' ? amountForTyping(minimum.atLeast) : '5.00',
     limit: debt.limit === undefined ? '' : amountForTyping(debt.limit),
     noPayments: true,
+    ...companyChoiceOf(debt.company),
   };
 }
 
@@ -920,6 +946,7 @@ export function buildDebtChange(
   }
   const card = cardDetailsOf(form, errors);
   const limit = limitOf(form, errors);
+  const company = companyOfForm(form, errors);
   if (Object.keys(errors).length > 0 || started === 'bad') return { ok: false, errors };
   const edits: { -readonly [K in keyof DebtEdits]: DebtEdits[K] } = {};
   if (name !== debt.name) edits.name = name;
@@ -936,6 +963,9 @@ export function buildDebtChange(
     edits.minimumRule = card.minimumRule;
   }
   if (limit !== (debt.limit ?? null)) edits.limit = limit;
+  // None chosen keeps the one it has, unless it's no longer pay later (D847).
+  const companyNow = form.kind !== 'pay-later' ? null : (company ?? debt.company ?? null);
+  if (companyNow !== (debt.company ?? null)) edits.company = companyNow;
   if (Object.keys(edits).length === 0) return { ok: true, command: null };
   return { ok: true, command: { kind: 'change-debt', debtId: debt.id, edits } };
 }
@@ -967,6 +997,7 @@ export function buildDebt(
   }
   const card = cardDetailsOf(form, errors);
   const limit = limitOf(form, errors);
+  const company = companyOfForm(form, errors);
   let payment: ReturnType<typeof buildOutgoing> | null = null;
   if (!form.noPayments) {
     payment = buildOutgoing({ ...form, name: name === '' ? '-' : name }, 'debt', today, holidays);
@@ -993,6 +1024,7 @@ export function buildDebt(
         ...(card.statementDay === null ? {} : { statementDay: card.statementDay }),
         ...(card.minimumRule === null ? {} : { minimumRule: card.minimumRule }),
         ...(limit === null ? {} : { limit }),
+        ...(company === null ? {} : { company }),
       },
     },
   ];

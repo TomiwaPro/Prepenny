@@ -122,23 +122,63 @@ export async function fillPay(page: Page, pay: SimplePay) {
   await box(page, 'About how much comes in, after tax').fill(pay.amount);
 }
 
+/** A card or loan on screen 4: what's owed, what's paid each month and when. */
 export interface ShortDebt {
   readonly name: string;
   /** "What kind?" (D811), by its words on the screen. */
-  readonly kind: 'Credit card' | 'Pay later, such as Klarna' | 'Loan or something else';
+  readonly kind: 'Credit card' | 'Loan or something else';
   readonly owed: string;
   readonly perMonth: string;
   readonly date: string;
 }
 
-/** Screen 4 (D798, D811): Yes, then each debt's name, kind and three boxes, with "Add another debt" between them. */
-export async function fillDebts(page: Page, debts: readonly ShortDebt[]) {
+/**
+ * A pay-later purchase (step 5b-3, D843), on screen 4 or the Debts tab: its
+ * company, each payment, how often, the next and last payment's dates, and
+ * a different last amount only when it has one.
+ */
+export interface Purchase {
+  readonly name: string;
+  readonly kind: 'Pay later, such as Klarna';
+  /** Klarna, Clearpay or PayPal, or any other, which is typed after "Another". */
+  readonly company: string;
+  readonly amount: string;
+  readonly every: 'Every month' | 'Every 2 weeks' | 'Every week';
+  readonly next: string;
+  readonly last: string;
+  readonly lastAmount?: string;
+}
+
+/** Fills in a purchase's own boxes, after its name and kind. */
+export async function fillPurchase(form: Locator, purchase: Omit<Purchase, 'name' | 'kind'>) {
+  const named = ['Klarna', 'Clearpay', 'PayPal'].includes(purchase.company);
+  await radio(
+    form.getByRole('group', { name: 'Which company?' }),
+    named ? purchase.company : 'Another',
+  ).check();
+  if (!named) await box(form, "The company's name").fill(purchase.company);
+  await box(form, 'Each payment').fill(purchase.amount);
+  await radio(form.getByRole('group', { name: 'How often?' }), purchase.every).check();
+  await box(form, 'Next payment').fill(purchase.next);
+  await box(form, 'Last payment').fill(purchase.last);
+  if (purchase.lastAmount !== undefined) {
+    await form.getByRole('checkbox', { name: 'The last payment is a different amount' }).check();
+    await box(form, 'Amount of the last payment').fill(purchase.lastAmount);
+  }
+}
+
+/** Screen 4 (D798, D811): Yes, then each debt's name, kind and boxes, with "Add another debt" between them. */
+export async function fillDebts(page: Page, debts: readonly (ShortDebt | Purchase)[]) {
   await page.getByRole('button', { name: 'Yes', exact: true }).click();
   for (const [index, debt] of debts.entries()) {
     if (index > 0) await page.getByRole('button', { name: 'Add another debt' }).click();
     const form = page.getByTestId('debt-form').last();
     await box(form, 'Name').fill(debt.name);
     await radio(form.getByRole('group', { name: 'What kind?' }), debt.kind).check();
+    if (debt.kind === 'Pay later, such as Klarna') {
+      await fillPurchase(form, debt);
+      continue;
+    }
     await box(form, 'What you owe now').fill(debt.owed);
     await box(form, 'Paid each month').fill(debt.perMonth);
     await box(form, 'Next payment').fill(debt.date);

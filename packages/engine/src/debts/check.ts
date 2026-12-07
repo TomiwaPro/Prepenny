@@ -34,6 +34,9 @@ export interface CheckedDebt {
   readonly limit: number | null;
 }
 
+/** The longest company name a pay-later debt can have, in characters (D847). */
+export const COMPANY_LONGEST = 40;
+
 /** The kinds of debt that are cards, so can have a limit and spending on them (step 4m, D669). */
 export const CARD_KINDS: readonly DebtKind[] = ['credit-card', 'pay-later'];
 
@@ -150,6 +153,23 @@ export function checkDebt(debt: Debt, today: Day): CheckedDebt {
     }
     limit = checkPenceNotNegative(debt.limit, `Debt ${id}: the limit`);
     if (limit <= 0) fail(id, 'bad-limit', 'the limit must be above zero.');
+  }
+  if (debt.company !== undefined) {
+    if (debt.kind !== 'pay-later') {
+      fail(id, 'pay-later-only', 'only a pay-later debt has a company (D847).');
+    }
+    if (
+      typeof debt.company !== 'string' ||
+      debt.company.trim() === '' ||
+      debt.company !== debt.company.trim() ||
+      [...debt.company].length > COMPANY_LONGEST
+    ) {
+      fail(
+        id,
+        'bad-company',
+        `the company must be text, 1 to ${COMPANY_LONGEST} characters, with no spaces at either end.`,
+      );
+    }
   }
   return {
     debt,

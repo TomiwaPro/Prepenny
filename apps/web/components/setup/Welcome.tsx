@@ -14,7 +14,7 @@ import { HELP_ROUTES } from '../../lib/help-routes.ts';
 import { suggestOnWelcome, useHomeScreen } from '../../lib/install.ts';
 import { forgetPayDraft } from '../../lib/pay-draft.ts';
 import { isPreview } from '../../lib/preview.ts';
-import { choosePaydayExample } from '../../lib/preview-example.ts';
+import { choosePreviewExample, type PreviewExample } from '../../lib/preview-example.ts';
 import { strings } from '../../strings/en-GB.ts';
 import formStyles from '../Form.module.css';
 import { SignedInLine } from '../SignedInLine.tsx';
@@ -22,6 +22,16 @@ import { SupportFooter } from '../SomethingWrong.tsx';
 import { InstallBeforeSetup } from './InstallBeforeSetup.tsx';
 import styles from './Setup.module.css';
 import { useSetup } from './SetupProvider.tsx';
+
+/** The examples only a pull request's preview offers (steps 5b-2, 5b-3). */
+const PREVIEW_EXAMPLES: readonly {
+  readonly example: PreviewExample;
+  readonly testId: string;
+  readonly words: string;
+}[] = [
+  { example: 'payday', testId: 'payday-example', words: strings.welcome.lookAtPayday },
+  { example: 'pay-later', testId: 'pay-later-example', words: strings.welcome.lookAtPayLater },
+];
 
 export function Welcome({ inSetup }: { readonly inSetup: boolean }) {
   const { state, start, show } = useSetup();
@@ -110,31 +120,34 @@ export function Welcome({ inSetup }: { readonly inSetup: boolean }) {
           // Looking at the example never touches the person's own plan, and
           // pay kept from the public calculator isn't wanted any more (step 2h).
           forgetPayDraft();
-          choosePaydayExample(false);
+          choosePreviewExample(null);
           await show('example');
           router.push('/app/');
         }}
       >
         {strings.welcome.lookAtExample}
       </button>
-      {/* Only in a pull request's preview: the payday example (step 5b-2). */}
-      {isPreview() ? (
-        <button
-          type="button"
-          className={formStyles.outlined}
-          aria-disabled={!ready}
-          data-testid="payday-example"
-          onClick={async () => {
-            if (!ready) return;
-            forgetPayDraft();
-            choosePaydayExample(true);
-            await show('example');
-            router.push('/app/');
-          }}
-        >
-          {strings.welcome.lookAtPayday}
-        </button>
-      ) : null}
+      {/* Only in a pull request's preview: the payday and pay-later examples (steps 5b-2, 5b-3). */}
+      {isPreview()
+        ? PREVIEW_EXAMPLES.map(({ example, testId, words }) => (
+            <button
+              key={example}
+              type="button"
+              className={formStyles.outlined}
+              aria-disabled={!ready}
+              data-testid={testId}
+              onClick={async () => {
+                if (!ready) return;
+                forgetPayDraft();
+                choosePreviewExample(example);
+                await show('example');
+                router.push('/app/');
+              }}
+            >
+              {words}
+            </button>
+          ))
+        : null}
       {account.status === 'signed-out' ? (
         // A plain link, so nothing is fetched ahead of a tap.
         <a className={`${formStyles.quiet} ${styles.signInLink}`} href="/sign-in/">

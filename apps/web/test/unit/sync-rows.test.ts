@@ -20,6 +20,7 @@ import { fixtureRecords } from '../../../../packages/engine/test/fixtures/from-e
 import { otherPeople } from '../../../../packages/engine/test/fixtures/people.ts';
 import { samEverything } from '../../../../packages/engine/test/fixtures/sam.ts';
 import { examplePlan } from '../../data/example-plan.ts';
+import { PAY_LATER_EXAMPLE_TODAY, payLaterExample } from '../../data/pay-later-example.ts';
 import { workOutDebtsView } from '../../lib/debts-view.ts';
 import { runEdit } from '../../lib/edit.ts';
 import { workOutHome } from '../../lib/home.ts';
@@ -144,6 +145,8 @@ const settled = (records: PlanRecords) => ({
 const plans: [string, PlanRecords, string][] = [
   ["Sam's example", examplePlan, TODAY],
   ['Sam with everything on', fixtureRecords(samEverything()), samEverything().today],
+  // Three Klarna purchases, each with its company (step 5b-3, D847).
+  ["The preview's pay-later example", payLaterExample, PAY_LATER_EXAMPLE_TODAY],
   ...Object.entries(otherPeople).map(([name, make]) => {
     const plan = make();
     return [name, fixtureRecords(plan), plan.today] as [string, PlanRecords, string];

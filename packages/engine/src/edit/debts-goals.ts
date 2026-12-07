@@ -94,6 +94,7 @@ export function addDebt(
     statementDay: raw.statementDay,
     minimumRule: raw.minimumRule === undefined ? undefined : { ...raw.minimumRule },
     limit: raw.limit,
+    company: raw.company,
     belongsTo: raw.belongsTo,
   });
   checkDebt(value, context.today);
@@ -114,7 +115,8 @@ function openDebt(context: Context, id: unknown): Debt {
  * Changes a debt (D153): anything but its balance. A credit card's interest
  * rate, "0% until" (D106), statement day and minimum (D101) go with the
  * kind, so changing it to another kind needs them cleared with null, as
- * does a card's limit (step 4m, D669). A card a pay-later budget is on
+ * does a card's limit (step 4m, D669), and a pay-later debt's company
+ * (step 5b-3, D847). A card a pay-later budget is on
  * stays a card: the records' check refuses another kind ("not-a-card").
  */
 export function changeDebt(context: Context, debtId: string, raw: DebtEdits): void {
@@ -134,6 +136,7 @@ export function changeDebt(context: Context, debtId: string, raw: DebtEdits): vo
     statementDay: edited(edits.statementDay, debt.statementDay),
     minimumRule: edited(edits.minimumRule, debt.minimumRule),
     limit: edited(edits.limit, debt.limit),
+    company: edited(edits.company, debt.company),
     belongsTo: edited(edits.belongsTo, debt.belongsTo),
   };
   const value = clean<Debt>(next);

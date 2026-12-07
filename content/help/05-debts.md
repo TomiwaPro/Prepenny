@@ -8,9 +8,22 @@ Under **Owed now**, a chart shows what you'll owe across all your debts, going d
 
 ## Adding a debt
 
-When you make your plan, setup asks "Do you owe on any cards or loans?". Tap **Yes**, then type each debt's name, choose what kind it is (a credit card, pay later such as Klarna, or a loan or something else), and type what you owe now, and what you pay each month and when. Its interest, a card's limit and the rest can be added later: tap the debt, then **Change its details**.
+When you make your plan, setup asks "Do you owe on any cards or loans?". Tap **Yes**, then type each debt's name and choose what kind it is: a credit card, pay later such as Klarna, or a loan or something else. For a card or a loan, type what you owe now, and what you pay each month and when. Pay later asks for its payments instead (below). Its interest, a card's limit and the rest can be added later: tap the debt, then **Change its details**.
 
-Later, tap **Add a debt**, on the Debts tab. It can be a pay-later plan, a credit card, a loan, an overdraft, or money owed to a person. Type what you owe now, and how you pay it.
+Later, tap **Add a debt**, on the Debts tab. It can be a pay-later purchase, a pay-later card or other plan, a credit card, a loan, an overdraft, or money owed to a person. For anything but a purchase, type what you owe now, and how you pay it.
+
+## Pay later
+
+Each thing you bought with pay later is a purchase of its own. Open your pay-later app and type what it shows:
+
+- what you bought, such as Trainers
+- the company: Klarna, Clearpay or PayPal, or **Another** to type its name
+- each payment, and how often: every month, every 2 weeks or every week
+- the next payment's date, and the last payment's date
+
+If the last payment is a different amount, tick **The last payment is a different amount** and type it. PrePenny counts the payments and adds them up, so you never type what you owe. As you type, it says what it works out: "13 payments: £507.00 left, paid off on Sat 25 Dec 2027." The last payment can be up to 10 years ahead, and PrePenny looks that far for it.
+
+On the Debts tab, a company's purchases are together under its name, with what's left on them in all: "Klarna, £1,241.00 left in all". Each still says the day it's paid off. Every payment shows on **Coming up**, and on payday's card, on its own line and its own day, named with its company: "Temu (Klarna)".
 
 ## Linking payments
 
@@ -29,6 +42,8 @@ If a payment is more than what's left, it says so, with a button to make it the 
 ## Keeping it right
 
 When a statement comes, tap **Update from statement** and type what it says you owe. Tick any payment it already shows, so it comes off once.
+
+For a pay-later purchase, tap **Change its payments** and type them again as your pay-later app shows them now, for example after paying one early. PrePenny starts from what's planned. Any payment due today or before that isn't ticked is listed: tick the ones that have gone. The rest are taken off, as the payments you type are all that's left. What you've paid so far stays as it was. A pay-later debt added before purchases had their own boxes has **Change its payments** too: choose its company and type its payments, and from then on it's a purchase like the others.
 
 ## Credit cards
 

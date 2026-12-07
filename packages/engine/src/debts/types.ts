@@ -73,6 +73,12 @@ export interface Debt {
    * currency, above zero (step 4m, D669). Left out, the card has none typed in.
    */
   readonly limit?: MinorUnits;
+  /**
+   * Pay-later debts only: the company it's with, as the person chose or typed
+   * it, such as "Klarna", "Clearpay" or "PayPal" (step 5b-3, D847). The
+   * Debts tab groups a company's purchases under it, with what's left in all.
+   */
+  readonly company?: string;
   /** The person it belongs to, or none when it's shared (brief 4.14, D65). */
   readonly belongsTo?: string;
   /** Closed debts don't count towards "Owed now". */
@@ -101,6 +107,13 @@ export interface DebtsInput {
    * 24 months ahead (D43): use `debtsLookAhead(today)`.
    */
   readonly to: string;
+  /**
+   * Looks at each pay-later debt whose linked payments all end as far as
+   * its last payment, when that's after `to`, so a purchase paid off years
+   * ahead still says the day (step 5b-3, D845). The Debts screen sets it.
+   * Left out, every debt stops at `to`, as in brief Part 8.
+   */
+  readonly purchasesToTheEnd?: boolean;
 }
 
 /** A linked payment, as it comes off the debt. */
@@ -164,7 +177,12 @@ export interface DebtPlan {
   readonly paidSoFar: MinorUnits;
   /** Paid so far against the starting balance, as a whole percentage (D99). */
   readonly percentPaid: number;
-  /** "Paid off on": the first date 1p, or 1 cent, or less is left, or null when that's after `to`. */
+  /**
+   * "Paid off on": the first date 1p, or 1 cent, or less is left, or null
+   * when that's after `to`. With `purchasesToTheEnd`, a pay-later debt looks
+   * as far as its last linked payment, so a purchase paid years ahead has
+   * its date too (D845).
+   */
   readonly paidOffOn: string | null;
   /** When it isn't paid off by `to`, what's still left at the end. Otherwise null. */
   readonly leftAtEnd: MinorUnits | null;

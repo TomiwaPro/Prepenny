@@ -102,7 +102,15 @@ function summaryOf(records: PlanRecords, today: string): SetupSummary | null {
   const debts =
     (records.debts ?? []).length === 0
       ? []
-      : workOutDebts({ ...records, debts: records.debts ?? [], holidays, today, to }).debts;
+      : workOutDebts({
+          ...records,
+          debts: records.debts ?? [],
+          holidays,
+          today,
+          to,
+          // As Debts: a pay-later purchase to its last payment (D845).
+          purchasesToTheEnd: true,
+        }).debts;
   const goals =
     (records.goals ?? []).length === 0
       ? []
