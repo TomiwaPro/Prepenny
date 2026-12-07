@@ -7,10 +7,27 @@
 // Each is saved as that kind, in pounds, paid on the same day each month, so
 // a card's features work from day one; its interest, a limit and the rest
 // are added in the Debts tab, whenever they're wanted.
+//
+// Pay later is one purchase (step 5b-3, D843 to D849): its company, each
+// payment, how often, the next and last payment's dates, and a different
+// last amount only if needed. PrePenny counts the payments and adds them
+// up, so nobody types what they owe.
 
+import type { EditCommand } from '@prepenny/engine';
 import { useId, useState } from 'react';
+import { formatDay } from '../../lib/dates.ts';
 import { newId, timeInOrder } from '../../lib/ids.ts';
 import { formatIn, formatMoney } from '../../lib/money.ts';
+import {
+  BLANK_PURCHASE,
+  buildPurchase,
+  lastPaymentOf,
+  PURCHASE_FIELDS,
+  type PurchaseErrors,
+  type PurchaseForm,
+  purchaseTyped,
+  readPurchase,
+} from '../../lib/purchase-form.ts';
 import { seriesWords } from '../../lib/schedule-words.ts';
 import { blankDebt, buildDebt, type DebtErrors, type DebtForm } from '../../lib/setup-forms.ts';
 import { strings } from '../../strings/en-GB.ts';
@@ -18,6 +35,7 @@ import { ChoiceList } from '../ChoiceList.tsx';
 import { DateField, describedBy, Field, MoneyInput } from '../Fields.tsx';
 import formStyles from '../Form.module.css';
 import { focusLater } from '../focusLater.ts';
+import { PurchaseFields } from '../PurchaseFields.tsx';
 import { paymentMistakes } from '../WhenFields.tsx';
 import { focusFirst } from './focus.ts';
 import styles from './Setup.module.css';
@@ -30,7 +48,10 @@ const t = strings.setup.debts;
 const KINDS = ['credit-card', 'pay-later', 'loan'] as const;
 type ShortKind = (typeof KINDS)[number];
 
-/** Only what this step asks: a name, its kind, what's owed now, and each month's payment and its day. */
+/**
+ * Only what this step asks: a name, its kind, what's owed now, and each
+ * month's payment and its day, or for pay later, the purchase's payments.
+ */
 interface ShortDebt {
   readonly name: string;
   /** Nothing chosen at the start (D265). */
@@ -38,17 +59,29 @@ interface ShortDebt {
   readonly owed: string;
   readonly amount: string;
   readonly date: string;
+  /** Pay later (step 5b-3): what's asked in place of the three boxes. */
+  readonly purchase: PurchaseForm;
 }
 
-/** A mistake on this step: the engine's, or no kind chosen. */
-type ShortErrors = DebtErrors & { readonly kind?: 'kindError' };
+/** A mistake on this step: the engine's, no kind chosen, or one in a purchase's boxes. */
+type ShortErrors = DebtErrors & {
+  readonly kind?: 'kindError';
+  readonly purchase?: PurchaseErrors;
+};
 
 interface Draft {
   readonly key: string;
   readonly form: ShortDebt;
 }
 
-const BLANK: ShortDebt = { name: '', kind: null, owed: '', amount: '', date: '' };
+const BLANK: ShortDebt = {
+  name: '',
+  kind: null,
+  owed: '',
+  amount: '',
+  date: '',
+  purchase: BLANK_PURCHASE,
+};
 
 /** The boxes in the order they show, for focusing the first mistake. */
 const FIELDS = ['name', 'kind', 'owed', 'amount', 'date'] as const;
@@ -56,9 +89,39 @@ const FIELDS = ['name', 'kind', 'owed', 'amount', 'date'] as const;
 const typed = (form: ShortDebt) =>
   form.name.trim() !== '' ||
   form.kind !== null ||
-  form.owed.trim() !== '' ||
-  form.amount.trim() !== '' ||
-  form.date.trim() !== '';
+  (form.kind === 'pay-later'
+    ? purchaseTyped(form.purchase)
+    : form.owed.trim() !== '' || form.amount.trim() !== '' || form.date.trim() !== '');
+
+/** A purchase's commands, or its mistakes, with its name's (D843). */
+function buildShortPurchase(
+  form: ShortDebt,
+  today: string,
+  accountId: string,
+  debtId: string,
+):
+  | { readonly ok: true; readonly commands: EditCommand[] }
+  | { readonly ok: false; readonly errors: ShortErrors } {
+  const name = form.name.trim();
+  const read = readPurchase(form.purchase, today);
+  if (name === '' || !read.ok) {
+    return {
+      ok: false,
+      errors: {
+        ...(name === '' ? { name: 'nameError' as const } : {}),
+        ...(read.ok ? {} : { purchase: read.errors }),
+      },
+    };
+  }
+  return {
+    ok: true,
+    commands: buildPurchase(name, read, today, accountId, {
+      debtId,
+      seriesId: newId(),
+      madeAt: timeInOrder(),
+    }),
+  };
+}
 
 /** The whole debt form as the engine's commands want it: its kind, in pounds, paid monthly (D798, D811). */
 function debtFormOf(form: ShortDebt, kind: ShortKind, accountId: string): DebtForm {
@@ -110,10 +173,16 @@ export function StepDebts() {
   async function next() {
     step.setProblem(null);
     const found: Record<string, ShortErrors> = {};
-    const built: { key: string; debtId: string; commands: ReturnType<typeof buildDebt> }[] = [];
+    const built: { key: string; debtId: string; commands: EditCommand[] }[] = [];
     for (const draft of drafts) {
       if (!typed(draft.form)) continue;
       const debtId = newId();
+      if (draft.form.kind === 'pay-later') {
+        const purchase = buildShortPurchase(draft.form, step.today, firstAccount, debtId);
+        if (purchase.ok) built.push({ key: draft.key, debtId, commands: purchase.commands });
+        else found[draft.key] = purchase.errors;
+        continue;
+      }
       // Every box is checked, a kind or not, so all its mistakes show at once.
       const result = buildDebt(
         debtFormOf(draft.form, draft.form.kind ?? 'loan', firstAccount),
@@ -124,7 +193,7 @@ export function StepDebts() {
       );
       const kindError = draft.form.kind === null ? ({ kind: 'kindError' } as const) : {};
       if (result.ok && draft.form.kind !== null) {
-        built.push({ key: draft.key, debtId, commands: result });
+        built.push({ key: draft.key, debtId, commands: result.commands });
       } else {
         found[draft.key] = { ...(result.ok ? {} : result.errors), ...kindError };
       }
@@ -135,18 +204,22 @@ export function StepDebts() {
         drafts.flatMap((draft) => {
           const mistakes = found[draft.key];
           if (mistakes === undefined) return [];
-          return FIELDS.filter((field) => mistakes[field] !== undefined).map(
-            (field) => `${formId(draft.key)}-${field}`,
-          );
+          return [
+            ...FIELDS.filter((field) => mistakes[field] !== undefined).map(
+              (field) => `${formId(draft.key)}-${field}`,
+            ),
+            ...PURCHASE_FIELDS.filter((field) => mistakes.purchase?.[field] !== undefined).map(
+              (field) => `${formId(draft.key)}-purchase-${field}`,
+            ),
+          ];
         }),
       );
       return;
     }
     step.setBusy(true);
     for (const one of built) {
-      if (!one.commands.ok) continue;
       const outcome = await step.save({
-        commands: one.commands.commands,
+        commands: one.commands,
         item: { kind: 'debt', id: one.debtId },
       });
       if (!outcome.ok) {
@@ -161,10 +234,15 @@ export function StepDebts() {
     if (!outcome.ok) step.setProblem(strings.setup.problem);
   }
 
-  const mistake = (mistakes: ShortErrors, field: (typeof FIELDS)[number]) => {
+  const mistake = (
+    mistakes: ShortErrors,
+    field: (typeof FIELDS)[number],
+    kind: ShortKind | null,
+  ) => {
     const found = mistakes[field];
     if (found === undefined) return undefined;
-    if (field === 'name') return t.shortNameError;
+    if (field === 'name')
+      return kind === 'pay-later' ? strings.purchase.nameError : t.shortNameError;
     if (field === 'kind') return t.kindError;
     if (field === 'owed') return t.owedError;
     if (field === 'amount') return t.perMonthError;
@@ -190,14 +268,24 @@ export function StepDebts() {
           if (debt === undefined) return [];
           const payment = step.records.series.find((one) => one.debtId === debt.id);
           const owed = t.cardOwed(formatIn(debt.balance, debt.currency));
+          const paidOff =
+            debt.company === undefined
+              ? null
+              : lastPaymentOf(step.records, step.holidays, debt.id, step.today);
           return [
             {
               id: item.id,
               name: debt.name,
               line:
-                payment === undefined
-                  ? owed
-                  : `${owed}. ${t.cardPayment(formatMoney(payment.amount), seriesWords(payment, step.today))}`,
+                debt.company !== undefined && paidOff !== null
+                  ? strings.purchase.added(
+                      debt.company,
+                      formatMoney(debt.balance),
+                      formatDay(paidOff, step.today),
+                    )
+                  : payment === undefined
+                    ? owed
+                    : `${owed}. ${t.cardPayment(formatMoney(payment.amount), seriesWords(payment, step.today))}`,
               onRemove: () => step.removeItem(item.id),
               problem: step.removeProblem(item.id),
             },
@@ -230,10 +318,16 @@ export function StepDebts() {
         const form = draft.form;
         const mistakes = errors[draft.key] ?? {};
         const base = formId(draft.key);
-        const error = (field: (typeof FIELDS)[number]) => mistake(mistakes, field);
+        const error = (field: (typeof FIELDS)[number]) => mistake(mistakes, field, form.kind);
+        const purchase = form.kind === 'pay-later';
         return (
           <SetupCard key={draft.key} heading={t.heading} testId="debt-form">
-            <Field id={`${base}-name`} label={t.name} hint={t.nameHint} error={error('name')}>
+            <Field
+              id={`${base}-name`}
+              label={t.name}
+              hint={purchase ? strings.purchase.nameHint : t.nameHint}
+              error={error('name')}
+            >
               <input
                 id={`${base}-name`}
                 className={formStyles.input}
@@ -261,33 +355,45 @@ export function StepDebts() {
                 </p>
               )}
             </div>
-            <Field id={`${base}-owed`} label={t.owed} error={error('owed')}>
-              <MoneyInput
-                id={`${base}-owed`}
-                value={form.owed}
-                onChange={(owed) => setForm(draft.key, { owed })}
-                invalid={error('owed') !== undefined}
-                describedBy={describedBy(`${base}-owed`, error('owed'))}
+            {purchase ? (
+              <PurchaseFields
+                base={`${base}-purchase`}
+                form={form.purchase}
+                set={(change) => setForm(draft.key, { purchase: { ...form.purchase, ...change } })}
+                errors={mistakes.purchase ?? {}}
+                today={step.today}
               />
-            </Field>
-            <Field id={`${base}-amount`} label={t.perMonth} error={error('amount')}>
-              <MoneyInput
-                id={`${base}-amount`}
-                value={form.amount}
-                onChange={(amount) => setForm(draft.key, { amount })}
-                invalid={error('amount') !== undefined}
-                describedBy={describedBy(`${base}-amount`, error('amount'))}
-              />
-            </Field>
-            <DateField
-              id={`${base}-date`}
-              label={strings.setup.pay.nextPayment}
-              value={form.date}
-              today={step.today}
-              min={step.today}
-              onChange={(date) => setForm(draft.key, { date })}
-              error={error('date')}
-            />
+            ) : (
+              <>
+                <Field id={`${base}-owed`} label={t.owed} error={error('owed')}>
+                  <MoneyInput
+                    id={`${base}-owed`}
+                    value={form.owed}
+                    onChange={(owed) => setForm(draft.key, { owed })}
+                    invalid={error('owed') !== undefined}
+                    describedBy={describedBy(`${base}-owed`, error('owed'))}
+                  />
+                </Field>
+                <Field id={`${base}-amount`} label={t.perMonth} error={error('amount')}>
+                  <MoneyInput
+                    id={`${base}-amount`}
+                    value={form.amount}
+                    onChange={(amount) => setForm(draft.key, { amount })}
+                    invalid={error('amount') !== undefined}
+                    describedBy={describedBy(`${base}-amount`, error('amount'))}
+                  />
+                </Field>
+                <DateField
+                  id={`${base}-date`}
+                  label={strings.setup.pay.nextPayment}
+                  value={form.date}
+                  today={step.today}
+                  min={step.today}
+                  onChange={(date) => setForm(draft.key, { date })}
+                  error={error('date')}
+                />
+              </>
+            )}
             <button
               type="button"
               className={formStyles.quiet}

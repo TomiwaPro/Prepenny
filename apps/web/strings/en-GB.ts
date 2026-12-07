@@ -737,6 +737,58 @@ export const strings = {
     optional: (label: string) => `${label}, if any`,
   },
 
+  /**
+   * A pay-later purchase (step 5b-3, D843 to D849): the same boxes in
+   * setup's Debts step, the Debts tab's Add a debt and Change its payments.
+   * PrePenny counts the payments and adds them up, so nobody types what
+   * they owe.
+   */
+  purchase: {
+    nameHint: 'What you bought, for example Trainers.',
+    nameError: 'Type what you bought, for example Trainers.',
+    company: 'Which company?',
+    /** For a pay-later card or a debt made before step 5b-3, which can have none. */
+    companyIfAny: 'Which company, if any?',
+    companies: { Klarna: 'Klarna', Clearpay: 'Clearpay', PayPal: 'PayPal', another: 'Another' },
+    companyError: 'Choose the company.',
+    otherCompany: "The company's name",
+    otherCompanyError: "Type the company's name, for example Zilch.",
+    otherCompanyLong: 'Use 40 letters or fewer.',
+    amount: 'Each payment',
+    amountError: 'Type each payment, for example 39.00.',
+    every: 'How often?',
+    everyWords: { month: 'Every month', '2-weeks': 'Every 2 weeks', week: 'Every week' },
+    everyError: "Choose how often it's paid.",
+    next: 'Next payment',
+    nextBeforeToday: "Pick today or a later date: the next one that's still to pay.",
+    last: 'Last payment',
+    lastHint: 'As your pay-later app shows it.',
+    lastBeforeNext: 'Pick the next payment or a later date.',
+    lastTooFar: (date: string) => `Pick a date up to ${date}.`,
+    differentLast: 'The last payment is a different amount',
+    lastAmount: 'Amount of the last payment',
+    lastAmountError: 'Type the last payment, for example 35.85.',
+    /** Worked out as the boxes are filled in (D843). */
+    worksOut: (count: number, left: string, date: string) =>
+      count === 1
+        ? `1 payment: ${left} left, paid off on ${date}.`
+        : `${count} payments: ${left} left, paid off on ${date}.`,
+    /** What each payment is called on Coming up and the payday card (D849). */
+    paymentName: (name: string, company: string) => `${name} (${company})`,
+    /** A purchase added in setup, in its list. */
+    added: (company: string, owed: string, date: string) =>
+      `${company}. ${owed} left, paid off on ${date}.`,
+  },
+
+  /** Change its payments, on a pay-later debt (step 5b-3, D848). */
+  purchaseSheet: {
+    title: 'Change its payments',
+    intro: "Type its payments as your pay-later app shows them. PrePenny works out what's left.",
+    tickIntro: "Any you don't tick are taken off: the payments you type are all that's left.",
+    save: 'Save its payments',
+    changed: (name: string) => `${name}'s payments changed.`,
+  },
+
   /** Update balance (brief 4.2, D33, D46, D87, D197). */
   updateBalance: {
     title: 'Update balance',
@@ -1240,6 +1292,8 @@ export const strings = {
     paidOffOn: (date: string) => `Paid off on ${date}`,
     paidOff: 'Paid off',
     stillLeft: (amount: string, date: string) => `${amount} still left on ${date}`,
+    /** A pay-later company's debts together (step 5b-3, D847). */
+    leftInAll: (amount: string) => `${amount} left in all`,
     percentPaid: (percent: number) => `${percent}% paid`,
     closedHeading: 'Closed debts',
     closedLine: 'Closed. Not counted in Owed now.',
@@ -1307,6 +1361,10 @@ export const strings = {
     changeRate: 'Change the rate',
     addPayment: 'Add a payment',
     changeDetails: 'Change its details',
+    /** A pay-later debt's payments, typed as a purchase's (step 5b-3, D848). */
+    changePayments: 'Change its payments',
+    /** A pay-later debt's kind, with its company (D847): "Pay-later plan from Klarna". */
+    fromCompany: (kind: string, company: string) => `${kind} from ${company}`,
     close: 'Close this debt',
     closedNote: 'This debt is closed, so it is not counted in Owed now.',
   },
@@ -1763,6 +1821,13 @@ export const strings = {
     minimumError: 'Type an amount, for example 25.',
     percentError: 'Type a percentage, for example 1.',
     statementDayNeeded: 'Type the statement day, a number from 1 to 31. A rule needs it.',
+    /**
+     * Adding a debt, pay later is two choices of one kind (step 5b-3, D843):
+     * a purchase, typed as its payments, or a card or other plan, typed as
+     * what's owed now.
+     */
+    purchaseKind: 'Pay-later purchase',
+    payLaterCardKind: 'Pay-later card or other plan',
     save: 'Add this debt',
     saveChanges: 'Save',
     nothingChanged: 'Change something first, then save.',
