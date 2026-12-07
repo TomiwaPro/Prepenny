@@ -121,6 +121,7 @@ interface Records {
   readonly holidays: BankHolidayLookup;
   readonly today: Day;
   readonly to: Day;
+  readonly purchasesToTheEnd: boolean;
 }
 
 /** One debt, worked out (brief 5.6, ARCHITECTURE.md 2.6). */
@@ -132,7 +133,8 @@ function workOutDebt(
   spendsOf: (budgetId: string) => readonly CheckedSpend[],
 ): DebtPlan {
   const { debt, balanceOn } = card;
-  const { changes, ticks, holidays, to } = records;
+  const { changes, ticks, holidays } = records;
+  const to = lookAheadOf(card, linked, records);
   // Each payment converted at the debt's rate, rounded once (D9).
   const convert = (pence: Pence): MinorUnits =>
     card.rate === null ? pence : toOtherCurrency(pence, card.rate);
@@ -254,10 +256,30 @@ function workOutDebt(
           onCard.length === 0 ? NOTHING_ON_CARD : cardSpending(card, onCard, spendsOf, records),
           onCard.map((one) => one.budget.id),
           records.today,
-          to,
+          records.to,
         )
       : null,
   };
+}
+
+/**
+ * How far ahead one debt is looked at (D43, D845): the last day asked for,
+ * or with `purchasesToTheEnd`, for a pay-later debt whose payments all end,
+ * its last payment's day when that's later, so a purchase paid off in 3
+ * years still says the day it's paid off, however far ahead.
+ */
+function lookAheadOf(card: CheckedDebt, linked: readonly PreparedSeries[], records: Records): Day {
+  if (!records.purchasesToTheEnd || card.debt.kind !== 'pay-later' || linked.length === 0) {
+    return records.to;
+  }
+  let last = records.to;
+  for (const one of linked) {
+    if (!Number.isFinite(one.count)) return records.to;
+    if (one.count === 0) continue;
+    const payment = paymentAtIndex(one, one.count - 1, records.changes, records.holidays);
+    if (payment.day > last) last = payment.day;
+  }
+  return last;
 }
 
 /** A card with no budget on it: nothing spent on it (D670). */
@@ -354,6 +376,7 @@ export function workOutDebts(input: DebtsInput): DebtsPlan {
     holidays: input.holidays,
     today,
     to,
+    purchasesToTheEnd: input.purchasesToTheEnd === true,
   };
   const linked = new Map<string, PreparedSeries[]>();
   for (const one of prepared) {
