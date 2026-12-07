@@ -129,6 +129,9 @@ export const strings = {
         irregular: 'It changes: plan with a weekly estimate',
       },
       nextPayday: 'Next payday',
+      /** Setup's pay, when the next payday was paid early on a day that has gone (D840, Way B). */
+      paidEarly: (gone: string, first: string) =>
+        `Paid early on ${gone}, so your plan starts with the next one, ${first}.`,
       nextPayment: 'Next payment',
       notLastWorkingDay: (date: string) => `Choose a month's last working day, such as ${date}.`,
       amount: 'How much comes in, after tax',

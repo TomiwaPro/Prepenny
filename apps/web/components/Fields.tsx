@@ -159,6 +159,7 @@ export function DateField({
   max,
   inputRef,
   extraHint,
+  note,
 }: {
   readonly id: string;
   readonly label: string;
@@ -171,6 +172,14 @@ export function DateField({
   readonly inputRef?: Ref<HTMLInputElement> | undefined;
   /** Another line under the box, such as "Every Friday.", with its id. */
   readonly extraHint?: { readonly id: string; readonly text: string } | null;
+  /**
+   * A line the date chosen brings, read out as it appears: in setup, "Paid
+   * early on Fri 23 Oct, so your plan starts with the next one, Wed 25
+   * Nov." (D840). Null while the date brings none. A field given a note,
+   * even null, keeps a place for it that a screen reader listens to, as
+   * one added with its words already in can go unread.
+   */
+  readonly note?: string | null;
 }) {
   const words = dateWords(value, today);
   return (
@@ -190,6 +199,7 @@ export function DateField({
         aria-describedby={describedBy(id, error, [
           words === null ? null : `${id}-day`,
           extraHint?.id,
+          note === undefined || note === null ? null : `${id}-note`,
         ])}
         onChange={(event) => onChange(event.target.value)}
       />
@@ -201,6 +211,18 @@ export function DateField({
       {extraHint === undefined || extraHint === null ? null : (
         <p id={extraHint.id} className={styles.hint}>
           {extraHint.text}
+        </p>
+      )}
+      {note === undefined || note === null ? null : (
+        // Seen, and heard with the date box, through its description.
+        <p className={styles.hint} aria-hidden="true" data-testid={`${id}-note-shown`}>
+          {note}
+        </p>
+      )}
+      {note === undefined ? null : (
+        // Heard, not shown: always here, so its words are read out as they come.
+        <p id={`${id}-note`} className="visually-hidden" role="status">
+          {note ?? ''}
         </p>
       )}
       {error === undefined ? null : (

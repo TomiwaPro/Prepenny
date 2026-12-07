@@ -8,6 +8,7 @@ import {
   applyWrites,
   type EditCommand,
   formatPounds,
+  type NewSeries,
   type PlanRecords,
   parsePounds,
 } from '@prepenny/engine';
@@ -28,6 +29,8 @@ import {
   buildPayDetails,
   eachPaydayOf,
   firstPaydays,
+  fromNextPayday,
+  payPassedOver,
   withKind,
 } from '../../lib/setup-forms.ts';
 import { workOutSetupView } from '../../lib/setup-view.ts';
@@ -226,6 +229,106 @@ describe('Step 2: how you’re paid (D223)', () => {
   });
 });
 
+describe('Step 2: a payday paid early on a day that has gone (D840, Way B)', () => {
+  const SATURDAY = '2026-10-24';
+  const pay = (change: Partial<ReturnType<typeof blankIncome>>) => ({
+    ...blankIncome('current', 'current', 'Pay'),
+    isEstimate: true,
+    ...change,
+  });
+  const accountOn = (today: string) => {
+    const built = buildAccount(
+      { ...blankAccount(true, 'Current account'), balance: '267.54' },
+      today,
+      { accountId: 'current', balanceId: 'b1' },
+      `${today}T10:00:00.000Z`,
+    );
+    if (!built.ok) throw new Error('The account should be fine.');
+    return built.command;
+  };
+  /** Saves the account, then the pay as given, as setup's first two screens do. */
+  const save = (series: Omit<NewSeries, 'id'>, today: string) =>
+    runEdits(EMPTY, today, [
+      accountOn(today),
+      { kind: 'add-payment', series: { ...series, id: 'pay' }, madeAt: `${today}T10:00:01.000Z` },
+    ]);
+
+  /** Setup's Next: the pay built, planned from today, then saved after the account. */
+  function saved(form: ReturnType<typeof pay>, today = SATURDAY) {
+    const built = buildIncome(form, today, holidays, false);
+    if (!built.ok) throw new Error('The boxes should be fine.');
+    const series = fromNextPayday(built.series, today, holidays);
+    return { series, saved: save(series, today).records.series };
+  }
+
+  it("Sam's £1,900 on the 25th, set up on Sat 24 Oct: paid early on Fri 23 Oct, so the plan starts on Wed 25 Nov", () => {
+    const form = pay({ often: 'monthly', date: '2026-10-25', amount: '1900' });
+    expect(payPassedOver(form, SATURDAY, holidays)).toEqual({
+      gone: { originalDate: '2026-10-25', date: '2026-10-23' },
+      first: { originalDate: '2026-11-25', date: '2026-11-25' },
+    });
+    const { series, saved: records } = saved(form);
+    expect(series).toMatchObject({ start: '2026-11-25', amount: 190000, isEstimate: true });
+    expect(records).toMatchObject([{ id: 'pay', start: '2026-11-25' }]);
+  });
+
+  it('saves every way setup asks how often, where before each was refused', () => {
+    const cases = [
+      ['weekly', '2026-11-01', '2026-10-30'],
+      ['two-weekly', '2026-11-08', '2026-11-06'],
+      ['four-weekly', '2026-11-22', '2026-11-20'],
+      ['monthly', '2026-11-25', '2026-11-25'],
+      ['irregular', '2026-11-01', '2026-10-30'],
+    ] as const;
+    for (const [often, start, lands] of cases) {
+      const form = pay({ often, date: '2026-10-25', amount: '520' });
+      expect(payPassedOver(form, SATURDAY, holidays)?.first).toEqual({
+        originalDate: start,
+        date: lands,
+      });
+      const built = buildIncome(form, SATURDAY, holidays, false);
+      if (!built.ok) throw new Error('The boxes should be fine.');
+      // As typed, the engine refuses it: what setup used to try to save.
+      expect(() => save(built.series, SATURDAY)).toThrow(
+        expect.objectContaining({ code: 'payment-before-today' }),
+      );
+      expect(saved(form)).toMatchObject({ series: { start }, saved: [{ start }] });
+    }
+  });
+
+  it('says nothing, and saves the date typed, when the pay comes today or later', () => {
+    for (const [often, date, today] of [
+      ['weekly', '2026-10-25', '2026-10-23'], // the early day itself
+      ['weekly', '2026-10-30', SATURDAY], // a Friday
+      ['monthly', '2026-11-25', SATURDAY],
+      ['last-working-day', '2026-10-30', '2026-10-26'],
+    ] as const) {
+      const form = pay({ often, date, amount: '520' });
+      expect(payPassedOver(form, today, holidays)).toBeNull();
+      expect(saved(form, today)).toMatchObject({
+        series: { start: date },
+        saved: [{ start: date }],
+      });
+    }
+  });
+
+  it('says nothing while the date is empty, before today, or not a last working day', () => {
+    expect(payPassedOver(pay({ date: '' }), SATURDAY, holidays)).toBeNull();
+    expect(payPassedOver(pay({ date: '2026-10-23' }), SATURDAY, holidays)).toBeNull();
+    expect(
+      payPassedOver(pay({ often: 'last-working-day', date: '2026-10-31' }), '2026-10-31', holidays),
+    ).toBeNull();
+  });
+
+  it('Christmas: monthly on the 28th, set up on Sun 27 Dec, was paid on Thu 24 Dec, so Thu 28 Jan', () => {
+    const form = pay({ often: 'monthly', date: '2026-12-28', amount: '1200' });
+    expect(payPassedOver(form, '2026-12-27', holidays)).toEqual({
+      gone: { originalDate: '2026-12-28', date: '2026-12-24' },
+      first: { originalDate: '2027-01-28', date: '2027-01-28' },
+    });
+  });
+});
+
 describe('Several commands as one change (D221)', () => {
   it('makes an account and a payment in it as one edit, and one undo takes both back', () => {
     const account = buildAccount(
@@ -387,6 +490,54 @@ describe('Steps 3 to 5: rent and bills move to the next working day, debts keep 
     ] as const) {
       const built = buildOutgoing(form, type, SUNDAY, holidays);
       expect(built.ok && built.series.holidayRule).toBe(rule);
+    }
+  });
+});
+
+describe('Home and bills, and Debts: their dates never land on a day that has gone (D840)', () => {
+  // Every day of one week, and the days around Christmas 2026 and Easter 2027.
+  const days = [
+    ...Array.from({ length: 7 }, (_, i) => `2026-10-${String(19 + i).padStart(2, '0')}`),
+    ...['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28', '2027-01-01'],
+    ...['2027-03-25', '2027-03-26', '2027-03-27', '2027-03-28', '2027-03-29'],
+  ];
+  const plus = (date: string, count: number) =>
+    new Date(Date.parse(`${date}T12:00:00Z`) + count * 86_400_000).toISOString().slice(0, 10);
+
+  it('rent and bills move to the working day after, and debt payments keep their day, so each saves, set up on any of these days', () => {
+    for (const today of days) {
+      const account = buildAccount(
+        { ...blankAccount(true, 'Current account'), balance: '100' },
+        today,
+        { accountId: 'current', balanceId: 'b1' },
+        `${today}T10:00:00.000Z`,
+      );
+      if (!account.ok) throw new Error('The account should be fine.');
+      // The next payment typed: today or one of the 6 days after it.
+      for (let ahead = 0; ahead < 7; ahead += 1) {
+        const date = plus(today, ahead);
+        for (const type of ['rent', 'bills', 'debt'] as const) {
+          const form = {
+            ...blankWhen('monthly'),
+            date,
+            name: 'Bill',
+            amount: '50',
+            accountId: 'current',
+            isEstimate: false,
+          };
+          const built = buildOutgoing(form, type, today, holidays);
+          if (!built.ok) throw new Error(`${type} on ${date} should be fine.`);
+          const saved = runEdits(EMPTY, today, [
+            account.command,
+            {
+              kind: 'add-payment',
+              series: { ...built.series, id: 'bill' },
+              madeAt: `${today}T10:00:01.000Z`,
+            },
+          ]);
+          expect(saved.records.series.map((one) => one.start)).toEqual([date]);
+        }
+      }
     }
   });
 });

@@ -5,9 +5,10 @@
 // comes in: "Every Friday, about £520". Pay that changes is planned with
 // that usual amount, as an estimate. It's the main pay, paid into the
 // account from screen 1, a working day early when payday is on a weekend
-// or bank holiday. Everything else (a pattern, overtime, the tax code,
-// money set aside, more incomes) is under More, Your pay, whenever it's
-// wanted.
+// or bank holiday. When that early day has already gone, the plan starts
+// with the next payday, and the line under Next payday says so (D840).
+// Everything else (a pattern, overtime, the tax code, money set aside, more
+// incomes) is under More, Your pay, whenever it's wanted.
 
 import type { Series } from '@prepenny/engine';
 import { useEffect, useId, useState } from 'react';
@@ -20,10 +21,12 @@ import { seriesWords } from '../../lib/schedule-words.ts';
 import {
   blankIncome,
   buildIncome,
+  fromNextPayday,
   type IncomeErrors,
   type IncomeForm,
   nextLastWorkingDay,
   type PayOften,
+  payPassedOver,
 } from '../../lib/setup-forms.ts';
 import { strings } from '../../strings/en-GB.ts';
 import { ChoiceList } from '../ChoiceList.tsx';
@@ -106,7 +109,8 @@ export function StepPay() {
         return;
       }
       setErrors({});
-      built = asSeries(newId(), result.series);
+      // A payday paid early on a day that has gone: the plan starts with the next one (D840).
+      built = asSeries(newId(), fromNextPayday(result.series, step.today, step.holidays));
     }
 
     step.setBusy(true);
@@ -154,6 +158,7 @@ export function StepPay() {
     : [];
   const monthlyOn = monthlyOptions.includes(form.monthlyOn) ? form.monthlyOn : 'day';
   const mainPayFamily = step.records.settings?.mainPayFamilyId ?? null;
+  const passedOver = asking ? payPassedOver(form, step.today, step.holidays) : null;
 
   return (
     <StepFrame
@@ -224,6 +229,14 @@ export function StepPay() {
             error={error('date')}
             extraHint={
               irregular ? { id: `${fieldId('date')}-irregular`, text: t.irregularHint } : null
+            }
+            note={
+              passedOver === null
+                ? null
+                : t.paidEarly(
+                    formatDay(passedOver.gone.date, step.today),
+                    formatDay(passedOver.first.date, step.today),
+                  )
             }
           />
           {form.often === 'monthly' && monthlyOptions.length > 1 ? (

@@ -160,6 +160,23 @@ After it's merged. On device A, in a private or incognito tab, so your own plan 
 1. On device A, tap **More**, then **Delete my account and all my data**, then **Send me a code**. Type the code from the email to `yourname+payday5@gmail.com`, type `delete`, and tap **Delete my account and all my data**. It says it's deleted.
 2. Close both private windows: nothing is kept. This account never reached Stripe, so there's nothing to delete there.
 
+## Fix: weekend payday in setup (5 minutes)
+
+On the pull request's preview, before it's merged, on a **Saturday or Sunday**: the preview link is on the pull request, in the comment that says the preview is ready. Use a private or incognito tab on your phone, so nothing is kept, and there's nothing to set up. On a weekday there's nothing to see, unless a bank holiday is near, so the end-to-end tests set up on every day of the week instead (D840).
+
+### Fix-1. A payday paid early on a Friday that has gone (4 minutes)
+
+1. Open the preview link, tap **Make my plan**, type 267.54 and tap **Next**.
+2. **Your pay**: leave **Every week**, pick this Sunday's date for **Next payday** (today's, on a Sunday), and type 520. Under the date it says "Paid early on" this weekend's Friday, "so your plan starts with the next one," and the Friday after. On Sun 6 Dec: "Paid early on Fri 4 Dec, so your plan starts with the next one, Fri 11 Dec."
+3. Change **Next payday** to next Friday's date: the line goes. Change it back to this Sunday's: the line comes back.
+4. Tap **Next**. **Home and bills** opens, with no "That couldn't be saved, so nothing was changed. Try again."
+5. Tap **Skip this step**, then **No** on Debts, then **Go to my plan**. Home has no "It's payday" card, as no pay comes in today.
+6. Tap **Coming up**: under **Next paydays**, the first is the Friday the line said, with "Pay £520.00 in".
+
+### Fix-2. Clean up (1 minute)
+
+Close the private tab: nothing is kept, and your own plan on the live app was never touched.
+
 ## Step 5c: founders, refer a friend and a free month (53 minutes)
 
 Before you start: step 5c merged, and its **Database** run has a green tick (5c-1). Stripe is still in test mode, so no real money moves.
