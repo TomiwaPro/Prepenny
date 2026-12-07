@@ -208,9 +208,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Add a debt' }).click();
       const sheet = page.getByRole('dialog', { name: 'Add a debt' });
       await expect(sheet).toBeVisible();
-      // Every kind in brief 4.6.
+      // Every kind in brief 4.6, with pay later as a purchase or a card (step 5b-3, D843).
       for (const kind of [
-        'Pay-later plan',
+        'Pay-later purchase',
+        'Pay-later card or other plan',
         'Credit card',
         'Loan',
         'Overdraft',

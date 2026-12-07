@@ -1035,11 +1035,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await fillDebts(page, [
         MORGAN_CARD,
         {
-          name: 'Klarna',
+          name: 'Trainers',
           kind: 'Pay later, such as Klarna',
-          owed: '120',
-          perMonth: '40',
-          date: '2026-12-14',
+          company: 'Klarna',
+          amount: '40',
+          every: 'Every month',
+          next: '2026-12-14',
+          last: '2027-02-14',
         },
         {
           name: 'Car loan',
@@ -1058,11 +1060,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await noAxeProblems(page);
       await next(page);
       await expectStep(page, 6, "Here's your plan");
-      // A pay-later choice is PrePenny's pay-later card kind (D811).
-      expect((await ownRecords(page)).debts?.map((one) => [one.name, one.kind])).toEqual([
-        ['Credit card', 'credit-card'],
-        ['Klarna', 'pay-later'],
-        ['Car loan', 'loan'],
+      // A pay-later choice is PrePenny's pay-later kind (D811), a purchase
+      // with its company, owing its payments added up (D843).
+      const debts = (await ownRecords(page)).debts ?? [];
+      expect(debts.map((one) => [one.name, one.kind, one.company, one.balance])).toEqual([
+        ['Credit card', 'credit-card', undefined, 60000],
+        ['Trainers', 'pay-later', 'Klarna', 12000],
+        ['Car loan', 'loan', undefined, 240000],
       ]);
 
       // A card's limit, added on the Debts tab, shows what's used straight away.

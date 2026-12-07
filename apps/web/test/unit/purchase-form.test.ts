@@ -206,7 +206,7 @@ const beforeKlarna: PlanRecords = {
 describe('The preview example is what the Debts step saves from those answers', () => {
   it('Each purchase is a pay-later debt owing its payments added up, with its payments linked', () => {
     const day = '2026-12-17';
-    const madeAt = '2026-12-17T19:00:00Z';
+    const madeAt = '2026-12-07T09:00:00Z';
     let records = beforeKlarna;
     for (const [name, form] of [
       ['Temu', temu],
@@ -403,7 +403,9 @@ describe('Change its payments starts from what is planned (D848)', () => {
     expect(after?.leftNow).toBe(pounds('256.00'));
     expect(after?.paidOffOn).toBe('2027-01-19');
     expect(after?.debt.company).toBe('Klarna');
-    expect(after?.startingBalance).toBe(pounds('239.00'));
+    // Nothing paid yet, so what it started at follows its payments (D848).
+    expect(after?.startingBalance).toBe(pounds('256.00'));
+    expect(after?.paidSoFar).toBe(0);
     const undone = applyWrites(changed.records, changed.edit.undo);
     expect(undone.debts).toEqual(payLaterExample.debts);
     const byId = (list: PlanRecords['series']) => [...list].sort((a, b) => (a.id < b.id ? -1 : 1));

@@ -23,8 +23,14 @@ import { paydayExample } from './payday-example.ts';
 /** The day the pay-later example always shows as today: a Friday, payday. */
 export const PAY_LATER_EXAMPLE_TODAY = '2026-12-18';
 
-/** Thu 17 Dec, the evening before payday, when the purchases were typed in. */
-const made = '2026-12-17T19:00:00Z';
+/**
+ * When the purchases and the balance were typed in. Not the evening of Thu
+ * 17 Dec, though that's the day they're for: a time already past when the
+ * example was made, Mon 7 Dec 2026, so a change made on a phone, at its
+ * real time, always comes after them. Otherwise Change its payments, or
+ * Update balance, would be refused as older than what's there.
+ */
+const made = '2026-12-07T09:00:00Z';
 
 const purchase = {
   kind: 'pay-later',
