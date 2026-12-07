@@ -177,6 +177,51 @@ On the pull request's preview, before it's merged, on a **Saturday or Sunday**: 
 
 Close the private tab: nothing is kept, and your own plan on the live app was never touched.
 
+## Step 5b-3: pay later made easy (25 minutes)
+
+On the pull request's preview, before it's merged: the preview link is on the pull request, in the comment that says the preview is ready. Use a private or incognito tab on your phone, so nothing is kept. Previews have signing in off, so there are no test accounts, and there's nothing to set up. The Klarna purchases are your made-up example. Type 5b-3-1's dates up to Fri 18 Dec 2026, while Amazon's first payment, Sat 19 Dec, is still to come; 5b-3-3's example is always Fri 18 Dec, so it works any day.
+
+### 5b-3-1. Three Klarna purchases in setup (8 minutes)
+
+1. Open the preview link, tap **Make my plan**, type 86.40 and tap **Next**. Tap **Skip this step** on Your pay, and again on Home and bills.
+2. **Debts**: tap **Yes**. Type Temu for **Name** ("What you bought, for example Trainers.") and choose **Pay later, such as Klarna**. The boxes change: **Which company?** (Klarna, Clearpay, PayPal, Another), **Each payment**, **How often?** (Every month, Every 2 weeks, Every week, none chosen), **Next payment**, **Last payment** ("As your pay-later app shows it.") and a tick, **The last payment is a different amount**. There's no **What you owe now**.
+3. Tap **Next** without filling them in. It stays on Debts, with "Choose the company.", "Type each payment, for example 39.00.", "Choose how often it's paid." and "Choose a date." under each date.
+4. Choose **Klarna**, type 39.00, choose **Every month**, and pick Fri 25 Dec 2026 for **Next payment** and Sat 25 Dec 2027 for **Last payment**. Under them: "13 payments: £507.00 left, paid off on Sat 25 Dec 2027."
+5. Tap **Add another debt**: Samsung, **Pay later, such as Klarna**, **Klarna**, 45.00, **Every month**, Sun 3 Jan 2027 and Wed 3 Nov 2027: "11 payments: £495.00 left, paid off on Wed 3 Nov 2027."
+6. Tap **Add another debt**: Amazon, **Pay later, such as Klarna**, **Klarna**, 128.00, **Every month**, Sat 19 Dec 2026 and Tue 19 Jan 2027. Tick **The last payment is a different amount** and type 111.00 in **Amount of the last payment**: "2 payments: £239.00 left, paid off on Tue 19 Jan 2027."
+7. Tap **Next**. **Here's your plan** says "First debt paid off" and "Amazon, Tue 19 Jan 2027". Tap **Go to my plan**.
+8. Tap **Debts**. **Owed now** is £1,241.00, "Debt-free on Sat 25 Dec 2027". Under **Each debt**: "Klarna", "£1,241.00 left in all", then Amazon £239.00, "Paid off on Tue 19 Jan 2027"; Samsung £495.00, "Paid off on Wed 3 Nov 2027"; and Temu £507.00, "Paid off on Sat 25 Dec 2027".
+
+### 5b-3-2. Add a debt, with a company typed in (3 minutes)
+
+1. Still on **Debts**, tap **Add a debt**. **Pay-later purchase** is already chosen, with the same boxes; **Pay-later card or other plan** is the form it had before.
+2. Type Shoes, choose **Another** and type Zilch in **The company's name**. Type 25.00, choose **Every 2 weeks**, and pick Tue 22 Dec 2026 and Tue 19 Jan 2027: "3 payments: £75.00 left, paid off on Tue 19 Jan 2027."
+3. Tap **Add this debt**: "Shoes added." **Owed now** is £1,316.00, and "Zilch", "£75.00 left in all" is its own group, with Shoes in it.
+
+### 5b-3-3. The pay-later example (10 minutes)
+
+1. Close the private tab, open a new one, and open the preview link again. Tap **Look at a pay-later example**. It's Fri 18 Dec 2026, Morgan's payday, with the three Klarna purchases typed in the evening before.
+2. Home starts with "It's payday". "Due before Thu 24 Dec" has **Amazon (Klarna)**, £128.00, Sat 19 Dec, and "Left to spend until Thu 24 Dec" is £737.60.
+3. Tap **Coming up**: Amazon (Klarna) is in this pay's list on Sat 19 Dec. Open the next one, from Thu 24 Dec: Temu (Klarna), £39.00, Fri 25 Dec. Each payment is its own line on its own day.
+4. Tap **Debts**: "Klarna", "£1,241.00 left in all", with Amazon, Samsung and Temu, as in 5b-3-1.
+5. Tap **Temu**. It says "Pay-later plan from Klarna" and £507.00, with **Change its payments** and no **Update from statement**.
+6. Tap **Change its payments**: "Type its payments as your pay-later app shows them. PrePenny works out what's left." The boxes start as planned: Klarna, 39.00, Every month, Fri 25 Dec 2026 and Sat 25 Dec 2027.
+7. Change **Last payment** to Fri 25 Jun 2027: "7 payments: £273.00 left, paid off on Fri 25 Jun 2027." Tap **Save its payments**: "Temu's payments changed." with **Undo**. Temu says £273.00, "£0.00 paid of £273.00".
+8. Tap **Undo**: Temu is £507.00 again, paid off on Sat 25 Dec 2027.
+
+### 5b-3-4. Clean up (1 minute)
+
+Close the private tab: nothing is kept, and your own plan on the live app was never touched. There are no test accounts to delete, as the preview has signing in off.
+
+### 5b-3-5. On the live app (3 minutes)
+
+After it's merged, on device A, in a private or incognito tab, so your own plan stays as it is. No test account is needed.
+
+1. Open https://prepenny.co.uk/, tap **Make my plan**, type 86.40, then **Skip this step** twice.
+2. **Debts**: **Yes**, then a purchase of your own made up, such as Trainers, **Klarna**, 40.00, **Every month**, next payment a date next week, from the 1st to the 28th of its month, and last payment the same day 2 months after it: "3 payments: £120.00 left, paid off on" that last day.
+3. Tap **Next**, then **Go to my plan**, then **Debts**: "Klarna", "£120.00 left in all", with Trainers in it.
+4. Close the private tab: nothing is kept.
+
 ## Step 5c: founders, refer a friend and a free month (53 minutes)
 
 Before you start: step 5c merged, and its **Database** run has a green tick (5c-1). Stripe is still in test mode, so no real money moves.
