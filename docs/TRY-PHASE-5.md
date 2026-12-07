@@ -225,10 +225,10 @@ On device A, still `yourname+found5c@gmail.com`, whose first payment is in 30 da
 4. On device B (`yourname+friend5c@gmail.com`), **More**, **Refer a friend**. Type the code from step 1 and tap **Use this code**: "That's your own code. Send it to a friend instead." Both addresses are yours, so they can't refer each other.
 5. On a third private window (device B again is fine, after closing its window), open the link from step 1, typed in full. PrePenny opens on **Make my plan**, and the address bar no longer shows `#friend=`. Go through every screen of setup, as a friend would:
    - Tap **Make my plan**, type 86.40 and tap **Next**.
-   - **Your pay**: leave **Every week**, pick today's date for the next payday and type 520, then **Next**. On a Saturday or Sunday, pick Monday's date instead, until "Fix: weekend payday in setup" is merged (D830).
-   - **Home and bills**: type 650 for Rent and the 1st of next month. Tick **Phone**, type 18 and a date this week, then **Next**.
+   - **Your pay**: leave **Every week**, pick today's date for the next payday, whatever day it is, and type 520. On a Saturday, Sunday or bank holiday, a line under the date says "Paid early on" the working day before, "so your plan starts with the next one," and the day the next pay comes (D840). Tap **Next**.
+   - **Home and bills**: type 650 for Rent and the 1st of next month. Tick **Phone**, type 18 and a date in the next few days, then **Next**.
    - **Debts**: tap **Yes**, type Credit card, choose **Credit card** under **What kind?**, then 600, 50 and a date next week, then **Next**.
-   - **Here's your plan** says "First debt paid off" and "Credit card". Tap **Go to my plan**: on a weekday, Home starts with "It's payday".
+   - **Here's your plan** says "First debt paid off" and "Credit card". Tap **Go to my plan**: on a weekday that isn't a bank holiday, Home starts with "It's payday". On a weekend or bank holiday it doesn't, as that pay came the working day before; it starts with "It's payday" on the day the line under the date named.
 
    Then sign up from **More** with `sam@example.com` (your second address).
 6. **More**, **Subscription**: "A friend referred you. Once your first payment goes through, you both get a free month." On device A, reload **Refer a friend**: "1 friend is waiting for their first payment."

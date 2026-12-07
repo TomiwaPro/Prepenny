@@ -18,9 +18,11 @@
 //    year, kind words and a way to write to us.
 // 3. Refer a friend: the link and its code; one's own code refused; the
 //    friend's link kept on their phone through the whole of step 5b-2's
-//    setup, a debt and its kind included, to Home's "It's payday" card, and
-//    until they sign up; no free month for
-//    a £0 first invoice; both get one after the friend's first real payment,
+//    setup, on whatever day the test runs, with that day as her payday, a
+//    debt and its kind included, and until they sign up; Home's "It's
+//    payday" card on the day her pay comes (on a weekend or bank holiday,
+//    the working day before, which has gone, so the next one); no free
+//    month for a £0 first invoice; both get one after the friend's first real payment,
 //    the referrer's waiting until they subscribe; and nothing for a friend
 //    paying with the referrer's own card.
 // 4. Couple and support: only the payer sees "Can't afford it this month";
@@ -32,8 +34,10 @@
 
 import { randomUUID } from 'node:crypto';
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
+import { addDays, addMonths, formatDate, parseDate, workingDayOnOrBefore } from '@prepenny/engine';
 import { monthLater } from '../../../supabase/functions/billing/rules.ts';
 import { dayWords } from '../lib/billing.ts';
+import { englandAndWales } from '../lib/holidays.ts';
 import { LOCAL_SUPABASE } from '../lib/sign-in-config.ts';
 import { TEST_SETTING_KEY } from '../lib/test-setting.ts';
 import { strings } from '../strings/en-GB.ts';
@@ -85,46 +89,121 @@ const plain = (text: string) => text.replaceAll(' ', ' ');
 const shoots = (info: TestInfo, colorScheme: string) =>
   colorScheme === 'light' && info.project.name === 'sign-in-360';
 
-/**
- * The friend's phone's today: a Monday, and her weekly payday. A payday typed
- * as today on a weekend moves to the Friday before, which has gone, and setup
- * can't save it yet: the owner chose Way B for question 69, fixed in a pull request
- * of its own, "Fix: weekend payday in setup" (D830).
- */
-const FRIEND_PAYDAY = '2026-10-26';
+/** Today in the UK, as the friend's phone would have it. */
+const ukToday = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date());
 
 /**
- * A friend's setup through step 5b-2's screens (D798, D811) on their payday,
- * as a friend opening a link would: what the bank shows, their pay, a bill
- * and a debt with its kind, then Home, which starts with "It's payday" (D785).
+ * The friend sets up on whatever day the test runs, and types it as her
+ * weekly payday (D842). To try another day, set FRIEND_SETS_UP_ON, such as
+ * FRIEND_SETS_UP_ON=2026-12-26 for a Saturday after Christmas.
  */
-async function setUpOnPayday(page: Page) {
+const FRIEND_DAY = process.env.FRIEND_SETS_UP_ON ?? ukToday();
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+] as const;
+
+/** A date as PrePenny writes it, "Fri 23 Oct", with the year when it isn't today's. */
+function written(date: string, today: string): string {
+  const at = new Date(`${date}T12:00:00Z`);
+  const words = `${WEEKDAYS[at.getUTCDay()]} ${at.getUTCDate()} ${MONTHS[at.getUTCMonth()]}`;
+  return date.slice(0, 4) === today.slice(0, 4) ? words : `${words} ${date.slice(0, 4)}`;
+}
+
+/** The same, matched whatever space the page puts between the words. */
+const writtenAs = (words: string) => words.replaceAll(' ', '\\s');
+
+/**
+ * What setup does with a weekly payday typed as today (D840): pay due on a
+ * weekend or bank holiday comes the working day before. When that has gone,
+ * the plan starts with the next payday, and Your pay says so.
+ */
+function friendsPay(today: string) {
+  const holidays = englandAndWales();
+  const day = parseDate(today);
+  const comes = workingDayOnOrBefore(day, holidays);
+  if (comes === day) return { first: today, line: null };
+  const first = formatDate(workingDayOnOrBefore(addDays(day, 7), holidays));
+  return {
+    first,
+    line: `Paid early on ${written(formatDate(comes), today)}, so your plan starts with the next one, ${written(first, today)}.`,
+  };
+}
+
+/** The 1st of the month after today: the rent, and the card's first payment. */
+function firstOfNextMonth(today: string): string {
+  return formatDate(addMonths(parseDate(`${today.slice(0, 8)}01`), 1));
+}
+
+/**
+ * A friend's setup through step 5b-2's screens (D798, D811), as a friend
+ * opening a link would: what the bank shows, their pay, a bill and a debt with
+ * its kind, then Home. Whatever day it is, she types it as her weekly payday:
+ * on a weekday, Home starts with "It's payday" (D785); on a weekend or bank
+ * holiday, the pay came the working day before, which has gone, so setup
+ * starts her plan with the next one and says so (D840). Before D840, a
+ * weekend couldn't get past Your pay (D830, D842).
+ */
+async function setUpToday(page: Page) {
+  const pay = friendsPay(FRIEND_DAY);
+  const firstOfMonth = firstOfNextMonth(FRIEND_DAY);
   await page.getByRole('button', { name: 'Make my plan' }).click();
   await expectStep(page, 1, 'Your balance');
   await fillBalance(page, { balance: '86.40' });
   await next(page);
   await expectStep(page, 2, 'Your pay');
-  await fillPay(page, { often: 'Every week', date: FRIEND_PAYDAY, amount: '520' });
+  await fillPay(page, { often: 'Every week', date: FRIEND_DAY, amount: '520' });
+  if (pay.line === null) {
+    await expect(page.getByTestId(/-date-note-shown$/)).toHaveCount(0);
+  } else {
+    await expect(page.getByTestId(/-date-note-shown$/)).toHaveText(pay.line);
+  }
   await next(page);
   await expectStep(page, 3, 'Home and bills');
   await box(rentForm(page), 'Amount').fill('650');
-  await fillWhen(rentForm(page), { date: '2026-11-01' });
+  await fillWhen(rentForm(page), { date: firstOfMonth });
   const phone = billOn(page, 'phone');
   await phone.getByRole('checkbox', { name: 'Phone', exact: true }).check();
   await box(phone, 'Amount').fill('18');
-  await fillWhen(phone, { date: '2026-10-28' });
+  await fillWhen(phone, { date: formatDate(addDays(parseDate(FRIEND_DAY), 3)) });
   await next(page);
   await expectStep(page, 4, 'Debts');
   await fillDebts(page, [
-    { name: 'Credit card', kind: 'Credit card', owed: '600', perMonth: '50', date: '2026-11-01' },
+    { name: 'Credit card', kind: 'Credit card', owed: '600', perMonth: '50', date: firstOfMonth },
   ]);
   await next(page);
   await expectStep(page, 6, "Here's your plan");
-  // £600.00 at £50.00 a month: 12 payments, the last on Fri 1 Oct 2027.
+  // £600.00 at £50.00 a month: 12 payments, the last 11 months after the first.
+  const paidOff = formatDate(addMonths(parseDate(firstOfMonth), 11));
   await expect(page.getByRole('heading', { level: 2, name: 'First debt paid off' })).toBeVisible();
-  await expect(page.getByText(/^Credit card, Fri\s1\sOct\s2027$/)).toBeVisible();
+  await expect(
+    page.getByText(new RegExp(`^Credit card, ${writtenAs(written(paidOff, FRIEND_DAY))}$`)),
+  ).toBeVisible();
   await goToMyPlan(page);
+  await expect(page.getByTestId('balance')).toContainText('£86.40');
+  await expectPayday(page, pay.first === FRIEND_DAY);
+}
+
+/** Home starts with "It's payday" and the pay planned, or, on any other day, without it. */
+async function expectPayday(page: Page, payday: boolean) {
   const card = paydayCard(page);
+  if (!payday) {
+    await expect(card).toHaveCount(0);
+    return;
+  }
   await expect(card.getByRole('heading', { level: 2 })).toHaveText("It's payday");
   await expect(box(card, 'What came in')).toHaveValue('520.00');
 }
@@ -727,7 +806,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         browser,
         info,
         colorScheme,
-        FRIEND_PAYDAY,
+        FRIEND_DAY,
         DEVICES.androidChrome,
       );
       const kept = () => priya.page.evaluate(() => localStorage.getItem('prepenny-friend-code'));
@@ -735,7 +814,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await priya.page.goto(`/app/#friend=${code}`);
         await expect(priya.page).toHaveURL(/\/setup\/$/);
         expect(await kept()).toBe(code);
-        await setUpOnPayday(priya.page);
+        await setUpToday(priya.page);
         // Kept through every screen of setup, to Home.
         expect(await kept()).toBe(code);
         await noAxeProblems(priya.page);
@@ -749,10 +828,27 @@ for (const colorScheme of ['light', 'dark'] as const) {
           "the friend's code is on her account",
         );
         expect(await kept()).toBeNull();
-        // Her plan came with her, payday card and all.
+        // Her plan came with her, and Home starts with "It's payday" on the
+        // day her pay comes: today, or the working day before the next one.
         await priya.page.goto('/app/');
-        await expect(paydayCard(priya.page)).toBeVisible();
         await expect(priya.page.getByTestId('balance')).toContainText('£86.40');
+        const { first } = friendsPay(FRIEND_DAY);
+        await expectPayday(priya.page, first === FRIEND_DAY);
+        if (first !== FRIEND_DAY) {
+          const payday = await priya.context.newPage();
+          try {
+            await payday.addInitScript(settingScript, [
+              TEST_SETTING_KEY,
+              { today: first },
+            ] as const);
+            await payday.goto('/app/');
+            await expectPayday(payday, true);
+            await noAxeProblems(payday);
+            await noSidewaysScroll(payday);
+          } finally {
+            await payday.close();
+          }
+        }
 
         // Her Subscription and Refer a friend screens say so.
         await openSubscription(priya.page);
