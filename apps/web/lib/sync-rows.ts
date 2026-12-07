@@ -279,6 +279,7 @@ export function rowsOf(
       statement_day: orNull(debt.statementDay),
       minimum_rule: orNull(debt.minimumRule),
       card_limit: orNull(debt.limit),
+      company: orNull(debt.company),
       belongs_to: privateTo,
       closed: debt.closed === true,
     });
@@ -799,6 +800,7 @@ export function recordsFromRows(rows: readonly MirrorRow[], me?: string): FromRo
       ...some('statementDay', v.statement_day as number | null),
       ...some('minimumRule', v.minimum_rule as Debt['minimumRule'] | null),
       ...some('limit', v.card_limit as number | null | undefined),
+      ...some('company', v.company as string | null | undefined),
       ...(v.closed === true ? { closed: true } : {}),
     }),
   );

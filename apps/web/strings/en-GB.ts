@@ -4268,6 +4268,7 @@ export const strings = {
       checkedAt: 'Updated at',
       debts: 'Debts',
       debtName: 'Debt',
+      company: 'Company',
       currency: 'Currency',
       rate: 'Rate (per £1)',
       owed: 'Owed',

@@ -25,6 +25,7 @@ import {
   type Account,
   type BalanceUpdate,
   type Budget,
+  COMPANY_LONGEST,
   type Debt,
   EngineInputError,
   type Goal,
@@ -352,6 +353,10 @@ const debt = z.strictObject({
   minimumRule: minimumRule.optional(),
   // A card's limit (step 4m, D669).
   limit: positive.optional(),
+  // A pay-later debt's company (step 5b-3, D847): 1 to 40 characters, no spaces at either end.
+  company: name
+    .refine((text) => text !== '' && text === text.trim() && [...text].length <= COMPANY_LONGEST)
+    .optional(),
   // Who it belongs to is never read from a file: on import it's the importer's.
   belongsTo: z.string().max(100).optional(),
   closed: z.boolean().optional(),

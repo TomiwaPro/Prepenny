@@ -297,6 +297,7 @@ export function spreadsheetOf(input: SpreadsheetInput): string {
     [
       t.debtName,
       t.kind,
+      t.company,
       t.currency,
       t.rate,
       t.owed,
@@ -312,6 +313,7 @@ export function spreadsheetOf(input: SpreadsheetInput): string {
         row(
           one.name,
           strings.setup.debts.kinds[one.kind],
+          one.company ?? '',
           one.currency,
           one.rate ?? '',
           poundsCell(one.balance),
