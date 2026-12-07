@@ -31,6 +31,7 @@ import { formatDay } from '../lib/dates.ts';
 import { newId, timeNow } from '../lib/ids.ts';
 import type { BudgetCard } from '../lib/money-views.ts';
 import { readDate } from '../lib/new-payment.ts';
+import { isPurchase } from '../lib/purchase-form.ts';
 import { refusalMessage } from '../lib/refusals.ts';
 import { alreadySpentCommand, latestBalanceAt, optionalAmount } from '../lib/setup-forms.ts';
 import { strings } from '../strings/en-GB.ts';
@@ -168,14 +169,17 @@ function BudgetForm({
   // The cards it can be on (step 4m, D670, D673): a credit card or pay-later
   // card everyone who sees the budget sees. A budget in a shared account is
   // on a shared card only; one in an account of this person's own, on their
-  // own card or a shared one. The card it's on now stays offered while it's a card.
+  // own card or a shared one. The card it's on now stays offered while it's a
+  // card. A pay-later purchase isn't a card, so it's never offered (D851).
   const inShared = shared?.sharedAccounts.has(accountId) === true;
   const cards = (loaded?.records.debts ?? [])
     .filter(
       (one) =>
         isCard(one.kind) &&
         (one.id === stored?.cardId ||
-          (one.closed !== true && (!inShared || shared?.sharedDebts.has(one.id) === true))),
+          (!isPurchase(one, loaded?.records ?? { series: [] }) &&
+            one.closed !== true &&
+            (!inShared || shared?.sharedDebts.has(one.id) === true))),
     )
     .map((one) => ({ value: one.id, label: one.name }));
   const cardId = cards.some((one) => one.value === form.cardId) ? form.cardId : '';

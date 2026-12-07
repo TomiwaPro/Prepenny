@@ -260,8 +260,9 @@ function OneDebt({
   const names: Readonly<Record<string, string>> = t.currencyNames;
   // A purchase with its company is kept up to date by its payments, as the
   // pay-later app shows them, not a statement (D848). One made before step
-  // 5b-3 keeps Update from statement, and changes into the new form here.
-  const byPayments = debt.purchase && company !== undefined;
+  // 5b-3 keeps Update from statement, and changes into the new form here,
+  // and so does a card: one with a payment that never ends (D851).
+  const byPayments = debt.byPayments;
   return (
     <>
       <p className={styles.second}>

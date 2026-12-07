@@ -28,6 +28,7 @@ import {
 } from '@prepenny/engine';
 import { holidaysOf } from './holidays.ts';
 import { workOutPlanTo } from './plan-input.ts';
+import { isPurchase } from './purchase-form.ts';
 import { type RowView, rowMaker } from './rows.ts';
 
 /** A linked payment as it comes off the debt. */
@@ -197,6 +198,12 @@ export interface DebtView {
    * payments can be typed as a purchase's (step 5b-3, D848).
    */
   readonly purchase: boolean;
+  /**
+   * A purchase, not a card (D851): with its company and payments that end,
+   * so its payments keep it right and Change its payments takes the place
+   * of Update from statement.
+   */
+  readonly byPayments: boolean;
   /** Its payments still to come from today, which closing it can also remove, or null when there are none. */
   readonly planned: PlannedPayments | null;
 }
@@ -605,6 +612,7 @@ function viewOf(
       debt.kind === 'pay-later' &&
       debt.limit === undefined &&
       !(records.budgets ?? []).some((budget) => budget.cardId === debt.id),
+    byPayments: isPurchase(debt, records),
   };
 }
 

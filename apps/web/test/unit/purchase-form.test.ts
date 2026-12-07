@@ -5,8 +5,16 @@
 // payday card, and the company kept by sync and backups. The made-up Klarna
 // example is the owner's, with the totals each one gives.
 
-import { applyWrites, type PlanRecords, parsePounds as pounds } from '@prepenny/engine';
+import {
+  applyWrites,
+  type Budget,
+  type Debt,
+  type PlanRecords,
+  parsePounds as pounds,
+  type Series,
+} from '@prepenny/engine';
 import { describe, expect, it } from 'vitest';
+import { examplePlan } from '../../data/example-plan.ts';
 import { PAY_LATER_EXAMPLE_TODAY, payLaterExample } from '../../data/pay-later-example.ts';
 import { paydayExample } from '../../data/payday-example.ts';
 import { backupText, readBackup, recordsForBackup } from '../../lib/backup.ts';
@@ -22,6 +30,7 @@ import {
   BLANK_PURCHASE,
   buildPurchase,
   buildPurchaseChange,
+  isPurchase,
   lastPaymentOf,
   type PurchaseForm,
   paymentsAheadOf,
@@ -285,6 +294,114 @@ describe('Debts: Klarna together, "£1,241.00 left in all" (D847)', () => {
         'Pay-later plan from Klarna',
       );
     }
+  });
+});
+
+describe("A Klarna card with step 4m's limit and budgets, beside the purchases (question 70, D851)", () => {
+  // A made-up Klarna card: £120.00 owed of its £500.00 limit, paid £20.00 every month.
+  const card: Debt = {
+    id: 'klarna-card',
+    name: 'Klarna card',
+    kind: 'pay-later',
+    currency: 'GBP',
+    balance: pounds('120.00'),
+    balanceOn: '2026-12-17',
+    balanceAt: '2026-12-07T09:00:00Z',
+    startingBalance: pounds('120.00'),
+    limit: pounds('500.00'),
+    company: 'Klarna',
+  };
+  const cardPayment: Series = {
+    id: 'klarna-card-payments',
+    accountId: 'current',
+    name: 'Klarna card',
+    direction: 'out',
+    amount: pounds('20.00'),
+    start: '2026-12-28',
+    schedule: { kind: 'monthly', every: 1, on: { kind: 'day', day: 28 } },
+    end: { kind: 'never' },
+    holidayRule: 'keep',
+    type: 'debt',
+    isEstimate: false,
+    familyId: 'klarna-card-payments',
+    familyCreatedAt: '2026-12-07T09:00:00Z',
+    debtId: 'klarna-card',
+  };
+  const withCard = (): PlanRecords => ({
+    ...payLaterExample,
+    debts: [...(payLaterExample.debts ?? []), card],
+    series: [...payLaterExample.series, cardPayment],
+  });
+  const food: Budget = {
+    id: 'food',
+    accountId: 'current',
+    name: 'Food',
+    amount: pounds('50.00'),
+    every: 'month',
+    leaves: 'pay-later',
+    rollOver: false,
+    startsOn: '2026-12-28',
+    billDay: 28,
+    cardId: 'klarna-card',
+    createdAt: '2026-12-07T09:00:00Z',
+  };
+
+  it('Sits with Klarna\'s purchases: "£1,361.00 left in all", what is owed on it and not its limit', () => {
+    const view = workOutDebtsView(withCard(), PAY_LATER_EXAMPLE_TODAY);
+    const entries = debtsByCompany(view.debts);
+    expect(entries).toHaveLength(1);
+    const klarna = entries[0];
+    if (klarna?.kind !== 'company') throw new Error('No Klarna group.');
+    expect(plain(strings.debts.leftInAll(formatMoney(klarna.left)))).toBe('£1,361.00 left in all');
+    expect(klarna.debts.map((one) => one.name).sort()).toEqual([
+      'Amazon',
+      'Klarna card',
+      'Samsung',
+      'Temu',
+    ]);
+  });
+
+  it('Keeps its limit, "£120.00 of £500.00 used", and Update from statement', () => {
+    const view = workOutDebtsView(withCard(), PAY_LATER_EXAMPLE_TODAY);
+    const one = view.debts.find((debt) => debt.id === 'klarna-card');
+    if (one?.limit == null) throw new Error('No limit.');
+    expect(
+      plain(strings.debts.used(formatMoney(one.limit.used), formatMoney(one.limit.limit))),
+    ).toBe('£120.00 of £500.00 used');
+    expect(one.purchase).toBe(false);
+    expect(one.byPayments).toBe(false);
+    // The purchases are not counted as used on it.
+    expect(one.limit.used).toBe(pounds('120.00'));
+    for (const purchase of view.debts.filter((debt) => debt.id !== 'klarna-card')) {
+      expect(purchase.byPayments).toBe(true);
+    }
+  });
+
+  it('Is a card, so a budget can be on it; a purchase never is', () => {
+    const records = withCard();
+    const debts = records.debts ?? [];
+    const byId = (id: string) => debts.find((one) => one.id === id) as Debt;
+    expect(isPurchase(byId('klarna-card'), records)).toBe(false);
+    for (const id of ['temu', 'samsung', 'amazon'])
+      expect(isPurchase(byId(id), records)).toBe(true);
+    // A Klarna card with no limit typed yet is still a card: its payment never ends.
+    const { limit: _, ...cardWithNoLimit } = card;
+    const noLimit: PlanRecords = {
+      ...withCard(),
+      debts: [...(payLaterExample.debts ?? []), cardWithNoLimit],
+    };
+    expect(isPurchase(cardWithNoLimit, noLimit)).toBe(false);
+    const view = workOutDebtsView(noLimit, PAY_LATER_EXAMPLE_TODAY);
+    expect(view.debts.find((debt) => debt.id === 'klarna-card')?.byPayments).toBe(false);
+    // With a budget spent on it, it's a card too.
+    expect(isPurchase(cardWithNoLimit, { ...noLimit, budgets: [food] })).toBe(false);
+  });
+
+  it('A pay-later debt made before step 5b-3, with no company, keeps Update from statement', () => {
+    const view = workOutDebtsView(examplePlan, '2026-11-12');
+    const sofa = view.debts.find((debt) => debt.id === 'sofa-finance');
+    expect(sofa?.purchase).toBe(true);
+    expect(sofa?.byPayments).toBe(false);
   });
 });
 

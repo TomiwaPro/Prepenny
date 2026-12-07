@@ -12,13 +12,19 @@
 // Jan 2027 (£239.00). £1,241.00 in all.
 
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import type { PlanRecords } from '@prepenny/engine';
+import {
+  type Budget,
+  type Debt,
+  type PlanRecords,
+  parsePounds,
+  type Series,
+} from '@prepenny/engine';
 import { examplePlan } from '../data/example-plan.ts';
 import { PAY_LATER_EXAMPLE_TODAY, payLaterExample } from '../data/pay-later-example.ts';
 import { TEST_SETTING_KEY, type TestSetting } from '../lib/test-setting.ts';
 import { openPeriod, rowIn } from './coming-up.ts';
 import { settingScript } from './fixtures.ts';
-import { day, noSidewaysScroll, undoBar } from './journeys.ts';
+import { day, nav, noSidewaysScroll, undoBar } from './journeys.ts';
 import {
   back,
   box,
@@ -238,6 +244,91 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(page.getByText('Pay-later plan from Klarna', { exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Update from statement' })).toHaveCount(0);
       await expect(page.getByTestId('left-now')).toContainText('£507.00');
+      await noAxeProblems(page);
+      await noSidewaysScroll(page);
+    });
+
+    test("Debts: a Klarna card with step 4m's limit and a budget sits with the purchases, and stays a card (D851)", async ({
+      page,
+    }) => {
+      // A made-up Klarna card: £120.00 owed of its £500.00 limit, £20.00 a
+      // month, with the Food budget spent on it.
+      const card: Debt = {
+        id: 'klarna-card',
+        name: 'Klarna card',
+        kind: 'pay-later',
+        currency: 'GBP',
+        balance: parsePounds('120.00'),
+        balanceOn: '2026-12-17',
+        balanceAt: '2026-12-07T09:00:00Z',
+        startingBalance: parsePounds('120.00'),
+        limit: parsePounds('500.00'),
+        company: 'Klarna',
+      };
+      const cardPayment: Series = {
+        id: 'klarna-card-payments',
+        accountId: 'current',
+        name: 'Klarna card',
+        direction: 'out',
+        amount: parsePounds('20.00'),
+        start: '2026-12-28',
+        schedule: { kind: 'monthly', every: 1, on: { kind: 'day', day: 28 } },
+        end: { kind: 'never' },
+        holidayRule: 'keep',
+        type: 'debt',
+        isEstimate: false,
+        familyId: 'klarna-card-payments',
+        familyCreatedAt: '2026-12-07T09:00:00Z',
+        debtId: 'klarna-card',
+      };
+      const food: Budget = {
+        id: 'food',
+        accountId: 'current',
+        name: 'Food',
+        amount: parsePounds('50.00'),
+        every: 'month',
+        leaves: 'pay-later',
+        rollOver: false,
+        startsOn: '2026-12-18',
+        billDay: 28,
+        cardId: 'klarna-card',
+        createdAt: '2026-12-07T09:00:00Z',
+      };
+      await openDebts(page, {
+        today: PAY_LATER_EXAMPLE_TODAY,
+        plan: {
+          ...payLaterExample,
+          debts: [...(payLaterExample.debts ?? []), card],
+          series: [...payLaterExample.series, cardPayment],
+          budgets: [food],
+        },
+      });
+      // With Klarna's purchases: what's owed on it, not its limit.
+      const klarna = group(page, 'Klarna');
+      await expect(klarna).toContainText('£1,361.00 left in all');
+      await expect(klarna.getByTestId('debt')).toHaveCount(4);
+      await expect(klarna.locator('[data-debt="Klarna card"]').getByTestId('card-used')).toHaveText(
+        '£120.00 of £500.00 used',
+      );
+      await noAxeProblems(page);
+      await noSidewaysScroll(page);
+
+      // A card keeps Update from statement, and has no Change its payments.
+      await page.getByRole('link', { name: /^Klarna card/ }).click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Klarna card' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Update from statement' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Change its payments' })).toHaveCount(0);
+
+      // A budget can be on the card, never on a purchase.
+      await nav(page, 'More').click();
+      await page.getByRole('link', { name: /^Budgets/ }).click();
+      await page.getByRole('button', { name: 'Change Food' }).click();
+      const sheet = page.getByRole('dialog', { name: 'Change this budget' });
+      const which = sheet.getByRole('group', { name: 'Which card is it on?' });
+      await expect(which.getByRole('radio', { name: 'Klarna card', exact: true })).toBeChecked();
+      for (const name of ['Temu', 'Samsung', 'Amazon']) {
+        await expect(which.getByRole('radio', { name, exact: true })).toHaveCount(0);
+      }
       await noAxeProblems(page);
       await noSidewaysScroll(page);
     });

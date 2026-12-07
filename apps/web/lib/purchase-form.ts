@@ -17,6 +17,7 @@ import {
   type PayLaterEvery,
   type PayLaterPlan,
   type PaymentRef,
+  type PlanRecords,
   type PurchasePayments,
   payLaterLatest,
   payLaterPlan,
@@ -27,6 +28,29 @@ import { strings } from '../strings/en-GB.ts';
 import { amountForTyping, parseAmount } from './amount.ts';
 import { formatDay } from './dates.ts';
 import { readDate } from './new-payment.ts';
+
+/**
+ * A pay-later purchase, not a card (D848, D851): a pay-later debt with its
+ * company, no limit and no budget spent on it, whose linked payments all
+ * end. Its payments keep it right, so Change its payments takes the place
+ * of Update from statement, and a budget's "Which card is it on?" doesn't
+ * offer it. A pay-later card is anything else: one with a limit, a budget
+ * on it, or a payment that never ends.
+ */
+export function isPurchase(debt: Debt, records: Pick<PlanRecords, 'series' | 'budgets'>): boolean {
+  if (debt.kind !== 'pay-later' || debt.company === undefined || debt.limit !== undefined) {
+    return false;
+  }
+  if ((records.budgets ?? []).some((budget) => budget.cardId === debt.id)) return false;
+  const linked = records.series.filter((one) => one.debtId === debt.id);
+  return linked.length > 0 && linked.every(ends);
+}
+
+/** A series that ends: once, on chosen dates, or with an end. */
+const ends = (series: Series) =>
+  series.schedule.kind === 'once' ||
+  series.schedule.kind === 'dates' ||
+  series.end.kind !== 'never';
 
 /** The companies offered by name (D847). Any other is typed. */
 export const COMPANIES = ['Klarna', 'Clearpay', 'PayPal'] as const;
