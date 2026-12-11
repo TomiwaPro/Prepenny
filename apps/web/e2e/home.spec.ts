@@ -129,8 +129,8 @@ async function expectEveryFigure(page: Page) {
     else await expect(row.getByText(status, { exact: true })).toBeVisible();
   }
 
-  // The four actions.
-  for (const name of ['Update balance', 'Add a payment', 'I spent', 'Overtime or missed shift']) {
+  // The three actions (D855).
+  for (const name of ['Update balance', 'Add a payment', 'I spent']) {
     await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
   }
 }
@@ -173,7 +173,9 @@ test.describe('Home, with Sam’s example plan', () => {
     expect(await clippedText(page)).toEqual([]);
   });
 
-  test('keeps the actions 2 by 2, on a phone and on a laptop', async ({ page }) => {
+  test('keeps Update balance across the top and the other two side by side, on a phone and on a laptop', async ({
+    page,
+  }) => {
     for (const width of [page.viewportSize()?.width ?? 360, 480, 1024]) {
       await page.setViewportSize({ width, height: 800 });
       await openHome(page);
@@ -181,19 +183,19 @@ test.describe('Home, with Sam’s example plan', () => {
         .getByRole('region', { name: 'Quick actions' })
         .getByRole('button')
         .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().top));
-      expect(tops, `${width}px`).toHaveLength(4);
-      expect(new Set(tops).size, `${width}px`).toBe(2);
+      expect(tops, `${width}px`).toHaveLength(3);
+      const [first, second, third] = tops as [number, number, number];
+      expect(first, `${width}px`).toBeLessThan(second);
+      expect(second, `${width}px`).toBe(third);
     }
   });
 
   test('each action opens its own sheet, and closes', async ({ page }) => {
     await openHome(page);
-    // "Overtime or missed shift" opens "What happened?", starting on extra hours (D282).
     for (const [name, title] of [
       ['Update balance', 'Update balance'],
       ['Add a payment', 'Add a payment'],
       ['I spent', 'I spent'],
-      ['Overtime or missed shift', 'I did overtime'],
     ] as const) {
       await page.getByRole('button', { name, exact: true }).click();
       const sheet = page.getByRole('dialog', { name: title });

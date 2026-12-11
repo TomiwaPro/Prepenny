@@ -1,7 +1,8 @@
-// "Your plan" on More (the More sketch in ARCHITECTURE.md 4.6): Accounts, Your pay (step 5b-2),
-// Budgets, Savings goals, the Pay calculator, Your job, What if and Share with my
-// partner (step 3f) and Activity (step 3g), each a whole row
-// that opens its screen, with a line saying what's there (D213).
+// "Your plan" on More (the More sketch in ARCHITECTURE.md 4.6): Accounts,
+// Your pay (step 5b-2), Budgets, Savings goals, What if, Share with my
+// partner (step 3f) and Activity (step 3g), each a whole row that opens its
+// screen, with a line saying what's there (D213). Pay is what came in, so
+// there's no pay calculator or Your job in the app (step 5b-4, D855).
 
 import Link from 'next/link';
 import { strings } from '../strings/en-GB.ts';
@@ -15,8 +16,6 @@ const links = [
   { href: '/app/your-pay/', label: t.yourPay, line: t.yourPayLine },
   { href: '/app/budgets/', label: t.budgets, line: t.budgetsLine },
   { href: '/app/goals/', label: t.goals, line: t.goalsLine },
-  { href: '/app/pay/', label: t.payCalculator, line: t.payCalculatorLine },
-  { href: '/app/job/', label: t.job, line: t.jobLine },
   { href: '/app/what-if/', label: t.whatIf, line: t.whatIfLine },
   { href: '/app/share/', label: strings.share.moreLink, line: strings.share.moreLine },
   {

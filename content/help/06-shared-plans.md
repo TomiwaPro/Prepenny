@@ -13,7 +13,7 @@ You both need an account, and the person who made the plan invites. Go to **More
 
 ## What your partner sees
 
-Your partner sees each account you share: its balance and every payment in it. Choose them with **Choose shared accounts**. Your savings goals and debts stay private unless you share them, and your job details always do. Whoever shared an account can make it private again later.
+Your partner sees each account you share: its balance and every payment in it. Choose them with **Choose shared accounts**. Your savings goals and debts stay private unless you share them. Whoever shared an account can make it private again later.
 
 A change either of you makes shows on the other's phone within seconds while PrePenny is open there with a signal, or the next time it opens. Each payment's sheet says who changed it last, and **Activity** lists every change you can see, by either of you. Changes to what only one of you sees show only to them.
 

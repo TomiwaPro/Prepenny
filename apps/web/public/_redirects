@@ -2,3 +2,10 @@
 # goes to the new address.
 /app/plan /app/coming-up/ 301
 /app/plan/ /app/coming-up/ 301
+
+# The in-app pay calculator and Your job went in step 5b-4 (D855): pay is
+# what came in. An old link or bookmark goes to Your pay, under More.
+/app/pay /app/your-pay/ 301
+/app/pay/ /app/your-pay/ 301
+/app/job /app/your-pay/ 301
+/app/job/ /app/your-pay/ 301

@@ -157,8 +157,6 @@ describe('The help articles', () => {
     has('how-the-balance-works', '"£40.00 short on Sun 1 Nov."');
     expect(strings.pay.notAdvice).toBe('An estimate, not tax advice.');
     has('pay-calculator', "It's an estimate, not tax advice.");
-    expect(strings.setup.pay.taxCodeHint).toContain('Most people have 1257L.');
-    has('pay-calculator', 'Most people have 1257L.');
   });
 
   it("name the app's own buttons and screens", () => {

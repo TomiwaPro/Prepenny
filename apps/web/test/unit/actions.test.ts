@@ -16,7 +16,6 @@ import {
   monthlyChoices,
   type PaymentForm,
 } from '../../lib/new-payment.ts';
-import { previewPayChange } from '../../lib/pay-preview.ts';
 import { workOutPlanTo } from '../../lib/plan-input.ts';
 import { monthsUpTo, workOutPlanView } from '../../lib/plan-view.ts';
 import { strings } from '../../strings/en-GB.ts';
@@ -317,88 +316,6 @@ describe('Add a payment (D199)', () => {
     expect(names).toEqual(['Pay', 'To savings', 'Spending money', 'Car MOT']);
     expect(period?.rows.find((row) => row.name === 'Car MOT')?.leftAfter).toBe(36590);
     expect(period?.rows.find((row) => row.name === 'Spending money')?.leftAfter).toBe(42075);
-  });
-});
-
-describe('I did overtime and I missed a shift (D200)', () => {
-  it('says 11.5 hours on Mon 26 Oct go on Fri 6 Nov, +£155.12, making it £773.58, with extras', () => {
-    expect(
-      previewPayChange(examplePlan, SUNDAY, {
-        kind: 'overtime',
-        id: 'preview',
-        seriesId: 'pay',
-        workedOn: '2026-10-26',
-        hours: '11.5',
-      }),
-    ).toEqual({
-      ok: true,
-      payday: '2026-11-06',
-      change: 15512,
-      payAfter: 77358,
-      rate: '19.07',
-      hasExtras: true,
-    });
-  });
-
-  it('says 11.5 hours missed on Tue 3 Nov come off Fri 13 Nov, −£100.43, at £12.71 an hour', () => {
-    expect(
-      previewPayChange(examplePlan, SUNDAY, {
-        kind: 'missed-shift',
-        id: 'preview',
-        seriesId: 'pay',
-        workedOn: '2026-11-03',
-        hours: '11.5',
-      }),
-    ).toEqual({
-      ok: true,
-      payday: '2026-11-13',
-      change: -10043,
-      payAfter: 36863,
-      rate: '12.71',
-      hasExtras: true,
-    });
-  });
-
-  it('gives the engine’s refusal once that payday has its real amount (D44)', () => {
-    const real = runEdit(examplePlan, SUNDAY, {
-      kind: 'just-this-one',
-      seriesId: 'pay',
-      originalDate: '2026-11-06',
-      edits: { amount: 64000, isEstimate: false },
-    }).records;
-    expect(
-      previewPayChange(real, SUNDAY, {
-        kind: 'overtime',
-        id: 'preview',
-        seriesId: 'pay',
-        workedOn: '2026-10-26',
-        hours: '11.5',
-      }),
-    ).toEqual({ ok: false, code: 'payday-not-estimate' });
-  });
-
-  it('remembers the rate and the hours from the last overtime', () => {
-    expect(workOutActionsView(examplePlan, SUNDAY).pay).toEqual([
-      {
-        seriesId: 'pay',
-        familyId: 'pay',
-        name: 'Pay',
-        overtimeRate: '19.07',
-        lastHours: { overtime: null, missed: null },
-      },
-    ]);
-    const { records } = runEdit(examplePlan, SUNDAY, {
-      kind: 'overtime',
-      id: 'ot',
-      seriesId: 'pay',
-      workedOn: '2026-10-26',
-      hours: '9.25',
-      rate: '20.00',
-    });
-    expect(workOutActionsView(records, SUNDAY).pay[0]).toMatchObject({
-      overtimeRate: '20.00',
-      lastHours: { overtime: '9.25', missed: null },
-    });
   });
 });
 

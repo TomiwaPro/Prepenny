@@ -1,10 +1,9 @@
-// What the four actions on Home need from the plan (brief 4.2, 4.3, 4.5,
-// 4.9): for Update balance, each account's balance, what the plan expected
-// by the end of today (D46), the lowest point ahead and the payments from
-// today or earlier waiting for a tick; for I spent, each budget's spent and
-// left this week or month; for Add a payment, the debts and savings goals a
-// payment can be linked to (D160); for I did overtime and I missed a shift,
-// the pay with a pay profile. Worked out in the background worker, from the
+// What the actions on Home need from the plan (brief 4.2, 4.5, 4.9): for
+// Update balance, each account's balance, what the plan expected by the end
+// of today (D46), the lowest point ahead and the payments from today or
+// earlier waiting for a tick; for I spent, each budget's spent and left this
+// week or month; for Add a payment, the debts and savings goals a payment
+// can be linked to (D160). Worked out in the background worker, from the
 // engine's own figures.
 
 import type { BudgetEvery, BudgetLeaves, Pence, PlanRecords } from '@prepenny/engine';
@@ -44,17 +43,6 @@ export interface BudgetView {
   };
 }
 
-export interface PayView {
-  /** A series of the pay, for the overtime and missed shift commands. */
-  readonly seriesId: string;
-  readonly familyId: string;
-  readonly name: string;
-  /** The rate last used for overtime on this pay, or the pay profile's (brief 4.3: the rate is remembered). */
-  readonly overtimeRate: string | null;
-  /** The hours of the last overtime or missed shift saved on this pay, to start the box with. */
-  readonly lastHours: { readonly overtime: string | null; readonly missed: string | null };
-}
-
 export interface ActionsView {
   readonly today: string;
   /** Home's account: the one chosen first in Update balance (D168). */
@@ -70,40 +58,12 @@ export interface ActionsView {
     readonly name: string;
     readonly accountId: string;
   }[];
-  /** Pay with a pay profile, the main pay first. */
-  readonly pay: readonly PayView[];
 }
 
 /** The rows that can be ticked: payments, pay-later bills and money set aside. Budget rows and spends never are (D109). */
 const tickable = (row: RowView) => row.editing !== 'none';
 
-function payOf(records: PlanRecords): PayView[] {
-  const profiles = new Map((records.payProfiles ?? []).map((one) => [one.id, one]));
-  const mainPay = records.settings?.mainPayFamilyId ?? null;
-  const families = new Map<string, PayView>();
-  for (const series of records.series) {
-    if (series.direction !== 'in' || series.payProfileId === undefined) continue;
-    if (families.has(series.familyId)) continue;
-    const profile = profiles.get(series.payProfileId);
-    const saved = (records.payAdjustments ?? []).filter((one) => one.familyId === series.familyId);
-    const lastOvertime = saved.filter((one) => one.kind === 'overtime').at(-1);
-    const lastMissed = saved.filter((one) => one.kind === 'missed-shift').at(-1);
-    families.set(series.familyId, {
-      seriesId: series.id,
-      familyId: series.familyId,
-      name: series.name,
-      overtimeRate: lastOvertime?.rate ?? profile?.overtimeRate ?? null,
-      lastHours: { overtime: lastOvertime?.hours ?? null, missed: lastMissed?.hours ?? null },
-    });
-  }
-  const pay = [...families.values()];
-  return [
-    ...pay.filter((one) => one.familyId === mainPay),
-    ...pay.filter((one) => one.familyId !== mainPay),
-  ];
-}
-
-/** Everything the four actions need, from the stored records and today. */
+/** Everything the actions need, from the stored records and today. */
 export function workOutActionsView(records: PlanRecords, today: string): ActionsView {
   const plan = workOutHomePlan(records, today);
   const makeRow = rowMaker(plan, records);
@@ -157,6 +117,5 @@ export function workOutActionsView(records: PlanRecords, today: string): Actions
     goals: (records.goals ?? [])
       .filter((goal) => goal.closed !== true)
       .map((goal) => ({ id: goal.id, name: goal.name, accountId: goal.accountId })),
-    pay: payOf(records),
   };
 }

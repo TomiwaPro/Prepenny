@@ -616,7 +616,7 @@ test.describe('Boxes and lists', () => {
   test('"%" sits inside its box, after the number, as "£" sits inside before it', async ({
     page,
   }) => {
-    await openScreen(page, '/app/pay/', strings.pay.heading);
+    await openScreen(page, '/pay-calculator/', strings.pay.publicHeading);
     await page.getByRole('checkbox', { name: strings.pay.pension }).check();
     const pension = page.getByLabel(strings.pay.pensionPercent);
     const field = pension.locator('xpath=ancestor::div[1]/..');
@@ -636,7 +636,7 @@ test.describe('Boxes and lists', () => {
   test("a list to choose from has PrePenny's own arrow, and the browser's with high contrast colours", async ({
     page,
   }) => {
-    await openScreen(page, '/app/pay/', strings.pay.heading);
+    await openScreen(page, '/pay-calculator/', strings.pay.publicHeading);
     const kind = page.getByLabel(strings.pay.kind).first();
     const looks = () =>
       kind.evaluate((element) => ({

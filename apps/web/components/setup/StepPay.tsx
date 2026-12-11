@@ -7,16 +7,16 @@
 // account from screen 1, a working day early when payday is on a weekend
 // or bank holiday. When that early day has already gone, the plan starts
 // with the next payday, and the line under Next payday says so (D840).
-// Everything else (a pattern, overtime, the tax code, money set aside, more
-// incomes) is under More, Your pay, whenever it's wanted.
+// Everything else (a pattern, money set aside, more incomes) is under More,
+// Your pay, whenever it's wanted. Pay is what came in, typed on payday, so
+// there's nothing to ask about overtime (step 5b-4, D855).
 
 import type { Series } from '@prepenny/engine';
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { formatDay } from '../../lib/dates.ts';
 import { newId, timeInOrder } from '../../lib/ids.ts';
-import { formatMoney, rateWords } from '../../lib/money.ts';
+import { formatMoney } from '../../lib/money.ts';
 import { type MonthlyOn, monthlyChoices } from '../../lib/new-payment.ts';
-import { incomeFromDraft, takePayDraft } from '../../lib/pay-draft.ts';
 import { seriesWords } from '../../lib/schedule-words.ts';
 import {
   blankIncome,
@@ -62,29 +62,9 @@ export function StepPay() {
   const step = useStep(2);
   const id = useId();
   const savedIncomes = step.items('income');
-  const savedDetails = step.items('pay-details');
   const accountId = step.accounts[0]?.id ?? '';
   const [form, setFormState] = useState<IncomeForm>(() => blankPay(accountId));
   const [errors, setErrors] = useState<IncomeErrors>({});
-  // "Start a free plan with this pay" on the public calculator (step 2g): its
-  // pay fills in the form, once.
-  const [fromCalculator, setFromCalculator] = useState(false);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: read once, when the step first opens
-  useEffect(() => {
-    // Read once, and forgotten even when there's already an income to keep it out of.
-    const draft = takePayDraft();
-    if (savedIncomes.length > 0 || draft === null) return;
-    const filled = incomeFromDraft(draft, step.today);
-    setFormState((now) => ({
-      ...now,
-      ...filled,
-      // Pay on chosen dates isn't asked here: it's planned weekly until changed.
-      often: SETUP_PAY_OFTEN.includes(filled.often ?? now.often)
-        ? (filled.often ?? now.often)
-        : now.often,
-    }));
-    setFromCalculator(true);
-  }, []);
   const setForm = (change: Partial<IncomeForm>) => setFormState((now) => ({ ...now, ...change }));
   const fieldId = (field: string) => `${id}-${field}`;
 
@@ -171,11 +151,6 @@ export function StepPay() {
       busy={step.busy}
       problem={step.problem}
     >
-      {fromCalculator ? (
-        <p className={formStyles.note} data-testid="from-calculator">
-          {t.fromCalculator}
-        </p>
-      ) : null}
       <AddedList
         items={[
           ...savedSeries.map((series) => ({
@@ -193,20 +168,6 @@ export function StepPay() {
             },
             problem: step.removeProblem(series.id),
           })),
-          // Saved by setup before step 5b-2, and still removable here.
-          ...savedDetails.flatMap((item) => {
-            const profile = step.records.payProfiles?.find((one) => one.id === item.id);
-            if (profile === undefined) return [];
-            return [
-              {
-                id: item.id,
-                name: t.details,
-                line: t.detailsCard(profile.name ?? '', rateWords(profile.overtimeRate ?? '')),
-                onRemove: () => step.removeItem(item.id),
-                problem: step.removeProblem(item.id),
-              },
-            ];
-          }),
         ]}
       />
 

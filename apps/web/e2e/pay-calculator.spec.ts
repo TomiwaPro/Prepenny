@@ -1,13 +1,14 @@
-// The take-home pay calculator (brief 4.15, step 2g), in the app under More
-// and as the public page, at 320px and 360px wide, in light and dark,
-// checked by axe: the owner's step 2g tests 3 to 6. "Today" is Sun 25 Oct
-// 2026 on Sam's example. Brief 8.6's payslips were paid on Fridays (D6).
+// The take-home pay calculator (brief 4.15, step 2g), the public page, at
+// 320px and 360px wide, in light and dark, checked by axe: the owner's step
+// 2g tests 3, 5 and 6. Since step 5b-4 it's only a public page, and it no
+// longer fills in anything in the app (D855), so test 4, adding the result
+// to the plan, went. Brief 8.6's payslips were paid on Fridays (D6).
 
 import { test as fresh, type Locator, type Page } from '@playwright/test';
 import { axeOnceStill } from './axe.ts';
-import { AXE_TAGS, layoutProblems, MINUS } from './coming-up.ts';
+import { AXE_TAGS, layoutProblems } from './coming-up.ts';
 import { expect, test } from './fixtures.ts';
-import { box, expectStep, next, radio } from './setup.ts';
+import { box, radio } from './setup.ts';
 
 async function noAxeProblems(page: Page) {
   expect((await (await axeOnceStill(page)).withTags(AXE_TAGS).analyze()).violations).toEqual([]);
@@ -20,14 +21,11 @@ async function noSidewaysScroll(page: Page) {
   expect(wide).toBeLessThanOrEqual(0);
 }
 
-const undoBar = (page: Page) => page.getByTestId('undo-bar');
-const nav = (page: Page, name: string) =>
-  page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true });
-
 async function openCalculator(page: Page) {
-  await page.goto('/app/more/');
-  await page.getByRole('link', { name: /^Pay calculator/ }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Pay calculator' })).toBeVisible();
+  await page.goto('/pay-calculator/');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Take-home pay calculator' }),
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Work out take-home pay' })).toBeVisible();
 }
 
@@ -105,15 +103,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }) => {
       await openCalculator(page);
       await expect(page.getByText('An estimate, not tax advice.').first()).toBeVisible();
-      // It starts from Sam's own pay: his next payday, and its saved week.
-      await expect(page.getByLabel('Payday')).toHaveValue('2026-10-30');
+      await noAxeProblems(page);
+
+      await fillIn(page, { ...week26, payday: '2026-10-30' });
       await expect(
         page.getByText("That's tax week 30 of the 2026 to 2027 tax year."),
       ).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Use Rota week 1, 3 shifts' })).toBeVisible();
-      await noAxeProblems(page);
-
-      await fillIn(page, week26);
       const result = await workOut(page);
       await expect(result.getByTestId('take-home')).toHaveText('£452.17');
       await expect(result.getByTestId('breakdown')).toHaveText(
@@ -125,10 +120,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(result.getByTestId('pay-estimate')).toHaveText(
         'Your last payslip is from tax week 25, so weeks 26 to 29 are counted as the same pay as this one. That makes it an estimate.',
       );
-      await expect(
-        result.getByRole('button', { name: 'Add to plan as the Fri 30 Oct estimate' }),
-      ).toBeVisible();
-      await expect(result.getByRole('button', { name: 'Save as a usual week' })).toBeVisible();
+      // Nothing offers to go into the app (D855).
+      await expect(result.getByRole('button')).toHaveCount(0);
       await noAxeProblems(page);
       await noSidewaysScroll(page);
 
@@ -142,46 +135,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(exact.getByTestId('take-home')).toHaveText('£452.17');
       await expect(exact.getByTestId('pay-estimate')).toHaveCount(0);
       await expect(exact).toContainText('An estimate, not tax advice.');
-      await expect(exact.getByTestId('add-to-plan-note')).toHaveText(
-        'To add it to your plan, choose one of your paydays as the payday above, such as Fri 30 Oct.',
-      );
-    });
-
-    test('test 4: added as the Fri 30 Oct estimate, the lowest point is −£146.36 on Sun 1 Nov, and Undo puts it back', async ({
-      page,
-    }) => {
-      await openCalculator(page);
-      await fillIn(page, week26);
-      const result = await workOut(page);
-      await expect(result).toContainText(
-        'Puts £452.17 in your plan as your pay on Fri 30 Oct, marked as an estimate.',
-      );
-      const add = result.getByRole('button', { name: 'Add to plan as the Fri 30 Oct estimate' });
-      await add.click();
-      await expect(undoBar(page)).toContainText('Pay on Fri 30 Oct is now £452.17, an estimate.');
-      await expect(undoBar(page).getByRole('button', { name: 'Undo' })).toBeFocused();
-      await undoBar(page).getByRole('button', { name: 'Undo' }).click();
-      await expect(undoBar(page)).toHaveText('Change undone.');
-      await nav(page, 'Home').click();
-      await expect(page.getByTestId('lowest-point')).toContainText('£4.53');
-
-      await openCalculator(page);
-      await fillIn(page, week26);
-      await (await workOut(page))
-        .getByRole('button', { name: 'Add to plan as the Fri 30 Oct estimate' })
-        .click();
-      await expect(undoBar(page)).toContainText('Pay on Fri 30 Oct is now £452.17, an estimate.');
-      await nav(page, 'Home').click();
-      const lowest = page.getByTestId('lowest-point');
-      await expect(lowest.getByText(`${MINUS}£146.36`, { exact: true })).toBeVisible();
-      await expect(lowest.getByText('Sun 1 Nov, after Rent', { exact: true })).toBeVisible();
-      await expect(lowest.getByText('Short', { exact: true })).toBeVisible();
-      await nav(page, 'Coming up').click();
-      const friday = page.locator('[data-testid="period"][data-start="2026-10-30"]');
-      await friday.locator(':scope > :is(h3, h4) > button').click();
-      await expect(friday.getByRole('button', { name: /^Pay Fri 30 Oct, estimate/ })).toContainText(
-        '+£452.17',
-      );
     });
 
     test('test 5: Check my payslip on week 27 with tax as £105.40 lists only tax, 20p more', async ({
@@ -233,43 +186,14 @@ test("a new payday keeps the payslip's week when its figures are in (found by th
   page,
 }) => {
   await openCalculator(page);
-  // Sam's week 29 payslip is filled in from his plan.
-  await expect(page.getByLabel('The tax week on it')).toHaveValue('29');
+  await fillIn(page, { ...week26, payday: '2026-10-30' });
+  await expect(page.getByLabel('The tax week on it')).toHaveValue('25');
   await page.getByLabel('Payday').fill('2026-11-06');
-  await expect(page.getByLabel('The tax week on it')).toHaveValue('29');
+  await expect(page.getByLabel('The tax week on it')).toHaveValue('25');
   const result = await workOut(page);
-  await expect(result.getByTestId('take-home')).toHaveText('£452.17');
-  await expect(result.getByTestId('pay-estimate')).toHaveText(
-    'Your last payslip is from tax week 29, so week 30 is counted as the same pay as this one. That makes it an estimate.',
+  await expect(result.getByTestId('pay-estimate')).toContainText(
+    'Your last payslip is from tax week 25,',
   );
-});
-
-test('Save as a usual week for every payday keeps the lines, to start from again', async ({
-  page,
-}) => {
-  await openCalculator(page);
-  await fillIn(page, { ...week26, hours: '30' });
-  const result = await workOut(page);
-  await result.getByRole('button', { name: 'Save as a usual week' }).click();
-  const sheet = page.getByRole('dialog', { name: 'Save as a usual week' });
-  await sheet.getByLabel('Name this week').fill('Short week');
-  await expect(
-    sheet.getByRole('group', { name: 'Which paydays is it for?' }).getByRole('radio', {
-      name: 'Every payday',
-    }),
-  ).toBeChecked();
-  await sheet.getByRole('button', { name: 'Save usual week' }).click();
-  await expect(sheet).toBeHidden();
-  await expect(undoBar(page)).toContainText('Short week saved as the usual week for every payday.');
-  await expect(page.getByRole('button', { name: 'Use Short week' })).toBeVisible();
-  await page.getByRole('button', { name: 'Use Rota week 2, 4 shifts' }).click();
-  await expect(
-    page.getByTestId('pay-line').first().getByLabel('Hours', { exact: true }),
-  ).toHaveValue('46');
-  await page.getByRole('button', { name: 'Use Short week' }).click();
-  await expect(
-    page.getByTestId('pay-line').first().getByLabel('Hours', { exact: true }),
-  ).toHaveValue('30');
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -322,21 +246,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await noAxeProblems(page);
       await noSidewaysScroll(page);
 
-      // "Start a free plan with this pay" opens setup with the pay filled in.
-      await expect(result).toContainText(
-        "Opens PrePenny's setup with £452.17 filled in as your pay, an estimate.",
-      );
-      await result.getByRole('button', { name: 'Start a free plan with this pay' }).click();
-      await expect(page).toHaveURL(/\/setup\/$/);
-      await page.getByRole('button', { name: 'Make my plan' }).click();
-      await expectStep(page, 1, 'Your balance');
-      await box(page, 'Type what your bank shows today').fill('267.54');
-      await next(page);
-      // Setup's pay is always a usual amount, an estimate (D784, D800).
-      await expectStep(page, 2, 'Your pay');
-      await expect(page.getByTestId('from-calculator')).toBeVisible();
-      await expect(box(page, 'About how much comes in, after tax')).toHaveValue('452.17');
-      await expect(radio(page, 'Every week')).toBeChecked();
+      // It no longer offers to start a plan with this pay (D855).
+      await expect(result.getByRole('button')).toHaveCount(0);
+      await expect(result).not.toContainText('filled in');
     },
   );
 }
@@ -348,13 +260,6 @@ test('stays readable with text at 200%, and every tap target is big enough', asy
   await page.getByRole('button', { name: 'Check my payslip' }).click();
   await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
   await expect(page.getByTestId('take-home')).toBeVisible();
-  expect(await layoutProblems(page)).toEqual([]);
-});
-
-fresh('the public page stays readable with text at 200%', async ({ page }) => {
-  await page.goto('/pay-calculator/');
-  await expect(page.getByRole('button', { name: 'Work out take-home pay' })).toBeVisible();
-  await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
   expect(await layoutProblems(page)).toEqual([]);
 });
 

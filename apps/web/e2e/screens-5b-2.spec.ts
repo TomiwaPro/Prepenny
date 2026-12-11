@@ -121,7 +121,7 @@ test('setup, as Morgan', async ({ page }) => {
   await fillCard();
   await debt
     .getByRole('group', { name: 'What kind?' })
-    .getByRole('radio', { name: 'Credit card', exact: true })
+    .getByRole('radio', { name: 'Card with a limit', exact: true })
     .check();
   await shoot(page, '04-debts-filled');
   await next(page);
@@ -148,7 +148,6 @@ test('setup, as Morgan', async ({ page }) => {
   await shoot(page, '21-your-pay');
   for (const [name, title] of [
     ['22-your-pay-pattern', 'My pay changes in a pattern'],
-    ['23-your-pay-overtime', 'Overtime and missed shifts'],
     ['24-your-pay-add-income', 'Add another income'],
   ] as const) {
     await page.getByRole('button', { name: new RegExp(`^${title}`) }).click();

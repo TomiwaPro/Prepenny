@@ -8,10 +8,7 @@ import { replacedFacts, settleChange } from '../lib/clash.ts';
 import { compareWaysToPay, workOutDebtsView } from '../lib/debts-view.ts';
 import { runEdit, runEdits } from '../lib/edit.ts';
 import { workOutHome } from '../lib/home.ts';
-import { previewJobChange, workOutJobView } from '../lib/job-view.ts';
 import { workOutAccountsView, workOutBudgetsView, workOutGoalsView } from '../lib/money-views.ts';
-import { previewPayChange } from '../lib/pay-preview.ts';
-import { workOutPayView } from '../lib/pay-view.ts';
 import { preparePicture } from '../lib/picture.ts';
 import { workOutPlanView } from '../lib/plan-view.ts';
 import { workOutSetupView } from '../lib/setup-view.ts';
@@ -48,8 +45,6 @@ function answer(ask: Exclude<Ask, { kind: 'picture' }>): Answers[Ask['kind']] {
       return workOutActionsView(ask.records, ask.today);
     case 'bank-shows':
       return workOutBankShows(ask.records, ask.today, ask.updateId, ask.leaveOut);
-    case 'pay-preview':
-      return previewPayChange(ask.records, ask.today, ask.command);
     case 'edits':
       return runEdits(ask.records, ask.today, ask.commands, ask.madeOn);
     case 'setup':
@@ -64,12 +59,6 @@ function answer(ask: Exclude<Ask, { kind: 'picture' }>): Answers[Ask['kind']] {
       return workOutAccountsView(ask.records, ask.today);
     case 'compare':
       return compareWaysToPay(ask.records, ask.today, ask.compare);
-    case 'pay':
-      return workOutPayView(ask.records, ask.today);
-    case 'job':
-      return workOutJobView(ask.records, ask.today);
-    case 'job-preview':
-      return previewJobChange(ask.records, ask.today, ask.profileId, ask.commands);
     case 'sync-writes':
       return syncWrites(ask);
     case 'sync-records':

@@ -100,9 +100,6 @@ export const strings = {
     pay: {
       /** Three questions since step 5b-2: how often, next payday, about how much. */
       title: 'Your pay',
-      /** From the public calculator's "Start a free plan with this pay" (step 2g). */
-      fromCalculator:
-        'Your take-home pay from the calculator is filled in below, as an estimate. Check it, and change anything that is different.',
       intro: 'When it comes in and about how much, so PrePenny can plan payday to payday.',
       /** "Every Friday, about £520" (step 5b-2). */
       about: 'About how much comes in, after tax',
@@ -110,7 +107,7 @@ export const strings = {
         'If it changes, type a usual amount. On payday you can put in what really came in.',
       aboutError: 'Type about how much comes in, for example 520.',
       moreLater:
-        'A pay pattern, overtime, your tax code and other money coming in are in More, Your pay, whenever you want them.',
+        'A pay pattern, putting part aside and other money coming in are in More, Your pay, whenever you want them.',
       name: 'Name',
       firstName: 'Pay',
       nameError: 'Type a name, for example Pay.',
@@ -158,40 +155,8 @@ export const strings = {
       removeForm: 'Remove this income',
       mainPay: 'Which is your main pay?',
       mainPayHint: 'Your plan runs from one main payday to the next.',
-      mainPayError: 'Choose your main pay.',
       card: (amount: string, often: string) => `${amount}, ${often}`,
       mainPayLabel: 'Main pay',
-      extraHours: 'Do you ever work extra hours or miss shifts?',
-      yes: 'Yes',
-      no: 'No',
-      whichPay: 'Which pay are they paid in',
-      overtimeRate: 'Overtime rate an hour',
-      overtimeRateHint: 'From your payslip, for example 19.07.',
-      rateError: 'Type the rate, for example 19.07.',
-      taxCode: 'Tax code',
-      taxCodeHint: 'It is on your payslip. Most people have 1257L.',
-      taxCodeError: 'Type the tax code as it is on your payslip, for example 1257L.',
-      coveredTo: (date: string) => `${date} pays for work up to`,
-      coveredToHint: 'The last day of work this pay covers, from your payslip or rota.',
-      coveredToError: 'Choose the last day of work this payday pays for.',
-      coveredToTooFar: 'Choose a day on or before the payday, within the last 8 weeks.',
-      usual: 'Your usual week',
-      usualHint: 'PrePenny uses it to work out what extra hours or a missed shift do to your pay.',
-      usualNow: 'Save my usual week now',
-      usualLater: 'Do this later',
-      rate: 'Usual rate an hour',
-      hours: 'Hours',
-      hoursFor: (payday: string) => `Hours for ${payday}`,
-      extrasFor: (payday: string) => `Extras for ${payday}, such as shift premium, if any`,
-      extras: 'Extras, such as shift premium, if any',
-      hoursError: 'Type the hours for each week, for example 34.5.',
-      extrasError: 'Type the extras as an amount, for example 114.69, or leave it empty.',
-      weekName: (step: number, of: number) =>
-        of === 1 ? 'Usual week' : `Payday ${step} of the pattern`,
-      basicLine: 'Basic',
-      extrasLine: 'Extras',
-      details: 'Extra hours and missed shifts',
-      detailsCard: (pay: string, rate: string) => `${pay}, overtime at ${rate} an hour`,
     },
     /** Screen 3: rent or mortgage at the top, then the bills, on one screen (D356). */
     homeBills: {
@@ -712,8 +677,6 @@ export const strings = {
     updateBalance: 'Update balance',
     addPayment: 'Add a payment',
     spent: 'I spent',
-    /** Opens "What happened?", with extra hours or a missed shift (D282, D441). */
-    overtime: 'Overtime or missed shift',
   },
 
   sheet: {
@@ -946,37 +909,6 @@ export const strings = {
     save: 'Add payment',
   },
 
-  /** I did overtime and I missed a shift (brief 4.3, D5, D124, D129 to D131, D140, D200). */
-  overtime: {
-    titleOvertime: 'I did overtime',
-    titleMissed: 'I missed a shift',
-    intro: 'Extra hours or a missed shift, and what it does to your pay.',
-    /** A choice with two clear answers, not a switch (D213). */
-    what: 'What happened?',
-    overtime: 'I worked extra hours',
-    missed: 'I missed a shift',
-    noPay:
-      'PrePenny needs your job details to work this out. Save your usual week with Save as a usual week in the Pay calculator, under More.',
-    whichPay: 'Which pay',
-    dayOvertime: 'Day of the overtime',
-    dayMissed: 'Day of the shift',
-    hours: 'Hours',
-    hoursError: 'Type the hours, for example 11.5.',
-    atRate: (rate: string) => `At ${rate} an hour.`,
-    changeRate: 'Change the rate',
-    rate: 'Rate an hour',
-    rateError: 'Type the rate, for example 19.07.',
-    extrasOvertime: 'Extras it adds, such as shift premium, if any',
-    extrasMissed: 'Extras it loses, such as shift premium, if any',
-    extrasHint: 'Leave it empty if the extras stay the same.',
-    adds: (amount: string, date: string, total: string) =>
-      `This adds ${amount} to your pay on ${date}, making it ${total}.`,
-    takesOff: (amount: string, date: string, total: string) =>
-      `This takes ${amount} off your pay on ${date}, making it ${total}.`,
-    addsNoDay: (amount: string) => `This adds ${amount} to your pay.`,
-    takesOffNoDay: (amount: string) => `This takes ${amount} off your pay.`,
-  },
-
   undo: {
     undo: 'Undo',
     undone: 'Change undone.',
@@ -1004,14 +936,6 @@ export const strings = {
     added: (name: string) => `${name} added.`,
     /** Step 4n (D685). */
     tookOff: (amount: string) => `${amount} taken off your spending money.`,
-    overtimeAdded: 'Overtime added.',
-    missedAdded: 'Missed shift added.',
-    payUp: (what: string, date: string, amount: string) =>
-      `${what} Your pay on ${date} goes up by ${amount}.`,
-    payDown: (what: string, date: string, amount: string) =>
-      `${what} Your pay on ${date} goes down by ${amount}.`,
-    payUpNoDay: (what: string, amount: string) => `${what} Your pay goes up by ${amount}.`,
-    payDownNoDay: (what: string, amount: string) => `${what} Your pay goes down by ${amount}.`,
     /**
      * Shorter words for very large text, so the bar and the navigation never
      * cover half the screen (D284). Each says what changed, without the rest.
@@ -1023,9 +947,6 @@ export const strings = {
       closed: (name: string) => `${name} closed.`,
       balanceUpdated: 'Balance updated.',
       tookOff: 'Spending money lowered.',
-      jobChanged: 'Job details changed.',
-      usualWeekSaved: 'Usual week saved.',
-      payChanged: (date: string) => `Pay on ${date} changed.`,
       kept: 'Kept in your plan.',
       notKept: 'Not saved on this phone.',
       cantUndo: "This can't be undone now.",
@@ -1068,15 +989,14 @@ export const strings = {
     'payday-not-estimate': 'That payday already has its real pay typed in, so it stays as it is.',
     'no-payday': "There's no payday in the plan that pays for work on that day.",
     'no-pay-week':
-      "PrePenny doesn't know your usual week for that payday yet. Save one with Save as a usual week in the Pay calculator, under More.",
+      "PrePenny can't work out that payday's pay. Type what came in on payday instead.",
     'no-pay-profile':
-      'PrePenny needs your job details to work this out. Save your usual week with Save as a usual week in the Pay calculator, under More.',
+      "PrePenny can't work out that payday's pay. Type what came in on payday instead.",
     'no-covered-to':
-      'PrePenny needs to know which days of work each payday pays for. Add it in Your job, under More.',
+      "PrePenny can't work out which payday that work is paid on. Type what came in on payday instead.",
     'shifts-saved':
-      'Overtime or a missed shift you added for a payday still to come would move to another payday. Remove it, save this change, then add it again.',
-    'covered-to-not-for-frequency':
-      "That last day doesn't fit how often this job is paid. Choose it again.",
+      'Overtime or a missed shift added before for a payday still to come would move to another payday, so this change can no longer be made.',
+    'covered-to-not-for-frequency': "That last day doesn't fit how often this job is paid.",
     'bad-tax-code': 'Type the tax code as it is on your payslip, for example 1257L.',
     'bad-year-so-far':
       "The figures from your last payslip don't fit your next payday. Check the tax week you typed from that payslip.",
@@ -1374,21 +1294,14 @@ export const strings = {
     closedNote: 'This debt is closed, so it is not counted in Owed now.',
   },
 
-  /** The take-home pay calculator (brief 4.15, D120 to D128, step 2g), in the app and as a public page. */
+  /** The take-home pay calculator (brief 4.15, D120 to D128, step 2g): a public page only since step 5b-4 (D855). */
   pay: {
     heading: 'Pay calculator',
     publicHeading: 'Take-home pay calculator',
-    purpose: 'The pay that lands in your bank, worked out from your hours.',
     publicPurpose:
       'Work out the pay that lands in your bank from your hours, after tax, National Insurance and anything else that comes off. It all happens on this phone: nothing you type is sent anywhere.',
     notAdvice: 'An estimate, not tax advice.',
-    back: 'Back to More',
-    loading: 'Working out your pay details.',
     homeLink: 'PrePenny',
-    startFrom: 'Start from a usual week',
-    startFromIntro: 'Fill in the pay lines from one of your usual weeks.',
-    weekButton: (name: string) => `Use ${name}`,
-    weekFilled: (name: string) => `${name} is filled in below.`,
     payHeading: 'Pay',
     payIntro: 'Each kind of hours with its rate, and any fixed amounts.',
     line: (number: number) => `Line ${number}`,
@@ -1511,55 +1424,6 @@ export const strings = {
       'bad-student-loan': 'Choose one student loan plan, as on your payslip.',
       other: "That couldn't be worked out. Check the boxes and try again.",
     },
-    addToPlan: (date: string) => `Add to plan as the ${date} estimate`,
-    addHint: (amount: string, date: string) =>
-      `Puts ${amount} in your plan as your pay on ${date}, marked as an estimate.`,
-    addHintOvertime: (amount: string, extra: string, date: string) =>
-      `Puts ${amount} in your plan as your pay on ${date}, marked as an estimate. Overtime you've already added for that payday, ${extra}, stays on top.`,
-    added: (date: string, amount: string) => `Pay on ${date} is now ${amount}, an estimate.`,
-    alreadyReal: (date: string, amount: string) =>
-      `Your pay on ${date} already has its real amount, ${amount}, so it stays as it is.`,
-    notAPayday: (date: string) =>
-      `To add it to your plan, choose one of your paydays as the payday above, such as ${date}.`,
-    noPay: 'There are no paydays in your plan to add it to yet.',
-    saveWeek: 'Save as a usual week',
-    saveWeekIntro:
-      'Save these hours and rates as a usual week. "Overtime or missed shift" uses it too.',
-    saveWeekName: 'Name this week',
-    saveWeekDefault: 'Usual week',
-    saveWeekNameError: 'Type a name, for example 3-shift week.',
-    saveWeekSave: 'Save usual week',
-    savedWeek: (name: string) => `${name} saved as a usual week.`,
-    /**
-     * Which paydays a usual week is for (D5, step 2h): every payday, or one
-     * step of the pattern (D283). For pay that isn't weekly, a step is a
-     * payday, not a week (D280).
-     */
-    saveWeekFor: 'Which paydays is it for?',
-    saveWeekEvery: 'Every payday',
-    saveWeekEveryHint:
-      'Every payday uses it from now on, in place of the usual weeks they use now.',
-    saveWeekOne: (weekly: boolean) =>
-      weekly ? 'One week of the pattern' : 'One payday of the pattern',
-    saveWeekOneHint: (weekly: boolean) =>
-      weekly
-        ? 'Only the paydays on that week of your pay pattern use it.'
-        : 'Only that payday of your pay pattern uses it, each time it comes round.',
-    saveWeekOnlyEvery: "It's for every payday.",
-    saveWeekOneLater: (weekly: boolean) =>
-      `Once every payday has a usual week, you can save one for a single ${weekly ? 'week' : 'payday'} of your pay pattern.`,
-    saveWeekWhich: (weekly: boolean) =>
-      weekly ? 'Which week of the pattern?' : 'Which payday of the pattern?',
-    saveWeekStep: (step: number, of: number, date: string, weekly: boolean) =>
-      `${weekly ? 'Week' : 'Payday'} ${step} of ${of}, next on ${date}`,
-    saveWeekStepNow: (name: string) => `Uses ${name} now. Saving replaces it.`,
-    saveWeekStepNone: 'Has no usual week yet.',
-    savedWeekEvery: (name: string) => `${name} saved as the usual week for every payday.`,
-    savedWeekStep: (name: string, step: number, weekly: boolean) =>
-      `${name} saved as the usual week for ${weekly ? 'week' : 'payday'} ${step} of your pay pattern.`,
-    startPlan: 'Start a free plan with this pay',
-    startPlanHint: (amount: string) =>
-      `Opens PrePenny's setup with ${amount} filled in as your pay, an estimate.`,
     check: 'Check my payslip',
     checkIntro:
       "Type the figures from a payslip with the pay lines and settings above. Leave out any it doesn't show.",
@@ -1585,7 +1449,6 @@ export const strings = {
     askPayroll: 'Ask your payroll team.',
   },
 
-  /** Your job, under More (step 2h, brief 4.15, D154): the details from the payslip. */
   /**
    * More, Your pay (step 5b-2): everything about pay that setup no longer
    * asks, for anyone who wants their plan more exact.
@@ -1608,13 +1471,6 @@ export const strings = {
     patternHint: 'Then it goes round again.',
     patternSave: 'Save the pattern',
     patternSaved: (name: string) => `${name} changes in a pattern from now on.`,
-    overtimeTitle: 'Overtime and missed shifts',
-    overtimeLine: 'Your overtime rate, tax code and usual week.',
-    overtimeInJob: 'Saved. See and change them in Your job.',
-    overtimeIntro:
-      'So "I did overtime" and "I missed a shift" can work out what they do to your pay.',
-    overtimeSave: 'Save these details',
-    overtimeSaved: 'Overtime details saved.',
     setAsideLine: 'Move some of each pay to another account, such as for tax.',
     setAsideNeedsAccount: 'Add a second account first, in More, Accounts.',
     setAsideNow: (percent: string, account: string) =>
@@ -1634,89 +1490,6 @@ export const strings = {
     mainIntro: 'Your plan runs from one main payday to the next.',
     mainSave: 'Save my main pay',
     mainSaved: (name: string) => `${name} is your main pay.`,
-  },
-
-  job: {
-    heading: 'Your job',
-    purpose: "Your payslip's details, for overtime and missed shifts.",
-    back: 'Back to More',
-    loading: 'Working out your job details.',
-    noJobTitle: 'No job details yet',
-    noJob:
-      'Add them in More, Your pay, under Overtime and missed shifts. Or work out your pay in the Pay calculator and tap Save as a usual week.',
-    toCalculator: 'Go to the Pay calculator',
-    forPay: (names: string) => `In your plan as ${names}.`,
-    often: 'Paid',
-    taxCode: 'Tax code',
-    taxCodeLine: (code: string, weekOne: boolean) =>
-      weekOne ? `${code}, each payday taxed on its own` : `${code}, worked out the usual way`,
-    pension: 'Workplace pension',
-    pensionLine: (percent: string, band: string | null, beforeTax: boolean) =>
-      `${percent}% of ${band === null ? 'all your pay' : band}, ${beforeTax ? 'before tax' : 'after tax'}`,
-    pensionBand: (from: string | null, to: string | null, period: string) =>
-      from !== null && to !== null
-        ? `your pay from ${from} to ${to} a ${period}`
-        : from !== null
-          ? `your pay over ${from} a ${period}`
-          : `your pay up to ${to ?? ''} a ${period}`,
-    studentLoan: 'Student loan',
-    loanAndPostgraduate: (plan: string) => `${plan} and a Postgraduate loan`,
-    postgraduateOnly: 'A Postgraduate loan',
-    deductions: 'Other deductions',
-    deduction: (name: string, amount: string) => `${name} ${amount}`,
-    none: 'None',
-    soFar: 'From your last payslip',
-    soFarLine: (
-      table: 'week' | 'month',
-      period: number,
-      year: string,
-      gross: string,
-      tax: string,
-    ) => `Tax ${table} ${period} of ${year}. Taxable pay so far ${gross}, tax paid so far ${tax}`,
-    soFarNone: 'Not typed in, so the tax on overtime is an estimate',
-    overtimeRate: 'Overtime rate',
-    overtimeRateLine: (rate: string) => `${rate} an hour`,
-    notSet: 'Not set',
-    covered: 'Which days of work each payday pays for',
-    coveredLine: (payday: string, upTo: string) => `${payday} pays for work up to ${upTo}`,
-    weeks: 'Usual weeks',
-    weeksIntro: 'Overtime and missed shifts are worked out from these.',
-    weekEvery: 'Every payday',
-    weekSteps: (steps: string, many: boolean, of: number, weekly: boolean) =>
-      `${weekly ? (many ? 'Weeks' : 'Week') : many ? 'Paydays' : 'Payday'} ${steps} of ${of} in your pay pattern`,
-    weekKept: 'Kept to start from in the Pay calculator',
-    weekUntil: (date: string) => `Used by your paydays up to ${date}, before a change you made`,
-    noTaxYear:
-      "PrePenny doesn't have the tax figures for your next payday yet, so these details can't be checked. They're added before each new tax year.",
-    weeksNone: 'No usual week is saved yet. Save one from the Pay calculator.',
-    shiftsAhead: (count: number) =>
-      count === 1
-        ? 'Overtime or a missed shift is saved for a payday still to come. Changing these details works out that pay again.'
-        : `${count} changes for overtime or missed shifts are saved for paydays still to come. Changing these details works out that pay again.`,
-    change: 'Change these details',
-    /** The button's name for screen readers, so two jobs' buttons sound different. */
-    changeFor: (name: string) =>
-      name === '' ? 'Change these details' : `Change these details for ${name}`,
-    sheetTitle: 'Your job details',
-    overtimeHeading: 'Overtime and missed shifts',
-    sheetIntro: "Change anything that's different on your latest payslip.",
-    soFarIntro:
-      "For exact tax on overtime, type these from your last payslip. Leave them empty and it's an estimate.",
-    reworkHint:
-      'Overtime and missed shifts saved for paydays still to come are worked out again with these details.',
-    overtimeHint: 'From your payslip, for example 19.07. Leave it empty if you never do overtime.',
-    coveredHint: 'The last day of work this pay covers, from your payslip or rota.',
-    save: 'Save these details',
-    nothingChanged: 'Change something first, then save.',
-    saved: 'Your job details changed.',
-    savedPayday: (date: string, amount: string) => `Your pay on ${date} is now ${amount}.`,
-    savedMore: (count: number) =>
-      count === 1 ? 'And 1 more payday.' : `And ${count} more paydays.`,
-    mistakes: {
-      rateError: 'Type the rate, for example 19.07, or leave it empty.',
-      coveredToError: 'Choose the last day of work this payday pays for.',
-      coveredToTooFar: 'Choose a day on or before the payday, within the last 8 weeks.',
-    },
   },
 
   /** What if (brief 4.10, D135, step 2g): practice changes beside the real plan. */
@@ -2116,13 +1889,9 @@ export const strings = {
     goalsLine: "What you're saving for",
     whatIf: 'What if',
     whatIfLine: 'Try changes in practice',
-    payCalculator: 'Pay calculator',
-    payCalculatorLine: 'Take-home pay and payslips',
-    job: 'Your job',
-    jobLine: 'Tax code, pension and overtime',
     /** Since step 5b-2: what setup no longer asks about pay. */
     yourPay: 'Your pay',
-    yourPayLine: 'Pay pattern, overtime and other income',
+    yourPayLine: 'Pay pattern and other income',
     colours: 'Colours',
     matchPhone: 'Match this phone',
     light: 'Light',
@@ -2290,7 +2059,7 @@ export const strings = {
     },
     actions: {
       title: 'Update balance',
-      text: 'When you check your bank, tap Update balance, so your plan starts from the right amount. The other buttons add a payment, write down what you spent, or add overtime or a missed shift.',
+      text: 'When you check your bank, tap Update balance, so your plan starts from the right amount. The other buttons add a payment or write down what you spent.',
     },
     nav: {
       title: 'Everything else',
@@ -3532,10 +3301,10 @@ export const strings = {
     /** Shared pay someone else added (D418). */
     paidBy: (name: string) => `${name} added this as their pay.`,
     claim: 'This is my pay',
-    claimLine: 'Then you can change it, and add overtime or a missed shift to it.',
+    claimLine: 'Then you can change it.',
     claimed: "It's your pay now.",
     claimHasDetails: (name: string) =>
-      `${name} has overtime or job details on it, so it can't be made yours. Ask ${name} to take them off first.`,
+      `${name} added overtime or job details to this pay before, so it stays ${name}'s.`,
   },
 
   /** The page an invite link opens (brief 4.14, step 3f). */

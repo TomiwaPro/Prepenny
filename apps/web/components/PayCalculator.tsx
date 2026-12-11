@@ -10,9 +10,10 @@
 // lists each figure that differs, by how much, and ends with "Ask your
 // payroll team." It never says the employer is wrong (D140).
 //
-// Shared by the app (under More) and the public page: the engine works it
-// out right here on the phone, so nothing is sent anywhere. What's offered
-// with a result, such as "Add to plan", comes from the screen around it.
+// On the public page only, since step 5b-4 (D855): pay in the app is what
+// came in, typed on payday, so nothing here fills in anything in a plan.
+// The engine works it out right here on the phone, so nothing is sent
+// anywhere.
 
 import type { PayFrequency, PayLineKind, TakeHome, TakeHomeInput } from '@prepenny/engine';
 import { formatDate, PAY_LINE_KINDS, taxYearsOf } from '@prepenny/engine';
@@ -29,7 +30,6 @@ import {
   type CalculatorMistake,
   checkPayslipForm,
   type LoanPlan,
-  linesFromWeek,
   MOST_LINES,
   type NamedAmountForm,
   PAYSLIP_BOXES,
@@ -37,7 +37,6 @@ import {
   type PayslipForm,
   periodBefore,
   periodOf,
-  type SavedWeek,
   type TaxBoxesForm,
   workOutCalculator,
 } from '../lib/pay-calculator.ts';
@@ -591,15 +590,9 @@ export function SoFarBoxes({ id, form, errors, today, set }: BoxesProps) {
 export function PayCalculator({
   initial,
   today,
-  weeks = [],
-  actions,
 }: {
   readonly initial: CalculatorForm;
   readonly today: string;
-  /** Saved pay weeks to start from (D5), in the app. */
-  readonly weeks?: readonly SavedWeek[];
-  /** What's offered with a result: "Add to plan" in the app, "Start a free plan" on the public page. */
-  readonly actions: (worked: Worked) => ReactNode;
 }) {
   const id = useId();
   const [form, setForm] = useState<CalculatorForm>(initial);
@@ -607,7 +600,6 @@ export function PayCalculator({
   const [worked, setWorked] = useState<Worked | null>(null);
   const [stale, setStale] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [used, setUsed] = useState<string | null>(null);
   const [edits, setEdits] = useState(0);
   const resultRef = useRef<HTMLHeadingElement>(null);
 
@@ -689,33 +681,6 @@ export function PayCalculator({
   return (
     <div className={styles.calculator}>
       <p className={styles.notAdvice}>{t.notAdvice}</p>
-
-      {weeks.length === 0 ? null : (
-        <section className={screenStyles.card} aria-labelledby={`${id}-weeks`}>
-          <h2 id={`${id}-weeks`} className={screenStyles.cardTitle}>
-            {t.startFrom}
-          </h2>
-          <p className={screenStyles.second}>{t.startFromIntro}</p>
-          <div className={formStyles.actions}>
-            {weeks.map((week) => (
-              <button
-                key={week.id}
-                type="button"
-                className={formStyles.outlined}
-                onClick={() => {
-                  change((now) => ({ ...now, ...linesFromWeek(week) }));
-                  setUsed(t.weekFilled(week.name));
-                }}
-              >
-                {t.weekButton(week.name)}
-              </button>
-            ))}
-          </div>
-          <p className={screenStyles.second} role="status">
-            {used}
-          </p>
-        </section>
-      )}
 
       <form
         className={styles.calculator}
@@ -926,7 +891,6 @@ export function PayCalculator({
             </p>
           )}
           <p className={styles.notAdvice}>{t.notAdvice}</p>
-          {actions(worked)}
         </section>
       )}
 

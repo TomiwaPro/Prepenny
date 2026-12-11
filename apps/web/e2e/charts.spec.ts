@@ -299,8 +299,6 @@ const screens: readonly { path: string; heading: string; purpose: string }[] = [
   { path: '/app/accounts/', heading: strings.accounts.heading, purpose: strings.accounts.purpose },
   { path: '/app/budgets/', heading: strings.budgets.heading, purpose: strings.budgets.purpose },
   { path: '/app/goals/', heading: strings.goals.heading, purpose: strings.goals.purpose },
-  { path: '/app/pay/', heading: strings.pay.heading, purpose: strings.pay.purpose },
-  { path: '/app/job/', heading: strings.job.heading, purpose: strings.job.purpose },
   { path: '/app/share/', heading: strings.share.heading, purpose: strings.share.purpose },
   { path: '/app/lock/', heading: strings.lock.heading, purpose: strings.lock.purpose },
   {

@@ -235,20 +235,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(paydayButton(page, '2027-01-08')).toContainText('£452.00');
     });
 
-    test('overtime, a second income, the main pay, and part put aside once there is a second account (D789)', async ({
+    test('a second income, the main pay, and part put aside once there is a second account (D789)', async ({
       page,
     }) => {
       await setUpMorgan(page);
-      // Overtime and missed shifts: saved to Your job.
-      const overtime = await yourPaySheet(page, 'Overtime and missed shifts');
-      await box(overtime, 'Overtime rate an hour').fill('15.50');
-      await box(overtime, `${day('Fri 11 Dec')} pays for work up to`).fill('2026-12-06');
-      await radio(overtime, 'Do this later').check();
-      await noAxeProblems(page);
-      await overtime.getByRole('button', { name: 'Save these details' }).click();
-      await expect(overtime).toBeHidden();
-      await expect(page.getByText('Overtime details saved.')).toBeVisible();
-
       // Put part aside needs a second account first.
       await openYourPay(page);
       await expect(page.getByText('Add a second account first, in More, Accounts.')).toBeVisible();

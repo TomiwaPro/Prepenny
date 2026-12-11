@@ -3,9 +3,8 @@
 // "This is my pay" (D314, D418, step 3f): shared pay that someone else
 // added, such as the pay Tom typed in for Jess before she joined, becomes
 // the pay of the person it's for. Then they can change it, even with "Can
-// view only" (D311), and add their overtime or a missed shift to it (D303).
-// The server refuses while the other person has overtime or job details on
-// it, which only they can take off.
+// view only" (D311). The server refuses while the other person has overtime
+// or job details on it from before step 5b-4, so it stays theirs (D860).
 
 import { useState } from 'react';
 import { syncNow } from '../data/sync.ts';

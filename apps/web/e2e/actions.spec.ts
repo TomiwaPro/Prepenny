@@ -1,7 +1,8 @@
-// The four actions on Home (brief 4.2, 4.3, 4.5, 4.9): Update balance, I
-// spent, Add a payment, and I did overtime or I missed a shift, at 320px
-// and 360px wide, in light and dark, checked by axe: the owner's step 2d
-// tests 1 to 7. Each saves at once, updates the plan, and shows the undo bar.
+// The three actions on Home (brief 4.2, 4.3, 4.5, 4.9, D855): Update
+// balance, I spent and Add a payment, at 320px and 360px wide, in light and
+// dark, checked by axe: the owner's step 2d tests 1 to 4 and 7. Tests 5 and
+// 6, overtime and a missed shift, went with them in step 5b-4. Each saves at
+// once, updates the plan, and shows the undo bar.
 //
 // Tests that need another "today", or a plan with a budget, use the
 // test-only setting (lib/test-setting.ts, D201), which only a browser
@@ -15,7 +16,6 @@ import { strings } from '../strings/en-GB.ts';
 import { axeOnceStill } from './axe.ts';
 import {
   goToComingUp,
-  leftAtEnd,
   MINUS,
   named,
   openPeriod,
@@ -94,7 +94,7 @@ const namesIn = (page: Page, start: string) =>
   );
 
 for (const colorScheme of ['light', 'dark'] as const) {
-  test.describe(`The four actions, in ${colorScheme} mode`, () => {
+  test.describe(`The three actions, in ${colorScheme} mode`, () => {
     test.beforeEach(async ({ page }) => {
       await page.emulateMedia({ colorScheme });
     });
@@ -315,62 +315,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(rowIn(page, '2026-11-13', 'Spending money')).toContainText('£420.75 left');
     });
 
-    test('test 5: I did overtime, 11.5 hours on Mon 26 Oct, lands on Fri 6 Nov', async ({
-      page,
-    }) => {
-      await openHome(page);
-      const sheet = await openAction(page, 'Overtime or missed shift', 'I did overtime');
-      await sheet.getByLabel('Day of the overtime').fill('2026-10-26');
-      await sheet.getByLabel('Hours', { exact: true }).fill('11.5');
-      await expect(sheet.getByText('At £19.07 an hour.')).toBeVisible();
-      await expect(sheet.getByTestId('shift-preview')).toHaveText(
-        'This adds £155.12 to your pay on Fri\u00a06\u00a0Nov, making it £773.58.',
-      );
-      // Week 27's lines have a shift premium, so the extras box shows (D130).
-      await expect(sheet.getByLabel('Extras it adds, such as shift premium, if any')).toBeVisible();
-      await noAxeProblems(page);
-      await sheet.getByRole('button', { name: 'Save' }).click();
-      await expect(sheet).toBeHidden();
-      await expect(undoBar(page)).toContainText(
-        'Overtime added. Your pay on Fri\u00a06\u00a0Nov goes up by £155.12.',
-      );
-
-      // Opened again, it remembers the hours and the rate (D200).
-      const again = await openAction(page, 'Overtime or missed shift', 'I did overtime');
-      await expect(again.getByLabel('Hours', { exact: true })).toHaveValue('11.5');
-      await expect(again.getByText('At £19.07 an hour.')).toBeVisible();
-      await again.getByRole('button', { name: 'Close', exact: true }).click();
-
-      await openPlan(page, '2026-11-06');
-      await expect(rowIn(page, '2026-11-06', 'Pay')).toContainText('+£773.58');
-      await expect(leftAtEnd(page, '2026-11-06')).toHaveText('£310.81');
-    });
-
-    test('test 6: I missed a shift, 11.5 hours on Tue 3 Nov, comes off Fri 13 Nov', async ({
-      page,
-    }) => {
-      await openHome(page);
-      let sheet = await openAction(page, 'Overtime or missed shift', 'I did overtime');
-      await sheet.getByRole('radio', { name: 'I missed a shift' }).check();
-      sheet = page.getByRole('dialog', { name: 'I missed a shift' });
-      await expect(sheet).toBeVisible();
-      await sheet.getByLabel('Day of the shift').fill('2026-11-03');
-      await sheet.getByLabel('Hours', { exact: true }).fill('11.5');
-      await expect(sheet.getByText('At £12.71 an hour.')).toBeVisible();
-      await expect(sheet.getByTestId('shift-preview')).toHaveText(
-        'This takes £100.43 off your pay on Fri\u00a013\u00a0Nov, making it £368.63.',
-      );
-      await noAxeProblems(page);
-      await sheet.getByRole('button', { name: 'Save' }).click();
-      await expect(sheet).toBeHidden();
-      await expect(undoBar(page)).toContainText(
-        'Missed shift added. Your pay on Fri\u00a013\u00a0Nov goes down by £100.43.',
-      );
-      await openPlan(page, '2026-11-06', '2026-11-13');
-      await expect(rowIn(page, '2026-11-13', 'Pay')).toContainText('+£368.63');
-      await expect(rowIn(page, '2026-11-06', 'Pay')).toContainText('+£618.46');
-    });
-
     test('test 7: every sheet takes focus, closes with Escape or Close, gives focus back, and explains mistakes', async ({
       page,
     }) => {
@@ -380,7 +324,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
         { button: 'Update balance', title: 'Update balance' },
         { button: 'Add a payment', title: 'Add a payment' },
         { button: 'I spent', title: 'I spent' },
-        { button: 'Overtime or missed shift', title: 'I did overtime' },
       ];
       for (const one of sheets) {
         const button = page.getByRole('button', { name: one.button, exact: true });
@@ -466,67 +409,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(sheet.getByLabel('How much')).toBeFocused();
       await noAxeProblems(page);
       await sheet.getByRole('button', { name: 'Close', exact: true }).click();
-
-      // I did overtime.
-      sheet = await openAction(page, 'Overtime or missed shift', 'I did overtime');
-      for (const label of ['Day of the overtime', 'Hours']) {
-        await expect(sheet.getByLabel(label, { exact: true })).toBeVisible();
-      }
-      // A question with two clear choices, not a switch (D213).
-      const what = sheet.getByRole('group', { name: 'What happened?' });
-      await expect(what).toBeVisible();
-      for (const name of ['I worked extra hours', 'I missed a shift']) {
-        await expect(what.getByRole('radio', { name })).toBeVisible();
-      }
-      await expect(what.getByRole('radio', { name: 'I worked extra hours' })).toBeChecked();
-      await expect(
-        sheet.getByText('Extra hours or a missed shift, and what it does to your pay.'),
-      ).toBeVisible();
-      await sheet.getByRole('button', { name: 'Save' }).click();
-      await expect(sheet.getByText('Type the hours, for example 11.5.')).toBeVisible();
-      await expect(sheet.getByLabel('Hours', { exact: true })).toBeFocused();
-      await sheet.getByRole('button', { name: 'Change the rate' }).click();
-      await expect(sheet.getByLabel('Rate an hour')).toHaveValue('19.07');
-      await noAxeProblems(page);
     });
   });
 }
-
-test('the overtime sheet keeps the extras box while typing, and each kind its own rate', async ({
-  page,
-}) => {
-  await openHome(page);
-  const sheet = await openAction(page, 'Overtime or missed shift', 'I did overtime');
-  await sheet.getByLabel('Day of the overtime').fill('2026-10-26');
-  await sheet.getByLabel('Hours', { exact: true }).fill('11.5');
-  const extras = sheet.getByLabel('Extras it adds, such as shift premium, if any');
-  await expect(extras).toBeVisible();
-  await extras.pressSequentially('10');
-  await expect(extras).toBeFocused();
-  await expect(extras).toHaveValue('10');
-  await expect(sheet.getByTestId('shift-preview')).toContainText('Fri\u00a06\u00a0Nov');
-
-  // A missed shift has its own rate: the pay week's basic rate.
-  await sheet.getByRole('radio', { name: 'I missed a shift' }).check();
-  const missed = page.getByRole('dialog', { name: 'I missed a shift' });
-  await missed.getByLabel('Day of the shift').fill('2026-11-03');
-  await missed.getByLabel('Hours', { exact: true }).fill('11.5');
-  await expect(missed.getByText('At £12.71 an hour.')).toBeVisible();
-  await missed.getByRole('button', { name: 'Change the rate' }).click();
-  await expect(missed.getByLabel('Rate an hour')).toBeFocused();
-  await expect(missed.getByLabel('Rate an hour')).toHaveValue('12.71');
-  await missed.getByRole('radio', { name: 'I worked extra hours' }).check();
-  const overtime = page.getByRole('dialog', { name: 'I did overtime' });
-  await expect(overtime.getByText('At £19.07 an hour.')).toBeVisible();
-  await expect(overtime.getByLabel('Hours', { exact: true })).toHaveValue('11.5');
-
-  // A cleared date says what to do.
-  await overtime.getByLabel('Day of the overtime').fill('');
-  await overtime.getByRole('button', { name: 'Save' }).click();
-  await expect(overtime.getByText('Choose a date.')).toBeVisible();
-  await expect(overtime.getByLabel('Day of the overtime')).toBeFocused();
-  await noAxeProblems(page);
-});
 
 test('with no budgets, I spent says how to add one, and offers Add a budget (D207)', async ({
   page,
