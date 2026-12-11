@@ -300,39 +300,24 @@ async function keptOnPhone(page: Page): Promise<string[]> {
 }
 
 test.describe("what's kept on the phone", () => {
-  test("the public calculator's pay is forgotten once setup has it, or when the example is chosen instead", async ({
+  test('the public calculator keeps nothing on the phone, and offers nothing to fill in (D855)', async ({
     browser,
   }) => {
-    for (const next of ['setup', 'example'] as const) {
-      // A phone with nothing on it, not the example.
-      const context = await browser.newContext({ viewport: { width: 360, height: 780 } });
-      const page = await context.newPage();
-      const watching = watch(page);
-      await page.goto('/pay-calculator/');
-      await page.getByLabel('Hours', { exact: true }).fill('34.5');
-      await page.getByLabel('Pay an hour', { exact: true }).fill('12.71');
-      await page.getByRole('button', { name: 'Work out take-home pay' }).click();
-      await page.getByRole('button', { name: 'Start a free plan with this pay' }).click();
-      await expect(page.getByRole('button', { name: 'Make my plan' })).toBeVisible();
-      // Kept for this tab only, never in the web address.
-      expect(await keptOnPhone(page)).toContain('session: prepenny-pay-draft');
-      expect(page.url()).not.toContain('438');
-      if (next === 'setup') {
-        await page.getByRole('button', { name: 'Make my plan' }).click();
-        await page.getByLabel('Type what your bank shows today').fill('100');
-        await page.getByRole('button', { name: 'Next', exact: true }).click();
-        await expect(
-          page.getByText('Your take-home pay from the calculator is filled in below'),
-        ).toBeVisible();
-      } else {
-        await page.getByRole('button', { name: 'Look at an example plan' }).click();
-        await expect(page.getByTestId('balance')).toBeVisible();
-      }
-      const kept = await keptOnPhone(page);
-      expect(kept.filter((key) => key.includes('pay-draft'))).toEqual([]);
-      await watching.expectNothingSent();
-      await context.close();
-    }
+    // A phone with nothing on it, not the example.
+    const context = await browser.newContext({ viewport: { width: 360, height: 780 } });
+    const page = await context.newPage();
+    const watching = watch(page);
+    await page.goto('/pay-calculator/');
+    await page.getByLabel('Hours', { exact: true }).fill('34.5');
+    await page.getByLabel('Pay an hour', { exact: true }).fill('12.71');
+    await page.getByRole('button', { name: 'Work out take-home pay' }).click();
+    await expect(page.getByTestId('take-home')).toBeVisible();
+    // Since step 5b-4 nothing carries its pay into setup: pay is what came in.
+    await expect(page.getByRole('button', { name: /Start a free plan/ })).toHaveCount(0);
+    expect(await keptOnPhone(page)).toEqual([]);
+    expect(page.url()).not.toContain('438');
+    await watching.expectNothingSent();
+    await context.close();
   });
 
   test("practice changes are forgotten once they're kept, thrown away, or the example starts again", async ({
