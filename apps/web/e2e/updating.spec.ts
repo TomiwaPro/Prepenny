@@ -128,3 +128,61 @@ for (const colorScheme of ['light', 'dark'] as const) {
     });
   });
 }
+
+test.describe('Updating an open PrePenny, signed out, when a file never comes', () => {
+  test('2. A file of the new version that never gets an answer: the new version comes anyway, well within the minute, fetching again only that file (D857)', async ({
+    page,
+    context,
+    site,
+  }) => {
+    // The 30 seconds the file is given, the 5 before the next try, and the rest.
+    test.setTimeout(120_000);
+    await openOnExample(context);
+    await page.goto('/app/more/');
+    await expect(page.getByRole('heading', { level: 1, name: 'More' })).toBeVisible();
+    await helperInCharge(page);
+    expect(await versionOpen(page)).toBe('old');
+    await markTheOldPage(page);
+
+    // The new version goes live. One of its files never gets an answer, as
+    // when a phone moves between Wi-Fi and mobile data part-way through it;
+    // the rest come straight away.
+    const asked = new Map<string, number>();
+    let stuck: string | null = null;
+    await context.route('**/*', async (route) => {
+      const request = route.request();
+      if (request.serviceWorker() === null) {
+        await route.continue();
+        return;
+      }
+      const url = request.url();
+      asked.set(url, (asked.get(url) ?? 0) + 1);
+      stuck ??= url;
+      if (url === stuck && asked.get(url) === 1) return;
+      await route.continue();
+    });
+    await site.serve(NEW_BUILD);
+    const from = Date.now();
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await expect(page.getByTestId('update-note')).toHaveText(b.updated, { timeout: 5000 });
+
+    // Before step 5b-4 the helper waited for that file for up to 5 minutes,
+    // Chrome's own limit. Now it gives up after 30 seconds, the page asks
+    // again 5 seconds later, and the new version is on the phone.
+    await expect.poll(() => versionOnThePhone(page), { timeout: 75_000 }).toBe(NEW_NAME);
+    const took = Date.now() - from;
+    console.log(`A file with no answer: the new version on the phone after ${took} ms.`);
+    expect(took).toBeGreaterThan(30_000);
+    expect(took).toBeLessThan(55_000);
+    // Only that file was fetched again: every other one was kept.
+    expect(stuck).not.toBeNull();
+    expect(asked.get(stuck ?? '')).toBe(2);
+    expect([...asked.values()].filter((times) => times > 1)).toHaveLength(1);
+    expect(asked.size).toBeGreaterThan(100);
+
+    // And the new version opens by itself, on More.
+    await expect.poll(() => versionOpen(page), { timeout: 30_000 }).toBe('new');
+    await expect(page.getByRole('heading', { level: 1, name: 'More' })).toBeVisible();
+    await context.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+});
