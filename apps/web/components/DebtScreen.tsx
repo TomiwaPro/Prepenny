@@ -13,7 +13,7 @@
 // (step 4m, D675). A pay-later debt that isn't a card has Change its
 // payments, typed as the pay-later app shows them (step 5b-3, D848); with
 // its company, that's how it's kept up to date, in place of Update from
-// statement, and its kind says the company: "Pay-later plan from Klarna".
+// statement, and its kind says the company: "Pay later from Klarna" (D856).
 //
 // From the owner's answers to step 2f: tapping a payment opens the same edit
 // sheet as on Coming up; the fix says first which later payments it also
@@ -252,11 +252,10 @@ function OneDebt({
   const [open, setOpen] = useState<Open>(null);
   const close = () => setOpen(null);
   const money = (amount: number) => formatIn(amount, debt.currency);
-  const company = debt.kind === 'pay-later' ? debt.debt.company : undefined;
-  const kindWords =
-    company === undefined
-      ? strings.setup.debts.kinds[debt.kind]
-      : t.fromCompany(strings.setup.debts.kinds[debt.kind], company);
+  // Which of the three kinds it is (D856), with its company if it has one.
+  const company = debt.debt.company;
+  const kind = strings.setup.debts.kinds[debt.choice].label;
+  const kindWords = company === undefined ? kind : t.fromCompany(kind, company);
   const names: Readonly<Record<string, string>> = t.currencyNames;
   // A purchase with its company is kept up to date by its payments, as the
   // pay-later app shows them, not a statement (D848). One made before step

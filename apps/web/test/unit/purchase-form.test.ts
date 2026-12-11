@@ -287,11 +287,12 @@ describe('Debts: Klarna together, "£1,241.00 left in all" (D847)', () => {
     ]);
   });
 
-  it('Each purchase is a purchase, and says its company: "Pay-later plan from Klarna"', () => {
+  it('Each purchase is a purchase, and says its company: "Pay later from Klarna" (D856)', () => {
     for (const debt of view.debts) {
       expect(debt.purchase).toBe(true);
-      expect(strings.debt.fromCompany(strings.setup.debts.kinds[debt.kind], 'Klarna')).toBe(
-        'Pay-later plan from Klarna',
+      expect(debt.choice).toBe('pay-later');
+      expect(strings.debt.fromCompany(strings.setup.debts.kinds[debt.choice].label, 'Klarna')).toBe(
+        'Pay later from Klarna',
       );
     }
   });
@@ -402,6 +403,8 @@ describe("A Klarna card with step 4m's limit and budgets, beside the purchases (
     const sofa = view.debts.find((debt) => debt.id === 'sofa-finance');
     expect(sofa?.purchase).toBe(true);
     expect(sofa?.byPayments).toBe(false);
+    // It's "Pay later": its payments end, and it has no limit (D856).
+    expect(sofa?.choice).toBe('pay-later');
   });
 });
 
@@ -603,6 +606,6 @@ describe('The company is kept by sync and backups (D847)', () => {
       history: [],
     });
     expect(sheet).toContain('Company');
-    expect(sheet).toMatch(/Temu,Pay-later plan,Klarna,/);
+    expect(sheet).toMatch(/Temu,Pay later,Klarna,/);
   });
 });

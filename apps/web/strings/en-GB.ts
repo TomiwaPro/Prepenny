@@ -247,31 +247,35 @@ export const strings = {
       shortNameError: 'Type a name, for example Credit card.',
       perMonth: 'Paid each month',
       perMonthError: 'Type what you pay each month, for example 50.',
-      /** Each debt's kind, with nothing chosen at the start (D265, D811). */
-      shortKind: 'What kind?',
-      shortKinds: {
-        'credit-card': 'Credit card',
-        'pay-later': 'Pay later, such as Klarna',
-        loan: 'Loan or something else',
+      /**
+       * Each debt's kind, by how it's paid back, with nothing chosen at the
+       * start (D265, D856): the same in setup and the Debts tab's Add a debt.
+       */
+      kind: 'What kind?',
+      kinds: {
+        card: {
+          label: 'Card with a limit',
+          hint: 'One bill each month, up to a limit. For example a credit card, or Klarna Card.',
+        },
+        'pay-later': {
+          label: 'Pay later',
+          hint: 'Each thing you bought is paid in set payments. For example Klarna Pay in 3, Clearpay, Zilch.',
+        },
+        loan: {
+          label: 'Loan or something else',
+          hint: 'A bank loan, car finance, or money owed to family.',
+        },
       },
       kindError: 'Choose what kind of debt it is.',
       addAnother: 'Add another debt',
       moreLater: 'Interest, card limits and the rest are in the Debts tab, whenever you want them.',
       cardOwed: (owed: string) => `${owed} owed`,
       add: 'Add a debt',
-      addKinds: 'Pay-later plan, credit card, loan, overdraft, or money owed to a person.',
+      addKinds: 'A card with a limit, pay later, or a loan or something else.',
       none: 'I have no debts',
       heading: 'A debt',
       name: 'Name',
       nameError: 'Type a name, for example Sofa finance.',
-      kind: 'What kind',
-      kinds: {
-        'pay-later': 'Pay-later plan',
-        'credit-card': 'Credit card',
-        loan: 'Loan',
-        overdraft: 'Overdraft',
-        'owed-to-a-person': 'Money owed to a person',
-      },
       currency: 'Currency',
       currencies: { GBP: 'Pounds (£)', EUR: 'Euros (€)', USD: 'US dollars ($)' },
       /** The sign in front of an amount in each currency. */
@@ -573,8 +577,7 @@ export const strings = {
      * that can be spent after everything due, keeping the warning level.
      */
     afterDue: (warning: string) => `After what's due, keeping at least ${warning}.`,
-    payLaterLeft: (amount: string, date: string) =>
-      `On the pay-later card: ${amount} left until ${date}.`,
+    payLaterLeft: (amount: string, date: string) => `On the card: ${amount} left until ${date}.`,
     mainPayEnded: 'Your main pay has no more paydays planned. Choose another to plan by payday.',
     lowestPointAhead: 'Lowest point ahead',
     lowestOnAfter: (date: string, name: string) => `${date}, after ${name}`,
@@ -749,7 +752,7 @@ export const strings = {
     nameHint: 'What you bought, for example Trainers.',
     nameError: 'Type what you bought, for example Trainers.',
     company: 'Which company?',
-    /** For a pay-later card or a debt made before step 5b-3, which can have none. */
+    /** For a card with a limit or a debt made before step 5b-3, which can have none (D856). */
     companyIfAny: 'Which company, if any?',
     companies: { Klarna: 'Klarna', Clearpay: 'Clearpay', PayPal: 'PayPal', another: 'Another' },
     companyError: 'Choose the company.',
@@ -1046,7 +1049,7 @@ export const strings = {
     'dates-dont-fit': 'Choose a date that fits how often it repeats.',
     'changed-since':
       "This can't be undone, because something it changed has been changed again since.",
-    'budget-bills': 'This is a pay-later card bill. To change later bills, change the budget.',
+    'budget-bills': 'This is a card bill from a budget. To change later bills, change the budget.',
     'shared-half': 'This half of a transfer has no name or note of its own.',
     'no-pattern': "This pay doesn't follow a pattern. Choose every payday from now.",
     'patterns-differ':
@@ -1105,7 +1108,7 @@ export const strings = {
     'balance-after-today': 'Pick today or an earlier date.',
     'currency-not-in-hundredths': "That currency can't be used yet.",
     /** Card limits (step 4m, D669, D670). */
-    'card-only': 'Only a credit card or a pay-later card has a limit. Leave the limit empty.',
+    'card-only': 'Only a card with a limit has a limit or a company. Leave them empty.',
     'bad-limit': 'Type a limit above £0.00, for example 1200.',
     'not-a-card':
       "A budget's spending is on this card, so it stays a card. Choose another card for that budget first.",
@@ -1250,7 +1253,7 @@ export const strings = {
     removeJustThisOne: 'Remove just this one',
     removeThisAndLater: 'Remove this and all later ones',
     keep: "Don't remove it",
-    billRow: 'This is a pay-later card bill. To change later bills, change the budget.',
+    billRow: 'This is a card bill from a budget. To change later bills, change the budget.',
     setAsideRow:
       'This is money set aside from pay. It moves with its pay, and you tick it as paid separately.',
     budgetRow: 'This is spending money from a budget. Change it on the Budgets screen, under More.',
@@ -1365,7 +1368,7 @@ export const strings = {
     changeDetails: 'Change its details',
     /** A pay-later debt's payments, typed as a purchase's (step 5b-3, D848). */
     changePayments: 'Change its payments',
-    /** A pay-later debt's kind, with its company (D847): "Pay-later plan from Klarna". */
+    /** A debt's kind, with its company (D847, D856): "Card with a limit from Klarna". */
     fromCompany: (kind: string, company: string) => `${kind} from ${company}`,
     close: 'Close this debt',
     closedNote: 'This debt is closed, so it is not counted in Owed now.',
@@ -1823,13 +1826,6 @@ export const strings = {
     minimumError: 'Type an amount, for example 25.',
     percentError: 'Type a percentage, for example 1.',
     statementDayNeeded: 'Type the statement day, a number from 1 to 31. A rule needs it.',
-    /**
-     * Adding a debt, pay later is two choices of one kind (step 5b-3, D843):
-     * a purchase, typed as its payments, or a card or other plan, typed as
-     * what's owed now.
-     */
-    purchaseKind: 'Pay-later purchase',
-    payLaterCardKind: 'Pay-later card or other plan',
     save: 'Add this debt',
     saveChanges: 'Save',
     nothingChanged: 'Change something first, then save.',
@@ -1907,7 +1903,7 @@ export const strings = {
     atStart: 'Leaves at the start of each week or month.',
     spread: (amount: string) => `Spread across the days: ${amount} a day.`,
     spreadNoDay: 'Spread across the days.',
-    payLater: (day: string) => `On a pay-later card, with the bill on the ${day} of each month.`,
+    payLater: (day: string) => `On a card, with the bill on the ${day} of each month.`,
     rollOverOn: "What's left moves to the next week or month.",
     thisWeek: (end: string) => `This week, to ${end}`,
     thisMonth: (end: string) => `This month, to ${end}`,
@@ -1916,8 +1912,7 @@ export const strings = {
     left: 'Left',
     rolledOverWeek: (base: string, rolled: string) => `${base} + ${rolled} from last week`,
     rolledOverMonth: (base: string, rolled: string) => `${base} + ${rolled} from last month`,
-    payLaterLeft: (amount: string, date: string) =>
-      `On the pay-later card: ${amount} left until ${date}.`,
+    payLaterLeft: (amount: string, date: string) => `On the card: ${amount} left until ${date}.`,
     bill: (date: string, amount: string) => `Bill on ${date}: ${amount}.`,
     billEstimate: (date: string, amount: string) => `Bill on ${date}: ${amount}, an estimate.`,
     change: (name: string) => `Change ${name}`,
@@ -1941,10 +1936,9 @@ export const strings = {
     changeTitle: 'Change this budget',
     changeIntro:
       'Change it from this week or month on. Weeks and months that have ended stay as they were.',
-    staysPayLater:
-      'It stays on the pay-later card. To plan it another way, end it and add a new budget.',
+    staysPayLater: 'It stays on the card. To plan it another way, end it and add a new budget.',
     noPayLaterSwitch:
-      'To move it to a pay-later card, end it and add a new monthly budget, because a card bill comes once a month and starts afresh.',
+      'To move it to a card, end it and add a new monthly budget, because a card bill comes once a month and starts afresh.',
     amountFromWeek: 'From this week on.',
     amountFromMonth: 'From this month on.',
     /**

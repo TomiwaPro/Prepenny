@@ -530,7 +530,13 @@ describe('the company (D847)', () => {
     expect(codeOf({ ...debt, company: ' Klarna' })).toBe('bad-company');
   });
 
-  it('no other kind of debt has one', () => {
-    expect(codeOf({ ...debt, kind: 'loan', company: 'Klarna' })).toBe('pay-later-only');
+  it('a credit card can say its company too, as a Klarna Card is one (D856)', () => {
+    expect(codeOf({ ...debt, kind: 'credit-card', company: 'Klarna' })).toBeNull();
+  });
+
+  it('a loan, an overdraft or money owed to a person never has one', () => {
+    expect(codeOf({ ...debt, kind: 'loan', company: 'Klarna' })).toBe('card-only');
+    expect(codeOf({ ...debt, kind: 'overdraft', company: 'Klarna' })).toBe('card-only');
+    expect(codeOf({ ...debt, kind: 'owed-to-a-person', company: 'Klarna' })).toBe('card-only');
   });
 });

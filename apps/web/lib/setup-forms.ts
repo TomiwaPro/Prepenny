@@ -752,7 +752,7 @@ export interface DebtForm extends OutgoingForm {
   readonly limit: string;
   /** "I don't have payments planned for it yet". */
   readonly noPayments: boolean;
-  /** Pay later: its company, if one is chosen (step 5b-3, D847). */
+  /** A card or pay later: its company, if one is chosen (step 5b-3, D847, D856). */
   readonly company: CompanyChoice | null;
   /** With "Another": its name. */
   readonly otherCompany: string;
@@ -760,6 +760,7 @@ export interface DebtForm extends OutgoingForm {
 
 export type DebtField =
   | 'name'
+  | 'kind'
   | 'owed'
   | 'started'
   | 'rate'
@@ -774,6 +775,7 @@ export type DebtField =
   | keyof PaymentErrors;
 
 export type DebtMistake =
+  | 'kindError'
   | 'owedError'
   | 'startedError'
   | 'currencyRateError'
@@ -817,11 +819,11 @@ export function blankDebt(accountId: string): DebtForm {
 }
 
 /**
- * A pay-later debt's company (step 5b-3, D847): none when none is chosen,
- * or for any other kind, which has none.
+ * A card's or pay-later debt's company (step 5b-3, D847, D856): none when
+ * none is chosen, or for a loan or anything else, which has none.
  */
 function companyOfForm(form: DebtForm, errors: DebtErrors): string | null {
-  if (form.kind !== 'pay-later' || form.company === null) return null;
+  if (!isCard(form.kind) || form.company === null) return null;
   if (form.company !== 'another') return form.company;
   const typed = form.otherCompany.trim();
   if (typed === '') errors.otherCompany = 'otherCompanyError';
@@ -963,8 +965,8 @@ export function buildDebtChange(
     edits.minimumRule = card.minimumRule;
   }
   if (limit !== (debt.limit ?? null)) edits.limit = limit;
-  // None chosen keeps the one it has, unless it's no longer pay later (D847).
-  const companyNow = form.kind !== 'pay-later' ? null : (company ?? debt.company ?? null);
+  // None chosen keeps the one it has, unless it's no longer a card or pay later (D847, D856).
+  const companyNow = !isCard(form.kind) ? null : (company ?? debt.company ?? null);
   if (companyNow !== (debt.company ?? null)) edits.company = companyNow;
   if (Object.keys(edits).length === 0) return { ok: true, command: null };
   return { ok: true, command: { kind: 'change-debt', debtId: debt.id, edits } };

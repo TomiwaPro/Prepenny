@@ -34,7 +34,7 @@ export interface CheckedDebt {
   readonly limit: number | null;
 }
 
-/** The longest company name a pay-later debt can have, in characters (D847). */
+/** The longest company name a card or pay-later debt can have, in characters (D847, D856). */
 export const COMPANY_LONGEST = 40;
 
 /** The kinds of debt that are cards, so can have a limit and spending on them (step 4m, D669). */
@@ -155,8 +155,9 @@ export function checkDebt(debt: Debt, today: Day): CheckedDebt {
     if (limit <= 0) fail(id, 'bad-limit', 'the limit must be above zero.');
   }
   if (debt.company !== undefined) {
-    if (debt.kind !== 'pay-later') {
-      fail(id, 'pay-later-only', 'only a pay-later debt has a company (D847).');
+    // A card's company too since step 5b-4, so a Klarna Card sits in Klarna's group (D856).
+    if (!isCard(debt.kind)) {
+      fail(id, 'card-only', 'only a card or a pay-later debt has a company (D847, D856).');
     }
     if (
       typeof debt.company !== 'string' ||

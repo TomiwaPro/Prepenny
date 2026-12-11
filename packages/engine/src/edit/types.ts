@@ -201,7 +201,7 @@ export interface DebtEdits {
   readonly minimumRule?: MinimumRule | null;
   /** A credit card's or pay-later card's limit (step 4m, D669). Null clears it. */
   readonly limit?: MinorUnits | null;
-  /** A pay-later debt's company (step 5b-3, D847). Null clears it. */
+  /** A card's or pay-later debt's company (step 5b-3, D847, D856). Null clears it. */
   readonly company?: string | null;
   readonly belongsTo?: string | null;
 }

@@ -1,0 +1,627 @@
+{
+  "sam-with-shifts-and-every-debt": {
+    "hash": "18c75d1a12454d84590b42f34c80037769fdce252e22ab77ba79d8f3ecd1c4e1",
+    "lowest": [
+      [
+        "current",
+        {
+          "date": "2026-11-03",
+          "balance": -1197,
+          "status": "short",
+          "after": {
+            "kind": "payment",
+            "payment": {
+              "seriesId": "temu-payments",
+              "number": 0,
+              "originalDate": "2026-11-03",
+              "date": "2026-11-03",
+              "accountId": "current",
+              "toAccountId": null,
+              "direction": "out",
+              "amount": 1650,
+              "name": "Temu",
+              "note": null,
+              "type": "debt",
+              "isEstimate": false,
+              "isLast": false,
+              "movedByRule": false,
+              "moved": false,
+              "skipped": false,
+              "changed": false
+            },
+            "budgetId": null,
+            "spendId": null,
+            "accountId": "current",
+            "date": "2026-11-03",
+            "flow": "out",
+            "change": -1650,
+            "leftAfter": -1197,
+            "status": "short",
+            "ticked": false,
+            "atStart": false,
+            "notTickedYet": false
+          }
+        }
+      ],
+      [
+        "savings",
+        {
+          "date": "2026-10-28",
+          "balance": 0,
+          "status": "ok",
+          "after": {
+            "kind": "payment",
+            "payment": {
+              "seriesId": "from-savings",
+              "number": 0,
+              "originalDate": "2026-10-28",
+              "date": "2026-10-28",
+              "accountId": "savings",
+              "toAccountId": "current",
+              "direction": "transfer",
+              "amount": 50000,
+              "name": "From savings",
+              "note": null,
+              "type": "savings",
+              "isEstimate": false,
+              "isLast": true,
+              "movedByRule": false,
+              "moved": false,
+              "skipped": false,
+              "changed": false
+            },
+            "budgetId": null,
+            "spendId": null,
+            "accountId": "savings",
+            "date": "2026-10-28",
+            "flow": "transfer-out",
+            "change": -50000,
+            "leftAfter": 0,
+            "status": "ok",
+            "ticked": false,
+            "atStart": false,
+            "notTickedYet": false
+          }
+        }
+      ]
+    ],
+    "debts": [
+      ["pay-later-card", "2026-10-29", null],
+      ["pay-in-3", "2026-12-06", null],
+      ["laptop-loan", "2027-02-20", null],
+      ["sofa-finance", "2027-08-23", null],
+      ["credit-card", "2028-03-15", null],
+      ["family-loan", "2027-01-01", null],
+      ["temu", "2026-12-15", null],
+      ["overdraft-debt", null, 32000]
+    ],
+    "pay": [
+      ["current", "2026-10-30", 60306, 64953],
+      ["current", "2026-11-06", 77358, 76161],
+      ["current", "2026-11-13", 46906, 76337],
+      ["current", "2026-11-20", 66097, 107884],
+      ["current", "2026-11-27", 38648, 96214],
+      ["current", "2026-12-04", 61846, 91010],
+      ["current", "2026-12-11", 46906, 101387],
+      ["current", "2026-12-18", 59217, 141054],
+      ["current", "2026-12-18", 0, 141054],
+      ["current", "2026-12-25", 45217, 137083],
+      ["current", "2027-01-01", 61846, 173529],
+      ["current", "2027-01-08", 46906, 139420]
+    ],
+    "adjustments": [["ot-26-oct", 15512], ["ot-9-nov", 6880], ["ms-17-nov", -6569]]
+  },
+  "dee-with-shifts": {
+    "hash": "c8e5f47a06015a8726a2bd608ca2c3419ef533e74eb14bb941df1c84207b94cf",
+    "lowest": [
+      [
+        "current",
+        {
+          "date": "2026-11-10",
+          "balance": 740,
+          "status": "tight",
+          "after": {
+            "kind": "payment",
+            "payment": {
+              "seriesId": "kids-clubs",
+              "number": 0,
+              "originalDate": "2026-11-10",
+              "date": "2026-11-10",
+              "accountId": "current",
+              "toAccountId": null,
+              "direction": "out",
+              "amount": 2800,
+              "name": "Kids clubs",
+              "note": null,
+              "type": "other",
+              "isEstimate": false,
+              "isLast": false,
+              "movedByRule": false,
+              "moved": false,
+              "skipped": false,
+              "changed": false
+            },
+            "budgetId": null,
+            "spendId": null,
+            "accountId": "current",
+            "date": "2026-11-10",
+            "flow": "out",
+            "change": -2800,
+            "leftAfter": 740,
+            "status": "tight",
+            "ticked": false,
+            "atStart": false,
+            "notTickedYet": false
+          }
+        }
+      ]
+    ],
+    "debts": [],
+    "pay": [
+      ["current", "2026-11-13", 43214, 43954],
+      ["current", "2026-11-27", 40672, 136926],
+      ["current", "2026-12-11", 40672, 44298],
+      ["current", "2026-12-24", 40672, 137270],
+      ["current", "2027-01-08", 40672, 47442],
+      ["current", "2027-01-22", 40672, 53114],
+      ["current", "2027-02-05", 40672, 59586],
+      ["current", "2027-02-19", 40672, 65258]
+    ],
+    "adjustments": [["dee-ot", 7626], ["dee-ms", -5084]]
+  },
+  "sam": {
+    "hash": "55286417d6e51f8ea752637e7e4c502725c04d408eba02fa64c9773ada64a2b4",
+    "lowest": [
+      [
+        "current",
+        {
+          "date": "2026-11-01",
+          "balance": 453,
+          "status": "tight",
+          "after": {
+            "kind": "payment",
+            "payment": {
+              "seriesId": "rent",
+              "number": 0,
+              "originalDate": "2026-11-01",
+              "date": "2026-11-01",
+              "accountId": "current",
+              "toAccountId": null,
+              "direction": "out",
+              "amount": 60000,
+              "name": "Rent",
+              "note": null,
+              "type": "rent",
+              "isEstimate": false,
+              "isLast": false,
+              "movedByRule": false,
+              "moved": false,
+              "skipped": false,
+              "changed": true
+            },
+            "budgetId": null,
+            "spendId": null,
+            "accountId": "current",
+            "date": "2026-11-01",
+            "flow": "out",
+            "change": -60000,
+            "leftAfter": 453,
+            "status": "tight",
+            "ticked": false,
+            "atStart": false,
+            "notTickedYet": false
+          }
+        }
+      ],
+      [
+        "savings",
+        {
+          "date": "2026-10-28",
+          "balance": 0,
+          "status": "ok",
+          "after": {
+            "kind": "payment",
+            "payment": {
+              "seriesId": "from-savings",
+              "number": 0,
+              "originalDate": "2026-10-28",
+              "date": "2026-10-28",
+              "accountId": "savings",
+              "toAccountId": "current",
+              "direction": "transfer",
+              "amount": 50000,
+              "name": "From savings",
+              "note": null,
+              "type": "savings",
+              "isEstimate": false,
+              "isLast": true,
+              "movedByRule": false,
+              "moved": false,
+              "skipped": false,
+              "changed": false
+            },
+            "budgetId": null,
+            "spendId": null,
+            "accountId": "savings",
+            "date": "2026-10-28",
+            "flow": "transfer-out",
+            "change": -50000,
+            "leftAfter": 0,
+            "status": "ok",
+            "ticked": false,
+            "atStart": false,
+            "notTickedYet": false
+          }
+        }
+      ]
+    ],
+    "debts": [
+      ["pay-later-card", "2026-10-29", null],
+      ["pay-in-3", "2026-12-06", null],
+      ["laptop-loan", "2027-02-20", null],
+      ["sofa-finance", "2027-08-23", null],
+      ["credit-card", "2028-03-15", null],
+      ["family-loan", "2027-01-01", null]
+    ],
+    "pay": [
+      ["current", "2026-10-30", 60306, 64953],
+      ["current", "2026-11-06", 61846, 62299],
+      ["current", "2026-11-13", 46906, 62475],
+      ["current", "2026-11-20", 59217, 88792],
+      ["current", "2026-11-27", 45217, 83691],
+      ["current", "2026-12-04", 61846, 80137],
+      ["current", "2026-12-11", 46906, 90514],
+      ["current", "2026-12-18", 59217, 131831],
+      ["current", "2026-12-18", 0, 131831],
+      ["current", "2026-12-25", 45217, 127860],
+      ["current", "2027-01-01", 61846, 164306],
+      ["current", "2027-01-08", 46906, 130197]
+    ],
+    "adjustments": []
+  },
+  "priya": {
+    "hash": "54ffb071890e4c39183a41417491113eeb2b20df5bafa4ca56fbd5fc2d6643aa",
+    "lowest": [
+      [
+        "current",
+        {
+          "date": "2026-10-29",
+          "balance": 122273,
+          "status": "ok",
+          "after": {
+            "kind": "budget",
+            "payment": {
+              "seriesId": "travel",
+              "number": 0,
+              "originalDate": "2026-10-29",
+              "date": "2026-10-29",
+              "accountId": "current",
+              "toAccountId": null,
+              "direction": "out",
+              "amount": 357,
+              "name": "Travel",
+              "note": null,
+              "type": "spending-money",
+              "isEstimate": false,
+              "isLast": false,
+              "movedByRule": false,
+              "moved": false,
+              "skipped": false,
+              "changed": false
+            },
+            "budgetId": "travel",
+            "spendId": null,
+            "accountId": "current",
+            "date": "2026-10-29",
+            "flow": "out",
+            "change": -357,
+            "leftAfter": 122273,
+            "status": "ok",
+            "ticked": false,
+            "atStart": false,
+            "notTickedYet": false
+          }
+        }
+      ],
+      [
+        "savings",
+        {
+          "date": "2026-10-25",
+          "balance": 30000,
+          "status": "ok",
+          "after": null
+        }
+      ]
+    ],
+    "debts": [],
+    "pay": [
+      ["current", "2026-10-30", 210000, 332273],
+      ["current", "2026-11-30", 210000, 362743],
+      ["current", "2026-12-31", 210000, 405074],
+      ["current", "2027-01-29", 210000, 386879],
+      ["current", "2027-02-26", 210000, 433520],
+      ["current", "2027-03-31", 210000, 472187],
+      ["current", "2027-04-30", 210000, 514875],
+      ["current", "2027-05-28", 210000, 546417],
+      ["current", "2027-06-30", 210000, 588033],
+      ["current", "2027-07-30", 210000, 630721],
+      ["current", "2027-08-31", 210000, 660834],
+      ["current", "2027-09-30", 210000, 703522]
+    ],
+    "adjustments": []
+  },
+  "kofi": {
+    "hash": "5888c9603111953afc150bcab345e79e58f4416a3e9944d9611055bca7b00192",
+    "lowest": [
+      [
+        "current",
+        {
+          "date": "2026-11-05",
+          "balance": 15600,
+          "status": "ok",
+          "after": {
+            "kind": "payment",
+            "payment": {
+              "seriesId": "van-finance",
+              "number": 0,
+              "originalDate": "2026-11-05",
+              "date": "2026-11-05",
+              "accountId": "current",
+              "toAccountId": null,
+              "direction": "out",
+              "amount": 28900,
+              "name": "Van finance",
+              "note": null,
+              "type": "debt",
+              "isEstimate": false,
+              "isLast": false,
+              "movedByRule": false,
+              "moved": false,
+              "skipped": false,
+              "changed": false
+            },
+            "budgetId": null,
+            "spendId": null,
+            "accountId": "current",
+            "date": "2026-11-05",
+            "flow": "out",
+            "change": -28900,
+            "leftAfter": 15600,
+            "status": "ok",
+            "ticked": false,
+            "atStart": false,
+            "notTickedYet": false
+          }
+        }
+      ],
+      [
+        "tax",
+        {
+          "date": "2026-10-28",
+          "balance": 121625,
+          "status": "ok",
+          "after": {
+            "kind": "set-aside",
+            "payment": {
+              "seriesId": "deliveries",
+              "number": 0,
+              "originalDate": "2026-10-28",
+              "date": "2026-10-28",
+              "accountId": "current",
+              "toAccountId": "tax",
+              "direction": "transfer",
+              "amount": 3625,
+              "name": "Deliveries",
+              "note": null,
+              "type": "savings",
+              "isEstimate": true,
+              "isLast": false,
+              "movedByRule": false,
+              "moved": false,
+              "skipped": false,
+              "changed": false
+            },
+            "budgetId": null,
+            "spendId": null,
+            "accountId": "tax",
+            "date": "2026-10-28",
+            "flow": "transfer-in",
+            "change": 3625,
+            "leftAfter": 121625,
+            "status": "ok",
+            "ticked": false,
+            "atStart": false,
+            "notTickedYet": false
+          }
+        }
+      ]
+    ],
+    "debts": [["van-finance", "2028-10-05", null]],
+    "pay": [
+      ["current", "2026-10-28", 14500, 78500],
+      ["current", "2026-10-30", 9000, 83875],
+      ["current", "2026-11-02", 38000, 54625],
+      ["current", "2026-11-04", 14500, 48125],
+      ["current", "2026-11-06", 9000, 24600],
+      ["current", "2026-11-09", 38000, 60350],
+      ["current", "2026-11-11", 14500, 53850],
+      ["current", "2026-11-13", 9000, 49625],
+      ["current", "2026-11-16", 38000, 85375],
+      ["current", "2026-11-18", 14500, 78875],
+      ["current", "2026-11-20", 9000, 84250],
+      ["current", "2026-11-23", 38000, 117500]
+    ],
+    "adjustments": []
+  },
+  "jess-and-tom": {
+    "hash": "dbe1164518a1b9b9c2f3bd639acff8735322841a1f03f5526e3df552caf7a3c5",
+    "lowest": [
+      [
+        "jess",
+        {
+          "date": "2026-10-25",
+          "balance": 41000,
+          "status": "ok",
+          "after": null
+        }
+      ],
+      [
+        "tom",
+        {
+          "date": "2026-11-08",
+          "balance": 42500,
+          "status": "ok",
+          "after": {
+            "kind": "payment",
+            "payment": {
+              "seriesId": "tom-phone",
+              "number": 0,
+              "originalDate": "2026-11-08",
+              "date": "2026-11-08",
+              "accountId": "tom",
+              "toAccountId": null,
+              "direction": "out",
+              "amount": 1500,
+              "name": "Phone",
+              "note": null,
+              "type": "bills",
+              "isEstimate": false,
+              "isLast": false,
+              "movedByRule": false,
+              "moved": false,
+              "skipped": false,
+              "changed": false
+            },
+            "budgetId": null,
+            "spendId": null,
+            "accountId": "tom",
+            "date": "2026-11-08",
+            "flow": "out",
+            "change": -1500,
+            "leftAfter": 42500,
+            "status": "ok",
+            "ticked": false,
+            "atStart": false,
+            "notTickedYet": false
+          }
+        }
+      ],
+      [
+        "joint",
+        {
+          "date": "2026-11-10",
+          "balance": 12000,
+          "status": "ok",
+          "after": {
+            "kind": "payment",
+            "payment": {
+              "seriesId": "broadband",
+              "number": 0,
+              "originalDate": "2026-11-10",
+              "date": "2026-11-10",
+              "accountId": "joint",
+              "toAccountId": null,
+              "direction": "out",
+              "amount": 3000,
+              "name": "Broadband",
+              "note": null,
+              "type": "bills",
+              "isEstimate": false,
+              "isLast": false,
+              "movedByRule": false,
+              "moved": false,
+              "skipped": false,
+              "changed": false
+            },
+            "budgetId": null,
+            "spendId": null,
+            "accountId": "joint",
+            "date": "2026-11-10",
+            "flow": "out",
+            "change": -3000,
+            "leftAfter": 12000,
+            "status": "ok",
+            "ticked": false,
+            "atStart": false,
+            "notTickedYet": false
+          }
+        }
+      ]
+    ],
+    "debts": [["tom-car-loan", "2027-10-18", null]],
+    "pay": [
+      ["jess", "2026-10-28", 210000, 251000],
+      ["jess", "2026-11-27", 210000, 377800],
+      ["jess", "2026-12-24", 210000, 504600],
+      ["jess", "2027-01-28", 210000, 626900],
+      ["jess", "2027-02-26", 210000, 753700],
+      ["tom", "2026-11-13", 235000, 277500],
+      ["tom", "2026-12-15", 235000, 378000],
+      ["tom", "2027-01-15", 235000, 482500],
+      ["tom", "2027-02-15", 235000, 583000]
+    ],
+    "adjustments": []
+  },
+  "ali": {
+    "hash": "48faaecac03315eb35e16da5ad7d571e229b5faaa880bf8137bcffc75998af4f",
+    "lowest": [
+      [
+        "current",
+        {
+          "date": "2026-11-02",
+          "balance": -33500,
+          "status": "tight",
+          "after": {
+            "kind": "budget",
+            "payment": {
+              "seriesId": "food",
+              "number": 0,
+              "originalDate": "2026-11-02",
+              "date": "2026-11-02",
+              "accountId": "current",
+              "toAccountId": null,
+              "direction": "out",
+              "amount": 3500,
+              "name": "Food",
+              "note": null,
+              "type": "spending-money",
+              "isEstimate": false,
+              "isLast": false,
+              "movedByRule": false,
+              "moved": false,
+              "skipped": false,
+              "changed": false
+            },
+            "budgetId": "food",
+            "spendId": null,
+            "accountId": "current",
+            "date": "2026-11-02",
+            "flow": "out",
+            "change": -3500,
+            "leftAfter": -33500,
+            "status": "tight",
+            "ticked": false,
+            "atStart": false,
+            "notTickedYet": false
+          }
+        }
+      ]
+    ],
+    "debts": [],
+    "pay": [
+      ["current", "2026-11-06", 10168, -23332],
+      ["current", "2026-11-13", 10168, -18064],
+      ["current", "2026-11-20", 10168, -11396],
+      ["current", "2026-11-27", 10168, -9228],
+      ["current", "2026-12-04", 10168, -5560],
+      ["current", "2026-12-11", 10168, -292],
+      ["current", "2026-12-18", 10168, 6376],
+      ["current", "2026-12-24", 10168, 13044],
+      ["current", "2026-12-31", 10168, 19712],
+      ["current", "2027-01-08", 10168, 23380],
+      ["current", "2027-01-15", 10168, 189648],
+      ["current", "2027-01-22", 10168, 48316]
+    ],
+    "adjustments": []
+  }
+}

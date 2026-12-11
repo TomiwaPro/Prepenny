@@ -8,8 +8,10 @@ import type { Pence } from '../money/pence.ts';
 import type { Payment, PaymentChange, Series } from '../schedule/types.ts';
 
 /**
- * The kinds of debt (brief 4.6). The words people see are Pay-later plan,
- * Credit card, Loan, Overdraft and Owed to a person, in the app's strings file.
+ * The kinds of debt, as they're kept (brief 4.6). People choose from three,
+ * by how it's paid back (D856): "Card with a limit" is a credit card or a
+ * pay-later card, "Pay later" a pay-later purchase, and "Loan or something
+ * else" a loan, an overdraft or money owed to a person, in the app's strings file.
  */
 export const DEBT_KINDS = [
   'pay-later',
@@ -74,9 +76,10 @@ export interface Debt {
    */
   readonly limit?: MinorUnits;
   /**
-   * Pay-later debts only: the company it's with, as the person chose or typed
-   * it, such as "Klarna", "Clearpay" or "PayPal" (step 5b-3, D847). The
-   * Debts tab groups a company's purchases under it, with what's left in all.
+   * Cards and pay-later debts only: the company it's with, as the person
+   * chose or typed it, such as "Klarna", "Clearpay" or "PayPal" (step 5b-3,
+   * D847; a credit card's too since step 5b-4, D856, as a Klarna Card is one).
+   * The Debts tab groups a company's debts under it, with what's left in all.
    */
   readonly company?: string;
   /** The person it belongs to, or none when it's shared (brief 4.14, D65). */
