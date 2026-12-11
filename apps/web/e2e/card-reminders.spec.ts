@@ -88,7 +88,7 @@ async function addCard(
   await page.getByRole('button', { name: 'Add a debt' }).click();
   const sheet = page.getByRole('dialog', { name: strings.debtSheet.addTitle });
   await sheet.getByLabel('Name', { exact: true }).fill(card.name);
-  await sheet.getByRole('radio', { name: 'Credit card', exact: true }).check();
+  await sheet.getByRole('radio', { name: 'Card with a limit', exact: true }).check();
   await sheet.getByLabel('What you owe now', { exact: true }).fill(card.owed);
   await sheet.getByLabel(strings.setup.debts.statementDay, { exact: true }).fill(card.statementDay);
   await sheet.getByLabel(strings.debtSheet.limit, { exact: true }).fill(card.limit);

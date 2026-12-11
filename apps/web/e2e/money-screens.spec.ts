@@ -208,19 +208,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Add a debt' }).click();
       const sheet = page.getByRole('dialog', { name: 'Add a debt' });
       await expect(sheet).toBeVisible();
-      // Every kind in brief 4.6, with pay later as a purchase or a card (step 5b-3, D843).
-      for (const kind of [
-        'Pay-later purchase',
-        'Pay-later card or other plan',
-        'Credit card',
-        'Loan',
-        'Overdraft',
-        'Money owed to a person',
-      ]) {
-        await expect(sheet.getByRole('radio', { name: kind, exact: true })).toBeVisible();
+      // The three kinds, by how it's paid back, with nothing chosen (D265, D856).
+      for (const kind of ['Card with a limit', 'Pay later', 'Loan or something else']) {
+        await expect(sheet.getByRole('radio', { name: kind, exact: true })).not.toBeChecked();
       }
       await sheet.getByLabel('Name', { exact: true }).fill('Car loan');
-      await sheet.getByRole('radio', { name: 'Loan', exact: true }).check();
+      await sheet.getByRole('radio', { name: 'Loan or something else', exact: true }).check();
       await sheet.getByLabel('What you owe now', { exact: true }).fill('1200');
       await sheet
         .getByRole('checkbox', { name: "I don't have payments planned for it yet" })
@@ -391,7 +384,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(
         sheet.getByRole('radio', { name: 'As one pay-later bill each month' }),
       ).toHaveCount(0);
-      await expect(sheet.getByText(/^To move it to a pay-later card, end it/)).toBeVisible();
+      await expect(sheet.getByText(/^To move it to a card, end it/)).toBeVisible();
       await sheet.getByLabel('Amount').fill('30');
       await noAxeProblems(page);
       await sheet.getByRole('button', { name: 'Save' }).click();
@@ -594,14 +587,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
         sheet.getByText("It's in euros. That stays as it is, so what's owed doesn't change."),
       ).toBeVisible();
       await expect(sheet.getByRole('group', { name: 'Currency' })).toHaveCount(0);
-      await sheet.getByRole('radio', { name: 'Loan', exact: true }).check();
+      await sheet.getByRole('radio', { name: 'Card with a limit', exact: true }).check();
       await expect(sheet.getByLabel('How many EUR to £1')).toHaveValue('1.1612');
       await noAxeProblems(page);
       await sheet.getByRole('button', { name: 'Save' }).click();
       await expect(undoBar(page)).toContainText('Family loan changed.');
       await expect(page.getByTestId('left-now')).toContainText('€1,400.57');
       await expect(page.getByTestId('left-now')).toContainText('Paid off on Fri 1 Jan 2027');
-      await expect(page.getByText('Loan, in euros')).toBeVisible();
+      await expect(page.getByText('Card with a limit, in euros')).toBeVisible();
       await nav(page, 'Debts').click();
       await expect(page.getByTestId('owed-now')).toContainText('£3,214.86');
     });

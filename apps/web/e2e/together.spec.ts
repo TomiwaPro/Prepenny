@@ -192,7 +192,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Add a debt' }).click();
       const debtSheet = page.getByRole('dialog', { name: 'Add a debt' });
       await debtSheet.getByLabel('Name', { exact: true }).fill('Car loan');
-      await debtSheet.getByRole('radio', { name: 'Loan', exact: true }).check();
+      await debtSheet.getByRole('radio', { name: 'Loan or something else', exact: true }).check();
       await debtSheet.getByLabel('What you owe now', { exact: true }).fill('1200');
       await debtSheet
         .getByRole('checkbox', { name: "I don't have payments planned for it yet" })

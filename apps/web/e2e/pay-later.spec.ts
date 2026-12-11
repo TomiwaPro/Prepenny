@@ -48,7 +48,7 @@ const SETUP_DAY = '2026-12-08';
 
 const TEMU: Purchase = {
   name: 'Temu',
-  kind: 'Pay later, such as Klarna',
+  kind: 'Pay later',
   company: 'Klarna',
   amount: '39.00',
   every: 'Every month',
@@ -57,7 +57,7 @@ const TEMU: Purchase = {
 };
 const SAMSUNG: Purchase = {
   name: 'Samsung',
-  kind: 'Pay later, such as Klarna',
+  kind: 'Pay later',
   company: 'Klarna',
   amount: '45.00',
   every: 'Every month',
@@ -66,7 +66,7 @@ const SAMSUNG: Purchase = {
 };
 const AMAZON: Purchase = {
   name: 'Amazon',
-  kind: 'Pay later, such as Klarna',
+  kind: 'Pay later',
   company: 'Klarna',
   amount: '128.00',
   every: 'Every month',
@@ -241,7 +241,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       // One purchase: its company, and Change its payments in place of Update from statement.
       await page.getByRole('link', { name: /^Temu/ }).click();
       await expect(page.getByRole('heading', { level: 1, name: 'Temu' })).toBeVisible();
-      await expect(page.getByText('Pay-later plan from Klarna', { exact: true })).toBeVisible();
+      await expect(page.getByText('Pay later from Klarna', { exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Update from statement' })).toHaveCount(0);
       await expect(page.getByTestId('left-now')).toContainText('£507.00');
       await noAxeProblems(page);
@@ -316,6 +316,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       // A card keeps Update from statement, and has no Change its payments.
       await page.getByRole('link', { name: /^Klarna card/ }).click();
       await expect(page.getByRole('heading', { level: 1, name: 'Klarna card' })).toBeVisible();
+      // Made as a pay-later card, it shows as a card with a limit (D856).
+      await expect(page.getByText('Card with a limit from Klarna', { exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Update from statement' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Change its payments' })).toHaveCount(0);
 
@@ -384,12 +386,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(page.getByTestId('owed-now')).toContainText('£1,007.00');
     });
 
-    test('Debts: Add a debt, Pay-later purchase, with a company typed in', async ({ page }) => {
+    test('Debts: Add a debt, Pay later, with a company typed in', async ({ page }) => {
       await openDebts(page);
       await page.getByRole('button', { name: 'Add a debt', exact: true }).click();
       const sheet = page.getByRole('dialog', { name: 'Add a debt' });
       await box(sheet, 'Name').fill('Shoes');
-      await radio(sheet, 'Pay-later purchase').check();
+      await radio(sheet, 'Pay later').check();
       await expect(sheet.getByText('What you bought, for example Trainers.')).toBeVisible();
       await expect(box(sheet, 'What you owe now')).toHaveCount(0);
       await sheet.getByRole('button', { name: 'Add this debt' }).click();
@@ -444,7 +446,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const sam: TestSetting = { plan: examplePlan as PlanRecords, today: '2026-11-12' };
       await openWith(page, sam, '/app/debts/');
       await page.getByRole('link', { name: /^Sofa finance/ }).click();
-      await expect(page.getByText('Pay-later plan', { exact: true })).toBeVisible();
+      await expect(page.getByText('Pay later', { exact: true })).toBeVisible();
       // Made before, it keeps Update from statement, with Change its payments too.
       await expect(page.getByRole('button', { name: 'Update from statement' })).toBeVisible();
       await page.getByRole('button', { name: 'Change its payments', exact: true }).click();
@@ -469,7 +471,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await sheet.getByRole('button', { name: 'Save its payments' }).click();
       await expect(sheet).toBeHidden();
       await expect(undoBar(page)).toContainText("Sofa finance's payments changed.");
-      await expect(page.getByText('Pay-later plan from Klarna', { exact: true })).toBeVisible();
+      await expect(page.getByText('Pay later from Klarna', { exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Update from statement' })).toHaveCount(0);
       const left = page.getByTestId('left-now');
       await expect(left).toContainText('£376.77');
@@ -479,7 +481,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await noAxeProblems(page);
 
       await undoBar(page).getByRole('button', { name: 'Undo' }).click();
-      await expect(page.getByText('Pay-later plan', { exact: true })).toBeVisible();
+      await expect(page.getByText('Pay later', { exact: true })).toBeVisible();
       await expect(left).toContainText('£453.77');
     });
   });

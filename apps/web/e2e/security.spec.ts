@@ -421,7 +421,7 @@ for (const person of PEOPLE) {
     const debtSheet = page.getByRole('dialog', { name: 'Add a debt' });
     await debtSheet.getByLabel('Name', { exact: true }).fill('Jess store card');
     // Since step 4m, a card with a limit, which is private with the card (D673).
-    await debtSheet.getByRole('radio', { name: 'Credit card', exact: true }).check();
+    await debtSheet.getByRole('radio', { name: 'Card with a limit', exact: true }).check();
     await debtSheet.getByLabel('What you owe now', { exact: true }).fill('730');
     await debtSheet.getByLabel(strings.debtSheet.limit, { exact: true }).fill('1750');
     await debtSheet
@@ -1677,7 +1677,7 @@ test("step 4m: Tom can't put anything on Jess's private card or change its limit
     await page.getByRole('button', { name: 'Add a debt' }).click();
     const sheet = page.getByRole('dialog', { name: 'Add a debt' });
     await sheet.getByLabel('Name', { exact: true }).fill('Jess secret card');
-    await sheet.getByRole('radio', { name: 'Credit card', exact: true }).check();
+    await sheet.getByRole('radio', { name: 'Card with a limit', exact: true }).check();
     await sheet.getByLabel('What you owe now', { exact: true }).fill('640');
     await sheet.getByLabel(strings.setup.debts.statementDay, { exact: true }).fill('15');
     await sheet.getByLabel(strings.debtSheet.limit, { exact: true }).fill('1750');

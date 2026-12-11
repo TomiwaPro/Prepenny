@@ -126,7 +126,7 @@ export async function fillPay(page: Page, pay: SimplePay) {
 export interface ShortDebt {
   readonly name: string;
   /** "What kind?" (D811), by its words on the screen. */
-  readonly kind: 'Credit card' | 'Loan or something else';
+  readonly kind: 'Card with a limit' | 'Loan or something else';
   readonly owed: string;
   readonly perMonth: string;
   readonly date: string;
@@ -139,7 +139,7 @@ export interface ShortDebt {
  */
 export interface Purchase {
   readonly name: string;
-  readonly kind: 'Pay later, such as Klarna';
+  readonly kind: 'Pay later';
   /** Klarna, Clearpay or PayPal, or any other, which is typed after "Another". */
   readonly company: string;
   readonly amount: string;
@@ -175,7 +175,7 @@ export async function fillDebts(page: Page, debts: readonly (ShortDebt | Purchas
     const form = page.getByTestId('debt-form').last();
     await box(form, 'Name').fill(debt.name);
     await radio(form.getByRole('group', { name: 'What kind?' }), debt.kind).check();
-    if (debt.kind === 'Pay later, such as Klarna') {
+    if (debt.kind === 'Pay later') {
       await fillPurchase(form, debt);
       continue;
     }
