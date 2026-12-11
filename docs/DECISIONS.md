@@ -10627,3 +10627,40 @@ Decided in this step, 7 Dec 2026, from the owner's "fit with step 4m's card (lim
 Test: `purchase-form.test.ts` ("A Klarna card with step 4m's limit and budgets, beside the purchases") and `pay-later.spec.ts` (the same, at 320px and 360px, light and dark, with axe); step 4m's own `card-limits.spec.ts` still passes.
 
 Why: the owner's instruction, and a purchase isn't something money is spent on, so it shouldn't be offered as a card.
+
+## Step 5b-4: pay is what came in, and main's checks made reliable
+
+D852 to D854 are the owner's answers to step 5b-3's questions 70 to 72, on 11 Dec 2026, each kept as built. D855 is the owner's decision that pay is what came in, with the instructions for step 5b-4, and D856 the owner's change to the kinds of debt, the same day. D857 onward were decided while building step 5b-4.
+
+### D852. Question 70: a pay-later card sits with its company's purchases, and purchases never count towards its limit, as built
+
+The owner's answer to question 70, 11 Dec 2026. Confirms D851.
+
+- **The answer: as built.** A pay-later card that says its company is in that company's group on Debts, adding what's owed on it, not its limit, to what's left in all. A company's purchases never count towards the card's "used": the limit is the card's own. A purchase is never offered in "Which card is it on?".
+- **The example**, from the question: a Klarna card owing £120.00 of its £500.00 limit, with Food spent on it, beside Temu, Samsung and Amazon. Debts says "Klarna", "£1,361.00 left in all"; the card says "£120.00 of £500.00 used"; Food's "Which card is it on?" offers the Klarna card and "None of these", never Temu.
+
+Test: `apps/web/test/unit/purchase-form.test.ts` and `apps/web/e2e/pay-later.spec.ts`, as in D851.
+
+Why: the owner's answer.
+
+### D853. Question 71: a last payment's date off the pattern moves the nearest payment onto it, as built
+
+The owner's answer to question 71, 11 Dec 2026. Confirms D844.
+
+- **The answer: as built.** The pattern's payment nearest the last date typed is the last one, moved onto that date; halfway between two, the later one, so no payment is left out. A plan whose payments aren't exactly a month apart can still be typed as the pay-later app shows it.
+- **The example**, from the question: £50.00 every month on the 31st from Thu 31 Dec 2026, with the app saying the last is Tue 30 Mar 2027: 4 payments, £200.00, the 31 Mar one on Tue 30 Mar.
+
+Test: `packages/engine/test/unit/pay-later.test.ts` ("a last payment off the pattern is moved onto its date").
+
+Why: the owner's answer.
+
+### D854. Question 72: changing a purchase's payments starts its progress again from the new total, as built
+
+The owner's answer to question 72, 11 Dec 2026. Confirms D848's "what it started at".
+
+- **The answer: as built.** When a purchase's payments change, what it started at becomes what's been paid, plus any payment ticked now, plus the new payments, so the progress never shows money paid that wasn't.
+- **The example**, from the question: Temu, nothing paid yet, changed from 13 payments to 7, last Fri 25 Jun 2027: "£0.00 paid of £273.00", 0%, not "£234.00 paid of £507.00".
+
+Test: `packages/engine/test/unit/pay-later-change.test.ts` and its property test, as in D848.
+
+Why: the owner's answer.
