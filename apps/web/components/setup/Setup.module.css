@@ -201,7 +201,7 @@
   flex: 1 1 8rem;
 }
 
-/* The pattern's amounts and the usual weeks: two to a row when there's room. */
+/* The pattern's amounts: two to a row when there's room. */
 .pairs {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 100%), 1fr));

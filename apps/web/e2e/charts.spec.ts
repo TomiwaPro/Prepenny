@@ -346,8 +346,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }) => {
       await page.goto('/app/more/');
       const lines = page.getByTestId('more-links').locator('li [class*="second"]');
-      // 9 rows since step 5b-2 added Your pay (D789).
-      await expect(lines).toHaveCount(9);
+      // 9 rows since step 5b-2 added Your pay (D789); 7 since step 5b-4 took
+      // out the Pay calculator and Your job (D855).
+      await expect(lines).toHaveCount(7);
       for (const words of await lines.allTextContents()) {
         expect(words.length).toBeLessThanOrEqual(40);
       }

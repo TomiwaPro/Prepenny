@@ -10664,3 +10664,92 @@ The owner's answer to question 72, 11 Dec 2026. Confirms D848's "what it started
 Test: `packages/engine/test/unit/pay-later-change.test.ts` and its property test, as in D848.
 
 Why: the owner's answer.
+
+### D855. Pay is what came in
+
+The owner's decision with the instructions for step 5b-4, 11 Dec 2026. Replaces D5's usual weeks and D123, D124 and D130's overtime and missed shifts in the app, and the in-app part of the pay calculator (brief 4.15, D120 to D128): PrePenny no longer works pay out.
+
+- **Pay is what came in.** It's typed on payday, on the "It's payday" card, as the person's bank shows it (D786). Extra shifts or fewer hours just mean typing what came in.
+- **Home has three buttons:** Update balance, Add a payment and I spent. "Overtime or missed shift" is gone from Home and everywhere else.
+- **The in-app pay calculator is gone, with its parts:** the usual week, hours, rates, extras, the overtime rate, the tax code, and "which work this pay covers".
+- **Your pay, under More, keeps only:** the usual amount and payday, a pay pattern, putting part aside, and other incomes.
+- **Plans made before keep their money exactly.** An overtime or missed shift already in a plan stays as the amount it made. Usual weeks and rates stay in the plan but are no longer used. Tests prove no plan's figures change.
+- **The public calculator stays as it is,** at prepenny.co.uk/pay-calculator/, with no account, its tax figures updated each April (step 4r stays), but it no longer offers to fill in anything in the app.
+- **Help:** overtime and the calculator come out of the app's articles. "On payday" says plainly that extra shifts or fewer hours just mean typing what came in.
+- **Code, words and tests nothing uses are removed.** The report gives the count of screens, buttons and questions before and after.
+
+Test: `packages/engine/test/unit/figures-kept.test.ts` (seven plans made with main's engine, with overtime, missed shifts and usual weeks: every balance, payday, debt and goal the same), and the screens in `apps/web/e2e/pay-is-what-came-in.spec.ts` (Home, More, Your pay and the payday card at 320px and 360px, light and dark, with axe; the old addresses; and Sam's plan from before, with £773.58 on Fri 6 Nov from £155.12 of overtime).
+
+Why: the owner's decision. Pay that varies is easier to type once it has landed than to work out before.
+
+### D856. Three kinds of debt, by how it's paid back
+
+The owner's change to the kinds of debt, 11 Dec 2026, in place of the four kinds sent earlier. Replaces D811's three kinds in setup and the five kinds offered in the Debts tab's Add a debt (brief 4.6), and D843's two kinds of pay later there.
+
+- **Three kinds, the same in setup's Debts step and the Debts tab's Add a debt, with nothing chosen at the start (D265):**
+  - "Card with a limit": "One bill each month, up to a limit. For example a credit card, or Klarna Card."
+  - "Pay later": "Each thing you bought is paid in set payments. For example Klarna Pay in 3, Clearpay, Zilch."
+  - "Loan or something else": "A bank loan, car finance, or money owed to family."
+- **"Card with a limit"** covers bank credit cards and pay-later cards. It keeps the limit, "used", budgets on the card, the statement reminder, and an optional "Which company?", so a Klarna Card still sits in the Klarna group.
+- **"Pay later"** keeps step 5b-3's questions: each payment, how often, the next and last dates.
+- **Existing debts keep everything they have.** Credit cards and pay-later cards both show as "Card with a limit", pay-later purchases as "Pay later". No figures change; tests prove it.
+- **How it's built.** The engine's five kinds stay as they are, so nothing saved changes: a debt shows as "Card with a limit" when it's a credit card, or a pay-later debt with a limit, a budget on it, or payments that never end (a card's bill); other pay-later debts show as "Pay later"; loans, overdrafts and money owed to a person show as "Loan or something else". Changing a debt's kind keeps its own kind when the choice stays the same. A new "Card with a limit" is a credit card; a new "Pay later" is pay later; a new "Loan or something else" is a loan.
+- **The company question** is "Which company, if any?", on "Card with a limit" and "Pay later". The database now lets a company be on a credit card too (`supabase/migrations/20261211100000_card_company.sql`).
+- **The support dashboard** shows no kind of debt, so it had no old names to replace.
+- **The old names are replaced everywhere,** help articles and the support dashboard included.
+
+Test: `packages/engine/test/unit/figures-kept.test.ts` (every kind of debt, the same figures), and the choice in `apps/web/e2e/debt-kinds.spec.ts` at 320px and 360px, light and dark, with axe and 200% text.
+
+Why: the owner's decision. People know how a debt is paid back, not what a lender calls it.
+
+### D857. A new version whose download gets stuck still comes, within seconds of the stuck file's 30
+
+Decided in this step, 11 Dec 2026, from main's end-to-end check that failed after step 5b-3 was merged (part 3, 7 Dec 2026): a phone open on More from before an update still had the old version 48 seconds after the new version's files were let through, though the same test passed in 54 seconds a minute later. Adds to D404 and D594.
+
+- **What was found.** GitHub keeps a recording of a failed test, but this computer can't download it, so the failure was looked for here: 3 rounds of an exact copy of the test at normal speed and 3 with the phone's processor slowed 4 times all passed. Three ways the app could keep a phone waiting like that were found in its code, and one was seen: Chrome's own update (`registration.update()`) was left with no answer in 3 of 6 runs of a simpler copy of the test, without its time with no signal (none of 6 runs of the exact copy), and every look for a new version after it waited for it until the page was loaded again. A file of the new version that never got an answer, as when a phone moves between Wi-Fi and mobile data, held the update for up to 5 minutes, Chrome's own limit, as the offline helper had no time limit. And a download that failed part-way was only tried again at the next look, up to a minute later.
+- **Now:** Chrome's update has 30 seconds, as every request has (D404), and the next look goes ahead. Each file the offline helper fetches for a new version has 30 seconds. When the new version's download fails, the page looks again 5 seconds later, at most once a minute, and the helper fetches only the files not yet on the phone: Serwist keeps each one as it comes.
+- **What a person on a phone notices:** after an update on a weak or changing signal, the note "PrePenny has been updated" no longer stays for minutes; the new version loads about 35 seconds after a file gets stuck, at most.
+- **The download after an update, measured** on this computer slowed to a Galaxy A15 on slow 4G (D717, D719), with main's build on 11 Dec 2026: 199 files and 751 KB as sent, in 19.3 seconds, against step 4p's 177 files, 645 KB and 17 seconds (D728). A first visit's offline download: 327 files, 1,961 KB, 27.3 seconds. The new files are the screens added since, each with its page and its data: the size isn't what kept the test waiting, as the same download took 2 seconds in every round here.
+
+Test: `apps/web/test/unit/update-stuck.test.ts` (an update with no answer, and a download that fails: both fail on the code from before), and `apps/web/e2e/updating.spec.ts` test 2 (one file of the new version never answers: the new version is on the phone in 30 to 55 seconds, fetching again only that file).
+
+Why: a phone should never be left waiting for a request that won't come (D404), and the update is the one thing that can't be put right by reloading, as reloading only shows the old version again.
+
+### D858. Each look at the account asks which version is live at the same time
+
+Decided in this step, 11 Dec 2026. Adds to step 3e's look at the account and D594.
+
+- **Before:** each look asked the account (`hello`), then, once it answered, which version is live (/version.json), then brought the plan down: three waits, one after the other.
+- **Now:** the live version is asked alongside the account, so a look waits for the slower of the two, not both. On slow 4G that's about 150 milliseconds less each time.
+
+Test: every end-to-end test that signs in, and `apps/web/e2e/versions.spec.ts` for a newer version found by a look.
+
+Why: one wait fewer in every look, at no cost: the version was asked on every look already.
+
+### D859. The recovery test gives the next look as long as the app does
+
+Decided in this step, 11 Dec 2026, from main's end-to-end check that failed after step 5c was merged (part 3, 7 Dec 2026): recovery.spec.ts test 4 waited 5 seconds after the signal came back for the phone to bring its plan down, and it hadn't.
+
+- **What was found.** The test gives the signal back about a second after signing up. In one of two logged runs here, the phone was still finishing sign-up's own look at that moment, and a look under way always finishes before the next starts (step 3e). Each of its requests has up to 30 seconds (D404), so the next look can be that late without anything being wrong. 6 runs with every processor kept busy all passed; the 5 seconds left no room on a busy GitHub machine.
+- **Now:** the test waits up to 35 seconds for the next look's request. What it tests is unchanged: that request never gets an answer, and the notice still shows within a minute.
+- **What a person on a phone notices:** nothing; the app was doing what it should.
+
+Test: `apps/web/e2e/recovery.spec.ts` test 4.
+
+Why: a test should wait as long as the app promises, not less.
+
+### D860. The engine keeps its pay commands, and old overtime stays as it is
+
+Decided in this step, 11 Dec 2026, building D855.
+
+- **The engine is unchanged.** Its overtime, missed shift, pay profile, pay week and pay link commands stay, though nothing in the app makes them any more. A change made on a phone before it updated, still waiting to be sent, keeps its commands and may need to be made again after a clash (step 3d); Activity names old changes from them; and an undo of a change from before still checks them. Taking them out would risk exactly the plans D855 says must keep their money.
+- **What's gone is everything a person sees:** the overtime sheet on Home and in What if, Overtime and missed shifts in Your pay, Your job, the in-app pay calculator and its usual weeks, the pay draft that carried the public calculator's result into setup, the worker's questions for them, and their words.
+- **Sam's example plan** no longer has a pay profile or pay weeks: nothing showed them any more, and they never changed a figure.
+- **Old addresses** `/app/pay/` and `/app/job/` go to Your pay, so a bookmark still lands somewhere useful.
+- **"This is my pay"** on shared pay someone else added: the server still refuses while that person has overtime or job details on it from before, as it did (D418), because only they could take them off and they no longer can. It now says "Jess added overtime or job details to this pay before, so it stays Jess's." Question 73 asks the owner whether to change this.
+- **Refusals** that only an old change can meet now say "Type what came in on payday instead" where they sent people to the pay calculator or Your job.
+- **The help article on the pay calculator** stays, about the website's calculator: the same articles are in the app and on the website (D587), and the public page needs one. It says the calculator doesn't change anything in the app, and links to "On payday".
+
+Test: `packages/engine/test/unit/figures-kept.test.ts`, `apps/web/test/unit/example-plan.test.ts` and `apps/web/e2e/pay-is-what-came-in.spec.ts`.
+
+Why: what a person sees is what D855 is about; the engine's records and commands are what keep plans made before exactly as they were.

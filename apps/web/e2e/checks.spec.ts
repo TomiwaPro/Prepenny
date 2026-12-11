@@ -37,7 +37,6 @@ const PRIVATE = [
   'Rent',
   'Pay-later card',
   'Car MOT',
-  'Warehouse job',
 ];
 
 /** Notes any load the security policy blocks, from the page's very first moment. */

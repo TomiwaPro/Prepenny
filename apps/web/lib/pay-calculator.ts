@@ -168,7 +168,7 @@ export type TaxBoxesForm = Pick<
  * year so far from the last payslip (brief 4.15). Each box that needs a
  * change is added to `errors`.
  */
-export function readTaxBoxes(
+function readTaxBoxes(
   form: TaxBoxesForm,
   errors: CalculatorErrors,
 ): { readonly settings: PaySettings; readonly soFar: YearSoFar | undefined } {
