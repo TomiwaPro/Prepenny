@@ -11,7 +11,6 @@ import type { AddPaymentSheet as AddPaymentSheetNow } from './AddPaymentSheet.ts
 import type { BudgetSheet as BudgetSheetNow } from './BudgetSheet.tsx';
 import type { EditSheet as EditSheetNow } from './EditSheet.tsx';
 import { type LaterPart, later } from './Later.tsx';
-import type { OvertimeSheet as OvertimeSheetNow } from './OvertimeSheet.tsx';
 import { SomethingWrongSheet } from './SomethingWrong.tsx';
 import type { SpentSheet as SpentSheetNow } from './SpentSheet.tsx';
 import type { Tour as TourNow } from './Tour.tsx';
@@ -37,11 +36,6 @@ export const SpentSheet = later<ComponentProps<typeof SpentSheetNow>>(
 
 export const BudgetSheet = later<ComponentProps<typeof BudgetSheetNow>>(
   () => import('./BudgetSheet.tsx').then((part) => part.BudgetSheet),
-  isOpen,
-);
-
-export const OvertimeSheet = later<ComponentProps<typeof OvertimeSheetNow>>(
-  () => import('./OvertimeSheet.tsx').then((part) => part.OvertimeSheet),
   isOpen,
 );
 
@@ -77,7 +71,6 @@ export const HOME_SHEETS: readonly LaterPart<never>[] = [
   UpdateBalanceSheet,
   AddPaymentSheet,
   SpentSheet,
-  OvertimeSheet,
   BudgetSheet,
   AccountSheet,
 ] as unknown as readonly LaterPart<never>[];

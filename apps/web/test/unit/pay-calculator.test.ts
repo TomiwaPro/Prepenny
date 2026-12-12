@@ -1,27 +1,19 @@
 // The take-home pay calculator (brief 4.15, step 2g): the owner's step 2g
-// tests 3, 4 and 5 on the calculator's own figures, as well as on the
-// screens. Brief 8.6's payslips, paid on Fridays 2 and 9 Oct 2026 (D6).
+// tests 3 and 5 on the calculator's own figures, as well as on the public
+// page. Test 4, adding the result to the plan, went in step 5b-4 (D855).
+// Brief 8.6's payslips, paid on Fridays 2 and 9 Oct 2026 (D6).
 
-import { applyWrites, formatPounds, takeHomeAsEstimate } from '@prepenny/engine';
+import { formatPounds } from '@prepenny/engine';
 import { describe, expect, it } from 'vitest';
-import { examplePlan } from '../../data/example-plan.ts';
-import { runEdit, runEdits } from '../../lib/edit.ts';
-import { workOutHome } from '../../lib/home.ts';
-import { workOutJobView } from '../../lib/job-view.ts';
 import {
   blankCalculator,
   blankPayslip,
   type CalculatorForm,
-  calculatorFromPlan,
-  canChooseOneWeek,
   checkPayslipForm,
   periodOf,
-  saveWeekCommands,
   workOutCalculator,
 } from '../../lib/pay-calculator.ts';
-import { workOutPayView } from '../../lib/pay-view.ts';
 
-const SUNDAY = '2026-10-25';
 const name = (kind: string) => (kind === 'basic' ? 'Basic' : kind);
 const pounds = (amount: number) => formatPounds(amount);
 
@@ -105,204 +97,6 @@ describe('test 3: week 26 from brief 8.6', () => {
       taxSoFar: 'soFarBoth',
     });
     expect(periodOf('2027-04-06', 'weekly')).toBeNull();
-  });
-});
-
-describe("test 4: added to Sam's plan as the Fri 30 Oct estimate", () => {
-  it('replaces £603.06 with £452.17, so the lowest point is −£146.36 on Sun 1 Nov, Short, and Undo puts it back', () => {
-    const view = workOutPayView(examplePlan, SUNDAY);
-    const friday = view.paydays[0];
-    expect([friday?.date, friday?.amount, friday?.isEstimate, friday?.weekId]).toEqual([
-      '2026-10-30',
-      60306,
-      true,
-      'week-26',
-    ]);
-    const worked = workOutCalculator(week26('2026-10-30'), name);
-    if (!worked.ok || friday === undefined) throw new Error('It should work out.');
-    const added = runEdit(examplePlan, SUNDAY, takeHomeAsEstimate(friday, worked.result));
-    const home = workOutHome(added.records, SUNDAY);
-    expect([home.lowest.balance, home.lowest.date, home.lowest.status]).toEqual([
-      -14636,
-      '2026-11-01',
-      'short',
-    ]);
-    const undone = applyWrites(added.records, added.edit.undo);
-    expect(workOutHome(undone, SUNDAY).lowest.balance).toBe(453);
-  });
-
-  it('starts the boxes from the plan: the warehouse job, rota week 1 and the week 29 payslip', () => {
-    const view = workOutPayView(examplePlan, SUNDAY);
-    const week = view.weeks.find((one) => one.id === view.paydays[0]?.weekId) ?? null;
-    const form = calculatorFromPlan('2026-10-30', view.profile, week);
-    expect(form.lines.map((line) => [line.kind, line.hours, line.rate])).toEqual([
-      ['basic', '34.5', '12.71'],
-    ]);
-    expect(form.extras.map((one) => [one.name, one.amount])).toEqual([['Shift premium', '114.69']]);
-    expect([form.taxCode, form.pensionPercent, form.pensionLower, form.pensionUpper]).toEqual([
-      '1257L',
-      '4',
-      '120.00',
-      '967.00',
-    ]);
-    expect([form.soFarPeriod, form.grossSoFar, form.taxSoFar]).toEqual([
-      '29',
-      '10732.73',
-      '743.40',
-    ]);
-    expect(view.weeks.map((one) => one.name)).toEqual([
-      'Rota week 1, 3 shifts',
-      'Rota week 2, 4 shifts',
-      'Rota week 3, 3 shifts',
-      'Rota week 4, 4 shifts',
-    ]);
-  });
-
-  it('Save as a pay week for one week of the pattern links only that step (step 2h, D5)', () => {
-    const view = workOutPayView(examplePlan, SUNDAY);
-    const worked = workOutCalculator(week26('2026-10-30'), name);
-    if (!worked.ok || view.main === null) throw new Error('It should work out.');
-    expect(canChooseOneWeek(view.main)).toBe(true);
-    const commands = saveWeekCommands(
-      worked.input,
-      view.main,
-      'Short week',
-      { weekId: 'short-week', profileId: 'unused' },
-      2,
-    );
-    expect(commands.map((one) => one.kind)).toEqual(['add-pay-week', 'link-pay']);
-    const saved = runEdits(examplePlan, SUNDAY, commands).records;
-    expect(saved.payWeeks?.find((one) => one.id === 'short-week')).toMatchObject({
-      name: 'Short week',
-      payProfileId: 'warehouse',
-      lines: [{ name: 'Basic', kind: 'basic', hours: '34.5', rate: '12.71' }],
-      fixed: [{ name: 'Shift premium', amount: 11469 }],
-    });
-    expect(saved.series.find((one) => one.id === 'pay')?.cyclePayWeeks).toEqual([
-      'week-26',
-      'short-week',
-      'week-28',
-      'week-29',
-    ]);
-    // The paydays on that week now use it: Fri 6 Nov is week 2 of the pattern.
-    const after = workOutPayView(saved, SUNDAY);
-    expect(after.paydays.find((one) => one.date === '2026-11-06')).toMatchObject({
-      step: 2,
-      weekId: 'short-week',
-    });
-    expect(after.paydays.find((one) => one.date === '2026-10-30')).toMatchObject({
-      step: 1,
-      weekId: 'week-26',
-    });
-  });
-
-  it('Save as a pay week for every payday links it to every step of the pattern (step 2h)', () => {
-    const view = workOutPayView(examplePlan, SUNDAY);
-    const worked = workOutCalculator(week26('2026-10-30'), name);
-    if (!worked.ok || view.main === null) throw new Error('It should work out.');
-    const commands = saveWeekCommands(worked.input, view.main, 'Short week', {
-      weekId: 'short-week',
-      profileId: 'unused',
-    });
-    const saved = runEdits(examplePlan, SUNDAY, commands).records;
-    expect(saved.series.find((one) => one.id === 'pay')?.cyclePayWeeks).toEqual([
-      'short-week',
-      'short-week',
-      'short-week',
-      'short-week',
-    ]);
-  });
-
-  it('Every payday reaches the paydays an earlier part of a split pay still pays (found by the step 2h review)', () => {
-    // £500.00 for this and all later ones from Fri 4 Dec: Fri 30 Oct to Fri 27 Nov stay on the 4-week rota.
-    const split = runEdit(examplePlan, SUNDAY, {
-      kind: 'this-and-later',
-      seriesId: 'pay',
-      originalDate: '2026-12-04',
-      edits: { amount: 50000 },
-      newSeriesId: 'pay-from-dec',
-    }).records;
-    // Your job says the rota weeks are still used by the paydays before the change.
-    const job = workOutJobView(split, SUNDAY).jobs[0];
-    expect(job?.weeks.map((one) => [one.id, one.steps, one.until])).toEqual([
-      ['week-26', [], '2026-11-27'],
-      ['week-27', [], '2026-11-06'],
-      ['week-28', [], '2026-11-13'],
-      ['week-29', [], '2026-11-20'],
-    ]);
-    const view = workOutPayView(split, SUNDAY);
-    const worked = workOutCalculator(week26('2026-10-30'), name);
-    if (!worked.ok || view.main === null) throw new Error('It should work out.');
-    const commands = saveWeekCommands(worked.input, view.main, 'Short week', {
-      weekId: 'short-week',
-      profileId: 'unused',
-    });
-    expect(commands.filter((one) => one.kind === 'link-pay')).toHaveLength(2);
-    const saved = runEdits(split, SUNDAY, commands).records;
-    const after = workOutPayView(saved, SUNDAY);
-    for (const date of ['2026-10-30', '2026-11-06', '2026-11-27', '2026-12-04', '2027-01-01']) {
-      expect(after.paydays.find((one) => one.date === date)?.weekId, date).toBe('short-week');
-    }
-  });
-
-  it('on monthly pay with no tax settings, starts on every month (found by the outside review)', () => {
-    const monthly = {
-      ...examplePlan,
-      payProfiles: [],
-      payWeeks: [],
-      series: examplePlan.series.map(({ payProfileId: _profile, cyclePayWeeks: _weeks, ...one }) =>
-        one.id === 'pay'
-          ? {
-              ...one,
-              schedule: {
-                kind: 'monthly' as const,
-                every: 1,
-                on: { kind: 'day' as const, day: 30 },
-              },
-            }
-          : one,
-      ),
-    };
-    const view = workOutPayView(monthly, SUNDAY);
-    expect(view.frequency).toBe('monthly');
-    const form = calculatorFromPlan('2026-10-30', view.profile, null, view.frequency);
-    expect([form.frequency, form.soFarPeriod]).toEqual(['monthly', '6']);
-  });
-
-  it('on pay with no tax settings, saves them too and links the week to every payday', () => {
-    const plain = {
-      ...examplePlan,
-      payProfiles: [],
-      payWeeks: [],
-      series: examplePlan.series.map(
-        ({ payProfileId: _profile, cyclePayWeeks: _weeks, ...one }) => one,
-      ),
-    };
-    const view = workOutPayView(plain, SUNDAY);
-    const worked = workOutCalculator(week26('2026-10-30'), name);
-    if (!worked.ok || view.main === null) throw new Error('It should work out.');
-    expect(view.main).toMatchObject({ payProfileId: null, steps: 4, hasPayWeeks: false });
-    const commands = saveWeekCommands(worked.input, view.main, 'Usual week', {
-      weekId: 'usual',
-      profileId: 'job',
-    });
-    expect(commands.map((one) => one.kind)).toEqual([
-      'add-pay-profile',
-      'add-pay-week',
-      'link-pay',
-    ]);
-    const saved = runEdits(plain, SUNDAY, commands).records;
-    expect(saved.series.find((one) => one.id === 'pay')?.cyclePayWeeks).toEqual([
-      'usual',
-      'usual',
-      'usual',
-      'usual',
-    ]);
-    expect(saved.payProfiles?.[0]).toMatchObject({
-      id: 'job',
-      taxCode: '1257L',
-      soFar: { taxYear: '2026-27', period: 25 },
-    });
   });
 });
 

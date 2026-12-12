@@ -138,7 +138,7 @@ async function straightToDebts(page: Page) {
 
 const MORGAN_CARD = {
   name: 'Credit card',
-  kind: 'Credit card',
+  kind: 'Card with a limit',
   owed: '600',
   perMonth: '50',
   date: '2026-12-21',
@@ -146,7 +146,13 @@ const MORGAN_CARD = {
 
 /** "What kind?" on a debt's card in setup (D811), and its three choices in order. */
 const kindGroup = (form: Locator) => form.getByRole('group', { name: 'What kind?' });
-const KIND_CHOICES = ['Credit card', 'Pay later, such as Klarna', 'Loan or something else'];
+const KIND_CHOICES = ['Card with a limit', 'Pay later', 'Loan or something else'];
+/** The line under each (D856). */
+const KIND_HINTS = [
+  'One bill each month, up to a limit. For example a credit card, or Klarna Card.',
+  'Each thing you bought is paid in set payments. For example Klarna Pay in 3, Clearpay, Zilch.',
+  'A bank loan, car finance, or money owed to family.',
+];
 
 /** Debts' question, its two buttons, and the words under them (D798). */
 const question = (page: Page) =>
@@ -954,7 +960,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Change its details', exact: true }).click();
       const sheet = page.getByRole('dialog', { name: 'Change this debt' });
       await expect(
-        radio(sheet.getByRole('group', { name: 'What kind' }), 'Credit card'),
+        radio(sheet.getByRole('group', { name: 'What kind?' }), 'Card with a limit'),
       ).toBeChecked();
       await noAxeProblems(page);
     });
@@ -994,15 +1000,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(
         form.getByText('Type a name, for example Credit card.', { exact: true }),
       ).toHaveCount(0);
-      await expect(radio(kindGroup(form), 'Credit card')).toBeFocused();
-      for (const choice of KIND_CHOICES) {
-        await expect(radio(kindGroup(form), choice)).toHaveAccessibleDescription(kindMistake);
+      await expect(radio(kindGroup(form), 'Card with a limit')).toBeFocused();
+      // Each is read with its own line, then the mistake (D856).
+      for (const [index, choice] of KIND_CHOICES.entries()) {
+        await expect(radio(kindGroup(form), choice)).toHaveAccessibleDescription(
+          `${KIND_HINTS[index]} ${kindMistake}`,
+        );
       }
       await noAxeProblems(page);
       expect((await ownRecords(page)).debts ?? []).toEqual([]);
 
       // A date before today, and nothing paid each month.
-      await radio(kindGroup(form), 'Credit card').check();
+      await radio(kindGroup(form), 'Card with a limit').check();
       await box(form, 'Paid each month').fill('');
       await box(form, 'Next payment').fill('2026-12-01');
       await next(page);
@@ -1016,7 +1025,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         ),
       ).toBeVisible();
       await expect(form.getByText(kindMistake, { exact: true })).toHaveCount(0);
-      await expect(radio(kindGroup(form), 'Credit card')).not.toHaveAttribute('aria-invalid');
+      await expect(radio(kindGroup(form), 'Card with a limit')).not.toHaveAttribute('aria-invalid');
       await expect(box(form, 'Paid each month')).toBeFocused();
       await noAxeProblems(page);
       await box(form, 'Paid each month').fill('50');
@@ -1036,7 +1045,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         MORGAN_CARD,
         {
           name: 'Trainers',
-          kind: 'Pay later, such as Klarna',
+          kind: 'Pay later',
           company: 'Klarna',
           amount: '40',
           every: 'Every month',
@@ -1054,8 +1063,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       // Each card has its own choice: picking one leaves the others as they are.
       const forms = page.getByTestId('debt-form');
       await expect(forms).toHaveCount(3);
-      await expect(radio(kindGroup(forms.nth(0)), 'Credit card')).toBeChecked();
-      await expect(radio(kindGroup(forms.nth(1)), 'Pay later, such as Klarna')).toBeChecked();
+      await expect(radio(kindGroup(forms.nth(0)), 'Card with a limit')).toBeChecked();
+      await expect(radio(kindGroup(forms.nth(1)), 'Pay later')).toBeChecked();
       await expect(radio(kindGroup(forms.nth(2)), 'Loan or something else')).toBeChecked();
       await noAxeProblems(page);
       await next(page);

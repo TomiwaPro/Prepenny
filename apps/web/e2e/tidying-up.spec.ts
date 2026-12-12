@@ -489,7 +489,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await phone.getByRole('button', { name: 'Add a debt' }).click();
         const sheet = phone.getByRole('dialog', { name: 'Add a debt' });
         await sheet.getByLabel('Name', { exact: true }).fill(name);
-        await sheet.getByRole('radio', { name: 'Loan', exact: true }).check();
+        await sheet.getByRole('radio', { name: 'Loan or something else', exact: true }).check();
         await sheet.getByLabel('What you owe now', { exact: true }).fill('1200');
         await sheet
           .getByRole('checkbox', { name: "I don't have payments planned for it yet" })

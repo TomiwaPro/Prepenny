@@ -7,7 +7,6 @@
 
 import {
   checkPayslip,
-  type EditCommand,
   EngineInputError,
   type EstimateReason,
   type FixedPay,
@@ -15,10 +14,8 @@ import {
   type PayFrequency,
   type PayLine,
   type PayLineKind,
-  type PayProfile,
   type PaySettings,
   type PayslipDifference,
-  type PayWeek,
   type Pence,
   type Pension,
   parseDate,
@@ -32,7 +29,7 @@ import {
   workOutTakeHome,
   type YearSoFar,
 } from '@prepenny/engine';
-import { amountForTyping, parseAmount } from './amount.ts';
+import { parseAmount } from './amount.ts';
 
 export type LoanPlan = 'none' | Exclude<StudentLoanPlan, 'postgraduate'>;
 
@@ -171,7 +168,7 @@ export type TaxBoxesForm = Pick<
  * year so far from the last payslip (brief 4.15). Each box that needs a
  * change is added to `errors`.
  */
-export function readTaxBoxes(
+function readTaxBoxes(
   form: TaxBoxesForm,
   errors: CalculatorErrors,
 ): { readonly settings: PaySettings; readonly soFar: YearSoFar | undefined } {
@@ -369,16 +366,6 @@ export function checkPayslipForm(input: TakeHomeInput, form: PayslipForm): Paysl
 
 export type { EstimateReason };
 
-// In the app: starting from the plan's own pay, and saving to it.
-
-/** A saved pay week, as the calculator can start from it. */
-export interface SavedWeek {
-  readonly id: string;
-  readonly name: string;
-  readonly lines: readonly PayLine[];
-  readonly fixed: readonly FixedPay[];
-}
-
 let nextKey = 0;
 /** A key for a new row of boxes, unique while the page is open. */
 export function rowKey(): string {
@@ -415,174 +402,4 @@ export function blankCalculator(payDate: string): CalculatorForm {
     grossSoFar: '',
     taxSoFar: '',
   };
-}
-
-/** A saved week's lines and extras in the boxes. */
-export function linesFromWeek(week: {
-  readonly lines: readonly PayLine[];
-  readonly fixed?: readonly FixedPay[];
-}): Pick<CalculatorForm, 'lines' | 'extras'> {
-  return {
-    lines:
-      week.lines.length === 0
-        ? [blankLine()]
-        : week.lines.map((line) => ({
-            key: rowKey(),
-            kind: line.kind,
-            hours: line.hours,
-            rate: line.rate,
-          })),
-    extras: (week.fixed ?? []).map((one) => ({
-      key: rowKey(),
-      name: one.name,
-      amount: amountForTyping(one.amount),
-    })),
-  };
-}
-
-/**
- * The boxes filled in from the plan's pay (step 2g): the main pay's tax
- * settings, the payday's own saved week, and the last payslip's year so far
- * when it's from the same tax year as the payday.
- */
-export function calculatorFromPlan(
-  payDate: string,
-  profile: PayProfile | null,
-  week: SavedWeek | null,
-  /** How often the pay comes, for when no tax settings are saved. */
-  often: PayFrequency | null = null,
-): CalculatorForm {
-  const blank = blankCalculator(payDate);
-  if (profile === null) {
-    const frequency = often ?? 'weekly';
-    const start = { ...blank, frequency, soFarPeriod: periodBefore(payDate, frequency) };
-    return week === null ? start : { ...start, ...linesFromWeek(week) };
-  }
-  const frequency = profile.frequency;
-  const loans = profile.studentLoans ?? [];
-  const plan = loans.find(
-    (one): one is Exclude<StudentLoanPlan, 'postgraduate'> => one !== 'postgraduate',
-  );
-  const found = periodOf(payDate, frequency);
-  const soFar =
-    profile.soFar !== undefined &&
-    found !== null &&
-    profile.soFar.taxYear === found.taxYear &&
-    profile.soFar.period < found.period
-      ? profile.soFar
-      : null;
-  return {
-    ...blank,
-    ...(week === null ? {} : linesFromWeek(week)),
-    frequency,
-    taxCode: profile.taxCode,
-    basis: profile.basis,
-    pension: profile.pension !== undefined,
-    pensionPercent: profile.pension?.percent ?? '',
-    pensionLower:
-      profile.pension?.lower === undefined ? '' : amountForTyping(profile.pension.lower),
-    pensionUpper:
-      profile.pension?.upper === undefined ? '' : amountForTyping(profile.pension.upper),
-    pensionWhen: profile.pension?.when ?? 'before-tax',
-    studentLoan: plan ?? 'none',
-    postgraduate: loans.includes('postgraduate'),
-    deductions: (profile.otherDeductions ?? []).map((one) => ({
-      key: rowKey(),
-      name: one.name,
-      amount: amountForTyping(one.amount),
-    })),
-    soFarPeriod: soFar === null ? periodBefore(payDate, frequency) : String(soFar.period),
-    grossSoFar: soFar === null ? '' : amountForTyping(soFar.grossForTax),
-    taxSoFar: soFar === null ? '' : amountForTyping(soFar.taxPaid),
-  };
-}
-
-/** What "Save as a pay week" needs to know about the plan's main pay (step 2g). */
-export interface MainPayLinks {
-  /** A series of the main pay's family, to link the pay week to. */
-  readonly seriesId: string;
-  readonly name: string;
-  readonly payProfileId: string | null;
-  /** How many steps its amount pattern has: 1 with one amount. */
-  readonly steps: number;
-  /** It has saved pay weeks linked already. */
-  readonly hasPayWeeks: boolean;
-  /** The pay week of each step of the pattern now, or null with none (D5). */
-  readonly weeks: readonly string[] | null;
-  /**
-   * Each length of pattern the paydays still to come follow, with a series of
-   * that length, so "Every payday" reaches them all (step 2h). Left out, the
-   * latest series' alone.
-   */
-  readonly patterns?: readonly { readonly seriesId: string; readonly steps: number }[];
-}
-
-/** Which paydays a saved week is for (D5, step 2h): every payday, or one week of the pattern, from 1. */
-export type WeekFor = 'every' | number;
-
-/** "One week of the pattern" can be chosen once every step of the pattern has a pay week (step 2h). */
-export function canChooseOneWeek(main: MainPayLinks): boolean {
-  return main.steps > 1 && main.weeks !== null && main.weeks.length === main.steps;
-}
-
-/**
- * "Save as a pay week" (brief 4.15, D5, D154): the lines and extras saved as
- * a pay week on the main pay's tax settings. With no tax settings saved yet,
- * the calculator's are saved for it first. Then it's linked to the paydays
- * the person chose: every payday, or one week of the pattern, whose other
- * weeks keep their own (step 2h). Overtime and missed shifts saved for
- * paydays still to come are worked out again by the engine (D154).
- */
-export function saveWeekCommands(
-  input: TakeHomeInput,
-  main: MainPayLinks,
-  name: string,
-  ids: { readonly weekId: string; readonly profileId: string },
-  weekFor: WeekFor = 'every',
-): EditCommand[] {
-  const commands: EditCommand[] = [];
-  const profileId = main.payProfileId ?? ids.profileId;
-  if (main.payProfileId === null) {
-    commands.push({
-      kind: 'add-pay-profile',
-      profile: {
-        id: profileId,
-        name: main.name,
-        ...input.settings,
-        ...(input.soFar === undefined ? {} : { soFar: input.soFar }),
-      },
-    });
-  }
-  const week: PayWeek = {
-    id: ids.weekId,
-    name,
-    payProfileId: profileId,
-    lines: input.lines,
-    ...(input.fixed === undefined ? {} : { fixed: input.fixed }),
-  };
-  commands.push({ kind: 'add-pay-week', week });
-  if (weekFor !== 'every' && canChooseOneWeek(main) && main.weeks !== null) {
-    commands.push({
-      kind: 'link-pay',
-      seriesId: main.seriesId,
-      payProfileId: profileId,
-      cyclePayWeeks: main.weeks.map((one, index) => (index === weekFor - 1 ? ids.weekId : one)),
-    });
-    return commands;
-  }
-  // Every payday: one link for each length of pattern the paydays to come follow,
-  // because the engine fits a list of weeks only to series with that many steps.
-  const patterns =
-    main.patterns === undefined || main.patterns.length === 0
-      ? [{ seriesId: main.seriesId, steps: main.steps }]
-      : main.patterns;
-  for (const pattern of patterns) {
-    commands.push({
-      kind: 'link-pay',
-      seriesId: pattern.seriesId,
-      payProfileId: profileId,
-      cyclePayWeeks: Array.from({ length: Math.max(1, pattern.steps) }, () => ids.weekId),
-    });
-  }
-  return commands;
 }

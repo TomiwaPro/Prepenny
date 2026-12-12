@@ -299,8 +299,6 @@ const screens: readonly { path: string; heading: string; purpose: string }[] = [
   { path: '/app/accounts/', heading: strings.accounts.heading, purpose: strings.accounts.purpose },
   { path: '/app/budgets/', heading: strings.budgets.heading, purpose: strings.budgets.purpose },
   { path: '/app/goals/', heading: strings.goals.heading, purpose: strings.goals.purpose },
-  { path: '/app/pay/', heading: strings.pay.heading, purpose: strings.pay.purpose },
-  { path: '/app/job/', heading: strings.job.heading, purpose: strings.job.purpose },
   { path: '/app/share/', heading: strings.share.heading, purpose: strings.share.purpose },
   { path: '/app/lock/', heading: strings.lock.heading, purpose: strings.lock.purpose },
   {
@@ -348,8 +346,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }) => {
       await page.goto('/app/more/');
       const lines = page.getByTestId('more-links').locator('li [class*="second"]');
-      // 9 rows since step 5b-2 added Your pay (D789).
-      await expect(lines).toHaveCount(9);
+      // 9 rows since step 5b-2 added Your pay (D789); 7 since step 5b-4 took
+      // out the Pay calculator and Your job (D855).
+      await expect(lines).toHaveCount(7);
       for (const words of await lines.allTextContents()) {
         expect(words.length).toBeLessThanOrEqual(40);
       }

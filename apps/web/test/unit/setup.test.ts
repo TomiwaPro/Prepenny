@@ -20,15 +20,12 @@ import {
   blankAccount,
   blankBudget,
   blankIncome,
-  blankPayDetails,
   blankWhen,
   buildAccount,
   buildBudget,
   buildIncome,
   buildOutgoing,
-  buildPayDetails,
   eachPaydayOf,
-  firstPaydays,
   fromNextPayday,
   payPassedOver,
   withKind,
@@ -149,83 +146,6 @@ describe('Step 2: how you’re paid (D223)', () => {
       amountCycle: [45217, 61846, 46906, 59217],
       cycleOffset: 0,
     });
-  });
-
-  it('saves the usual week for each payday of the pattern, linked to its step (D5, D131)', () => {
-    const built = buildIncome(
-      pay({ name: 'Pay', date: '2026-10-30', pattern: true, amounts: ['452.17', '618.46'] }),
-      SUNDAY,
-      holidays,
-      false,
-    );
-    if (!built.ok) throw new Error('The pay should be fine.');
-    const series = { ...built.series, id: 'pay', familyId: 'pay', familyCreatedAt: NOW };
-    expect(firstPaydays(series, SUNDAY, holidays, 2).map((one) => one.date)).toEqual([
-      '2026-10-30',
-      '2026-11-06',
-    ]);
-    const details = {
-      ...blankPayDetails('pay', 2),
-      overtimeRate: '19.07',
-      coveredTo: '2026-10-25',
-      rate: '12.71',
-      weeks: [
-        { hours: '34.5', extras: '114.69' },
-        { hours: '46', extras: '' },
-      ],
-    };
-    const result = buildPayDetails(
-      details,
-      { series, payday: '2026-10-30' },
-      { profileId: 'job', weekIds: ['w1', 'w2'] },
-      { week: (step) => `Week ${step}`, basic: 'Basic', extras: 'Extras' },
-    );
-    expect(result).toEqual({
-      ok: true,
-      commands: [
-        {
-          kind: 'add-pay-profile',
-          profile: {
-            id: 'job',
-            name: 'Pay',
-            frequency: 'weekly',
-            taxCode: '1257L',
-            basis: 'cumulative',
-            overtimeRate: '19.07',
-            coveredTo: { kind: 'days-before', days: 5 },
-          },
-        },
-        {
-          kind: 'add-pay-week',
-          week: {
-            id: 'w1',
-            name: 'Week 1',
-            payProfileId: 'job',
-            lines: [{ name: 'Basic', kind: 'basic', hours: '34.5', rate: '12.71' }],
-            fixed: [{ name: 'Extras', amount: 11469 }],
-          },
-        },
-        {
-          kind: 'add-pay-week',
-          week: {
-            id: 'w2',
-            name: 'Week 2',
-            payProfileId: 'job',
-            lines: [{ name: 'Basic', kind: 'basic', hours: '46', rate: '12.71' }],
-          },
-        },
-        { kind: 'link-pay', seriesId: 'pay', payProfileId: 'job', cyclePayWeeks: ['w1', 'w2'] },
-      ],
-    });
-    // A last day of work after the payday is refused (D142).
-    expect(
-      buildPayDetails(
-        { ...details, coveredTo: '2026-10-31' },
-        { series, payday: '2026-10-30' },
-        { profileId: 'job', weekIds: ['w1', 'w2'] },
-        { week: (step) => `Week ${step}`, basic: 'Basic', extras: 'Extras' },
-      ),
-    ).toEqual({ ok: false, errors: { coveredTo: 'coveredToTooFar' } });
   });
 });
 

@@ -6,7 +6,7 @@
 // It stores only the app's own files, never anything from the plan: the
 // plan lives in the phone's database (data/db.ts).
 
-import { type PrecacheEntry, Serwist } from 'serwist';
+import { type PrecacheEntry, Serwist, type SerwistPlugin } from 'serwist';
 import { TAKE_CHARGE } from './messages.ts';
 import { reminderOf } from './reminder.ts';
 
@@ -14,9 +14,27 @@ declare const self: ServiceWorkerGlobalScope & {
   readonly __SW_MANIFEST: (PrecacheEntry | string)[];
 };
 
+/**
+ * How long it waits for each file of a new version, as every request
+ * PrePenny sends has a limit (D404). Without one, a file that never got an
+ * answer, as when the phone moves between Wi-Fi and mobile data, held the
+ * update for up to 5 minutes, Chrome's own limit; now it fails, the page
+ * asks again within seconds (lib/update.ts), and only the files not yet on
+ * the phone are fetched again (step 5b-4, D857).
+ */
+const FILE_WITHIN_MS = 30_000;
+
+const fileTimeLimit: SerwistPlugin = {
+  requestWillFetch: async ({ request, event }) =>
+    event?.type === 'install'
+      ? new Request(request, { signal: AbortSignal.timeout(FILE_WITHIN_MS) })
+      : request,
+};
+
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
   precacheOptions: {
+    plugins: [fileTimeLimit],
     cleanupOutdatedCaches: true,
     // How many files it fetches at once: Serwist's 10 left a first visit's
     // download on a slow signal at 83 seconds, mostly each file's wait before

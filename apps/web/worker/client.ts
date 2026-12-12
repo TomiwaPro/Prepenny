@@ -7,7 +7,6 @@ import type { BankShowsView } from '../lib/bank-shows.ts';
 import { takeEarlyWorker } from '../lib/early-worker.ts';
 import type { EditResult, PaymentNumbers } from '../lib/edit.ts';
 import type { HomeView } from '../lib/home.ts';
-import type { PayCommand, PayPreview } from '../lib/pay-preview.ts';
 import type { PaymentAt } from '../lib/payment-at.ts';
 import type { PlanView, PlanViewOptions } from '../lib/plan-view.ts';
 import type { SetupView } from '../lib/setup-view.ts';
@@ -141,7 +140,7 @@ export function editInBackground(
   });
 }
 
-/** What the four actions on Home need, worked out in the background. */
+/** What the actions on Home need, worked out in the background. */
 export function workOutActionsInBackground(
   records: PlanRecords,
   today: string,
@@ -157,15 +156,6 @@ export function workOutBankShowsInBackground(
   leaveOut: readonly string[],
 ): Promise<BankShowsView | null> {
   return ask({ kind: 'bank-shows', records, today, updateId, leaveOut });
-}
-
-/** What overtime or a missed shift would do, worked out in the background without saving it. */
-export function previewPayInBackground(
-  records: PlanRecords,
-  today: string,
-  command: PayCommand,
-): Promise<PayPreview> {
-  return ask({ kind: 'pay-preview', records, today, command });
 }
 
 /**

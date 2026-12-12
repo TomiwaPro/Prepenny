@@ -8,7 +8,6 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { forgetPayDraft } from '../../lib/pay-draft.ts';
 import { strings } from '../../strings/en-GB.ts';
 import { AppLock } from '../AppLock.tsx';
 import { Problem } from '../Fields.tsx';
@@ -33,8 +32,6 @@ function Steps() {
 
   useEffect(() => {
     if (step !== 'done') return;
-    // The plan is set up, so pay kept from the public calculator has no step to go in.
-    forgetPayDraft();
     router.replace('/app/');
   }, [step, router]);
 

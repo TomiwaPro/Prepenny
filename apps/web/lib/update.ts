@@ -30,6 +30,7 @@
 import { useSyncExternalStore } from 'react';
 import { TAKE_CHARGE } from '../service-worker/messages.ts';
 import { noteUpdatedInTest } from './test-setting.ts';
+import { ANSWER_WITHIN_MS } from './time-limit.ts';
 import {
   appVersion,
   differs,
@@ -241,11 +242,54 @@ export function loadNewVersion(): void {
 const watched = new WeakSet<ServiceWorker>();
 
 /**
+ * How long after the new version's download fails the next look starts
+ * (step 5b-4, D857): seconds, not the minute until the look every minute,
+ * as each file it has already is kept and only the rest are fetched.
+ */
+export const TRY_AGAIN_AFTER_MS = 5_000;
+/** At most one quick try a minute, so a download that keeps failing never keeps the phone busy. */
+const QUICK_TRY_EVERY_MS = 60_000;
+let quickTryAt = Number.NEGATIVE_INFINITY;
+
+/** The next look, soon, after the new version's download failed: once a minute at most. */
+function tryAgainSoon() {
+  const now = Date.now();
+  if (now - quickTryAt < QUICK_TRY_EVERY_MS) return;
+  quickTryAt = now;
+  setTimeout(() => void lookForUpdate(), TRY_AGAIN_AFTER_MS);
+}
+
+/**
+ * The browser asked for a new offline helper, with a time limit (step 5b-4,
+ * D857). Chrome's own update can be left with no answer, and without a limit
+ * every later look waited for it, until the page was loaded again.
+ */
+function updateWithin(registration: ServiceWorkerRegistration, limitMs: number): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new DOMException('No answer in time.', 'TimeoutError')),
+      limitMs,
+    );
+    registration.update().then(
+      () => {
+        clearTimeout(timer);
+        resolve();
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+/**
  * Asks the offline helper for the new version. It fetches every file of it
  * before it takes charge, however long that takes on a weak signal; once it
  * has, `controllerchange` makes the next look, which loads it. If fetching
- * fails, as when the signal drops, the next look asks again, keeping the
- * files it already has.
+ * fails, as when the signal drops or a file gets no answer in 30 seconds
+ * (service-worker/sw.ts, D857), the helper says so and a look starts again
+ * within seconds, keeping the files it already has.
  */
 async function fetchNewVersion(): Promise<'fetching' | 'here' | 'not-now'> {
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return 'not-now';
@@ -256,7 +300,7 @@ async function fetchNewVersion(): Promise<'fetching' | 'here' | 'not-now'> {
     if (registration === undefined) return 'not-now';
     let fetching = registration.installing ?? registration.waiting;
     if (fetching === null) {
-      await registration.update();
+      await updateWithin(registration, ANSWER_WITHIN_MS);
       fetching = registration.installing ?? registration.waiting;
     }
     if (fetching === null) {
@@ -273,6 +317,8 @@ async function fetchNewVersion(): Promise<'fetching' | 'here' | 'not-now'> {
       const helper = fetching;
       helper.addEventListener('statechange', () => {
         if (helper.state === 'activated') void lookForUpdate();
+        // Its download failed: try again in seconds, not at the next minute's look.
+        else if (helper.state === 'redundant') tryAgainSoon();
       });
     }
     return 'fetching';

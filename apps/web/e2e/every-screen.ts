@@ -30,8 +30,6 @@ export const SCREENS = [
   { path: '/app/accounts/', heading: 'Accounts', purpose: strings.accounts.purpose },
   { path: '/app/budgets/', heading: 'Budgets', purpose: strings.budgets.purpose },
   { path: '/app/goals/', heading: 'Savings goals', purpose: strings.goals.purpose },
-  { path: '/app/pay/', heading: 'Pay calculator', purpose: strings.pay.purpose },
-  { path: '/app/job/', heading: 'Your job', purpose: strings.job.purpose },
   { path: '/app/what-if/', heading: 'What if', purpose: strings.whatIf.purpose },
   {
     path: '/pay-calculator/',
@@ -241,7 +239,6 @@ export const SHEETS: readonly {
       ['Update balance', 'Update balance'],
       ['I spent', 'I spent'],
       ['Add a payment', 'Add a payment'],
-      ['Overtime or missed shift', 'I did overtime'],
     ] as const
   ).map(([name, title]) => ({
     path: '/app/',
@@ -334,25 +331,9 @@ export const SHEETS: readonly {
     title: 'Add a savings goal',
     open: (page) => page.getByRole('button', { name: 'Add a savings goal' }).click(),
   },
-  {
-    path: '/app/pay/',
-    heading: 'Pay calculator',
-    title: 'Save as a usual week',
-    open: async (page) => {
-      await page.getByRole('button', { name: 'Work out take-home pay' }).click();
-      await page.getByRole('button', { name: 'Save as a usual week' }).click();
-    },
-  },
-  {
-    path: '/app/job/',
-    heading: 'Your job',
-    title: 'Your job details',
-    open: (page) => page.getByRole('button', { name: 'Change these details' }).click(),
-  },
   ...(
     [
       ['Add a payment', 'Add a payment'],
-      ['Overtime or missed shift', 'I did overtime'],
       ['Update balance', 'Update balance'],
     ] as const
   ).map(([name, title]) => ({

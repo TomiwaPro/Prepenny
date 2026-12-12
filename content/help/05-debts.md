@@ -8,9 +8,15 @@ Under **Owed now**, a chart shows what you'll owe across all your debts, going d
 
 ## Adding a debt
 
-When you make your plan, setup asks "Do you owe on any cards or loans?". Tap **Yes**, then type each debt's name and choose what kind it is: a credit card, pay later such as Klarna, or a loan or something else. For a card or a loan, type what you owe now, and what you pay each month and when. Pay later asks for its payments instead (below). Its interest, a card's limit and the rest can be added later: tap the debt, then **Change its details**.
+Each debt is one of three kinds, by how you pay it back. Choose the one that fits:
 
-Later, tap **Add a debt**, on the Debts tab. It can be a pay-later purchase, a pay-later card or other plan, a credit card, a loan, an overdraft, or money owed to a person. For anything but a purchase, type what you owe now, and how you pay it.
+- **Card with a limit**: one bill each month, up to a limit. For example a credit card, or Klarna Card.
+- **Pay later**: each thing you bought is paid in set payments. For example Klarna Pay in 3, Clearpay, Zilch.
+- **Loan or something else**: a bank loan, car finance, or money owed to family.
+
+When you make your plan, setup asks "Do you owe on any cards or loans?". Tap **Yes**, then type each debt's name and choose its kind. For a card or a loan, type what you owe now, and what you pay each month and when. Pay later asks for its payments instead (below). Its interest, a card's limit and the rest can be added later: tap the debt, then **Change its details**.
+
+Later, tap **Add a debt**, on the Debts tab, and choose its kind in the same way. For a card or a loan, type what you owe now, and how you pay it. A card can say which company it's from, so a Klarna Card sits with your other Klarna debts.
 
 ## Pay later
 
@@ -23,7 +29,7 @@ Each thing you bought with pay later is a purchase of its own. Open your pay-lat
 
 If the last payment is a different amount, tick **The last payment is a different amount** and type it. PrePenny counts the payments and adds them up, so you never type what you owe. As you type, it says what it works out: "13 payments: £507.00 left, paid off on Sat 25 Dec 2027." The last payment can be up to 10 years ahead, and PrePenny looks that far for it.
 
-On the Debts tab, a company's purchases are together under its name, with what's left on them in all: "Klarna, £1,241.00 left in all". Each still says the day it's paid off. Every payment shows on **Coming up**, and on payday's card, on its own line and its own day, named with its company: "Temu (Klarna)".
+On the Debts tab, a company's purchases, and its card if you have one, are together under its name, with what's left on them in all: "Klarna, £1,241.00 left in all". Each still says the day it's paid off. Every payment shows on **Coming up**, and on payday's card, on its own line and its own day, named with its company: "Temu (Klarna)".
 
 ## Linking payments
 
@@ -51,8 +57,8 @@ With an interest rate and statement day, PrePenny adds an estimate of the intere
 
 ## A card's limit
 
-A credit card or pay-later card can have a limit: type it in **Change its details**. The card then says how much of it is used, such as "£420.99 of £1,200.00 used": what you owe on it now, plus anything spent on it from a pay-later budget that its bill hasn't paid yet. A pay-later budget says which card it's on under **Which card is it on?**. When your plan would take the card over its limit, it says by how much and from when, such as "£12.00 over the limit on Fri 20 Nov.". When you update a card's balance from its statement, leave out what's spent from a pay-later budget on it, as PrePenny counts that from the budget. **Update from statement** says so, naming the budget: "Leave out what's spent from Food: PrePenny counts it from your budget." Under **More**, **Reminders**, **Before a card's statement** reminds you 3 days before each credit card's statement day.
+A card with a limit can say its limit: type it in **Change its details**. The card then says how much of it is used, such as "£420.99 of £1,200.00 used": what you owe on it now, plus anything spent on it from a pay-later budget that its bill hasn't paid yet. A pay-later budget says which card it's on under **Which card is it on?**. When your plan would take the card over its limit, it says by how much and from when, such as "£12.00 over the limit on Fri 20 Nov.". When you update a card's balance from its statement, leave out what's spent from a pay-later budget on it, as PrePenny counts that from the budget. **Update from statement** says so, naming the budget: "Leave out what's spent from Food: PrePenny counts it from your budget." Under **More**, **Reminders**, **Before a card's statement** reminds you 3 days before each credit card's statement day.
 
 ## Other currencies
 
-For money owed in euros or US dollars, you set the rate. PrePenny shows both currencies.
+A loan or something else can be in euros or US dollars, such as money owed to family abroad: you set the rate. PrePenny shows both currencies.

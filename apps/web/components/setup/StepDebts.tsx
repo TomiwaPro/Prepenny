@@ -2,11 +2,13 @@
 
 // Screen 4, debts (brief 4.1 and 4.6, D798): a short step, easy to skip.
 // It asks first "Do you owe on any cards or loans?". No moves on in one tap.
-// Yes asks, for each debt, only its name, what kind it is (D811), what's
-// owed now, and what's paid each month and when, with "Add another debt".
-// Each is saved as that kind, in pounds, paid on the same day each month, so
-// a card's features work from day one; its interest, a limit and the rest
-// are added in the Debts tab, whenever they're wanted.
+// Yes asks, for each debt, only its name, which of three kinds it is, by
+// how it's paid back (D811, D856), what's owed now, and what's paid each
+// month and when, with "Add another debt". A card with a limit is saved as
+// a credit card, and a loan or something else as a loan, in pounds, paid on
+// the same day each month, so a card's features work from day one; its
+// interest, a limit, its company and the rest are added in the Debts tab,
+// whenever they're wanted.
 //
 // Pay later is one purchase (step 5b-3, D843 to D849): its company, each
 // payment, how often, the next and last payment's dates, and a different
@@ -16,6 +18,7 @@
 import type { EditCommand } from '@prepenny/engine';
 import { useId, useState } from 'react';
 import { formatDay } from '../../lib/dates.ts';
+import { engineKindOf, KIND_CHOICES, type KindChoice, kindOptions } from '../../lib/debt-kinds.ts';
 import { newId, timeInOrder } from '../../lib/ids.ts';
 import { formatIn, formatMoney } from '../../lib/money.ts';
 import {
@@ -44,10 +47,6 @@ import { useStep } from './useStep.ts';
 
 const t = strings.setup.debts;
 
-/** The three kinds setup offers (D811): "Loan or something else" is a loan. */
-const KINDS = ['credit-card', 'pay-later', 'loan'] as const;
-type ShortKind = (typeof KINDS)[number];
-
 /**
  * Only what this step asks: a name, its kind, what's owed now, and each
  * month's payment and its day, or for pay later, the purchase's payments.
@@ -55,7 +54,7 @@ type ShortKind = (typeof KINDS)[number];
 interface ShortDebt {
   readonly name: string;
   /** Nothing chosen at the start (D265). */
-  readonly kind: ShortKind | null;
+  readonly kind: KindChoice | null;
   readonly owed: string;
   readonly amount: string;
   readonly date: string;
@@ -65,7 +64,6 @@ interface ShortDebt {
 
 /** A mistake on this step: the engine's, no kind chosen, or one in a purchase's boxes. */
 type ShortErrors = DebtErrors & {
-  readonly kind?: 'kindError';
   readonly purchase?: PurchaseErrors;
 };
 
@@ -123,11 +121,11 @@ function buildShortPurchase(
   };
 }
 
-/** The whole debt form as the engine's commands want it: its kind, in pounds, paid monthly (D798, D811). */
-function debtFormOf(form: ShortDebt, kind: ShortKind, accountId: string): DebtForm {
+/** The whole debt form as the engine's commands want it: its kind, in pounds, paid monthly (D798, D811, D856). */
+function debtFormOf(form: ShortDebt, kind: KindChoice, accountId: string): DebtForm {
   return {
     ...blankDebt(accountId),
-    kind,
+    kind: engineKindOf(kind),
     name: form.name,
     owed: form.owed,
     amount: form.amount,
@@ -237,7 +235,7 @@ export function StepDebts() {
   const mistake = (
     mistakes: ShortErrors,
     field: (typeof FIELDS)[number],
-    kind: ShortKind | null,
+    kind: KindChoice | null,
   ) => {
     const found = mistakes[field];
     if (found === undefined) return undefined;
@@ -340,12 +338,13 @@ export function StepDebts() {
               />
             </Field>
             <div id={`${base}-kind`}>
-              <ChoiceList<ShortKind>
-                legend={t.shortKind}
+              <ChoiceList<KindChoice>
+                legend={t.kind}
                 name={`${base}-kind`}
                 value={form.kind}
-                options={KINDS.map((value) => ({ value, label: t.shortKinds[value] }))}
+                options={kindOptions(KIND_CHOICES)}
                 onChange={(kind) => setForm(draft.key, { kind })}
+                hintsUnder
                 describedBy={error('kind') === undefined ? undefined : `${base}-kind-error`}
                 invalid={error('kind') !== undefined}
               />

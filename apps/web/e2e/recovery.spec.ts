@@ -431,7 +431,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await route.continue();
       });
       await page.evaluate(() => window.dispatchEvent(new Event('online')));
-      await expect.poll(() => held, { message: 'a request left with no answer' }).toBe(1);
+      // The signal back moments after signing up can find the phone still
+      // finishing that sync, which it finishes before the next (seen on the
+      // building computer in step 5b-4). Each of its requests has up to 30
+      // seconds (D404), so the next look's request can take as long to come
+      // (D859): main's check once gave it only 5 seconds.
+      await expect
+        .poll(() => held, { message: 'a request left with no answer', timeout: 35_000 })
+        .toBe(1);
       // Anything that loads the page again would lose this.
       await page.evaluate(() => Reflect.set(window, 'notLoadedAgain', true));
 

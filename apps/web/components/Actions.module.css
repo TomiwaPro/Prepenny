@@ -1,7 +1,8 @@
 /*
- * Always 2 by 2 (DESIGN.md), or one column when big text needs the room. All
- * four are the same height, so a label on two lines, such as "Overtime or
- * missed shift" at 320px, keeps the grid even (D441).
+ * Update balance across the top, Add a payment and I spent side by side
+ * under it (DESIGN.md, D855), or one column when big text needs the room.
+ * All three are the same height, so a label on two lines keeps the rows
+ * even (D441).
  */
 .actions {
   container-type: inline-size;
@@ -27,11 +28,13 @@
   font-size: var(--size-name);
   font-weight: 600;
   line-height: 1.25;
-  /* Two even lines, "Overtime or" over "missed shift", never one word alone (D441). */
+  /* Two even lines, never one word alone (D441). */
   text-wrap: balance;
 }
 
 .main {
+  /* Across the top, the one main action. */
+  grid-column: 1 / -1;
   border: 1px solid var(--navy);
   background: var(--navy);
   color: var(--on-navy);

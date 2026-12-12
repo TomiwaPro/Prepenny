@@ -1,0 +1,3076 @@
+{
+  "sam-with-shifts-and-every-debt": {
+    "accounts": [
+      {
+        "id": "current",
+        "name": "Current account",
+        "kind": "current",
+        "overdraftLimit": 0,
+        "warningLevel": 2000
+      },
+      {
+        "id": "savings",
+        "name": "Savings",
+        "kind": "savings",
+        "overdraftLimit": 0,
+        "warningLevel": 0
+      }
+    ],
+    "balanceUpdates": [
+      {
+        "id": "current-25-oct",
+        "accountId": "current",
+        "balance": 26754,
+        "checkedOn": "2026-10-25",
+        "checkedAt": "2026-10-25T08:30:00Z"
+      },
+      {
+        "id": "savings-25-oct",
+        "accountId": "savings",
+        "balance": 50000,
+        "checkedOn": "2026-10-25",
+        "checkedAt": "2026-10-25T08:30:00Z"
+      }
+    ],
+    "series": [
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "spending-until-payday",
+        "type": "spending-money",
+        "name": "Spending money until payday",
+        "direction": "out",
+        "amount": 3000,
+        "start": "2026-10-25",
+        "schedule": {
+          "kind": "once"
+        },
+        "familyId": "spending-until-payday",
+        "familyCreatedAt": "2026-10-25T08:31:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "family-loan-first",
+        "debtId": "family-loan",
+        "type": "debt",
+        "name": "Family loan",
+        "direction": "out",
+        "amount": 12500,
+        "start": "2026-10-26",
+        "schedule": {
+          "kind": "dates",
+          "dates": ["2026-10-26", "2026-11-06"]
+        },
+        "familyId": "family-loan-first",
+        "familyCreatedAt": "2026-10-25T08:32:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "driving-lessons",
+        "type": "other",
+        "name": "Driving lesson",
+        "direction": "out",
+        "amount": 10000,
+        "start": "2026-10-26",
+        "schedule": {
+          "kind": "dates",
+          "dates": ["2026-10-26", "2026-11-17", "2026-11-23", "2026-12-15", "2027-01-12"]
+        },
+        "familyId": "driving-lessons",
+        "familyCreatedAt": "2026-10-25T08:33:00Z"
+      },
+      {
+        "accountId": "savings",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "from-savings",
+        "type": "savings",
+        "toAccountId": "current",
+        "name": "From savings",
+        "direction": "transfer",
+        "amount": 50000,
+        "start": "2026-10-28",
+        "schedule": {
+          "kind": "once"
+        },
+        "familyId": "from-savings",
+        "familyCreatedAt": "2026-10-25T08:34:00Z",
+        "goalId": "savings-pot"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "pay-later-card-in-full",
+        "debtId": "pay-later-card",
+        "type": "debt",
+        "name": "Pay-later card",
+        "direction": "out",
+        "amount": 46607,
+        "start": "2026-10-29",
+        "schedule": {
+          "kind": "once"
+        },
+        "familyId": "pay-later-card-in-full",
+        "familyCreatedAt": "2026-10-25T08:35:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": true,
+        "end": {
+          "kind": "never"
+        },
+        "id": "pay",
+        "type": "pay",
+        "name": "Pay",
+        "direction": "in",
+        "amount": 45217,
+        "amountCycle": [45217, 61846, 46906, 59217],
+        "cycleOffset": 0,
+        "start": "2026-10-30",
+        "schedule": {
+          "kind": "weekly",
+          "every": 1
+        },
+        "familyId": "pay",
+        "familyCreatedAt": "2026-10-25T08:36:00Z",
+        "payProfileId": "warehouse",
+        "cyclePayWeeks": ["week-26", "week-27", "week-28", "week-29"]
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "spending-money",
+        "type": "spending-money",
+        "name": "Spending money",
+        "direction": "out",
+        "amount": 5400,
+        "start": "2026-10-30",
+        "schedule": {
+          "kind": "weekly",
+          "every": 1
+        },
+        "familyId": "spending-money",
+        "familyCreatedAt": "2026-10-25T08:37:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "rent",
+        "type": "rent",
+        "name": "Rent",
+        "direction": "out",
+        "amount": 55000,
+        "start": "2026-11-01",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 1
+          }
+        },
+        "familyId": "rent",
+        "familyCreatedAt": "2026-10-25T08:38:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "after",
+          "payments": 3
+        },
+        "id": "pay-in-3-165",
+        "debtId": "pay-in-3",
+        "type": "debt",
+        "name": "Pay in 3 (£165.20 order)",
+        "direction": "out",
+        "amount": 4130,
+        "start": "2026-11-07",
+        "schedule": {
+          "kind": "weekly",
+          "every": 2
+        },
+        "familyId": "pay-in-3-165",
+        "familyCreatedAt": "2026-10-25T08:39:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "after",
+          "payments": 3
+        },
+        "id": "pay-in-3-79",
+        "debtId": "pay-in-3",
+        "type": "debt",
+        "name": "Pay in 3 (£79.99 order)",
+        "direction": "out",
+        "amount": 2000,
+        "lastAmount": 1999,
+        "start": "2026-11-08",
+        "schedule": {
+          "kind": "weekly",
+          "every": 2
+        },
+        "familyId": "pay-in-3-79",
+        "familyCreatedAt": "2026-10-25T08:40:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "laptop-loan-first",
+        "debtId": "laptop-loan",
+        "type": "debt",
+        "name": "Laptop loan",
+        "direction": "out",
+        "amount": 15000,
+        "start": "2026-11-10",
+        "schedule": {
+          "kind": "once"
+        },
+        "familyId": "laptop-loan-first",
+        "familyCreatedAt": "2026-10-25T08:41:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "sofa-finance-first",
+        "debtId": "sofa-finance",
+        "type": "debt",
+        "name": "Sofa finance",
+        "direction": "out",
+        "amount": 7700,
+        "start": "2026-11-10",
+        "schedule": {
+          "kind": "once"
+        },
+        "familyId": "sofa-finance-first",
+        "familyCreatedAt": "2026-10-25T08:43:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "to-savings",
+        "type": "savings",
+        "toAccountId": "savings",
+        "name": "To savings",
+        "direction": "transfer",
+        "amount": 15000,
+        "start": "2026-11-13",
+        "schedule": {
+          "kind": "once"
+        },
+        "familyId": "to-savings",
+        "familyCreatedAt": "2026-10-25T08:45:00Z",
+        "goalId": "savings-pot"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": true,
+        "end": {
+          "kind": "never"
+        },
+        "id": "credit-card",
+        "debtId": "credit-card",
+        "type": "debt",
+        "name": "Credit card",
+        "direction": "out",
+        "amount": 2500,
+        "start": "2026-11-15",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 15
+          }
+        },
+        "familyId": "credit-card",
+        "familyCreatedAt": "2026-10-25T08:47:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "after",
+          "payments": 4
+        },
+        "id": "family-loan",
+        "debtId": "family-loan",
+        "type": "debt",
+        "name": "Family loan",
+        "direction": "out",
+        "amount": 25000,
+        "lastAmount": 20615,
+        "start": "2026-11-20",
+        "schedule": {
+          "kind": "weekly",
+          "every": 2
+        },
+        "familyId": "family-loan",
+        "familyCreatedAt": "2026-10-25T08:48:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "after",
+          "payments": 10
+        },
+        "id": "sofa-finance",
+        "debtId": "sofa-finance",
+        "type": "debt",
+        "name": "Sofa finance",
+        "direction": "out",
+        "amount": 3788,
+        "lastAmount": 3585,
+        "start": "2026-11-23",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 23
+          }
+        },
+        "familyId": "sofa-finance",
+        "familyCreatedAt": "2026-10-25T08:44:00Z"
+      },
+      {
+        "accountId": "savings",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "back-from-savings",
+        "type": "savings",
+        "toAccountId": "current",
+        "name": "From savings",
+        "direction": "transfer",
+        "amount": 15000,
+        "start": "2026-11-30",
+        "schedule": {
+          "kind": "once"
+        },
+        "familyId": "back-from-savings",
+        "familyCreatedAt": "2026-10-25T08:46:00Z",
+        "goalId": "savings-pot"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": true,
+        "end": {
+          "kind": "never"
+        },
+        "id": "christmas-bonus",
+        "type": "pay",
+        "name": "Christmas bonus",
+        "direction": "in",
+        "amount": 0,
+        "start": "2026-12-18",
+        "schedule": {
+          "kind": "once"
+        },
+        "familyId": "christmas-bonus",
+        "familyCreatedAt": "2026-10-25T08:50:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "after",
+          "payments": 3
+        },
+        "id": "laptop-loan",
+        "debtId": "laptop-loan",
+        "type": "debt",
+        "name": "Laptop loan",
+        "direction": "out",
+        "amount": 15000,
+        "lastAmount": 3400,
+        "start": "2026-12-20",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 20
+          }
+        },
+        "familyId": "laptop-loan",
+        "familyCreatedAt": "2026-10-25T08:42:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "driving-test",
+        "type": "other",
+        "name": "Driving test",
+        "direction": "out",
+        "amount": 0,
+        "start": "2027-01-26",
+        "schedule": {
+          "kind": "once"
+        },
+        "familyId": "driving-test",
+        "familyCreatedAt": "2026-10-25T08:51:00Z"
+      },
+      {
+        "id": "temu-payments",
+        "accountId": "current",
+        "name": "Temu",
+        "direction": "out",
+        "amount": 1650,
+        "start": "2026-11-03",
+        "schedule": {
+          "kind": "weekly",
+          "every": 2
+        },
+        "end": {
+          "kind": "after",
+          "payments": 4
+        },
+        "holidayRule": "keep",
+        "type": "debt",
+        "debtId": "temu",
+        "isEstimate": false,
+        "familyId": "temu-payments",
+        "familyCreatedAt": "2026-10-25T09:00:00.000Z"
+      }
+    ],
+    "changes": [
+      {
+        "seriesId": "pay",
+        "originalDate": "2026-10-30",
+        "amount": 60306
+      },
+      {
+        "seriesId": "spending-money",
+        "originalDate": "2026-10-30",
+        "amount": 4500
+      },
+      {
+        "seriesId": "rent",
+        "originalDate": "2026-11-01",
+        "amount": 60000
+      }
+    ],
+    "ticks": [],
+    "debts": [
+      {
+        "id": "pay-later-card",
+        "name": "Pay-later card",
+        "kind": "pay-later",
+        "currency": "GBP",
+        "balance": 46607,
+        "balanceOn": "2026-10-25",
+        "balanceAt": "2026-10-25T08:30:00Z",
+        "startingBalance": 46607,
+        "limit": 50000,
+        "company": "Klarna"
+      },
+      {
+        "id": "pay-in-3",
+        "name": "Pay in 3",
+        "kind": "pay-later",
+        "currency": "GBP",
+        "balance": 18389,
+        "balanceOn": "2026-10-25",
+        "balanceAt": "2026-10-25T08:30:00Z",
+        "startingBalance": 18389
+      },
+      {
+        "id": "laptop-loan",
+        "name": "Laptop loan",
+        "kind": "loan",
+        "currency": "GBP",
+        "balance": 48400,
+        "balanceOn": "2026-10-25",
+        "balanceAt": "2026-10-25T08:30:00Z",
+        "startingBalance": 48400
+      },
+      {
+        "id": "sofa-finance",
+        "name": "Sofa finance",
+        "kind": "pay-later",
+        "currency": "GBP",
+        "balance": 45377,
+        "balanceOn": "2026-10-25",
+        "balanceAt": "2026-10-25T08:30:00Z",
+        "startingBalance": 45377
+      },
+      {
+        "id": "credit-card",
+        "name": "Credit card",
+        "kind": "credit-card",
+        "currency": "GBP",
+        "balance": 42099,
+        "balanceOn": "2026-10-25",
+        "balanceAt": "2026-10-25T08:30:00Z",
+        "startingBalance": 42099,
+        "statementDay": 10,
+        "minimumRule": {
+          "kind": "typed",
+          "amount": 2500
+        },
+        "limit": 120000
+      },
+      {
+        "id": "family-loan",
+        "name": "Family loan",
+        "kind": "owed-to-a-person",
+        "currency": "EUR",
+        "rate": "1.1612",
+        "balance": 140057,
+        "balanceOn": "2026-10-25",
+        "balanceAt": "2026-10-25T08:30:00Z",
+        "startingBalance": 239693
+      },
+      {
+        "id": "temu",
+        "name": "Temu",
+        "kind": "pay-later",
+        "currency": "GBP",
+        "balance": 6600,
+        "balanceOn": "2026-10-25",
+        "balanceAt": "2026-10-25T09:00:00.000Z",
+        "startingBalance": 6600,
+        "company": "Klarna"
+      },
+      {
+        "id": "overdraft-debt",
+        "name": "Overdraft",
+        "kind": "overdraft",
+        "currency": "GBP",
+        "balance": 32000,
+        "balanceOn": "2026-10-25",
+        "balanceAt": "2026-10-25T09:00:00.000Z",
+        "startingBalance": 40000
+      }
+    ],
+    "budgets": [
+      {
+        "id": "food",
+        "accountId": "current",
+        "name": "Pay-later card (food)",
+        "amount": 20000,
+        "every": "month",
+        "leaves": "pay-later",
+        "rollOver": false,
+        "startsOn": "2026-10-29",
+        "billDay": 29,
+        "createdAt": "2026-10-25T08:49:00Z"
+      }
+    ],
+    "spends": [],
+    "goals": [
+      {
+        "id": "savings-pot",
+        "name": "Savings pot",
+        "target": 100000,
+        "accountId": "savings",
+        "startingAmount": 50000
+      }
+    ],
+    "payProfiles": [
+      {
+        "frequency": "weekly",
+        "taxCode": "1257L",
+        "basis": "cumulative",
+        "pension": {
+          "percent": "4",
+          "lower": 12000,
+          "upper": 96700,
+          "when": "before-tax"
+        },
+        "id": "warehouse",
+        "name": "Warehouse job",
+        "soFar": {
+          "taxYear": "2026-27",
+          "period": 29,
+          "grossForTax": 1073273,
+          "taxPaid": 74340
+        },
+        "overtimeRate": "19.07",
+        "coveredTo": {
+          "kind": "days-before",
+          "days": 5
+        }
+      }
+    ],
+    "payWeeks": [
+      {
+        "id": "week-26",
+        "name": "Rota week 1, 3 shifts",
+        "payProfileId": "warehouse",
+        "lines": [
+          {
+            "name": "Basic",
+            "kind": "basic",
+            "hours": "34.5",
+            "rate": "12.71"
+          }
+        ],
+        "fixed": [
+          {
+            "name": "Shift premium",
+            "amount": 11469
+          }
+        ]
+      },
+      {
+        "id": "week-27",
+        "name": "Rota week 2, 4 shifts",
+        "payProfileId": "warehouse",
+        "lines": [
+          {
+            "name": "Basic",
+            "kind": "basic",
+            "hours": "46",
+            "rate": "12.71"
+          }
+        ],
+        "fixed": [
+          {
+            "name": "Shift premium",
+            "amount": 21023
+          }
+        ]
+      },
+      {
+        "id": "week-28",
+        "name": "Rota week 3, 3 shifts",
+        "payProfileId": "warehouse",
+        "lines": [
+          {
+            "name": "Basic",
+            "kind": "basic",
+            "hours": "36",
+            "rate": "12.71"
+          }
+        ],
+        "fixed": [
+          {
+            "name": "Shift premium",
+            "amount": 14229
+          }
+        ]
+      },
+      {
+        "id": "week-29",
+        "name": "Rota week 4, 4 shifts",
+        "payProfileId": "warehouse",
+        "lines": [
+          {
+            "name": "Basic",
+            "kind": "basic",
+            "hours": "46",
+            "rate": "12.71"
+          }
+        ],
+        "fixed": [
+          {
+            "name": "Shift premium",
+            "amount": 17201
+          }
+        ]
+      }
+    ],
+    "payAdjustments": [
+      {
+        "id": "ot-26-oct",
+        "familyId": "pay",
+        "number": 1,
+        "kind": "overtime",
+        "workedOn": "2026-10-26",
+        "hours": "11.5",
+        "rate": "19.07",
+        "change": 15512,
+        "taxYear": "2026-27"
+      },
+      {
+        "id": "ot-9-nov",
+        "familyId": "pay",
+        "number": 3,
+        "kind": "overtime",
+        "workedOn": "2026-11-09",
+        "hours": "4",
+        "rate": "25.00",
+        "change": 6880,
+        "taxYear": "2026-27"
+      },
+      {
+        "id": "ms-17-nov",
+        "familyId": "pay",
+        "number": 4,
+        "kind": "missed-shift",
+        "workedOn": "2026-11-17",
+        "hours": "7.5",
+        "rate": "12.71",
+        "change": -6569,
+        "taxYear": "2026-27"
+      }
+    ],
+    "mainPayFamilyId": "pay",
+    "today": "2026-10-25",
+    "to": "2027-02-28"
+  },
+  "dee-with-shifts": {
+    "accounts": [
+      {
+        "id": "current",
+        "name": "Current account",
+        "kind": "current",
+        "overdraftLimit": 0,
+        "warningLevel": 5000
+      }
+    ],
+    "balanceUpdates": [
+      {
+        "id": "current-2026-10-27",
+        "accountId": "current",
+        "balance": 12122,
+        "checkedOn": "2026-10-27",
+        "checkedAt": "2026-10-27T19:30:00Z"
+      },
+      {
+        "id": "current-2026-11-02",
+        "accountId": "current",
+        "balance": 42740,
+        "checkedOn": "2026-11-02",
+        "checkedAt": "2026-11-02T08:00:00Z"
+      }
+    ],
+    "series": [
+      {
+        "holidayRule": "working-day-before",
+        "isEstimate": true,
+        "end": {
+          "kind": "never"
+        },
+        "id": "universal-credit",
+        "accountId": "current",
+        "name": "Universal Credit",
+        "direction": "in",
+        "amount": 84500,
+        "start": "2026-10-28",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 28
+          }
+        },
+        "type": "benefits",
+        "familyId": "universal-credit",
+        "familyCreatedAt": "2026-10-27T20:00:00Z"
+      },
+      {
+        "holidayRule": "working-day-before",
+        "isEstimate": true,
+        "end": {
+          "kind": "never"
+        },
+        "id": "wages",
+        "accountId": "current",
+        "name": "Café wages",
+        "direction": "in",
+        "amount": 40672,
+        "start": "2026-10-30",
+        "schedule": {
+          "kind": "weekly",
+          "every": 2
+        },
+        "type": "pay",
+        "payProfileId": "cafe",
+        "cyclePayWeeks": ["cafe-fortnight"],
+        "familyId": "wages",
+        "familyCreatedAt": "2026-10-27T20:01:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "rent",
+        "accountId": "current",
+        "name": "Rent",
+        "direction": "out",
+        "amount": 79500,
+        "start": "2026-11-01",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 1
+          }
+        },
+        "type": "rent",
+        "familyId": "rent",
+        "familyCreatedAt": "2026-10-27T20:02:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "council-tax",
+        "accountId": "current",
+        "name": "Council tax",
+        "direction": "out",
+        "amount": 11800,
+        "start": "2026-11-01",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 1
+          },
+          "leaveOut": [2, 3]
+        },
+        "type": "bills",
+        "familyId": "council-tax",
+        "familyCreatedAt": "2026-10-27T20:03:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "childcare",
+        "accountId": "current",
+        "name": "Childcare",
+        "direction": "out",
+        "amount": 9500,
+        "start": "2026-11-02",
+        "schedule": {
+          "kind": "weekly",
+          "every": 1
+        },
+        "type": "bills",
+        "familyId": "childcare",
+        "familyCreatedAt": "2026-10-27T20:04:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": true,
+        "end": {
+          "kind": "never"
+        },
+        "id": "energy",
+        "accountId": "current",
+        "name": "Energy",
+        "direction": "out",
+        "amount": 8200,
+        "start": "2026-11-03",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 3
+          }
+        },
+        "type": "bills",
+        "familyId": "energy",
+        "familyCreatedAt": "2026-10-27T20:05:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "kids-clubs",
+        "accountId": "current",
+        "name": "Kids clubs",
+        "direction": "out",
+        "amount": 2800,
+        "start": "2026-11-10",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 10
+          }
+        },
+        "type": "other",
+        "familyId": "kids-clubs",
+        "familyCreatedAt": "2026-10-27T20:06:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "phone",
+        "accountId": "current",
+        "name": "Phone",
+        "direction": "out",
+        "amount": 1200,
+        "start": "2026-11-18",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 18
+          }
+        },
+        "type": "bills",
+        "familyId": "phone",
+        "familyCreatedAt": "2026-10-27T20:07:00Z"
+      }
+    ],
+    "changes": [
+      {
+        "seriesId": "universal-credit",
+        "originalDate": "2026-10-28",
+        "amount": 81246,
+        "isEstimate": false
+      },
+      {
+        "seriesId": "wages",
+        "originalDate": "2026-10-30",
+        "isEstimate": false
+      }
+    ],
+    "ticks": [
+      {
+        "seriesId": "universal-credit",
+        "originalDate": "2026-10-28",
+        "tickedAt": "2026-10-28T09:00:00Z",
+        "paidOn": "2026-10-28"
+      },
+      {
+        "seriesId": "wages",
+        "originalDate": "2026-10-30",
+        "tickedAt": "2026-10-30T10:00:00Z",
+        "paidOn": "2026-10-30"
+      },
+      {
+        "seriesId": "rent",
+        "originalDate": "2026-11-01",
+        "tickedAt": "2026-11-01T07:00:00Z",
+        "paidOn": "2026-11-01"
+      },
+      {
+        "seriesId": "council-tax",
+        "originalDate": "2026-11-01",
+        "tickedAt": "2026-11-01T07:00:00Z",
+        "paidOn": "2026-11-01"
+      }
+    ],
+    "debts": [],
+    "budgets": [
+      {
+        "id": "food",
+        "accountId": "current",
+        "name": "Food",
+        "amount": 6000,
+        "every": "week",
+        "leaves": "at-start",
+        "rollOver": false,
+        "startsOn": "2026-11-02",
+        "createdAt": "2026-10-30T20:30:00Z"
+      }
+    ],
+    "spends": [],
+    "goals": [],
+    "payProfiles": [
+      {
+        "id": "cafe",
+        "name": "Café",
+        "frequency": "two-weekly",
+        "taxCode": "1257L",
+        "basis": "cumulative",
+        "overtimeRate": "12.71",
+        "coveredTo": {
+          "kind": "days-before",
+          "days": 5
+        }
+      }
+    ],
+    "payWeeks": [
+      {
+        "id": "cafe-fortnight",
+        "name": "Usual fortnight",
+        "payProfileId": "cafe",
+        "lines": [
+          {
+            "name": "Basic",
+            "kind": "basic",
+            "hours": "32",
+            "rate": "12.71"
+          }
+        ]
+      }
+    ],
+    "payAdjustments": [
+      {
+        "id": "dee-ot",
+        "familyId": "wages",
+        "number": 1,
+        "kind": "overtime",
+        "workedOn": "2026-11-02",
+        "hours": "6",
+        "rate": "12.71",
+        "change": 7626,
+        "taxYear": "2026-27"
+      },
+      {
+        "id": "dee-ms",
+        "familyId": "wages",
+        "number": 1,
+        "kind": "missed-shift",
+        "workedOn": "2026-11-02",
+        "hours": "4",
+        "rate": "12.71",
+        "change": -5084,
+        "taxYear": "2026-27"
+      }
+    ],
+    "mainPayFamilyId": "universal-credit",
+    "today": "2026-11-02",
+    "to": "2027-02-28"
+  },
+  "sam": {
+    "accounts": [
+      {
+        "id": "current",
+        "name": "Current account",
+        "kind": "current",
+        "overdraftLimit": 0,
+        "warningLevel": 2000
+      },
+      {
+        "id": "savings",
+        "name": "Savings",
+        "kind": "savings",
+        "overdraftLimit": 0,
+        "warningLevel": 0
+      }
+    ],
+    "balanceUpdates": [
+      {
+        "id": "current-25-oct",
+        "accountId": "current",
+        "balance": 26754,
+        "checkedOn": "2026-10-25",
+        "checkedAt": "2026-10-25T08:30:00Z"
+      },
+      {
+        "id": "savings-25-oct",
+        "accountId": "savings",
+        "balance": 50000,
+        "checkedOn": "2026-10-25",
+        "checkedAt": "2026-10-25T08:30:00Z"
+      }
+    ],
+    "series": [
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "spending-until-payday",
+        "type": "spending-money",
+        "name": "Spending money until payday",
+        "direction": "out",
+        "amount": 3000,
+        "start": "2026-10-25",
+        "schedule": {
+          "kind": "once"
+        },
+        "familyId": "spending-until-payday",
+        "familyCreatedAt": "2026-10-25T08:31:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "family-loan-first",
+        "debtId": "family-loan",
+        "type": "debt",
+        "name": "Family loan",
+        "direction": "out",
+        "amount": 12500,
+        "start": "2026-10-26",
+        "schedule": {
+          "kind": "dates",
+          "dates": ["2026-10-26", "2026-11-06"]
+        },
+        "familyId": "family-loan-first",
+        "familyCreatedAt": "2026-10-25T08:32:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "driving-lessons",
+        "type": "other",
+        "name": "Driving lesson",
+        "direction": "out",
+        "amount": 10000,
+        "start": "2026-10-26",
+        "schedule": {
+          "kind": "dates",
+          "dates": ["2026-10-26", "2026-11-17", "2026-11-23", "2026-12-15", "2027-01-12"]
+        },
+        "familyId": "driving-lessons",
+        "familyCreatedAt": "2026-10-25T08:33:00Z"
+      },
+      {
+        "accountId": "savings",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "from-savings",
+        "type": "savings",
+        "toAccountId": "current",
+        "name": "From savings",
+        "direction": "transfer",
+        "amount": 50000,
+        "start": "2026-10-28",
+        "schedule": {
+          "kind": "once"
+        },
+        "familyId": "from-savings",
+        "familyCreatedAt": "2026-10-25T08:34:00Z",
+        "goalId": "savings-pot"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "pay-later-card-in-full",
+        "debtId": "pay-later-card",
+        "type": "debt",
+        "name": "Pay-later card",
+        "direction": "out",
+        "amount": 46607,
+        "start": "2026-10-29",
+        "schedule": {
+          "kind": "once"
+        },
+        "familyId": "pay-later-card-in-full",
+        "familyCreatedAt": "2026-10-25T08:35:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": true,
+        "end": {
+          "kind": "never"
+        },
+        "id": "pay",
+        "type": "pay",
+        "name": "Pay",
+        "direction": "in",
+        "amount": 45217,
+        "amountCycle": [45217, 61846, 46906, 59217],
+        "cycleOffset": 0,
+        "start": "2026-10-30",
+        "schedule": {
+          "kind": "weekly",
+          "every": 1
+        },
+        "familyId": "pay",
+        "familyCreatedAt": "2026-10-25T08:36:00Z",
+        "payProfileId": "warehouse",
+        "cyclePayWeeks": ["week-26", "week-27", "week-28", "week-29"]
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "spending-money",
+        "type": "spending-money",
+        "name": "Spending money",
+        "direction": "out",
+        "amount": 5400,
+        "start": "2026-10-30",
+        "schedule": {
+          "kind": "weekly",
+          "every": 1
+        },
+        "familyId": "spending-money",
+        "familyCreatedAt": "2026-10-25T08:37:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "rent",
+        "type": "rent",
+        "name": "Rent",
+        "direction": "out",
+        "amount": 55000,
+        "start": "2026-11-01",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 1
+          }
+        },
+        "familyId": "rent",
+        "familyCreatedAt": "2026-10-25T08:38:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "after",
+          "payments": 3
+        },
+        "id": "pay-in-3-165",
+        "debtId": "pay-in-3",
+        "type": "debt",
+        "name": "Pay in 3 (£165.20 order)",
+        "direction": "out",
+        "amount": 4130,
+        "start": "2026-11-07",
+        "schedule": {
+          "kind": "weekly",
+          "every": 2
+        },
+        "familyId": "pay-in-3-165",
+        "familyCreatedAt": "2026-10-25T08:39:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "after",
+          "payments": 3
+        },
+        "id": "pay-in-3-79",
+        "debtId": "pay-in-3",
+        "type": "debt",
+        "name": "Pay in 3 (£79.99 order)",
+        "direction": "out",
+        "amount": 2000,
+        "lastAmount": 1999,
+        "start": "2026-11-08",
+        "schedule": {
+          "kind": "weekly",
+          "every": 2
+        },
+        "familyId": "pay-in-3-79",
+        "familyCreatedAt": "2026-10-25T08:40:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "laptop-loan-first",
+        "debtId": "laptop-loan",
+        "type": "debt",
+        "name": "Laptop loan",
+        "direction": "out",
+        "amount": 15000,
+        "start": "2026-11-10",
+        "schedule": {
+          "kind": "once"
+        },
+        "familyId": "laptop-loan-first",
+        "familyCreatedAt": "2026-10-25T08:41:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "sofa-finance-first",
+        "debtId": "sofa-finance",
+        "type": "debt",
+        "name": "Sofa finance",
+        "direction": "out",
+        "amount": 7700,
+        "start": "2026-11-10",
+        "schedule": {
+          "kind": "once"
+        },
+        "familyId": "sofa-finance-first",
+        "familyCreatedAt": "2026-10-25T08:43:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "to-savings",
+        "type": "savings",
+        "toAccountId": "savings",
+        "name": "To savings",
+        "direction": "transfer",
+        "amount": 15000,
+        "start": "2026-11-13",
+        "schedule": {
+          "kind": "once"
+        },
+        "familyId": "to-savings",
+        "familyCreatedAt": "2026-10-25T08:45:00Z",
+        "goalId": "savings-pot"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": true,
+        "end": {
+          "kind": "never"
+        },
+        "id": "credit-card",
+        "debtId": "credit-card",
+        "type": "debt",
+        "name": "Credit card",
+        "direction": "out",
+        "amount": 2500,
+        "start": "2026-11-15",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 15
+          }
+        },
+        "familyId": "credit-card",
+        "familyCreatedAt": "2026-10-25T08:47:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "after",
+          "payments": 4
+        },
+        "id": "family-loan",
+        "debtId": "family-loan",
+        "type": "debt",
+        "name": "Family loan",
+        "direction": "out",
+        "amount": 25000,
+        "lastAmount": 20615,
+        "start": "2026-11-20",
+        "schedule": {
+          "kind": "weekly",
+          "every": 2
+        },
+        "familyId": "family-loan",
+        "familyCreatedAt": "2026-10-25T08:48:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "after",
+          "payments": 10
+        },
+        "id": "sofa-finance",
+        "debtId": "sofa-finance",
+        "type": "debt",
+        "name": "Sofa finance",
+        "direction": "out",
+        "amount": 3788,
+        "lastAmount": 3585,
+        "start": "2026-11-23",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 23
+          }
+        },
+        "familyId": "sofa-finance",
+        "familyCreatedAt": "2026-10-25T08:44:00Z"
+      },
+      {
+        "accountId": "savings",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "back-from-savings",
+        "type": "savings",
+        "toAccountId": "current",
+        "name": "From savings",
+        "direction": "transfer",
+        "amount": 15000,
+        "start": "2026-11-30",
+        "schedule": {
+          "kind": "once"
+        },
+        "familyId": "back-from-savings",
+        "familyCreatedAt": "2026-10-25T08:46:00Z",
+        "goalId": "savings-pot"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": true,
+        "end": {
+          "kind": "never"
+        },
+        "id": "christmas-bonus",
+        "type": "pay",
+        "name": "Christmas bonus",
+        "direction": "in",
+        "amount": 0,
+        "start": "2026-12-18",
+        "schedule": {
+          "kind": "once"
+        },
+        "familyId": "christmas-bonus",
+        "familyCreatedAt": "2026-10-25T08:50:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "after",
+          "payments": 3
+        },
+        "id": "laptop-loan",
+        "debtId": "laptop-loan",
+        "type": "debt",
+        "name": "Laptop loan",
+        "direction": "out",
+        "amount": 15000,
+        "lastAmount": 3400,
+        "start": "2026-12-20",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 20
+          }
+        },
+        "familyId": "laptop-loan",
+        "familyCreatedAt": "2026-10-25T08:42:00Z"
+      },
+      {
+        "accountId": "current",
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "driving-test",
+        "type": "other",
+        "name": "Driving test",
+        "direction": "out",
+        "amount": 0,
+        "start": "2027-01-26",
+        "schedule": {
+          "kind": "once"
+        },
+        "familyId": "driving-test",
+        "familyCreatedAt": "2026-10-25T08:51:00Z"
+      }
+    ],
+    "changes": [
+      {
+        "seriesId": "pay",
+        "originalDate": "2026-10-30",
+        "amount": 60306
+      },
+      {
+        "seriesId": "spending-money",
+        "originalDate": "2026-10-30",
+        "amount": 4500
+      },
+      {
+        "seriesId": "rent",
+        "originalDate": "2026-11-01",
+        "amount": 60000
+      }
+    ],
+    "ticks": [],
+    "debts": [
+      {
+        "id": "pay-later-card",
+        "name": "Pay-later card",
+        "kind": "pay-later",
+        "currency": "GBP",
+        "balance": 46607,
+        "balanceOn": "2026-10-25",
+        "balanceAt": "2026-10-25T08:30:00Z",
+        "startingBalance": 46607
+      },
+      {
+        "id": "pay-in-3",
+        "name": "Pay in 3",
+        "kind": "pay-later",
+        "currency": "GBP",
+        "balance": 18389,
+        "balanceOn": "2026-10-25",
+        "balanceAt": "2026-10-25T08:30:00Z",
+        "startingBalance": 18389
+      },
+      {
+        "id": "laptop-loan",
+        "name": "Laptop loan",
+        "kind": "loan",
+        "currency": "GBP",
+        "balance": 48400,
+        "balanceOn": "2026-10-25",
+        "balanceAt": "2026-10-25T08:30:00Z",
+        "startingBalance": 48400
+      },
+      {
+        "id": "sofa-finance",
+        "name": "Sofa finance",
+        "kind": "pay-later",
+        "currency": "GBP",
+        "balance": 45377,
+        "balanceOn": "2026-10-25",
+        "balanceAt": "2026-10-25T08:30:00Z",
+        "startingBalance": 45377
+      },
+      {
+        "id": "credit-card",
+        "name": "Credit card",
+        "kind": "credit-card",
+        "currency": "GBP",
+        "balance": 42099,
+        "balanceOn": "2026-10-25",
+        "balanceAt": "2026-10-25T08:30:00Z",
+        "startingBalance": 42099,
+        "statementDay": 10,
+        "minimumRule": {
+          "kind": "typed",
+          "amount": 2500
+        }
+      },
+      {
+        "id": "family-loan",
+        "name": "Family loan",
+        "kind": "owed-to-a-person",
+        "currency": "EUR",
+        "rate": "1.1612",
+        "balance": 140057,
+        "balanceOn": "2026-10-25",
+        "balanceAt": "2026-10-25T08:30:00Z",
+        "startingBalance": 239693
+      }
+    ],
+    "budgets": [
+      {
+        "id": "food",
+        "accountId": "current",
+        "name": "Pay-later card (food)",
+        "amount": 20000,
+        "every": "month",
+        "leaves": "pay-later",
+        "rollOver": false,
+        "startsOn": "2026-10-29",
+        "billDay": 29,
+        "createdAt": "2026-10-25T08:49:00Z"
+      }
+    ],
+    "spends": [],
+    "goals": [
+      {
+        "id": "savings-pot",
+        "name": "Savings pot",
+        "target": 100000,
+        "accountId": "savings",
+        "startingAmount": 50000
+      }
+    ],
+    "payProfiles": [
+      {
+        "frequency": "weekly",
+        "taxCode": "1257L",
+        "basis": "cumulative",
+        "pension": {
+          "percent": "4",
+          "lower": 12000,
+          "upper": 96700,
+          "when": "before-tax"
+        },
+        "id": "warehouse",
+        "name": "Warehouse job",
+        "soFar": {
+          "taxYear": "2026-27",
+          "period": 29,
+          "grossForTax": 1073273,
+          "taxPaid": 74340
+        },
+        "overtimeRate": "19.07",
+        "coveredTo": {
+          "kind": "days-before",
+          "days": 5
+        }
+      }
+    ],
+    "payWeeks": [
+      {
+        "id": "week-26",
+        "name": "Rota week 1, 3 shifts",
+        "payProfileId": "warehouse",
+        "lines": [
+          {
+            "name": "Basic",
+            "kind": "basic",
+            "hours": "34.5",
+            "rate": "12.71"
+          }
+        ],
+        "fixed": [
+          {
+            "name": "Shift premium",
+            "amount": 11469
+          }
+        ]
+      },
+      {
+        "id": "week-27",
+        "name": "Rota week 2, 4 shifts",
+        "payProfileId": "warehouse",
+        "lines": [
+          {
+            "name": "Basic",
+            "kind": "basic",
+            "hours": "46",
+            "rate": "12.71"
+          }
+        ],
+        "fixed": [
+          {
+            "name": "Shift premium",
+            "amount": 21023
+          }
+        ]
+      },
+      {
+        "id": "week-28",
+        "name": "Rota week 3, 3 shifts",
+        "payProfileId": "warehouse",
+        "lines": [
+          {
+            "name": "Basic",
+            "kind": "basic",
+            "hours": "34.25",
+            "rate": "12.71"
+          }
+        ],
+        "fixed": [
+          {
+            "name": "Shift premium",
+            "amount": 14229
+          }
+        ]
+      },
+      {
+        "id": "week-29",
+        "name": "Rota week 4, 4 shifts",
+        "payProfileId": "warehouse",
+        "lines": [
+          {
+            "name": "Basic",
+            "kind": "basic",
+            "hours": "46",
+            "rate": "12.71"
+          }
+        ],
+        "fixed": [
+          {
+            "name": "Shift premium",
+            "amount": 17201
+          }
+        ]
+      }
+    ],
+    "payAdjustments": [],
+    "mainPayFamilyId": "pay",
+    "today": "2026-10-25",
+    "to": "2027-02-28"
+  },
+  "priya": {
+    "accounts": [
+      {
+        "id": "current",
+        "name": "Current account",
+        "kind": "current",
+        "overdraftLimit": 0,
+        "warningLevel": 5000
+      },
+      {
+        "id": "savings",
+        "name": "Holiday savings",
+        "kind": "savings",
+        "overdraftLimit": 0,
+        "warningLevel": 0
+      }
+    ],
+    "balanceUpdates": [
+      {
+        "id": "current-2026-10-24",
+        "accountId": "current",
+        "balance": 124000,
+        "checkedOn": "2026-10-24",
+        "checkedAt": "2026-10-24T18:30:00Z"
+      },
+      {
+        "id": "savings-2026-10-24",
+        "accountId": "savings",
+        "balance": 30000,
+        "checkedOn": "2026-10-24",
+        "checkedAt": "2026-10-24T18:30:00Z"
+      },
+      {
+        "id": "current-2026-10-25",
+        "accountId": "current",
+        "balance": 124000,
+        "checkedOn": "2026-10-25",
+        "checkedAt": "2026-10-25T09:00:00Z"
+      },
+      {
+        "id": "savings-2026-10-25",
+        "accountId": "savings",
+        "balance": 30000,
+        "checkedOn": "2026-10-25",
+        "checkedAt": "2026-10-25T09:00:00Z"
+      }
+    ],
+    "series": [
+      {
+        "holidayRule": "working-day-before",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "salary",
+        "accountId": "current",
+        "name": "Salary",
+        "direction": "in",
+        "amount": 210000,
+        "start": "2026-10-30",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "last-working-day"
+          }
+        },
+        "type": "pay",
+        "familyId": "salary",
+        "familyCreatedAt": "2026-10-24T19:00:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "rent",
+        "accountId": "current",
+        "name": "Rent",
+        "direction": "out",
+        "amount": 85000,
+        "start": "2026-11-01",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 1
+          }
+        },
+        "type": "rent",
+        "familyId": "rent",
+        "familyCreatedAt": "2026-10-24T19:01:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "council-tax",
+        "accountId": "current",
+        "name": "Council tax",
+        "direction": "out",
+        "amount": 14800,
+        "start": "2026-11-01",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 1
+          },
+          "leaveOut": [2, 3]
+        },
+        "type": "bills",
+        "familyId": "council-tax",
+        "familyCreatedAt": "2026-10-24T19:02:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": true,
+        "end": {
+          "kind": "never"
+        },
+        "id": "energy",
+        "accountId": "current",
+        "name": "Energy",
+        "direction": "out",
+        "amount": 9600,
+        "start": "2026-11-15",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 15
+          }
+        },
+        "type": "bills",
+        "familyId": "energy",
+        "familyCreatedAt": "2026-10-24T19:03:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "water",
+        "accountId": "current",
+        "name": "Water",
+        "direction": "out",
+        "amount": 11860,
+        "start": "2026-11-05",
+        "schedule": {
+          "kind": "monthly",
+          "every": 3,
+          "on": {
+            "kind": "day",
+            "day": 5
+          }
+        },
+        "type": "bills",
+        "familyId": "water",
+        "familyCreatedAt": "2026-10-24T19:04:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "phone",
+        "accountId": "current",
+        "name": "Phone",
+        "direction": "out",
+        "amount": 1800,
+        "start": "2026-11-20",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 20
+          }
+        },
+        "type": "bills",
+        "familyId": "phone",
+        "familyCreatedAt": "2026-10-24T19:05:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "broadband",
+        "accountId": "current",
+        "name": "Broadband",
+        "direction": "out",
+        "amount": 3000,
+        "start": "2026-11-08",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 8
+          }
+        },
+        "type": "bills",
+        "familyId": "broadband",
+        "familyCreatedAt": "2026-10-24T19:06:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "tv-licence",
+        "accountId": "current",
+        "name": "TV licence",
+        "direction": "out",
+        "amount": 17450,
+        "start": "2027-03-01",
+        "schedule": {
+          "kind": "monthly",
+          "every": 12,
+          "on": {
+            "kind": "day",
+            "day": 1
+          }
+        },
+        "type": "bills",
+        "familyId": "tv-licence",
+        "familyCreatedAt": "2026-10-24T19:07:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "car-insurance",
+        "accountId": "current",
+        "name": "Car insurance",
+        "direction": "out",
+        "amount": 61240,
+        "start": "2027-01-14",
+        "schedule": {
+          "kind": "monthly",
+          "every": 12,
+          "on": {
+            "kind": "day",
+            "day": 14
+          }
+        },
+        "type": "bills",
+        "familyId": "car-insurance",
+        "familyCreatedAt": "2026-10-24T19:08:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "streaming",
+        "accountId": "current",
+        "name": "Streaming",
+        "direction": "out",
+        "amount": 1099,
+        "start": "2026-11-12",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 12
+          }
+        },
+        "type": "bills",
+        "familyId": "streaming",
+        "familyCreatedAt": "2026-10-24T19:09:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "cloud-storage",
+        "accountId": "current",
+        "name": "Cloud storage",
+        "direction": "out",
+        "amount": 299,
+        "start": "2026-10-27",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 27
+          }
+        },
+        "type": "bills",
+        "familyId": "cloud-storage",
+        "familyCreatedAt": "2026-10-24T19:10:00Z"
+      },
+      {
+        "holidayRule": "working-day-before",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "to-holiday",
+        "accountId": "current",
+        "toAccountId": "savings",
+        "name": "To the holiday fund",
+        "direction": "transfer",
+        "amount": 15000,
+        "start": "2026-10-30",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "last-working-day"
+          }
+        },
+        "type": "savings",
+        "goalId": "holiday",
+        "familyId": "to-holiday",
+        "familyCreatedAt": "2026-10-24T19:11:00Z"
+      }
+    ],
+    "changes": [],
+    "ticks": [],
+    "debts": [],
+    "budgets": [
+      {
+        "id": "food",
+        "accountId": "current",
+        "name": "Food",
+        "amount": 26000,
+        "every": "month",
+        "leaves": "at-start",
+        "rollOver": false,
+        "startsOn": "2026-10-30",
+        "createdAt": "2026-10-24T19:30:00Z"
+      },
+      {
+        "id": "travel",
+        "accountId": "current",
+        "name": "Travel",
+        "amount": 2500,
+        "every": "week",
+        "leaves": "spread",
+        "rollOver": false,
+        "startsOn": "2026-10-26",
+        "createdAt": "2026-10-24T19:31:00Z"
+      }
+    ],
+    "spends": [],
+    "goals": [
+      {
+        "id": "holiday",
+        "name": "Holiday",
+        "target": 150000,
+        "targetDate": "2027-07-30",
+        "accountId": "savings",
+        "startingAmount": 30000
+      }
+    ],
+    "mainPayFamilyId": "salary",
+    "today": "2026-10-25",
+    "to": "2027-10-24"
+  },
+  "kofi": {
+    "accounts": [
+      {
+        "id": "current",
+        "name": "Current account",
+        "kind": "current",
+        "overdraftLimit": 0,
+        "warningLevel": 5000
+      },
+      {
+        "id": "tax",
+        "name": "Tax",
+        "kind": "savings",
+        "overdraftLimit": 0,
+        "warningLevel": 0
+      }
+    ],
+    "balanceUpdates": [
+      {
+        "id": "current-2026-10-27",
+        "accountId": "current",
+        "balance": 64000,
+        "checkedOn": "2026-10-27",
+        "checkedAt": "2026-10-27T20:30:00Z"
+      },
+      {
+        "id": "tax-2026-10-27",
+        "accountId": "tax",
+        "balance": 118000,
+        "checkedOn": "2026-10-27",
+        "checkedAt": "2026-10-27T20:30:00Z"
+      },
+      {
+        "id": "current-2026-10-28",
+        "accountId": "current",
+        "balance": 64000,
+        "checkedOn": "2026-10-28",
+        "checkedAt": "2026-10-28T08:00:00Z"
+      },
+      {
+        "id": "tax-2026-10-28",
+        "accountId": "tax",
+        "balance": 118000,
+        "checkedOn": "2026-10-28",
+        "checkedAt": "2026-10-28T08:00:00Z"
+      }
+    ],
+    "series": [
+      {
+        "holidayRule": "keep",
+        "isEstimate": true,
+        "end": {
+          "kind": "never"
+        },
+        "id": "rides",
+        "accountId": "current",
+        "name": "Rides",
+        "direction": "in",
+        "amount": 38000,
+        "start": "2026-11-02",
+        "schedule": {
+          "kind": "irregular"
+        },
+        "type": "pay",
+        "setAside": {
+          "percent": "25",
+          "accountId": "tax"
+        },
+        "familyId": "rides",
+        "familyCreatedAt": "2026-10-27T21:00:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": true,
+        "end": {
+          "kind": "never"
+        },
+        "id": "deliveries",
+        "accountId": "current",
+        "name": "Deliveries",
+        "direction": "in",
+        "amount": 14500,
+        "start": "2026-10-28",
+        "schedule": {
+          "kind": "irregular"
+        },
+        "type": "pay",
+        "setAside": {
+          "percent": "25",
+          "accountId": "tax"
+        },
+        "familyId": "deliveries",
+        "familyCreatedAt": "2026-10-27T21:01:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": true,
+        "end": {
+          "kind": "never"
+        },
+        "id": "parcels",
+        "accountId": "current",
+        "name": "Parcels",
+        "direction": "in",
+        "amount": 9000,
+        "start": "2026-10-30",
+        "schedule": {
+          "kind": "irregular"
+        },
+        "type": "pay",
+        "setAside": {
+          "percent": "25",
+          "accountId": "tax"
+        },
+        "familyId": "parcels",
+        "familyCreatedAt": "2026-10-27T21:02:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "rent",
+        "accountId": "current",
+        "name": "Rent",
+        "direction": "out",
+        "amount": 65000,
+        "start": "2026-11-01",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 1
+          }
+        },
+        "type": "rent",
+        "familyId": "rent",
+        "familyCreatedAt": "2026-10-27T21:03:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "after",
+          "payments": 24
+        },
+        "id": "van-finance",
+        "accountId": "current",
+        "name": "Van finance",
+        "direction": "out",
+        "amount": 28900,
+        "start": "2026-11-05",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 5
+          }
+        },
+        "type": "debt",
+        "debtId": "van-finance",
+        "familyId": "van-finance",
+        "familyCreatedAt": "2026-10-27T21:04:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "van-insurance",
+        "accountId": "current",
+        "name": "Van insurance",
+        "direction": "out",
+        "amount": 9600,
+        "start": "2026-11-12",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 12
+          }
+        },
+        "type": "bills",
+        "familyId": "van-insurance",
+        "familyCreatedAt": "2026-10-27T21:05:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "phone",
+        "accountId": "current",
+        "name": "Phone",
+        "direction": "out",
+        "amount": 2500,
+        "start": "2026-11-20",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 20
+          }
+        },
+        "type": "bills",
+        "familyId": "phone",
+        "familyCreatedAt": "2026-10-27T21:06:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": true,
+        "end": {
+          "kind": "never"
+        },
+        "id": "tax-bill",
+        "accountId": "tax",
+        "name": "Self Assessment",
+        "direction": "out",
+        "amount": 145000,
+        "start": "2027-01-29",
+        "schedule": {
+          "kind": "once"
+        },
+        "type": "bills",
+        "familyId": "tax-bill",
+        "familyCreatedAt": "2026-10-27T21:07:00Z"
+      }
+    ],
+    "changes": [],
+    "ticks": [],
+    "debts": [
+      {
+        "id": "van-finance",
+        "name": "Van finance",
+        "kind": "loan",
+        "currency": "GBP",
+        "balance": 693600,
+        "balanceOn": "2026-10-28",
+        "balanceAt": "2026-10-28T08:00:00Z",
+        "startingBalance": 1040400
+      }
+    ],
+    "budgets": [
+      {
+        "id": "fuel",
+        "accountId": "current",
+        "name": "Fuel",
+        "amount": 7000,
+        "every": "week",
+        "leaves": "at-start",
+        "rollOver": false,
+        "startsOn": "2026-11-02",
+        "createdAt": "2026-10-27T21:30:00Z"
+      },
+      {
+        "id": "food",
+        "accountId": "current",
+        "name": "Food",
+        "amount": 4500,
+        "every": "week",
+        "leaves": "at-start",
+        "rollOver": false,
+        "startsOn": "2026-11-02",
+        "createdAt": "2026-10-27T21:31:00Z"
+      }
+    ],
+    "spends": [],
+    "goals": [],
+    "mainPayFamilyId": "rides",
+    "today": "2026-10-28",
+    "to": "2027-02-28"
+  },
+  "jess-and-tom": {
+    "accounts": [
+      {
+        "id": "jess",
+        "name": "Jess current account",
+        "kind": "current",
+        "overdraftLimit": 0,
+        "warningLevel": 5000
+      },
+      {
+        "id": "tom",
+        "name": "Tom current account",
+        "kind": "current",
+        "overdraftLimit": 0,
+        "warningLevel": 5000
+      },
+      {
+        "id": "joint",
+        "name": "Joint account",
+        "kind": "joint",
+        "overdraftLimit": 0,
+        "warningLevel": 10000
+      }
+    ],
+    "balanceUpdates": [
+      {
+        "id": "jess-2026-10-24",
+        "accountId": "jess",
+        "balance": 41000,
+        "checkedOn": "2026-10-24",
+        "checkedAt": "2026-10-24T17:30:00Z"
+      },
+      {
+        "id": "tom-2026-10-24",
+        "accountId": "tom",
+        "balance": 52000,
+        "checkedOn": "2026-10-24",
+        "checkedAt": "2026-10-24T17:30:00Z"
+      },
+      {
+        "id": "joint-2026-10-24",
+        "accountId": "joint",
+        "balance": 105000,
+        "checkedOn": "2026-10-24",
+        "checkedAt": "2026-10-24T17:30:00Z"
+      },
+      {
+        "id": "jess-2026-10-25",
+        "accountId": "jess",
+        "balance": 41000,
+        "checkedOn": "2026-10-25",
+        "checkedAt": "2026-10-25T10:00:00Z"
+      },
+      {
+        "id": "tom-2026-10-25",
+        "accountId": "tom",
+        "balance": 52000,
+        "checkedOn": "2026-10-25",
+        "checkedAt": "2026-10-25T10:00:00Z"
+      },
+      {
+        "id": "joint-2026-10-25",
+        "accountId": "joint",
+        "balance": 105000,
+        "checkedOn": "2026-10-25",
+        "checkedAt": "2026-10-25T10:00:00Z"
+      }
+    ],
+    "series": [
+      {
+        "holidayRule": "working-day-before",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "jess-pay",
+        "accountId": "jess",
+        "name": "Jess pay",
+        "direction": "in",
+        "amount": 210000,
+        "start": "2026-10-28",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 28
+          }
+        },
+        "type": "pay",
+        "familyId": "jess-pay",
+        "familyCreatedAt": "2026-10-24T18:00:00Z"
+      },
+      {
+        "holidayRule": "working-day-before",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "tom-pay",
+        "accountId": "tom",
+        "name": "Tom pay",
+        "direction": "in",
+        "amount": 235000,
+        "start": "2026-11-15",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 15
+          }
+        },
+        "type": "pay",
+        "familyId": "tom-pay",
+        "familyCreatedAt": "2026-10-24T18:01:00Z"
+      },
+      {
+        "holidayRule": "working-day-before",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "jess-to-joint",
+        "accountId": "jess",
+        "toAccountId": "joint",
+        "name": "Jess to joint account",
+        "direction": "transfer",
+        "amount": 60000,
+        "start": "2026-10-28",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 28
+          }
+        },
+        "type": "bills",
+        "familyId": "jess-to-joint",
+        "familyCreatedAt": "2026-10-24T18:02:00Z"
+      },
+      {
+        "holidayRule": "working-day-before",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "tom-to-joint",
+        "accountId": "tom",
+        "toAccountId": "joint",
+        "name": "Tom to joint account",
+        "direction": "transfer",
+        "amount": 95000,
+        "start": "2026-11-15",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 15
+          }
+        },
+        "type": "bills",
+        "familyId": "tom-to-joint",
+        "familyCreatedAt": "2026-10-24T18:03:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "rent",
+        "accountId": "joint",
+        "name": "Rent",
+        "direction": "out",
+        "amount": 95000,
+        "start": "2026-11-01",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 1
+          }
+        },
+        "type": "rent",
+        "familyId": "rent",
+        "familyCreatedAt": "2026-10-24T18:04:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "council-tax",
+        "accountId": "joint",
+        "name": "Council tax",
+        "direction": "out",
+        "amount": 14000,
+        "start": "2026-11-01",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 1
+          },
+          "leaveOut": [2, 3]
+        },
+        "type": "bills",
+        "familyId": "council-tax",
+        "familyCreatedAt": "2026-10-24T18:05:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": true,
+        "end": {
+          "kind": "never"
+        },
+        "id": "energy",
+        "accountId": "joint",
+        "name": "Energy",
+        "direction": "out",
+        "amount": 11000,
+        "start": "2026-11-05",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 5
+          }
+        },
+        "type": "bills",
+        "familyId": "energy",
+        "familyCreatedAt": "2026-10-24T18:06:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "broadband",
+        "accountId": "joint",
+        "name": "Broadband",
+        "direction": "out",
+        "amount": 3000,
+        "start": "2026-11-10",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 10
+          }
+        },
+        "type": "bills",
+        "familyId": "broadband",
+        "familyCreatedAt": "2026-10-24T18:07:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "jess-phone",
+        "accountId": "jess",
+        "name": "Phone",
+        "direction": "out",
+        "amount": 2200,
+        "start": "2026-11-20",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 20
+          }
+        },
+        "type": "bills",
+        "familyId": "jess-phone",
+        "familyCreatedAt": "2026-10-24T18:08:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "jess-gym",
+        "accountId": "jess",
+        "name": "Gym",
+        "direction": "out",
+        "amount": 3000,
+        "start": "2026-11-03",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 3
+          }
+        },
+        "type": "other",
+        "familyId": "jess-gym",
+        "familyCreatedAt": "2026-10-24T18:09:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "jess-spending",
+        "accountId": "jess",
+        "name": "Spending money",
+        "direction": "out",
+        "amount": 4500,
+        "start": "2026-10-30",
+        "schedule": {
+          "kind": "weekly",
+          "every": 1
+        },
+        "type": "spending-money",
+        "familyId": "jess-spending",
+        "familyCreatedAt": "2026-10-24T18:10:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "tom-phone",
+        "accountId": "tom",
+        "name": "Phone",
+        "direction": "out",
+        "amount": 1500,
+        "start": "2026-11-08",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 8
+          }
+        },
+        "type": "bills",
+        "familyId": "tom-phone",
+        "familyCreatedAt": "2026-10-24T18:11:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "after",
+          "payments": 12
+        },
+        "id": "tom-car-loan",
+        "accountId": "tom",
+        "name": "Car loan",
+        "direction": "out",
+        "amount": 18000,
+        "start": "2026-11-18",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 18
+          }
+        },
+        "type": "debt",
+        "debtId": "tom-car-loan",
+        "familyId": "tom-car-loan",
+        "familyCreatedAt": "2026-10-24T18:12:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "tom-spending",
+        "accountId": "tom",
+        "name": "Spending money",
+        "direction": "out",
+        "amount": 4000,
+        "start": "2026-10-31",
+        "schedule": {
+          "kind": "weekly",
+          "every": 1
+        },
+        "type": "spending-money",
+        "familyId": "tom-spending",
+        "familyCreatedAt": "2026-10-24T18:13:00Z"
+      }
+    ],
+    "changes": [],
+    "ticks": [],
+    "debts": [
+      {
+        "id": "tom-car-loan",
+        "name": "Car loan",
+        "kind": "loan",
+        "currency": "GBP",
+        "balance": 216000,
+        "balanceOn": "2026-10-25",
+        "balanceAt": "2026-10-25T10:00:00Z",
+        "startingBalance": 432000,
+        "belongsTo": "tom"
+      }
+    ],
+    "budgets": [
+      {
+        "id": "food",
+        "accountId": "joint",
+        "name": "Food",
+        "amount": 30000,
+        "every": "month",
+        "leaves": "at-start",
+        "rollOver": false,
+        "startsOn": "2026-10-28",
+        "createdAt": "2026-10-24T18:30:00Z"
+      }
+    ],
+    "spends": [],
+    "goals": [],
+    "mainPayFamilyId": "jess-pay",
+    "today": "2026-10-25",
+    "to": "2027-02-28"
+  },
+  "ali": {
+    "accounts": [
+      {
+        "id": "current",
+        "name": "Student account",
+        "kind": "current",
+        "overdraftLimit": 100000,
+        "warningLevel": 0
+      }
+    ],
+    "balanceUpdates": [
+      {
+        "id": "current-2026-09-20",
+        "accountId": "current",
+        "balance": 4500,
+        "checkedOn": "2026-09-20",
+        "checkedAt": "2026-09-20T11:30:00Z"
+      },
+      {
+        "id": "current-2026-11-02",
+        "accountId": "current",
+        "balance": -30000,
+        "checkedOn": "2026-11-02",
+        "checkedAt": "2026-11-02T09:00:00Z"
+      }
+    ],
+    "series": [
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "student-loan",
+        "accountId": "current",
+        "name": "Student loan",
+        "direction": "in",
+        "amount": 161000,
+        "lastAmount": 169000,
+        "start": "2026-09-21",
+        "schedule": {
+          "kind": "dates",
+          "dates": ["2026-09-21", "2027-01-11", "2027-04-26"]
+        },
+        "type": "other",
+        "familyId": "student-loan",
+        "familyCreatedAt": "2026-09-20T12:00:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "rent",
+        "accountId": "current",
+        "name": "Rent",
+        "direction": "out",
+        "amount": 148000,
+        "start": "2026-09-25",
+        "schedule": {
+          "kind": "dates",
+          "dates": ["2026-09-25", "2027-01-15", "2027-04-30"]
+        },
+        "type": "rent",
+        "familyId": "rent",
+        "familyCreatedAt": "2026-09-20T12:01:00Z"
+      },
+      {
+        "holidayRule": "working-day-before",
+        "isEstimate": true,
+        "end": {
+          "kind": "never"
+        },
+        "id": "job",
+        "accountId": "current",
+        "name": "Shop job",
+        "direction": "in",
+        "amount": 10168,
+        "start": "2026-11-06",
+        "schedule": {
+          "kind": "weekly",
+          "every": 1
+        },
+        "type": "pay",
+        "familyId": "job",
+        "familyCreatedAt": "2026-09-20T12:02:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "phone",
+        "accountId": "current",
+        "name": "Phone contract",
+        "direction": "out",
+        "amount": 1400,
+        "start": "2026-11-09",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 9
+          }
+        },
+        "type": "bills",
+        "familyId": "phone",
+        "familyCreatedAt": "2026-09-20T12:03:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "bus-pass",
+        "accountId": "current",
+        "name": "Bus pass",
+        "direction": "out",
+        "amount": 3000,
+        "start": "2026-12-01",
+        "schedule": {
+          "kind": "monthly",
+          "every": 1,
+          "on": {
+            "kind": "day",
+            "day": 1
+          }
+        },
+        "type": "other",
+        "familyId": "bus-pass",
+        "familyCreatedAt": "2026-09-20T12:04:00Z"
+      },
+      {
+        "holidayRule": "keep",
+        "isEstimate": false,
+        "end": {
+          "kind": "never"
+        },
+        "id": "books",
+        "accountId": "current",
+        "name": "Books",
+        "direction": "out",
+        "amount": 4500,
+        "start": "2026-11-20",
+        "schedule": {
+          "kind": "once"
+        },
+        "type": "other",
+        "familyId": "books",
+        "familyCreatedAt": "2026-09-20T12:05:00Z"
+      }
+    ],
+    "changes": [],
+    "ticks": [
+      {
+        "seriesId": "student-loan",
+        "originalDate": "2026-09-21",
+        "tickedAt": "2026-09-21T08:00:00Z",
+        "paidOn": "2026-09-21"
+      },
+      {
+        "seriesId": "rent",
+        "originalDate": "2026-09-25",
+        "tickedAt": "2026-09-25T08:00:00Z",
+        "paidOn": "2026-09-25"
+      }
+    ],
+    "debts": [],
+    "budgets": [
+      {
+        "id": "food",
+        "accountId": "current",
+        "name": "Food",
+        "amount": 3500,
+        "every": "week",
+        "leaves": "at-start",
+        "rollOver": false,
+        "startsOn": "2026-11-02",
+        "createdAt": "2026-11-01T12:00:00Z"
+      }
+    ],
+    "spends": [],
+    "goals": [],
+    "mainPayFamilyId": "student-loan",
+    "today": "2026-11-02",
+    "to": "2027-05-31"
+  }
+}

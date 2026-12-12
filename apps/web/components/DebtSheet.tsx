@@ -1,16 +1,25 @@
 'use client';
 
-// Add or change a debt (brief 4.6, D98, D101, D106, D153): every kind in the
-// brief, with a currency and rate for money owed to a person and a credit
-// card's interest, "0% until", statement day and minimum, and a credit
-// card's or pay-later card's limit (step 4m, D669). A new debt can
-// come with its payments, as in setup. A debt's balance changes with Update
-// from statement (D103), so the change sheet doesn't ask for it. Each save
-// is one change with one Undo. A pay-later purchase is added as its
-// payments, as in setup, and PrePenny adds them up (step 5b-3, D843).
+// Add or change a debt (brief 4.6, D98, D101, D106, D153): which of three
+// kinds it is, by how it's paid back, with nothing chosen at the start
+// (step 5b-4, D265, D856): a card with a limit, pay later, or a loan or
+// something else. A card has its limit (step 4m, D669) and company, and a
+// credit card its interest, "0% until", statement day and minimum; a loan
+// can be in another currency, with a rate. A new debt can come with its
+// payments, as in setup. A debt's balance changes with Update from
+// statement (D103), so the change sheet doesn't ask for it. Each save is one
+// change with one Undo. A pay-later purchase is added as its payments, as
+// in setup, and PrePenny adds them up (step 5b-3, D843).
 
 import type { Debt } from '@prepenny/engine';
 import { useId, useMemo, useState } from 'react';
+import {
+  KIND_CHOICES,
+  type KindChoice,
+  type KindWas,
+  kindChoiceOf,
+  kindsToChange,
+} from '../lib/debt-kinds.ts';
 import { englandAndWales, holidaysOf } from '../lib/holidays.ts';
 import { newId, timeNow } from '../lib/ids.ts';
 import type { PaymentErrors } from '../lib/new-payment.ts';
@@ -100,11 +109,18 @@ function DebtSheetForm({
   const [errors, setErrors] = useState<DebtErrors>({});
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  // Adding one, pay later starts as a purchase (step 5b-3, D843).
-  const [purchase, setPurchase] = useState(debt === null);
+  // Which of the three kinds it is (D856): nothing chosen when adding one
+  // (D265). Changing one, it keeps its own kind while it's still that choice.
+  const [was] = useState<KindWas | undefined>(() =>
+    debt === null || records === null
+      ? undefined
+      : { kind: debt.kind, choice: kindChoiceOf(debt, records) },
+  );
+  const [choice, setChoice] = useState<KindChoice | null>(was?.choice ?? null);
   const [purchaseForm, setPurchaseForm] = useState<PurchaseForm>(BLANK_PURCHASE);
   const [purchaseErrors, setPurchaseErrors] = useState<PurchaseErrors>({});
-  const buying = debt === null && purchase && form.kind === 'pay-later';
+  // Adding one, pay later is a purchase (step 5b-3, D843).
+  const buying = debt === null && choice === 'pay-later';
   const set = (change: Partial<DebtForm>) => setForm((now) => ({ ...now, ...change }));
   const base = `${id}-debt`;
 
@@ -160,6 +176,14 @@ function DebtSheetForm({
       return;
     }
     if (debt === null) {
+      if (choice === null) {
+        // Only its name and kind show until a kind is chosen.
+        showMistakes({
+          ...(form.name.trim() === '' ? { name: 'nameError' as const } : {}),
+          kind: 'kindError',
+        });
+        return;
+      }
       const built = buildDebt(
         form,
         today,
@@ -216,7 +240,12 @@ function DebtSheetForm({
         showOwed={debt === null}
         currencyFixed={debt !== null}
         showLimit
-        {...(debt === null ? { purchase: { chosen: purchase, choose: setPurchase } } : {})}
+        kind={{
+          chosen: choice,
+          offered: was === undefined ? KIND_CHOICES : kindsToChange(was),
+          choose: setChoice,
+          ...(was === undefined ? {} : { was }),
+        }}
       />
       {buying ? (
         <>
@@ -237,7 +266,7 @@ function DebtSheetForm({
             />
           ) : null}
         </>
-      ) : debt === null ? (
+      ) : debt === null && choice !== null ? (
         <div className={styles.group}>
           <h3 className={styles.subheading}>{strings.setup.debts.payments}</h3>
           <CheckOption checked={form.noPayments} onChange={(noPayments) => set({ noPayments })}>

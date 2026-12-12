@@ -9,7 +9,7 @@
 // screens, as anyone would, so each plan ends up exactly as it was: the
 // account's name and warning, and other accounts, in More, Accounts; each
 // income with its own name, exact amount, pattern or weekend rule with Add
-// another income in More, Your pay, and overtime there too; spending money
+// another income in More, Your pay; spending money
 // with Add a budget; debts with Add a debt on the Debts tab; and payments
 // from an account setup didn't have yet with Add a payment.
 
@@ -233,19 +233,14 @@ export async function setUpSam(page: Page) {
     await pay.getByRole('checkbox', { name: 'This is an estimate' }).check();
     await noAxeProblems(page);
   });
-  // He does overtime, paid one week behind his shifts (brief 8.6, D131).
-  const overtime = await yourPaySheet(page, 'Overtime and missed shifts');
-  await box(overtime, 'Overtime rate an hour').fill('19.07');
-  await box(overtime, `${day('Fri 30 Oct')} pays for work up to`).fill('2026-10-25');
-  await radio(overtime, 'Do this later').check();
-  await noAxeProblems(page);
-  await overtime.getByRole('button', { name: 'Save these details', exact: true }).click();
-  await expect(overtime).toBeHidden();
 
   // Brief 8.1's debts with the D15 names, each with its first payments (brief 8.2).
+  // Its pay-later debts are typed as what's owed, with payments that don't
+  // add up to it, as the brief has them: "Loan or something else" asks that
+  // way, and "Pay later" adds up its payments (D843, D856).
   await addDebt(page, {
     name: 'Pay-later card',
-    kind: 'Pay-later card or other plan',
+    kind: 'Loan or something else',
     owed: '466.07',
     payment: '466.07',
     date: '2026-10-29',
@@ -253,7 +248,7 @@ export async function setUpSam(page: Page) {
   });
   await addDebt(page, {
     name: 'Pay in 3',
-    kind: 'Pay-later card or other plan',
+    kind: 'Loan or something else',
     owed: '183.89',
     payment: '41.30',
     date: '2026-11-07',
@@ -263,7 +258,7 @@ export async function setUpSam(page: Page) {
   });
   await addDebt(page, {
     name: 'Laptop loan',
-    kind: 'Loan',
+    kind: 'Loan or something else',
     owed: '484',
     payment: '150',
     date: '2026-11-10',
@@ -271,7 +266,7 @@ export async function setUpSam(page: Page) {
   });
   await addDebt(page, {
     name: 'Sofa finance',
-    kind: 'Pay-later card or other plan',
+    kind: 'Loan or something else',
     owed: '453.77',
     payment: '77',
     date: '2026-11-10',
@@ -279,7 +274,7 @@ export async function setUpSam(page: Page) {
   });
   await addDebt(page, {
     name: 'Credit card',
-    kind: 'Credit card',
+    kind: 'Card with a limit',
     owed: '420.99',
     payment: '25',
     date: '2026-11-15',
@@ -288,7 +283,7 @@ export async function setUpSam(page: Page) {
   });
   await addDebt(page, {
     name: 'Family loan',
-    kind: 'Money owed to a person',
+    kind: 'Loan or something else',
     currency: 'Euros (€)',
     rate: '1.1612',
     owed: '1400.57',
@@ -432,8 +427,8 @@ export async function setUpDee(page: Page) {
   await fillBalance(page, { balance: '427.40' });
   await next(page);
 
-  // Universal Credit and her café wages each have their own name and kind,
-  // and the café pays for a usual week: both are added in More, Your pay.
+  // Universal Credit and her café wages each have their own name and kind:
+  // both are added in More, Your pay.
   await expectStep(page, 2, 'Your pay');
   await skip(page);
 
@@ -467,8 +462,7 @@ export async function setUpDee(page: Page) {
   // She's chosen a £50 warning level (brief 8.5), in More, Accounts.
   await changeAccount(page, 'Current account', { warning: '50' });
 
-  // Her café wages first, so Overtime and missed shifts is for them: the
-  // café pays 32 hours at £12.71, so I missed a shift works (D137).
+  // Her café wages first, then Universal Credit.
   await addIncome(page, async (wages) => {
     await box(wages, 'Name').fill('Café wages');
     await radio(wages, 'Every 2 weeks').check();
@@ -476,16 +470,6 @@ export async function setUpDee(page: Page) {
     await box(wages, 'How much comes in, after tax').fill('406.72');
     await wages.getByRole('checkbox', { name: 'This is an estimate' }).check();
   });
-  const overtime = await yourPaySheet(page, 'Overtime and missed shifts');
-  await box(overtime, 'Overtime rate an hour').fill('12.71');
-  await box(overtime, `${day('Fri 13 Nov')} pays for work up to`).fill('2026-11-08');
-  await radio(overtime, 'Save my usual week now').check();
-  await box(overtime, 'Usual rate an hour').fill('12.71');
-  await box(overtime, 'Hours').fill('32');
-  await noAxeProblems(page);
-  await overtime.getByRole('button', { name: 'Save these details', exact: true }).click();
-  await expect(overtime).toBeHidden();
-
   await addIncome(page, async (credit) => {
     await box(credit, 'Name').fill('Universal Credit');
     await radio(credit, 'Benefits, such as Universal Credit').check();
@@ -633,7 +617,7 @@ export async function setUpJessAndTom(page: Page) {
 
   await addDebt(page, {
     name: 'Car loan',
-    kind: 'Loan',
+    kind: 'Loan or something else',
     owed: '2160',
     started: '4320',
     payment: '180',

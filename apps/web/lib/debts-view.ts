@@ -17,6 +17,7 @@ import {
   type EditCommand,
   formatDate,
   fromOtherCurrency,
+  isCard,
   type MinimumRule,
   type MinorUnits,
   type Pence,
@@ -26,6 +27,7 @@ import {
   workOutDebts,
   workOutPayments,
 } from '@prepenny/engine';
+import { type KindChoice, kindChoiceOf } from './debt-kinds.ts';
 import { holidaysOf } from './holidays.ts';
 import { workOutPlanTo } from './plan-input.ts';
 import { isPurchase } from './purchase-form.ts';
@@ -204,6 +206,8 @@ export interface DebtView {
    * of Update from statement.
    */
   readonly byPayments: boolean;
+  /** Which of the three kinds it shows as, by how it's paid back (step 5b-4, D856). */
+  readonly choice: KindChoice;
   /** Its payments still to come from today, which closing it can also remove, or null when there are none. */
   readonly planned: PlannedPayments | null;
 }
@@ -613,21 +617,23 @@ function viewOf(
       debt.limit === undefined &&
       !(records.budgets ?? []).some((budget) => budget.cardId === debt.id),
     byPayments: isPurchase(debt, records),
+    choice: kindChoiceOf(debt, records),
   };
 }
 
 /**
  * The Debts list with each pay-later company's debts together (step 5b-3,
- * D847), so "Klarna: £1,241.00 left in all" sits over its purchases. A
- * company is where its last one is paid off, among the rest, in the order
- * they're paid off; inside it, its own in that order too. A debt with no
- * company is on its own, as before.
+ * D847), so "Klarna: £1,241.00 left in all" sits over its purchases and its
+ * card with a limit, such as Klarna Card (D856). A company is where its
+ * last one is paid off, among the rest, in the order they're paid off;
+ * inside it, its own in that order too. A debt with no company is on its
+ * own, as before.
  */
 export function debtsByCompany(debts: readonly DebtView[]): DebtsEntry[] {
   const groups = new Map<string, DebtView[]>();
   for (const debt of debts) {
     const company = debt.debt.company;
-    if (company === undefined || debt.kind !== 'pay-later') continue;
+    if (company === undefined || !isCard(debt.kind)) continue;
     groups.set(company, [...(groups.get(company) ?? []), debt]);
   }
   const entries: DebtsEntry[] = [];

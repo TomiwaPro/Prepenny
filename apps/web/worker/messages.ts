@@ -9,10 +9,7 @@ import type { ClashFacts, ReplacedAsk, SettleAsk, Settled } from '../lib/clash.t
 import type { CompareAsk as CompareRequest, DebtsView } from '../lib/debts-view.ts';
 import type { EditResult, PaymentNumbers } from '../lib/edit.ts';
 import type { HomeView } from '../lib/home.ts';
-import type { JobPreview, JobView } from '../lib/job-view.ts';
 import type { AccountsView, BudgetsView, GoalsView } from '../lib/money-views.ts';
-import type { PayCommand, PayPreview } from '../lib/pay-preview.ts';
-import type { PayView } from '../lib/pay-view.ts';
 import type { PaymentAt } from '../lib/payment-at.ts';
 import type { Chosen, Picture } from '../lib/picture.ts';
 import type { PlanView, PlanViewOptions } from '../lib/plan-view.ts';
@@ -64,14 +61,6 @@ export interface BankShowsAsk {
   readonly leaveOut: readonly string[];
 }
 
-/** What "I did overtime" or "I missed a shift" would do, without saving it (D200). */
-export interface PayPreviewAsk {
-  readonly kind: 'pay-preview';
-  readonly records: PlanRecords;
-  readonly today: string;
-  readonly command: PayCommand;
-}
-
 /** Several changes made in turn, as one edit, for setup (step 2e). */
 export interface EditsAsk {
   readonly kind: 'edits';
@@ -90,7 +79,7 @@ export interface SetupAsk {
 }
 
 /** The screens under Debts and More that the worker works out (step 2f). */
-export type ScreenKind = 'debts' | 'budgets' | 'goals' | 'accounts' | 'job';
+export type ScreenKind = 'debts' | 'budgets' | 'goals' | 'accounts';
 
 /** What one of the screens under Debts or More shows (step 2f). */
 export type ScreenAsk = {
@@ -109,13 +98,6 @@ export interface CompareAsk {
   readonly compare: CompareRequest;
 }
 
-/** What the pay calculator needs from the plan (brief 4.15, step 2g). */
-export interface PayAsk {
-  readonly kind: 'pay';
-  readonly records: PlanRecords;
-  readonly today: string;
-}
-
 /** The real plan and the practice plan side by side, for What if (brief 4.10, D135). */
 export interface WhatIfAsk {
   readonly kind: 'what-if';
@@ -130,15 +112,6 @@ export interface SpeedEngineAsk {
   readonly kind: 'speed-engine';
   readonly runs: number;
   readonly warmUp: number;
-}
-
-/** What a change to a job's details would do to paydays still to come (D154, step 2h). */
-export interface JobPreviewAsk {
-  readonly kind: 'job-preview';
-  readonly records: PlanRecords;
-  readonly today: string;
-  readonly profileId: string;
-  readonly commands: readonly EditCommand[];
 }
 
 /**
@@ -187,14 +160,11 @@ export type Ask =
   | SyncWritesAsk
   | SyncRecordsAsk
   | HomeAsk
-  | JobPreviewAsk
   | WhatIfAsk
-  | PayAsk
   | PlanAsk
   | EditAsk
   | ActionsAsk
   | BankShowsAsk
-  | PayPreviewAsk
   | EditsAsk
   | SetupAsk
   | ScreenAsk
@@ -207,7 +177,6 @@ export interface Answers {
   readonly edit: EditResult;
   readonly actions: ActionsView;
   readonly 'bank-shows': BankShowsView | null;
-  readonly 'pay-preview': PayPreview;
   readonly edits: EditResult;
   readonly setup: SetupView;
   readonly debts: DebtsView;
@@ -216,9 +185,6 @@ export interface Answers {
   readonly accounts: AccountsView;
   readonly compare: CardComparison;
   readonly 'what-if': WhatIfView;
-  readonly pay: PayView;
-  readonly job: JobView;
-  readonly 'job-preview': JobPreview;
   readonly 'sync-writes': readonly DbWrite[];
   readonly 'sync-records': FromRows;
   readonly settle: Settled;

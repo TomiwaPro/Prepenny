@@ -2,8 +2,8 @@
 
 // What if (brief 4.10, D135, the What if sketch in ARCHITECTURE.md 4.6): a
 // safe practice mode. The top says plainly that it's practice. Changes are
-// made with the same sheets as real ones (editing a payment, Add a payment,
-// I did overtime and Update balance), on a practice copy of the plan: the
+// made with the same sheets as real ones (editing a payment, Add a payment
+// and Update balance), on a practice copy of the plan: the
 // sheets are given the practice plan, and their changes go into the list of
 // practice changes instead of being saved. The real plan and the practice
 // plan are shown side by side: each account's lowest point ahead with Tight
@@ -52,7 +52,6 @@ import formStyles from './Form.module.css';
 import { focusLater } from './focusLater.ts';
 import { focusUndoBar } from './focusUndo.ts';
 import { NeedsSubscription } from './NeedsSubscription.tsx';
-import { OvertimeSheet } from './OvertimeSheet.tsx';
 import {
   type ChangeOutcome,
   type LoadedPlan,
@@ -339,7 +338,7 @@ function SideBySide({ view }: { readonly view: WhatIfView }) {
   );
 }
 
-type Open = 'add-payment' | 'overtime' | 'update-balance' | null;
+type Open = 'add-payment' | 'update-balance' | null;
 
 export function WhatIfScreen() {
   // Once the trial has ended, What if asks to subscribe (step 5b, D762).
@@ -705,14 +704,6 @@ export function WhatIfScreen() {
               type="button"
               className={formStyles.outlined}
               aria-haspopup="dialog"
-              onClick={() => setOpen('overtime')}
-            >
-              {strings.actions.overtime}
-            </button>
-            <button
-              type="button"
-              className={formStyles.outlined}
-              aria-haspopup="dialog"
               onClick={() => setOpen('update-balance')}
             >
               {strings.actions.updateBalance}
@@ -726,7 +717,6 @@ export function WhatIfScreen() {
           {practiceLoaded === null ? null : <ComingUpScreen practice />}
         </section>
         <AddPaymentSheet open={open === 'add-payment'} onClose={closeIf('add-payment')} />
-        <OvertimeSheet open={open === 'overtime'} onClose={closeIf('overtime')} />
         <UpdateBalanceSheet open={open === 'update-balance'} onClose={closeIf('update-balance')} />
       </PlanActionsOverride>
       <ConfirmSheet

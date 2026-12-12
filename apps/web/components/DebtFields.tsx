@@ -1,16 +1,17 @@
 'use client';
 
-// The boxes for a debt (brief 4.6, D98, D101, D106), shared by setup's step 5
-// and the Debts screen's add and change sheets, so both ask the same way:
-// its name and kind, a currency and rate for money owed to a person, what's
-// owed now and what it started at, and for a credit card its interest rate,
-// "0% until", statement day and minimum payment. On the Debts screen's
-// sheets only, a credit card or pay-later card can have a limit (step 4m,
-// D669): setup stays as short as it was (D356). A pay-later debt can say its
-// company (step 5b-3, D847). Adding one, "Pay-later purchase" asks only
-// the purchase's boxes, which the sheet shows under these (D843).
+// The boxes for a debt (brief 4.6, D98, D101, D106), on the Debts screen's
+// add and change sheets: its name and which of the three kinds it is, by how
+// it's paid back (step 5b-4, D856), then what's owed now and what it started
+// at. A card with a limit can say its limit (step 4m, D669) and its company,
+// so a Klarna Card sits with Klarna's other debts (D847, D856); a credit
+// card asks its interest rate, "0% until", statement day and minimum. A loan
+// or something else can be in euros or dollars, with a rate. Adding one,
+// "Pay later" asks only the purchase's boxes, which the sheet shows under
+// these (D843).
 
-import { DEBT_KINDS, type DebtKind, isCard } from '@prepenny/engine';
+import { isCard } from '@prepenny/engine';
+import { engineKindOf, type KindChoice, type KindWas, kindOptions } from '../lib/debt-kinds.ts';
 import { COMPANIES, type CompanyChoice } from '../lib/purchase-form.ts';
 import {
   DEBT_CURRENCIES,
@@ -57,6 +58,7 @@ export function debtMistakeWords(
 /** The boxes in the order they show, so focus can go to the first mistake. */
 export const DEBT_FIELD_ORDER = [
   'name',
+  'kind',
   'otherCompany',
   'rate',
   'owed',
@@ -72,9 +74,6 @@ export const DEBT_FIELD_ORDER = [
 
 type Minimum = DebtForm['minimum'];
 
-/** Adding a debt, pay later is a purchase or a card (step 5b-3, D843): two choices of one kind. */
-type AddKind = DebtKind | 'pay-later-purchase';
-
 const COMPANY_CHOICES: readonly CompanyChoice[] = [...COMPANIES, 'another'];
 
 export function DebtFields({
@@ -86,7 +85,7 @@ export function DebtFields({
   showOwed,
   currencyFixed = false,
   showLimit = false,
-  purchase,
+  kind,
 }: {
   /** The start of every box's id. */
   readonly base: string;
@@ -102,25 +101,34 @@ export function DebtFields({
    * (D246).
    */
   readonly currencyFixed?: boolean;
-  /** A card's limit (step 4m): on the Debts screen's sheets, never in setup (D356). */
+  /** A card's limit (step 4m): on the Debts screen's sheets. */
   readonly showLimit?: boolean;
   /**
-   * Adding a debt (step 5b-3): pay later is offered as a purchase, whose
-   * boxes the sheet shows under the name and kind, or as a card or other
-   * plan, with these boxes. Left out, pay later is one kind, as changing it.
+   * Which of the three kinds it is (D856): null while adding one, until
+   * one is chosen (D265); the choices offered; and, changing one, the kind
+   * it is now, which it keeps while it's still that choice. Adding one,
+   * "Pay later" is a purchase, whose boxes the sheet shows under these.
    */
-  readonly purchase?: { readonly chosen: boolean; readonly choose: (purchase: boolean) => void };
+  readonly kind: {
+    readonly chosen: KindChoice | null;
+    readonly offered: readonly KindChoice[];
+    readonly choose: (choice: KindChoice) => void;
+    readonly was?: KindWas;
+  };
 }) {
   const error = (field: keyof DebtErrors) => debtMistakeWords(field, errors[field]);
-  const buying = purchase?.chosen === true && form.kind === 'pay-later';
-  const chooseKind = (kind: DebtKind) =>
+  const buying = kind.was === undefined && kind.chosen === 'pay-later';
+  const choose = (choice: KindChoice) => {
+    kind.choose(choice);
     set({
-      kind,
-      // Only money owed to a person is offered in another currency.
-      ...(kind === 'owed-to-a-person' || currencyFixed ? {} : { currency: 'GBP' as const }),
+      kind: engineKindOf(choice, kind.was),
+      // Only a loan or something else is offered in another currency.
+      ...(choice === 'loan' || currencyFixed ? {} : { currency: 'GBP' as const }),
     });
+  };
   const nameError =
     buying && errors.name !== undefined ? strings.purchase.nameError : error('name');
+  const kindError = error('kind');
 
   return (
     <>
@@ -143,39 +151,31 @@ export function DebtFields({
           onChange={(event) => set({ name: event.target.value })}
         />
       </Field>
-      {purchase === undefined ? (
-        <ChoiceList<DebtKind>
+      <div id={`${base}-kind`}>
+        <ChoiceList<KindChoice>
           legend={t.kind}
           name={`${base}-kind`}
-          value={form.kind}
-          options={DEBT_KINDS.map((value) => ({ value, label: t.kinds[value] }))}
-          onChange={chooseKind}
+          value={kind.chosen}
+          options={kindOptions(kind.offered)}
+          onChange={choose}
+          hintsUnder
+          describedBy={kindError === undefined ? undefined : `${base}-kind-error`}
+          invalid={kindError !== undefined}
         />
-      ) : (
-        <ChoiceList<AddKind>
-          legend={t.kind}
-          name={`${base}-kind`}
-          value={buying ? 'pay-later-purchase' : form.kind}
-          options={[
-            { value: 'pay-later-purchase', label: sheet.purchaseKind },
-            ...DEBT_KINDS.map((value) => ({
-              value,
-              label: value === 'pay-later' ? sheet.payLaterCardKind : t.kinds[value],
-            })),
-          ]}
-          onChange={(kind) => {
-            purchase.choose(kind === 'pay-later-purchase');
-            chooseKind(kind === 'pay-later-purchase' ? 'pay-later' : kind);
-          }}
-        />
-      )}
-      {buying ? null : (
+        {kindError === undefined ? null : (
+          <p id={`${base}-kind-error`} className={styles.error}>
+            {kindError}
+          </p>
+        )}
+      </div>
+      {buying || kind.chosen === null ? null : (
         <DebtDetails
           base={base}
           form={form}
           set={set}
           errors={errors}
           today={today}
+          choice={kind.chosen}
           showOwed={showOwed}
           currencyFixed={currencyFixed}
           showLimit={showLimit}
@@ -192,6 +192,7 @@ function DebtDetails({
   set,
   errors,
   today,
+  choice,
   showOwed,
   currencyFixed,
   showLimit,
@@ -201,6 +202,7 @@ function DebtDetails({
   readonly set: (change: Partial<DebtForm>) => void;
   readonly errors: DebtErrors;
   readonly today: string;
+  readonly choice: KindChoice;
   readonly showOwed: boolean;
   readonly currencyFixed: boolean;
   readonly showLimit: boolean;
@@ -264,7 +266,7 @@ function DebtDetails({
 
   return (
     <>
-      {form.kind === 'pay-later' ? (
+      {isCard(form.kind) ? (
         <>
           <ChoiceList<CompanyChoice>
             legend={strings.purchase.companyIfAny}
@@ -302,7 +304,7 @@ function DebtDetails({
             {sheet.currencyFixed(strings.debt.currencyNames[form.currency])}
           </p>
         )
-      ) : form.kind === 'owed-to-a-person' ? (
+      ) : choice === 'loan' ? (
         <ChoiceList<DebtCurrency>
           legend={t.currency}
           name={`${base}-currency`}
@@ -314,7 +316,7 @@ function DebtDetails({
       {form.currency === 'GBP' ? null : text('rate', t.rate(form.currency), t.rateHint, 'decimal')}
       {showOwed ? money('owed', t.owed, null) : null}
       {money('started', t.started, t.startedHint)}
-      {showLimit && isCard(form.kind) ? money('limit', sheet.limit, sheet.limitHint) : null}
+      {showLimit && choice === 'card' ? money('limit', sheet.limit, sheet.limitHint) : null}
       {form.kind === 'credit-card' ? (
         <>
           {percent('interest', t.interest, t.interestHint)}

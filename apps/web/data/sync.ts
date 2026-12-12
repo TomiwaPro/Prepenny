@@ -278,6 +278,9 @@ function onScreen(): boolean {
  * anyway (supabase/migrations, step 3e).
  */
 async function lookAtStanding(client: SupabaseClient): Promise<Standing> {
+  // Which version is live, asked at the same time as the account (step
+  // 5b-4, D858): one wait in every look, not two one after the other.
+  const live = liveVersion();
   const answer = await withDb((db) =>
     rpc<{
       sign_in?: unknown;
@@ -310,8 +313,8 @@ async function lookAtStanding(client: SupabaseClient): Promise<Standing> {
   if (answer.data.sign_in === 'deleted') return 'deleted';
   if (answer.data.sign_in === 'second-step') return 'second-step';
   if (answer.data.sign_in !== 'ok') return 'wait';
-  const live = await liveVersion();
-  const newerLive = live !== null && differs(live);
+  const liveNow = await live;
+  const newerLive = liveNow !== null && differs(liveNow);
   if (answer.data.version === 'update-needed') return newerLive ? 'update' : 'wait';
   if (answer.data.version !== 'ok') return 'wait';
   return newerLive ? 'update' : 'ok';

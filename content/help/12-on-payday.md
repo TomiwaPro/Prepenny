@@ -6,6 +6,8 @@ On the day your main pay comes in, Home starts with **It's payday**: what came i
 
 The box has the amount you planned, such as "About £520.00 was planned. Change it to what your bank shows." Type what your banking app shows, then tap **Save what came in**. It's saved for this payday only, and the card says "£548.20 came in today." Tap **Change** if you typed it wrong.
 
+Extra shifts or fewer hours just mean typing what came in. There's nothing else to add: PrePenny plans from what your bank shows.
+
 ## What's due
 
 **Due before** your next payday lists every payment and bill going out of the account until then, with its day and amount, and their total. Tap **Mark paid** on each one as it goes, and it says **Paid**. If you tap the wrong one, tap **Undo**.

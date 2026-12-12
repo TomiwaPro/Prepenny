@@ -182,7 +182,13 @@ async function setUpToday(page: Page) {
   await next(page);
   await expectStep(page, 4, 'Debts');
   await fillDebts(page, [
-    { name: 'Credit card', kind: 'Credit card', owed: '600', perMonth: '50', date: firstOfMonth },
+    {
+      name: 'Credit card',
+      kind: 'Card with a limit',
+      owed: '600',
+      perMonth: '50',
+      date: firstOfMonth,
+    },
   ]);
   await next(page);
   await expectStep(page, 6, "Here's your plan");

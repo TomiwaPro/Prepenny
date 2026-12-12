@@ -1,14 +1,14 @@
 'use client';
 
 // Your pay, under More (step 5b-2): what it's for in one plain sentence
-// (D213), each income with its next payday, then everything setup no longer
-// asks, for anyone who wants their plan more exact: a pay pattern, overtime
-// and missed shifts, putting part of each pay aside, another income, and
-// which is the main pay. Each is one change with one Undo, from the next
-// payday on, so plans made before keep every detail they have.
+// (D213), each income with its usual amount and next payday, then what setup
+// no longer asks, for anyone who wants their plan more exact: a pay pattern,
+// putting part of each pay aside, another income, and which is the main
+// pay. Each is one change with one Undo, from the next payday on. Pay is
+// what came in, typed on payday, so there are no overtime or missed shift
+// details to keep (step 5b-4, D855).
 
 import type { EditCommand, Payment } from '@prepenny/engine';
-import Link from 'next/link';
 import { type ReactNode, useId, useMemo, useState } from 'react';
 import { amountForTyping, parseAmount } from '../lib/amount.ts';
 import { formatDay } from '../lib/dates.ts';
@@ -19,15 +19,10 @@ import { refusalMessage } from '../lib/refusals.ts';
 import { seriesWords } from '../lib/schedule-words.ts';
 import {
   blankIncome,
-  blankPayDetails,
   buildIncome,
-  buildPayDetails,
   type IncomeErrors,
   type IncomeForm,
   MOST_IN_PATTERN,
-  type PayDetailsErrors,
-  type PayDetailsForm,
-  payFrequencyOf,
 } from '../lib/setup-forms.ts';
 import { type IncomeView, incomesOf } from '../lib/your-pay.ts';
 import { strings } from '../strings/en-GB.ts';
@@ -35,7 +30,7 @@ import { ChoiceList } from './ChoiceList.tsx';
 import { describedBy, Field, MoneyInput, PercentInput, Problem } from './Fields.tsx';
 import formStyles from './Form.module.css';
 import { usePlanActions } from './PlanProvider.tsx';
-import { asSeries, IncomeFields, PayDetails } from './pay/PayFields.tsx';
+import { asSeries, IncomeFields } from './pay/PayFields.tsx';
 import { ScreenHeader } from './ScreenParts.tsx';
 import styles from './Screens.module.css';
 import { Sheet } from './Sheet.tsx';
@@ -45,7 +40,7 @@ import { useWhenRefs } from './WhenFields.tsx';
 const t = strings.yourPay;
 const p = strings.setup.pay;
 
-type Open = 'pattern' | 'overtime' | 'set-aside' | 'add' | 'main' | null;
+type Open = 'pattern' | 'set-aside' | 'add' | 'main' | null;
 
 /** The form's buttons and any problem, as every sheet ends. */
 function SaveRow({
@@ -189,58 +184,6 @@ function PatternForm({
         ) : null}
       </fieldset>
       <SaveRow label={t.patternSave} busy={busy} problem={problem} />
-    </form>
-  );
-}
-
-function OvertimeForm({
-  income,
-  today,
-  onDone,
-}: {
-  readonly income: IncomeView;
-  readonly today: string;
-  readonly onDone: () => void;
-}) {
-  const id = useId();
-  const { busy, problem, save } = useSave(onDone);
-  const steps = income.series.amountCycle?.length ?? 1;
-  const [form, setForm] = useState<PayDetailsForm>(() => blankPayDetails(income.series.id, steps));
-  const [errors, setErrors] = useState<PayDetailsErrors>({});
-  const first = income.paydays[0] as Payment;
-  return (
-    <form
-      className={formStyles.form}
-      noValidate
-      aria-label={t.overtimeTitle}
-      onSubmit={(event) => {
-        event.preventDefault();
-        const profileId = newId();
-        const result = buildPayDetails(
-          form,
-          { series: income.series, payday: first.originalDate },
-          { profileId, weekIds: Array.from({ length: steps }, () => newId()) },
-          { week: p.weekName, basic: p.basicLine, extras: p.extrasLine },
-        );
-        if (!result.ok) {
-          setErrors(result.errors);
-          return;
-        }
-        setErrors({});
-        void save(result.commands, t.overtimeSaved);
-      }}
-    >
-      <PayDetails
-        id={id}
-        form={form}
-        set={(change) => setForm((now) => ({ ...now, ...change }))}
-        errors={errors}
-        incomes={[]}
-        payday={first.date}
-        paydays={income.paydays.slice(0, steps).map((one) => one.date)}
-        today={today}
-      />
-      <SaveRow label={t.overtimeSave} busy={busy} problem={problem} />
     </form>
   );
 }
@@ -503,12 +446,6 @@ export function YourPayScreen() {
   const canPattern =
     main !== null &&
     (main.series.schedule.kind === 'weekly' || main.series.schedule.kind === 'monthly');
-  const profile =
-    main?.series.payProfileId === undefined
-      ? undefined
-      : records.payProfiles?.find((one) => one.id === main.series.payProfileId);
-  const canOvertime =
-    main !== null && main.series.type === 'pay' && payFrequencyOf(main.series.schedule) !== null;
 
   let sheet: { title: string; intro: string; body: ReactNode } | null = null;
   if (open === 'pattern' && main !== null) {
@@ -516,12 +453,6 @@ export function YourPayScreen() {
       title: t.patternTitle,
       intro: t.patternIntro(formatDay(main.paydays[0]?.date ?? today, today)),
       body: <PatternForm key={opened} income={main} today={today} onDone={close} />,
-    };
-  } else if (open === 'overtime' && main !== null) {
-    sheet = {
-      title: t.overtimeTitle,
-      intro: t.overtimeIntro,
-      body: <OvertimeForm key={opened} income={main} today={today} onDone={close} />,
     };
   } else if (open === 'set-aside' && main !== null) {
     sheet = {
@@ -597,25 +528,6 @@ export function YourPayScreen() {
               line={main?.hasPattern ? t.patternLineSet : t.patternLine}
               onOpen={() => setOpen('pattern')}
             />
-          ) : null}
-          {canOvertime ? (
-            profile === undefined ? (
-              <Extra
-                label={t.overtimeTitle}
-                line={t.overtimeLine}
-                onOpen={() => setOpen('overtime')}
-              />
-            ) : (
-              <li>
-                <Link className={styles.rowLink} href="/app/job/">
-                  <span className={styles.rowBody}>
-                    <span className={styles.rowName}>{t.overtimeTitle}</span>
-                    <span className={styles.second}>{t.overtimeInJob}</span>
-                  </span>
-                  <span className={styles.arrow} aria-hidden="true" />
-                </Link>
-              </li>
-            )
           ) : null}
           {main !== null ? (
             <Extra

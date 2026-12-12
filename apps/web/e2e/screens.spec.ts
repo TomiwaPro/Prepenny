@@ -14,7 +14,7 @@
 // bottom. Step 2g: What if with the owner's test 1 change made, before
 // keeping it; the pay calculator's result for test 3; and Check my payslip
 // for test 5, at 360px in light. Step 2h: each of the six people's Home at
-// 360px in light, set up through the screens, and Your job. Step 3a: the
+// 360px in light, set up through the screens. Step 3a: the
 // screens the owner's answers to step 2h changed. Step 3b: signing up, the
 // code and More when signed in, which need the local Supabase running
 // (`supabase start`), as the sign-in tests do. Run only when asked, one
@@ -174,17 +174,6 @@ const sheetShots: readonly {
       await sheet.getByLabel('Name').fill('Car MOT');
       await sheet.getByLabel('Amount').fill('54.85');
       await sheet.getByLabel('Next payment').fill('2026-11-13');
-    },
-  },
-  {
-    file: 'overtime-360-light.png',
-    button: 'Overtime or missed shift',
-    setting: null,
-    fill: async (page) => {
-      const sheet = page.getByRole('dialog');
-      await sheet.getByLabel('Day of the overtime').fill('2026-10-26');
-      await sheet.getByLabel('Hours', { exact: true }).fill('11.5');
-      await expect(sheet.getByTestId('shift-preview')).toContainText('£155.12');
     },
   },
 ];
@@ -492,7 +481,7 @@ async function fillPayslip(
 
 test('Step 2g: pay-calculator-360-light.png', async ({ browser }) => {
   const { context, page } = await step2gPage(browser);
-  await page.goto('/app/pay/');
+  await page.goto('/pay-calculator/');
   await expect(page.getByRole('button', { name: 'Work out take-home pay' })).toBeVisible();
   await fillPayslip(page, {
     hours: '34.5',
@@ -511,7 +500,7 @@ test('Step 2g: pay-calculator-360-light.png', async ({ browser }) => {
 
 test('Step 2g: check-my-payslip-360-light.png', async ({ browser }) => {
   const { context, page } = await step2gPage(browser);
-  await page.goto('/app/pay/');
+  await page.goto('/pay-calculator/');
   await expect(page.getByRole('button', { name: 'Work out take-home pay' })).toBeVisible();
   await fillPayslip(page, {
     hours: '46',
@@ -542,8 +531,8 @@ test('Step 2g: check-my-payslip-360-light.png', async ({ browser }) => {
 });
 
 // Step 2h: each of the six people's Home at 360px in light, set up through
-// the screens with their answers (people.ts, setup.ts), as the owner asked,
-// and Your job on the example.
+// the screens with their answers (people.ts, setup.ts), as the owner asked.
+// Your job's picture went with the screen in step 5b-4 (D855).
 
 async function step2hPage(browser: import('@playwright/test').Browser, example = false) {
   const context = await browser.newContext({
@@ -609,18 +598,10 @@ for (const shot of people2h) {
   });
 }
 
-test('Step 2h: your-job-360-light.png', async ({ browser }) => {
-  const { context, page } = await step2hPage(browser, true);
-  await page.goto('/app/job/');
-  await expect(page.getByTestId('job')).toBeVisible();
-  await shoot2h(page, 'your-job-360-light.png');
-  await context.close();
-});
-
 // Step 3a: the screens the owner's answers to step 2h changed (D277 to D284),
-// at 360px in light, on Sam's example: Home's "Overtime or missed shift", Coming
-// up's "Try a change" and "Change view", "Mark as arrived", closing a debt,
-// "Payday 2 of 4" for fortnightly pay, and the undo bar at 200% text at 320px.
+// at 360px in light, on Sam's example: Home, Coming up's "Try a change" and
+// "Change view", "Mark as arrived", closing a debt, and the undo bar at 200%
+// text at 320px. "Payday 2 of 4" went with the usual week in step 5b-4 (D855).
 
 async function step3aPage(
   browser: import('@playwright/test').Browser,
@@ -656,10 +637,10 @@ async function shoot3a(page: Page, file: string) {
 test('Step 3a: home-360-light.png', async ({ browser }) => {
   const { context, page } = await step3aPage(browser);
   await page.goto('/app/');
-  await expect(page.getByRole('button', { name: 'Overtime or missed shift' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'I spent' })).toBeVisible();
   await expect(page.getByTestId('balance')).toBeVisible();
   await expect(page.getByTestId('lowest-point')).toBeVisible();
-  // The whole page, so the four buttons show.
+  // The whole page, so the buttons show.
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   await page.setViewportSize({ width: 360, height });
   await shoot3a(page, 'home-360-light.png');
@@ -698,32 +679,6 @@ test('Step 3a: close-debt-360-light.png', async ({ browser }) => {
   await page.getByRole('button', { name: 'Close this debt' }).click();
   await expect(page.getByRole('radio', { name: 'Yes, remove them' })).toBeVisible();
   await shoot3a(page, 'close-debt-360-light.png');
-  await context.close();
-});
-
-test('Step 3a: usual-week-fortnightly-360-light.png', async ({ browser }) => {
-  const fortnightly: PlanRecords = {
-    ...examplePlan,
-    series: examplePlan.series.map((one) =>
-      one.id === 'pay' ? { ...one, schedule: { kind: 'weekly', every: 2 } } : one,
-    ),
-    payProfiles: (examplePlan.payProfiles ?? []).map(({ soFar: _weekly, ...one }) => ({
-      ...one,
-      frequency: 'two-weekly',
-    })),
-  };
-  const { context, page } = await step3aPage(browser, { plan: fortnightly });
-  await page.goto('/app/pay/');
-  await page.getByRole('button', { name: 'Work out take-home pay' }).click();
-  await page
-    .getByTestId('pay-result')
-    .getByRole('button', { name: 'Save as a usual week' })
-    .click();
-  const sheet = page.getByRole('dialog', { name: 'Save as a usual week' });
-  await sheet.getByRole('radio', { name: 'One payday of the pattern' }).check();
-  await sheet.getByRole('radio', { name: /^Payday 2 of 4/ }).check();
-  await sheet.getByRole('radio', { name: /^Payday 2 of 4/ }).scrollIntoViewIfNeeded();
-  await shoot3a(page, 'usual-week-fortnightly-360-light.png');
   await context.close();
 });
 

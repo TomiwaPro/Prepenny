@@ -222,6 +222,52 @@ After it's merged, on device A, in a private or incognito tab, so your own plan 
 3. Tap **Next**, then **Go to my plan**, then **Debts**: "Klarna", "£120.00 left in all", with Trainers in it.
 4. Close the private tab: nothing is kept.
 
+## Step 5b-4: pay is what came in, and three kinds of debt (20 minutes)
+
+Nothing to set up. On the pull request's preview, before it's merged: the preview link is on the pull request, in the comment that says the preview is ready. Use a private or incognito tab on your phone, so nothing is kept. Previews have signing in off, so there are no test accounts. The examples are made up and always on the same day, so this works any day.
+
+### 5b-4-1. Home, More and Your pay (5 minutes)
+
+1. Open the preview link and tap **Look at an example plan**.
+2. Home has three buttons: **Update balance** across the top, then **Add a payment** and **I spent** side by side. There's no **Overtime or missed shift**. Tap each: each opens its own sheet; close it.
+3. Tap **More**. Under **Your plan** there's **Your pay**, "Pay pattern and other income", and no **Pay calculator** or **Your job**.
+4. Tap **Your pay**. Under **Make your plan more exact**: **My pay changes in a pattern**, **Put part of it aside, such as for tax**, **Add another income** and **Which is your main pay?**. There's no **Overtime and missed shifts**.
+5. In the address bar, add `app/pay/` after the preview's address and open it: it goes to **Your pay**. The same for `app/job/`.
+
+### 5b-4-2. On payday, type what came in (3 minutes)
+
+1. Close the private tab, open a new one, open the preview link and tap **Look at a payday example**. Home starts with "It's payday".
+2. **What came in** says "About £520.00 was planned." Pretend extra shifts made it more: type 548.20 and tap **Save what came in**. The card says "£548.20 came in today."
+3. Tap **More**, then **Help centre**, then **On payday, Home shows what came in and what's due**: "Extra shifts or fewer hours just mean typing what came in."
+
+### 5b-4-3. The three kinds of debt (8 minutes)
+
+1. Close the private tab, open a new one, open the preview link, tap **Make my plan**, type 86.40 and tap **Next**. Tap **Skip this step** on Your pay, and again on Home and bills.
+2. **Debts**: tap **Yes** and type Credit card for **Name**. **What kind?** has three choices, none chosen, each with its line:
+   - **Card with a limit**: "One bill each month, up to a limit. For example a credit card, or Klarna Card."
+   - **Pay later**: "Each thing you bought is paid in set payments. For example Klarna Pay in 3, Clearpay, Zilch."
+   - **Loan or something else**: "A bank loan, car finance, or money owed to family."
+3. Tap **Next** without choosing: "Choose what kind of debt it is."
+4. Choose **Card with a limit**, type 600 for **What you owe now**, 50 for **Paid each month**, and a date next week for **Next payment**. Tap **Next**, then **Go to my plan**.
+5. Tap **Debts**, then **Add a debt**: the same three kinds, none chosen. Type Klarna Card for **Name** and choose **Card with a limit**. It asks **Which company, if any?**: choose **Klarna**. Type 120 for **What you owe now** and 500 for **Limit, if it has one**, tick **I don't have payments planned for it yet**, and tap **Add this debt**: "Klarna Card added."
+6. "Klarna" is a group, with Klarna Card in it: "£120.00 of £500.00 used". Tap it: "Card with a limit from Klarna".
+
+### 5b-4-4. Debts made before (2 minutes)
+
+1. Close the private tab, open a new one, open the preview link and tap **Look at an example plan**, then **Debts**.
+2. Tap **Credit card**: "Card with a limit". Back to Debts, tap **Sofa finance**: "Pay later". Back again, tap **Family loan**: "Loan or something else, in euros". Every amount is as it was before this step.
+
+### 5b-4-5. The pay calculator on the website (1 minute)
+
+1. Open the preview link with `pay-calculator/` after it. Fill in some hours and a rate, then tap **Work out take-home pay**.
+2. It shows the take-home pay, and nothing offers to start a plan or fill anything in.
+
+### 5b-4-6. Clean up (1 minute)
+
+Close the private tab: nothing is kept, and your own plan on the live app was never touched. There are no test accounts to delete, as the preview has signing in off.
+
+After it's merged, open PrePenny on your own phone with a signal: within a minute or two it updates itself, and Home has the three buttons. Your plan's figures are the same as before.
+
 ## Step 5c: founders, refer a friend and a free month (53 minutes)
 
 Before you start: step 5c merged, and its **Database** run has a green tick (5c-1). Stripe is still in test mode, so no real money moves.

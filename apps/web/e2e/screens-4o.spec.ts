@@ -91,7 +91,7 @@ for (const [name, path] of [
 }
 
 test('the pension percentage and Kind of hours, in the pay calculator', async ({ page }) => {
-  await open(page, '/app/pay/');
+  await open(page, '/pay-calculator/');
   const kind = page.getByLabel('Kind of hours').first();
   await kind.scrollIntoViewIfNeeded();
   await page

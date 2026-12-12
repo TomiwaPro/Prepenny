@@ -104,14 +104,6 @@
   font-size: var(--size-body);
 }
 
-.actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--divider);
-}
-
 /* The public page: PrePenny's name, then the calculator in the centred column. */
 .page {
   width: 100%;

@@ -7,8 +7,8 @@
 // 1. Brief 8.7 test 7: a trial that ends without paying deletes nothing.
 //    Home says so, calmly; updating the balance and ticking a payment still
 //    save, in the account too; warnings still show; adding a payment,
-//    Overtime, changing a payment, What if, sharing and importing ask to
-//    subscribe, with the price in weeks too.
+//    changing a payment, What if, sharing and importing ask to subscribe,
+//    with the price in weeks too.
 // 2. Brief 8.7 test 8: subscribing on Stripe's page (the stand-in), coming
 //    back to "You've subscribed to Solo."; no Stripe script and no request
 //    anywhere but PrePenny's own site and its Supabase before Stripe's page,
@@ -170,7 +170,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await page.screenshot({ path: `${SCREENS}/home-trial-ended-360-light.png` });
       }
 
-      // Adding a payment and Overtime ask to subscribe, calmly, with the price in weeks too.
+      // Adding a payment asks to subscribe, calmly, with the price in weeks too.
       await page.getByRole('button', { name: strings.actions.addPayment, exact: true }).click();
       const ask = page.getByRole('dialog', { name: t.ask.titles.change });
       await expect(ask).toBeVisible();
@@ -187,9 +187,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await ask.getByRole('button', { name: t.ask.notNow }).click();
       await expect(ask).toBeHidden();
       await expect(page.getByRole('dialog', { name: strings.addPayment.title })).toHaveCount(0);
-      await page.getByRole('button', { name: strings.actions.overtime, exact: true }).click();
-      await expect(ask).toBeVisible();
-      await ask.getByRole('button', { name: t.ask.notNow }).click();
 
       // Updating the balance still saves.
       await updateBalance(page, {

@@ -10,7 +10,6 @@ import {
   type BudgetEvery,
   type BudgetLeaves,
   COMPANY_LONGEST,
-  coveredToFromDates,
   type Debt,
   type DebtEdits,
   type DebtKind,
@@ -21,11 +20,9 @@ import {
   lastWorkingDayOfMonth,
   type MinimumRule,
   type NewSeries,
-  type PayFrequency,
   type PaymentDays,
   type PaymentType,
   parseDate,
-  parseTaxCode,
   partsOfDay,
   type Schedule,
   type Series,
@@ -74,7 +71,6 @@ export function optionalAmount(text: string): number | null | 'bad' {
 
 const PERCENT = /^\d{1,3}(?:\.\d{1,2})?$/;
 const RATE = /^\d{1,4}(?:\.\d{1,4})?$/;
-const HOURS = /^\d{1,3}(?:\.\d{1,2})?$/;
 
 /** A percentage above 0 and up to 100, as text the engine reads exactly. */
 function percentOf(text: string): string | null {
@@ -326,18 +322,6 @@ function isLastWorkingDay(date: string, holidays: BankHolidayLookup): boolean {
   return lastWorkingDayOfMonth(year, month, holidays) === day;
 }
 
-/** The pay frequency a pay profile needs, or null for pay that can't have one (D154). */
-export function payFrequencyOf(schedule: Schedule): PayFrequency | null {
-  if (schedule.kind === 'weekly') {
-    if (schedule.every === 1) return 'weekly';
-    if (schedule.every === 2) return 'two-weekly';
-    if (schedule.every === 4) return 'four-weekly';
-    return null;
-  }
-  if (schedule.kind === 'monthly' && schedule.every === 1) return 'monthly';
-  return null;
-}
-
 export function buildIncome(
   form: IncomeForm,
   today: string,
@@ -519,150 +503,6 @@ export function firstPaydays(
   }
 }
 
-// Step 2: extra hours and missed shifts (D5, D131, D142)
-
-export interface PayDetailsForm {
-  /** Which income they're paid in: a series id. */
-  readonly seriesId: string;
-  readonly overtimeRate: string;
-  readonly taxCode: string;
-  /** The last day of work the next payday covers (D131). */
-  readonly coveredTo: string;
-  /** Save the usual week now, or do it later (D5). */
-  readonly usual: 'now' | 'later';
-  /** The usual rate an hour. */
-  readonly rate: string;
-  /** Each payday of the pattern's usual hours and extras, or one for pay with no pattern. */
-  readonly weeks: readonly { readonly hours: string; readonly extras: string }[];
-}
-
-export type PayDetailsField = 'overtimeRate' | 'taxCode' | 'coveredTo' | 'rate' | 'weeks';
-export type PayDetailsMistake =
-  | 'rateError'
-  | 'taxCodeError'
-  | 'coveredToError'
-  | 'coveredToTooFar'
-  | 'hoursError'
-  | 'extrasError';
-export type PayDetailsErrors = Partial<Record<PayDetailsField, PayDetailsMistake>>;
-
-export function blankPayDetails(seriesId: string, steps: number): PayDetailsForm {
-  return {
-    seriesId,
-    overtimeRate: '',
-    taxCode: '1257L',
-    coveredTo: '',
-    usual: 'now',
-    rate: '',
-    weeks: Array.from({ length: Math.max(steps, 1) }, () => ({ hours: '', extras: '' })),
-  };
-}
-
-/** The ids a pay profile and its pay weeks are saved with. */
-export interface PayDetailsIds {
-  readonly profileId: string;
-  readonly weekIds: readonly string[];
-}
-
-export function buildPayDetails(
-  form: PayDetailsForm,
-  pay: { readonly series: Series; readonly payday: string },
-  ids: PayDetailsIds,
-  names: {
-    readonly week: (step: number, of: number) => string;
-    readonly basic: string;
-    readonly extras: string;
-  },
-):
-  | { readonly ok: true; readonly commands: EditCommand[] }
-  | { readonly ok: false; readonly errors: PayDetailsErrors } {
-  const errors: PayDetailsErrors = {};
-  const frequency = payFrequencyOf(pay.series.schedule);
-  const overtimeRate = positiveDecimal(form.overtimeRate, RATE);
-  if (overtimeRate === null) errors.overtimeRate = 'rateError';
-  const taxCode = form.taxCode.trim().toUpperCase();
-  try {
-    parseTaxCode(taxCode);
-  } catch {
-    errors.taxCode = 'taxCodeError';
-  }
-  let coveredTo: ReturnType<typeof coveredToFromDates> | null = null;
-  const upTo = readDate(form.coveredTo);
-  if (upTo === null || frequency === null) errors.coveredTo = 'coveredToError';
-  else {
-    try {
-      coveredTo = coveredToFromDates(frequency, pay.payday, upTo);
-    } catch (error) {
-      if (!(error instanceof EngineInputError)) throw error;
-      errors.coveredTo = 'coveredToTooFar';
-    }
-  }
-  const steps = pay.series.amountCycle?.length ?? 1;
-  let weeks: { hours: string; extras: number | null }[] = [];
-  let rate: string | null = null;
-  if (form.usual === 'now') {
-    rate = positiveDecimal(form.rate, RATE);
-    if (rate === null) errors.rate = 'rateError';
-    weeks = form.weeks.slice(0, steps).map((week) => {
-      const hours = positiveDecimal(week.hours, HOURS);
-      const extras = optionalAmount(week.extras);
-      if (hours === null) errors.weeks ??= 'hoursError';
-      if (extras === 'bad') errors.weeks ??= 'extrasError';
-      return { hours: hours ?? '', extras: extras === 'bad' ? null : extras };
-    });
-    if (weeks.length !== steps) errors.weeks ??= 'hoursError';
-  }
-  if (
-    Object.keys(errors).length > 0 ||
-    frequency === null ||
-    coveredTo === null ||
-    overtimeRate === null
-  ) {
-    return { ok: false, errors };
-  }
-  const commands: EditCommand[] = [
-    {
-      kind: 'add-pay-profile',
-      profile: {
-        id: ids.profileId,
-        name: pay.series.name,
-        frequency,
-        taxCode,
-        basis: 'cumulative',
-        overtimeRate,
-        coveredTo,
-      },
-    },
-  ];
-  if (form.usual === 'now' && rate !== null) {
-    weeks.forEach((week, index) => {
-      commands.push({
-        kind: 'add-pay-week',
-        week: {
-          id: ids.weekIds[index] ?? `${ids.profileId}-${index}`,
-          name: names.week(index + 1, steps),
-          payProfileId: ids.profileId,
-          lines: [{ name: names.basic, kind: 'basic', hours: week.hours, rate: rate as string }],
-          ...(week.extras === null || week.extras === 0
-            ? {}
-            : { fixed: [{ name: names.extras, amount: week.extras }] }),
-        },
-      });
-    });
-  }
-  commands.push({
-    kind: 'link-pay',
-    seriesId: pay.series.id,
-    payProfileId: ids.profileId,
-    ...(form.usual === 'now'
-      ? {
-          cyclePayWeeks: weeks.map((_, index) => ids.weekIds[index] ?? `${ids.profileId}-${index}`),
-        }
-      : {}),
-  });
-  return { ok: true, commands };
-}
-
 // Steps 3 and 4: rent and bills
 
 export interface OutgoingForm extends WhenForm {
@@ -752,7 +592,7 @@ export interface DebtForm extends OutgoingForm {
   readonly limit: string;
   /** "I don't have payments planned for it yet". */
   readonly noPayments: boolean;
-  /** Pay later: its company, if one is chosen (step 5b-3, D847). */
+  /** A card or pay later: its company, if one is chosen (step 5b-3, D847, D856). */
   readonly company: CompanyChoice | null;
   /** With "Another": its name. */
   readonly otherCompany: string;
@@ -760,6 +600,7 @@ export interface DebtForm extends OutgoingForm {
 
 export type DebtField =
   | 'name'
+  | 'kind'
   | 'owed'
   | 'started'
   | 'rate'
@@ -774,6 +615,7 @@ export type DebtField =
   | keyof PaymentErrors;
 
 export type DebtMistake =
+  | 'kindError'
   | 'owedError'
   | 'startedError'
   | 'currencyRateError'
@@ -817,11 +659,11 @@ export function blankDebt(accountId: string): DebtForm {
 }
 
 /**
- * A pay-later debt's company (step 5b-3, D847): none when none is chosen,
- * or for any other kind, which has none.
+ * A card's or pay-later debt's company (step 5b-3, D847, D856): none when
+ * none is chosen, or for a loan or anything else, which has none.
  */
 function companyOfForm(form: DebtForm, errors: DebtErrors): string | null {
-  if (form.kind !== 'pay-later' || form.company === null) return null;
+  if (!isCard(form.kind) || form.company === null) return null;
   if (form.company !== 'another') return form.company;
   const typed = form.otherCompany.trim();
   if (typed === '') errors.otherCompany = 'otherCompanyError';
@@ -963,8 +805,8 @@ export function buildDebtChange(
     edits.minimumRule = card.minimumRule;
   }
   if (limit !== (debt.limit ?? null)) edits.limit = limit;
-  // None chosen keeps the one it has, unless it's no longer pay later (D847).
-  const companyNow = form.kind !== 'pay-later' ? null : (company ?? debt.company ?? null);
+  // None chosen keeps the one it has, unless it's no longer a card or pay later (D847, D856).
+  const companyNow = !isCard(form.kind) ? null : (company ?? debt.company ?? null);
   if (companyNow !== (debt.company ?? null)) edits.company = companyNow;
   if (Object.keys(edits).length === 0) return { ok: true, command: null };
   return { ok: true, command: { kind: 'change-debt', debtId: debt.id, edits } };

@@ -15,6 +15,7 @@ import type { PlanRecords, Series } from '@prepenny/engine';
 import { strings } from '../strings/en-GB.ts';
 import type { BackupAccount, BackupChange, BackupPerson } from './backup.ts';
 import { formatDayAndYear, formatTime } from './dates.ts';
+import { kindChoiceOf } from './debt-kinds.ts';
 import { planLookAhead, workOutPlanTo } from './plan-input.ts';
 import { oftenWords } from './schedule-words.ts';
 
@@ -312,7 +313,7 @@ export function spreadsheetOf(input: SpreadsheetInput): string {
         // A debt's amounts are in its own currency's smallest units, as pence are for pounds.
         row(
           one.name,
-          strings.setup.debts.kinds[one.kind],
+          strings.setup.debts.kinds[kindChoiceOf(one, records)].label,
           one.company ?? '',
           one.currency,
           one.rate ?? '',

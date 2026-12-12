@@ -28,7 +28,7 @@ Not sure of a bill? Type your best guess. You can change it when it arrives.
 Everything else is in **More**, whenever you want your plan more exact:
 
 - **Accounts**: savings and other accounts, your overdraft, and when PrePenny warns you.
-- **Your pay**: a pay pattern, such as a 4-week rota, overtime and missed shifts, your tax code, putting part of each pay aside, and other money coming in. See [Your pay, under More, makes your plan more exact](13-your-pay.md).
+- **Your pay**: a pay pattern, such as a 4-week rota, putting part of each pay aside, and other money coming in. See [Your pay, under More, makes your plan more exact](13-your-pay.md).
 - **Budgets**: spending money for food, travel and the rest.
 
 More debts, and their interest and card limits, are added on the **Debts** tab.

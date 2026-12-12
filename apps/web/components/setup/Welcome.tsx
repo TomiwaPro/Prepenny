@@ -12,7 +12,6 @@ import { useEffect, useState } from 'react';
 import { useAccount } from '../../lib/account.ts';
 import { HELP_ROUTES } from '../../lib/help-routes.ts';
 import { suggestOnWelcome, useHomeScreen } from '../../lib/install.ts';
-import { forgetPayDraft } from '../../lib/pay-draft.ts';
 import { isPreview } from '../../lib/preview.ts';
 import { choosePreviewExample, type PreviewExample } from '../../lib/preview-example.ts';
 import { strings } from '../../strings/en-GB.ts';
@@ -117,9 +116,7 @@ export function Welcome({ inSetup }: { readonly inSetup: boolean }) {
         aria-disabled={!ready}
         onClick={async () => {
           if (!ready) return;
-          // Looking at the example never touches the person's own plan, and
-          // pay kept from the public calculator isn't wanted any more (step 2h).
-          forgetPayDraft();
+          // Looking at the example never touches the person's own plan.
           choosePreviewExample(null);
           await show('example');
           router.push('/app/');
@@ -138,7 +135,6 @@ export function Welcome({ inSetup }: { readonly inSetup: boolean }) {
               data-testid={testId}
               onClick={async () => {
                 if (!ready) return;
-                forgetPayDraft();
                 choosePreviewExample(example);
                 await show('example');
                 router.push('/app/');

@@ -115,8 +115,8 @@ function openDebt(context: Context, id: unknown): Debt {
  * Changes a debt (D153): anything but its balance. A credit card's interest
  * rate, "0% until" (D106), statement day and minimum (D101) go with the
  * kind, so changing it to another kind needs them cleared with null, as
- * does a card's limit (step 4m, D669), and a pay-later debt's company
- * (step 5b-3, D847). A card a pay-later budget is on
+ * does a card's limit (step 4m, D669), and a card's or pay-later debt's
+ * company (step 5b-3, D847, D856). A card a pay-later budget is on
  * stays a card: the records' check refuses another kind ("not-a-card").
  */
 export function changeDebt(context: Context, debtId: string, raw: DebtEdits): void {

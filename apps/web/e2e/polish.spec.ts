@@ -4,10 +4,10 @@
 // 1. Sam's example says "Example plan, as on Sun 25 Oct 2026" where it said
 //    "Checked today, Sun 25 Oct", and never "today" about the bank's figure;
 //    it still shows Sun 25 Oct 2026 as today (D133, D440).
-// 2. Home's fourth button, What if's and the usual week's sentence say
-//    "Overtime or missed shift", two per row at 320px, and the sheet's title
-//    follows the choice: "I did overtime" or "I missed a shift" (D282, D441).
-// 3. "+ Add an account" is under Home's four buttons, and on a 320 by 568
+// 2. Home's buttons at 320px. Since step 5b-4 there are three: Update
+//    balance across the top, Add a payment and I spent side by side, all the
+//    same height (D441, D855). "Overtime or missed shift" went (D282).
+// 3. "+ Add an account" is under Home's three buttons, and on a 320 by 568
 //    phone Home shows the account card, "About £X now" included, and the
 //    lowest point ahead without scrolling, on a plan of one's own (D431,
 //    D442), with the bank's line always on one line (D450).
@@ -46,7 +46,6 @@ const SCREENS = '../../docs/screens/polish';
 const NB = ' ';
 const day = (text: string) => text.replaceAll(' ', NB);
 const t = strings.home;
-const BUTTON = 'Overtime or missed shift';
 
 /** True for the one run that saves the screenshots: 320px, light. */
 const shoots = (info: TestInfo, colorScheme: string) =>
@@ -55,15 +54,6 @@ const shoots = (info: TestInfo, colorScheme: string) =>
 async function openHome(page: Page) {
   await page.goto('/app/');
   await expect(page.getByTestId('lowest-point')).toBeVisible();
-}
-
-/** Opens the overtime sheet from a button, and checks its title. */
-async function openSheet(page: Page, button: Locator, title: string) {
-  await button.click();
-  const sheet = page.getByRole('dialog', { name: title });
-  await expect(sheet).toBeVisible();
-  await expect(sheet.getByRole('heading', { level: 2, name: title, exact: true })).toBeVisible();
-  return sheet;
 }
 
 /** Where a part of the page is on screen, rounded to whole pixels. */
@@ -157,129 +147,50 @@ for (const colorScheme of ['light', 'dark'] as const) {
       }
     });
 
-    test(`2. "${BUTTON}" on Home, two per row at 320px, and the sheet's title follows the choice`, async ({
+    test('2. Home has three buttons at 320px: Update balance across the top, the other two side by side (D855)', async ({
       page,
     }, info) => {
       await page.setViewportSize({ width: 320, height: 640 });
       await openHome(page);
       const actions = page.getByRole('region', { name: strings.actions.label });
       const names = await actions.getByRole('button').allTextContents();
-      expect(names).toEqual(['Update balance', 'Add a payment', 'I spent', BUTTON]);
-      await expect(page.getByText(/Extra\/Missed/)).toHaveCount(0);
+      expect(names).toEqual(['Update balance', 'Add a payment', 'I spent']);
+      await expect(page.getByText(/overtime|missed shift/i)).toHaveCount(0);
 
-      // Two per row: "I spent" and "Overtime or missed shift" side by side,
-      // each half the row, all four the same height, and every word showing.
-      const button = actions.getByRole('button', { name: BUTTON, exact: true });
-      const spent = await boxOf(actions.getByRole('button', { name: 'I spent', exact: true }));
+      // Update balance across the top; Add a payment and I spent side by
+      // side under it, each half the row, all three the same height, and
+      // every word showing.
       const update = await boxOf(actions.getByRole('button', { name: 'Update balance' }));
       const add = await boxOf(actions.getByRole('button', { name: 'Add a payment' }));
-      const mine = await boxOf(button);
-      expect(Math.abs(mine.y - spent.y)).toBeLessThan(1);
-      expect(mine.x).toBeGreaterThan(spent.right);
-      expect(Math.abs(mine.width - spent.width)).toBeLessThan(1);
-      expect(mine.right).toBeLessThanOrEqual(304.5);
-      for (const other of [update, add, spent]) {
-        expect(Math.abs(other.height - mine.height)).toBeLessThan(1);
+      const spent = await boxOf(actions.getByRole('button', { name: 'I spent', exact: true }));
+      expect(Math.abs(update.x - add.x)).toBeLessThan(1);
+      expect(Math.abs(update.right - spent.right)).toBeLessThan(1);
+      expect(add.y).toBeGreaterThan(update.y + update.height - 1);
+      expect(Math.abs(add.y - spent.y)).toBeLessThan(1);
+      expect(spent.x).toBeGreaterThan(add.right);
+      expect(Math.abs(add.width - spent.width)).toBeLessThan(1);
+      expect(spent.right).toBeLessThanOrEqual(304.5);
+      for (const one of [update, add, spent]) {
+        expect(Math.abs(one.height - update.height)).toBeLessThan(1);
+        expect(one.height).toBeGreaterThanOrEqual(48);
       }
-      expect(mine.height).toBeGreaterThanOrEqual(48);
-      const fits = await button.evaluate((element) => {
-        const style = getComputedStyle(element);
-        const lines = Math.round(
-          (element.clientHeight -
-            Number.parseFloat(style.paddingTop) -
-            Number.parseFloat(style.paddingBottom)) /
-            Number.parseFloat(style.lineHeight),
-        );
-        return {
-          lines,
-          clipped:
+      for (const button of await actions.getByRole('button').all()) {
+        const clipped = await button.evaluate(
+          (element) =>
             element.scrollWidth > element.clientWidth ||
             element.scrollHeight > element.clientHeight,
-        };
-      });
-      expect(fits.clipped).toBe(false);
-      expect(fits.lines).toBeLessThanOrEqual(2);
+        );
+        expect(clipped).toBe(false);
+      }
       expect(await layoutProblems(page)).toEqual([]);
       await noSidewaysScroll(page);
+      await noAxeProblems(page);
       if (shoots(info, colorScheme)) {
         await actions.screenshot({ path: `${SCREENS}/home-buttons-320-light.png` });
       }
-
-      // It opens "I did overtime", with "What happened?" (D213, D282).
-      const sheet = await openSheet(page, button, 'I did overtime');
-      const what = sheet.getByRole('group', { name: 'What happened?' });
-      await expect(what.getByRole('radio', { name: 'I worked extra hours' })).toBeChecked();
-      await expect(sheet.getByLabel('Day of the overtime')).toBeVisible();
-      await noAxeProblems(page);
-      if (shoots(info, colorScheme)) {
-        await page.screenshot({ path: `${SCREENS}/sheet-i-did-overtime-320-light.png` });
-      }
-
-      // "I missed a shift": the title follows the choice.
-      await what.getByRole('radio', { name: 'I missed a shift' }).check();
-      const missed = page.getByRole('dialog', { name: 'I missed a shift' });
-      await expect(
-        missed.getByRole('heading', { level: 2, name: 'I missed a shift', exact: true }),
-      ).toBeVisible();
-      await expect(missed.getByLabel('Day of the shift')).toBeVisible();
-      await expect(page.getByRole('dialog', { name: 'I did overtime' })).toHaveCount(0);
-      await noAxeProblems(page);
-      if (shoots(info, colorScheme)) {
-        await page.screenshot({ path: `${SCREENS}/sheet-i-missed-a-shift-320-light.png` });
-      }
-
-      // And back again.
-      await missed.getByRole('radio', { name: 'I worked extra hours' }).check();
-      await expect(
-        page
-          .getByRole('dialog', { name: 'I did overtime' })
-          .getByRole('heading', { level: 2, name: 'I did overtime', exact: true }),
-      ).toBeVisible();
-      await page
-        .getByRole('dialog', { name: 'I did overtime' })
-        .getByRole('button', { name: 'Close' })
-        .first()
-        .click();
-      await expect(button).toBeFocused();
-
-      // Each time it opens, it starts on "I did overtime", the first answer.
-      await openSheet(page, button, 'I did overtime');
     });
 
-    test(`2. What if's button and the usual week's sentence say "${BUTTON}"`, async ({ page }) => {
-      await page.goto('/app/what-if/');
-      await expect(page.getByRole('heading', { level: 1, name: 'What if' })).toBeVisible();
-      const practice = page.getByRole('region', { name: strings.whatIf.makeChange });
-      const button = practice.getByRole('button', { name: BUTTON, exact: true });
-      await expect(button).toBeVisible();
-      const sheet = await openSheet(page, button, 'I did overtime');
-      await sheet
-        .getByRole('group', { name: 'What happened?' })
-        .getByRole('radio', {
-          name: 'I missed a shift',
-        })
-        .check();
-      await expect(
-        page
-          .getByRole('dialog', { name: 'I missed a shift' })
-          .getByRole('heading', { level: 2, name: 'I missed a shift', exact: true }),
-      ).toBeVisible();
-      await noAxeProblems(page);
-
-      await page.goto('/app/pay/');
-      await page.getByRole('button', { name: 'Work out take-home pay' }).click();
-      await page
-        .getByTestId('pay-result')
-        .getByRole('button', { name: 'Save as a usual week' })
-        .click();
-      const week = page.getByRole('dialog', { name: 'Save as a usual week' });
-      await expect(week).toContainText(
-        'Save these hours and rates as a usual week. "Overtime or missed shift" uses it too.',
-      );
-      await expect(page.getByText(/Extra\/Missed/)).toHaveCount(0);
-    });
-
-    test('3. "+ Add an account" is under the four buttons, and opens Add an account', async ({
+    test('3. "+ Add an account" is under the three buttons, and opens Add an account', async ({
       page,
     }, info) => {
       await openHome(page);

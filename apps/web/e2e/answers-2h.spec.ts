@@ -41,11 +41,6 @@ const fortnightlyPay: PlanRecords = {
   series: examplePlan.series.map((one) =>
     one.id === 'pay' ? { ...one, schedule: { kind: 'weekly', every: 2 } } : one,
   ),
-  // His weekly payslip's year so far doesn't fit fortnightly pay, so it's left out.
-  payProfiles: (examplePlan.payProfiles ?? []).map(({ soFar: _weekly, ...one }) => ({
-    ...one,
-    frequency: 'two-weekly',
-  })),
 };
 
 /** How much of the screen, from the top of the undo bar down, the bar and the navigation cover. */
@@ -166,35 +161,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(question.getByRole('radio', { name: 'No, keep it', exact: true })).toBeVisible();
     });
 
-    test('answer 5: pay that isn’t weekly says "Payday 2 of 4", not "Week 2 of 4"', async ({
+    test('answer 5: pay that isn’t weekly says "Only this payday of the pattern"', async ({
       page,
     }) => {
       await useSetting(page, { plan: fortnightlyPay });
-      await page.goto('/app/pay/');
-      await page.getByRole('button', { name: 'Work out take-home pay' }).click();
-      await page
-        .getByTestId('pay-result')
-        .getByRole('button', { name: 'Save as a usual week' })
-        .click();
-      const sheet = page.getByRole('dialog', { name: 'Save as a usual week' });
-      const which = sheet.getByRole('group', { name: 'Which paydays is it for?' });
-      await which.getByRole('radio', { name: 'One payday of the pattern' }).check();
-      const step = sheet.getByRole('group', { name: 'Which payday of the pattern?' });
-      await expect(step).toContainText(`Payday 2 of 4, next on ${day('Fri 13 Nov')}`);
-      await expect(step).not.toContainText('Week');
-      await step.getByRole('radio', { name: /^Payday 2 of 4/ }).check();
-      await noAxeProblems(page);
-      await sheet.getByLabel('Name this week').fill('Short week');
-      await sheet.getByRole('button', { name: 'Save usual week' }).click();
-      await expect(undoBar(page)).toContainText(
-        'Short week saved as the usual week for payday 2 of your pay pattern.',
-      );
-      await page.goto('/app/job/');
-      const job = page.getByTestId('job');
-      await expect(job).toContainText('Short weekPayday 2 of 4 in your pay pattern');
-      await expect(job).toContainText('Rota week 1, 3 shiftsPayday 1 of 4 in your pay pattern');
-
-      // The edit sheet asks the same way.
+      // The usual week went in step 5b-4 (D855); the edit sheet still asks this way.
       await openComingUp(page);
       await openPeriod(page, '2026-10-30');
       await rowIn(page, '2026-10-30', 'Pay').click();
@@ -219,34 +190,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(
         edit.getByRole('radio', { name: 'Only this week of the pattern', exact: true }),
       ).toBeVisible();
-    });
-
-    test('answer 6: "usual week" everywhere, never "pay week" or "saved week"', async ({
-      page,
-    }) => {
-      await page.goto('/app/pay/');
-      await expect(page.getByText('Start from a usual week')).toBeVisible();
-      await page.getByRole('button', { name: 'Work out take-home pay' }).click();
-      await expect(page.getByRole('button', { name: 'Save as a usual week' })).toBeVisible();
-      await expect(page.getByText(/pay week|saved week/i)).toHaveCount(0);
-      await page.goto('/app/job/');
-      await expect(page.getByTestId('job')).toContainText('Usual weeks');
-      await expect(page.getByText(/pay week|saved week/i)).toHaveCount(0);
-    });
-
-    test('answer 7: Home’s fourth button says "Overtime or missed shift" and opens "What happened?"', async ({
-      page,
-    }) => {
-      await page.goto('/app/');
-      const button = page.getByRole('button', { name: 'Overtime or missed shift', exact: true });
-      await expect(button).toBeVisible();
-      expect(await layoutProblems(page)).toEqual([]);
-      await button.click();
-      const sheet = page.getByRole('dialog', { name: 'I did overtime' });
-      const what = sheet.getByRole('group', { name: 'What happened?' });
-      await expect(what.getByRole('radio', { name: 'I worked extra hours' })).toBeChecked();
-      await expect(what.getByRole('radio', { name: 'I missed a shift' })).toBeVisible();
-      await noAxeProblems(page);
     });
 
     test('answer 9: with very large text, the undo bar uses shorter words and never covers half the screen', async ({

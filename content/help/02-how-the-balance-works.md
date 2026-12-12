@@ -14,7 +14,7 @@ Every payment on **Coming up** has what's left after it under its amount, such a
 
 ## The charts
 
-Under the four buttons on Home, three charts show the same figures as everywhere else in PrePenny:
+Under the three buttons on Home, three charts show the same figures as everywhere else in PrePenny:
 
 - **Your balance, next 8 weeks**: what's left at the end of each day, with a dot at the lowest point and a dashed line at the amount you chose in **Warn me when it goes under**.
 - **Where this pay goes**: what goes out before your next payday, by type, and what's left at the end.
