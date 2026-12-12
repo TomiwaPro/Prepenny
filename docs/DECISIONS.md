@@ -10630,7 +10630,7 @@ Why: the owner's instruction, and a purchase isn't something money is spent on, 
 
 ## Step 5b-4: pay is what came in, and main's checks made reliable
 
-D852 to D854 are the owner's answers to step 5b-3's questions 70 to 72, on 11 Dec 2026, each kept as built. D855 is the owner's decision that pay is what came in, with the instructions for step 5b-4, and D856 the owner's change to the kinds of debt, the same day. D857 onward were decided while building step 5b-4.
+D852 to D854 are the owner's answers to step 5b-3's questions 70 to 72, on 11 Dec 2026, each kept as built. D855 is the owner's decision that pay is what came in, with the instructions for step 5b-4, and D856 the owner's change to the kinds of debt, the same day. D857 to D860 were decided while building step 5b-4, and D861 is the owner's answer to its question 73, on 12 Dec 2026.
 
 ### D852. Question 70: a pay-later card sits with its company's purchases, and purchases never count towards its limit, as built
 
@@ -10746,10 +10746,21 @@ Decided in this step, 11 Dec 2026, building D855.
 - **What's gone is everything a person sees:** the overtime sheet on Home and in What if, Overtime and missed shifts in Your pay, Your job, the in-app pay calculator and its usual weeks, the pay draft that carried the public calculator's result into setup, the worker's questions for them, and their words.
 - **Sam's example plan** no longer has a pay profile or pay weeks: nothing showed them any more, and they never changed a figure.
 - **Old addresses** `/app/pay/` and `/app/job/` go to Your pay, so a bookmark still lands somewhere useful.
-- **"This is my pay"** on shared pay someone else added: the server still refuses while that person has overtime or job details on it from before, as it did (D418), because only they could take them off and they no longer can. It now says "Jess added overtime or job details to this pay before, so it stays Jess's." Question 73 asks the owner whether to change this.
+- **"This is my pay"** on shared pay someone else added: the server still refuses while that person has overtime or job details on it from before, as it did (D418), because only they could take them off and they no longer can. It now says "Jess added overtime or job details to this pay before, so it stays Jess's." The owner kept this as built, question 73 (D861).
 - **Refusals** that only an old change can meet now say "Type what came in on payday instead" where they sent people to the pay calculator or Your job.
 - **The help article on the pay calculator** stays, about the website's calculator: the same articles are in the app and on the website (D587), and the public page needs one. It says the calculator doesn't change anything in the app, and links to "On payday".
 
 Test: `packages/engine/test/unit/figures-kept.test.ts`, `apps/web/test/unit/example-plan.test.ts` and `apps/web/e2e/pay-is-what-came-in.spec.ts`.
 
 Why: what a person sees is what D855 is about; the engine's records and commands are what keep plans made before exactly as they were.
+
+### D861. Question 73: "This is my pay" leaves pay with old overtime or job details with the person who added them, as built
+
+The owner's answer to question 73, 12 Dec 2026. Confirms D860's "This is my pay".
+
+- **The answer: as built.** In a shared plan, pay that one person typed in for the other can be made the other's own with **This is my pay** (D418). While the first person has overtime or job details on it from before step 5b-4, the server still refuses, and the sheet says "Jess added overtime or job details to this pay before, so it stays Jess's." The pay stays with the person who typed it in.
+- **Not chosen:** **This is my pay** dropping the old overtime and job details, keeping their amounts on paydays that have come, so the pay could move over. It would change the server, for pay that only has overtime added before step 5b-4.
+
+Test: `supabase/tests/database/24-sharing-accounts.test.sql` ("pay-has-details").
+
+Why: the owner's answer.
