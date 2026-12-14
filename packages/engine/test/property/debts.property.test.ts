@@ -6,6 +6,9 @@
 // - "Paid off on" is the first row that leaves 1p, or 1 cent, or less (D34,
 //   D42), with no interest after it, and "left at the end" only when there's none.
 // - "More than what's left" is what a payment has over what was left (D63, D100).
+// - A loan's or a card's payments end by themselves (D862): the one that pays
+//   it off is what's left, and only a ticked payment comes after it. The plan
+//   takes exactly the same payments, at the same amounts, from the bank.
 // - Left now is never below zero or above the balance plus the interest
 //   since the update, and progress is 100% only when it's paid off (D34,
 //   D99, D104).
@@ -32,8 +35,10 @@ import {
   toOtherCurrency,
   workOutDebts,
   workOutPayments,
+  workOutPlan,
 } from '../../src/index.ts';
 import { englandAndWales } from '../fixtures/holidays.ts';
+import { account, balanceUpdate } from '../fixtures/plan.ts';
 
 const at = (date: string, days: number) => formatDate(addDays(parseDate(date), days));
 const two = (n: number) => n.toString().padStart(2, '0');
@@ -176,6 +181,8 @@ interface Seen {
   readonly paidOff: boolean;
   readonly withInterest: number;
   readonly interestInLeftNow: boolean;
+  /** A payment was made what's left (D862). */
+  readonly cut: boolean;
 }
 
 /** Every check on one made-up debt. */
@@ -183,6 +190,7 @@ function checkDebt(wish: Wishes): Seen {
   let withInterest = 0;
   let paidOff = false;
   let interestInLeftNow = false;
+  let cut = false;
   const input = build(wish);
   const plan = workOutDebts(input).debts[0];
   if (plan === undefined) throw new Error('No debt.');
@@ -200,9 +208,21 @@ function checkDebt(wish: Wishes): Seen {
         expect(row.minimum).toBeLessThanOrEqual(Math.max(0, balance));
       }
     } else {
+      // Once it's paid off, only a ticked payment still comes off (D862).
+      if (firstPaidOff !== null) expect(row.ticked, 'a payment after it was paid off').toBe(true);
       // What's left counts as nothing once it's 1p or less (D100).
       const over = row.amount - (balance <= 1 ? 0 : balance);
       expect(row.moreThanLeft).toBe(over > 1 ? over : null);
+      if (row.cutFrom !== null) {
+        // The payment that pays it off, made what's left: in pounds, exactly;
+        // in euros, within a cent or two of rounding, never more than typed (D9, D34).
+        cut = true;
+        expect(row.cutFrom).toBeGreaterThan(row.payment.amount);
+        expect(row.payment.isLast).toBe(true);
+        const after = balance - row.amount;
+        expect(after).toBeLessThanOrEqual(1);
+        expect(after).toBeGreaterThanOrEqual(debt.currency === 'GBP' ? 0 : -3);
+      }
       balance -= row.amount;
       expect(row.paidOff).toBe(balance <= 1);
       // Never before the balance date: a row at the start pays it off on that date.
@@ -286,7 +306,38 @@ function checkDebt(wish: Wishes): Seen {
     ticks: [...(input.ticks ?? [])].reverse(),
   });
   expect(reversed.debts[0]).toEqual(plan);
-  return { paidOff, withInterest, interestInLeftNow };
+
+  // The plan takes the same payments from the bank, at the same amounts, in
+  // pounds, from the debt's balance date on (D862).
+  expect(plan.endsByItself).toBe(true);
+  const bank = workOutPlan({
+    accounts: [account('current')],
+    balanceUpdates: [balanceUpdate('current', '1000.00', input.today)],
+    series: input.series,
+    changes: input.changes ?? [],
+    ticks: input.ticks ?? [],
+    mainPayFamilyId: null,
+    holidays: englandAndWales,
+    today: input.today,
+    to: input.to,
+    debts: input.debts,
+  });
+  const planned = (bank.accounts[0]?.rows ?? [])
+    .filter(
+      (row) =>
+        !row.ticked &&
+        !row.payment.skipped &&
+        row.payment.date >= debt.balanceOn &&
+        row.payment.date <= input.to,
+    )
+    .map((row) => `${row.payment.seriesId} ${row.payment.originalDate} ${row.payment.amount}`)
+    .sort();
+  const fromDebt = plan.rows
+    .flatMap((row) => (row.kind === 'payment' && !row.ticked ? [row] : []))
+    .map((row) => `${row.payment.seriesId} ${row.payment.originalDate} ${row.payment.amount}`)
+    .sort();
+  expect(planned).toEqual(fromDebt);
+  return { paidOff, withInterest, interestInLeftNow, cut };
 }
 
 /**
@@ -332,8 +383,10 @@ describe('debts hold for any debt, payments, ticks and changes', () => {
     let paidOff = 0;
     let withInterest = 0;
     let interestInLeftNow = 0;
+    let cut = 0;
     const count = (seen: Seen) => {
       if (seen.paidOff) paidOff += 1;
+      if (seen.cut) cut += 1;
       withInterest += seen.withInterest;
       if (seen.interestInLeftNow) interestInLeftNow += 1;
     };
@@ -353,6 +406,8 @@ describe('debts hold for any debt, payments, ticks and changes', () => {
       expect(paidOff).toBeGreaterThan(100);
       expect(withInterest).toBeGreaterThan(100);
       expect(interestInLeftNow).toBeGreaterThan(50);
+      // Enough payments made what's left (D862).
+      expect(cut).toBeGreaterThan(50);
     };
     enough();
     // Then random ones.

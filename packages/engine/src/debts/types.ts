@@ -139,8 +139,17 @@ export interface DebtPaymentRow {
   /**
    * How much more it is than what was left before it, when that's more than
    * 1p or 1 cent: "£4.01 more than what's left" (D63). Otherwise null.
+   * Never for the payment that pays off a debt that ends by itself: that
+   * one is what's left (D862).
    */
   readonly moreThanLeft: MinorUnits | null;
+  /**
+   * The payment that pays off a debt that ends by itself, when it was more
+   * than what was left by more than 1p or 1 cent: its own amount, in pounds.
+   * It's made what's left, in `payment.amount` and `amount` (D862).
+   * Otherwise null.
+   */
+  readonly cutFrom: Pence | null;
 }
 
 /** A credit card's statement day: the month's interest and minimum, both estimates (brief 5.6). */
@@ -196,6 +205,12 @@ export interface DebtPlan {
   readonly isEstimate: boolean;
   /** Every linked payment and statement day from the balance date to `to`, in the order they come off. */
   readonly rows: readonly DebtRow[];
+  /**
+   * Its payments end by themselves once it's paid off (D862): a card with a
+   * limit, or a loan or something else, not closed. False for a pay-later
+   * purchase, which keeps its own payments (D843), and a closed debt.
+   */
+  readonly endsByItself: boolean;
   /**
    * A credit card or a pay-later card (step 4m): what's used on it now, its
    * limit and when the plan takes it over. Null for the other kinds of debt.

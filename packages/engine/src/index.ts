@@ -122,6 +122,14 @@ export {
   workOutDebts,
 } from './debts/debts.ts';
 export {
+  DEBT_END_YEARS,
+  type DebtEnd,
+  type DebtEndInput,
+  type DebtEndLast,
+  debtEnd,
+} from './debts/end.ts';
+export { endsByItself, isPayLaterCard, type KindRecords } from './debts/ends.ts';
+export {
   PAY_LATER_EVERY,
   PAY_LATER_YEARS_AHEAD,
   type PayLaterEvery,
