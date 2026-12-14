@@ -911,6 +911,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await box(form, 'Paid each month').fill(MORGAN_CARD.perMonth);
       await box(form, 'Next payment').fill(MORGAN_CARD.date);
       await expect(form.getByText('Mon 21 Dec', { exact: true })).toBeVisible();
+      // Its payments end by themselves once it's paid off, and it says when (D862, D864).
+      await expect(form.getByRole('group', { name: 'When it ends' })).toHaveCount(0);
+      await expect(form.getByTestId('debt-end')).toHaveText(
+        '12 payments, last on Sun 21 Nov 2027. Then Credit card is paid off.',
+      );
       await noAxeProblems(page);
       await next(page);
 
