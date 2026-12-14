@@ -35,6 +35,14 @@ On the Debts tab, a company's purchases, and its card if you have one, are toget
 
 A payment pays off a debt when it's linked to it. In **Add a payment**, choose the debt under **Paying off a debt, or saving towards a goal**. Each linked payment then comes off what's left.
 
+## Payments stop when it's paid off
+
+A card's or a loan's payments stop by themselves on the day it's paid off, so it never asks when they end. You type what you owe and what you pay, and PrePenny works out the rest. If the last payment is more than what's left, it's made what's left: £1,000.00 at £300.00 a month is 3 payments of £300.00, then £100.00. As you type, it says what it works out: "4 payments, the last one £100.00 on Fri 26 Mar. Then Car loan is paid off." With interest, it's counted too, so it's an estimate.
+
+Change the payment, add an extra one or update from a statement, and the end moves by itself. If a payment is no more than the interest each month, it says the debt is never paid off at that amount.
+
+A pay-later purchase is different: type its payments and the last one's date, as your pay-later app shows them.
+
 ## What each debt shows
 
 Tap a debt to see:
@@ -43,7 +51,7 @@ Tap a debt to see:
 - **Paid off on**: the date the last planned payment clears it. If it isn't cleared within 24 months, it says what will still be left then.
 - Every payment, with what's left after it.
 
-If a payment is more than what's left, it says so, with a button to make it the right amount and stop after it.
+A card's or a loan's last payment says **Last payment: what's left**. For a pay-later purchase, if a payment is more than what's left, it says so, with a button to make it the right amount and stop after it.
 
 ## Keeping it right
 
