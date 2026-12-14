@@ -95,9 +95,8 @@ describe('existing plans after step 5b-5 (D862)', () => {
         const old = rowLines(without);
         const fresh = rowLines(now);
         // Every row before Wed 15 Mar 2028 is exactly as it was, left after included.
-        expect(fresh.filter((line) => line.split(' ')[1] < '2028-03-15')).toEqual(
-          old.filter((line) => line.split(' ')[1] < '2028-03-15'),
-        );
+        const before = (line: string) => (line.split(' ')[1] ?? '') < '2028-03-15';
+        expect(fresh.filter(before)).toEqual(old.filter(before));
         expect(firstDifferentDay(without, now)).toBe('2028-03-15');
         // The rows that changed: the Credit card's, and nothing else's.
         const key = (line: string) => line.split(' ').slice(0, 5).join(' ');

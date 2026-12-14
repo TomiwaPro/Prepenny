@@ -1,6 +1,7 @@
 import type { Budget, BudgetPlan, OtherPaydays, Spend } from '../budgets/types.ts';
 import type { Nation } from '../dates/bank-holiday-rules.ts';
 import type { BankHolidayLookup } from '../dates/working-days.ts';
+import type { Debt } from '../debts/types.ts';
 import type { Goal } from '../goals/types.ts';
 import type { Pence } from '../money/pence.ts';
 import type { PayAdjustment, PayProfile, PayWeek } from '../pay/types.ts';
@@ -100,6 +101,13 @@ export interface PlanInput {
   readonly spends?: readonly Spend[];
   /** Savings goals (brief 4.7). When they're given, every series' link to a goal is checked. */
   readonly goals?: readonly Goal[];
+  /**
+   * Debts (brief 4.6). When they're given, every series' link to a debt is
+   * checked (D98), and payments to a card or a loan stop once it's paid
+   * off, the last one being what's left (D862). Without them, the plan is
+   * worked out as before.
+   */
+  readonly debts?: readonly Debt[];
   /** Pay profiles (brief 4.15). When they're given, every series' link to one is checked. */
   readonly payProfiles?: readonly PayProfile[];
   /** Saved pay weeks (D5). */
