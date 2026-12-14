@@ -254,7 +254,6 @@ export async function setUpSam(page: Page) {
     date: '2026-11-07',
     often: 'Every week, or every few weeks',
     weeksApart: '2',
-    payments: '3',
   });
   await addDebt(page, {
     name: 'Laptop loan',
@@ -344,8 +343,6 @@ export async function setUpSam(page: Page) {
     date: '2026-11-08',
     often: 'Every week, or every few weeks',
     weeksApart: '2',
-    payments: '3',
-    lastAmount: '19.99',
     weekend: 'Keep the date',
     type: 'Debt',
     link: 'Debt: Pay in 3',
@@ -365,8 +362,6 @@ export async function setUpSam(page: Page) {
     date: '2026-11-20',
     often: 'Every week, or every few weeks',
     weeksApart: '2',
-    payments: '4',
-    lastAmount: '206.15',
     weekend: 'Keep the date',
     type: 'Debt',
     link: 'Debt: Family loan',
@@ -376,8 +371,6 @@ export async function setUpSam(page: Page) {
     amount: '37.88',
     date: '2026-11-23',
     often: 'Every month, or every few months',
-    payments: '10',
-    lastAmount: '35.85',
     weekend: 'Keep the date',
     type: 'Debt',
     link: 'Debt: Sofa finance',
@@ -404,8 +397,6 @@ export async function setUpSam(page: Page) {
     amount: '150',
     date: '2026-12-20',
     often: 'Every month, or every few months',
-    payments: '3',
-    lastAmount: '34',
     weekend: 'Keep the date',
     type: 'Debt',
     link: 'Debt: Laptop loan',
@@ -415,6 +406,14 @@ export async function setUpSam(page: Page) {
   await justThisOne(page, '2026-10-30', 'Pay', '603.06', true);
   await justThisOne(page, '2026-10-30', 'Spending money', '45', false);
   await justThisOne(page, '2026-10-30', 'Rent', '600', false);
+  // A payment to a loan stops by itself once it's paid off, the last one
+  // being what's left (D862): the Laptop loan's £34.00 and Sofa finance's
+  // £35.85. Two of brief 8.2's last payments are a penny over what's left,
+  // which counts as paid off (D34, D100), so they're typed as the brief has
+  // them: Pay in 3's second order is £19.99, not £20.00, and the Family
+  // loan's last is £206.15, where PrePenny works out £206.14 (€239.37).
+  await justThisOne(page, '2026-12-04', 'Pay in 3, second order', '19.99', false);
+  await justThisOne(page, '2027-01-01', 'Family loan', '206.15', false);
 }
 
 /**
@@ -623,7 +622,6 @@ export async function setUpJessAndTom(page: Page) {
     payment: '180',
     date: '2026-11-18',
     often: 'Every month, or every few months',
-    payments: '12',
     from: 'Tom current account',
   });
 
