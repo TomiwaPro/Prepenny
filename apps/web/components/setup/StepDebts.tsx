@@ -8,7 +8,8 @@
 // a credit card, and a loan or something else as a loan, in pounds, paid on
 // the same day each month, so a card's features work from day one; its
 // interest, a limit, its company and the rest are added in the Debts tab,
-// whenever they're wanted.
+// whenever they're wanted. Its payment ends by itself when it's paid off,
+// and the step says when, under the boxes (step 5b-5, D862, D864).
 //
 // Pay later is one purchase (step 5b-3, D843 to D849): its company, each
 // payment, how often, the next and last payment's dates, and a different
@@ -18,8 +19,9 @@
 import type { EditCommand } from '@prepenny/engine';
 import { useId, useState } from 'react';
 import { formatDay } from '../../lib/dates.ts';
+import { newDebtEndWords } from '../../lib/debt-end.ts';
 import { engineKindOf, KIND_CHOICES, type KindChoice, kindOptions } from '../../lib/debt-kinds.ts';
-import { newId, timeInOrder } from '../../lib/ids.ts';
+import { newId, timeInOrder, timeNow } from '../../lib/ids.ts';
 import { formatIn, formatMoney } from '../../lib/money.ts';
 import {
   BLANK_PURCHASE,
@@ -35,6 +37,7 @@ import { seriesWords } from '../../lib/schedule-words.ts';
 import { blankDebt, buildDebt, type DebtErrors, type DebtForm } from '../../lib/setup-forms.ts';
 import { strings } from '../../strings/en-GB.ts';
 import { ChoiceList } from '../ChoiceList.tsx';
+import { DebtEndLine } from '../DebtEndLine.tsx';
 import { DateField, describedBy, Field, MoneyInput } from '../Fields.tsx';
 import formStyles from '../Form.module.css';
 import { focusLater } from '../focusLater.ts';
@@ -232,6 +235,31 @@ export function StepDebts() {
     if (!outcome.ok) step.setProblem(strings.setup.problem);
   }
 
+  /** "4 payments, last on Fri 26 Mar. Then Car loan is paid off." (D864), once the boxes allow it. */
+  const endLine = (form: ShortDebt): string | null => {
+    if (form.kind === null || form.kind === 'pay-later') return null;
+    const built = buildDebt(
+      debtFormOf(
+        { ...form, name: form.name.trim() === '' ? '-' : form.name },
+        form.kind,
+        firstAccount,
+      ),
+      step.today,
+      step.holidays,
+      { debtId: 'new-debt', seriesId: 'new-payment' },
+      timeNow(),
+    );
+    if (!built.ok) return null;
+    return newDebtEndWords(
+      step.records,
+      step.holidays,
+      step.today,
+      built.commands,
+      timeNow(),
+      form.name,
+    );
+  };
+
   const mistake = (
     mistakes: ShortErrors,
     field: (typeof FIELDS)[number],
@@ -391,6 +419,7 @@ export function StepDebts() {
                   onChange={(date) => setForm(draft.key, { date })}
                   error={error('date')}
                 />
+                {form.kind === null ? null : <DebtEndLine words={endLine(form)} />}
               </>
             )}
             <button

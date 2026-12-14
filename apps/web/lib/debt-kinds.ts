@@ -14,7 +14,13 @@
 // - "Loan or something else" is a loan. A loan, an overdraft or money owed to
 //   a person made before is one too, kept as it was.
 
-import { type Debt, type DebtKind, isCard, type PlanRecords, type Series } from '@prepenny/engine';
+import {
+  type Debt,
+  type DebtKind,
+  isCard,
+  isPayLaterCard,
+  type PlanRecords,
+} from '@prepenny/engine';
 import { strings } from '../strings/en-GB.ts';
 
 export const KIND_CHOICES = ['card', 'pay-later', 'loan'] as const;
@@ -25,22 +31,12 @@ export function kindChoiceOf(
   debt: Debt,
   records: Pick<PlanRecords, 'series' | 'budgets'>,
 ): KindChoice {
-  if (debt.kind === 'pay-later') return payLaterCard(debt, records) ? 'card' : 'pay-later';
+  // A pay-later card, as D851 tells it from a purchase: a limit, a budget on
+  // it, or a payment that never ends. The engine tells them apart the same
+  // way for whether its payments end by themselves (D862).
+  if (debt.kind === 'pay-later') return isPayLaterCard(debt, records) ? 'card' : 'pay-later';
   return isCard(debt.kind) ? 'card' : 'loan';
 }
-
-/** A pay-later card, as D851 tells it from a purchase: a limit, a budget on it, or a payment that never ends. */
-function payLaterCard(debt: Debt, records: Pick<PlanRecords, 'series' | 'budgets'>): boolean {
-  if (debt.limit !== undefined) return true;
-  if ((records.budgets ?? []).some((budget) => budget.cardId === debt.id)) return true;
-  return records.series.some((one) => one.debtId === debt.id && !ends(one));
-}
-
-/** A series that ends: once, on chosen dates, or with an end. */
-const ends = (series: Series) =>
-  series.schedule.kind === 'once' ||
-  series.schedule.kind === 'dates' ||
-  series.end.kind !== 'never';
 
 /** A debt being changed: its kind as it's kept, and which of the three that is. */
 export interface KindWas {
