@@ -24,40 +24,57 @@ const paymentsOf = (records: PlanRecords, name: string) =>
   debtNamed(records, name).rows.filter((row): row is DebtPaymentView => row.kind === 'payment');
 
 describe('"Make it £20.99 and stop after it" says first what else goes (answer 3)', () => {
-  it('on the Credit card, whose payments never end, it says every later payment goes', () => {
-    const fix = paymentsOf(examplePlan, 'Credit card').find((row) => row.fix !== null)?.fix;
-    expect(fix?.alsoRemoves).toEqual({ count: 7, continues: true });
-    expect(strings.debt.alsoRemoves('Credit card', 7, true)).toBe(
-      'This also removes every later payment to Credit card. Undo puts them back.',
-    );
-  });
-
-  it('on a loan with an end, it counts them: "This also removes 2 later payments to Laptop loan."', () => {
+  it('a card or a loan needs no fix since step 5b-5: its payments end by themselves (D862)', () => {
+    // Before, the Credit card's Wed 15 Mar 2028 payment had the fix, and
+    // said every later payment went. Now it's £20.99, the last one.
+    const card = paymentsOf(examplePlan, 'Credit card');
+    expect(card.some((row) => row.fix !== null)).toBe(false);
+    expect(card.at(-1)).toMatchObject({ date: '2028-03-15', amount: parsePounds('20.99') });
     // The Laptop loan at £250.00: £150.00 on Tue 10 Nov leaves £100.00, so
-    // the £150.00 on Sun 20 Dec is £50.00 more than what's left.
+    // Sun 20 Dec's payment is £100.00 and the last one, with no fix.
     const records: PlanRecords = {
       ...examplePlan,
       debts: (examplePlan.debts ?? []).map((one) =>
         one.id === 'laptop-loan' ? { ...one, balance: parsePounds('250.00') } : one,
       ),
     };
-    const rows = paymentsOf(records, 'Laptop loan');
-    const december = rows.find((row) => row.date === '2026-12-20');
-    expect(december?.fix?.amount).toBe(parsePounds('100.00'));
-    expect(december?.fix?.alsoRemoves).toEqual({ count: 2, continues: false });
-    expect(strings.debt.alsoRemoves('Laptop loan', 2, false)).toBe(
-      'This also removes 2 later payments to Laptop loan. Undo puts them back.',
-    );
-    // The fix removes exactly those two: Wed 20 Jan and Sat 20 Feb 2027.
-    const fixed = runEdits(records, SUNDAY, december?.fix?.commands ?? []);
-    const after = paymentsOf(fixed.records, 'Laptop loan');
-    expect(after.map((row) => [row.date, row.amount])).toEqual([
-      ['2026-11-10', parsePounds('150.00')],
-      ['2026-12-20', parsePounds('100.00')],
+    expect(
+      paymentsOf(records, 'Laptop loan').map((row) => [row.date, row.amount, row.fix]),
+    ).toEqual([
+      ['2026-11-10', parsePounds('150.00'), null],
+      ['2026-12-20', parsePounds('100.00'), null],
     ]);
-    // One Undo puts them back.
+    expect(strings.debt.alsoRemoves('Credit card', 7, true)).toBe(
+      'This also removes every later payment to Credit card. Undo puts them back.',
+    );
+  });
+
+  it('on a pay-later purchase, it counts them: "This also removes 1 later payment to Sofa finance."', () => {
+    // Sofa finance at £400.00: £77.00 on Tue 10 Nov and eight of £37.88 leave
+    // £19.96, so the ninth £37.88, on Fri 23 Jul 2027, is £17.92 more than
+    // what's left. A purchase keeps its own payments (D843), so it has the fix.
+    const records: PlanRecords = {
+      ...examplePlan,
+      debts: (examplePlan.debts ?? []).map((one) =>
+        one.id === 'sofa-finance' ? { ...one, balance: parsePounds('400.00') } : one,
+      ),
+    };
+    const rows = paymentsOf(records, 'Sofa finance');
+    const july = rows.find((row) => row.date === '2027-07-23');
+    expect(july?.moreThanLeft).toBe(parsePounds('17.92'));
+    expect(july?.fix?.amount).toBe(parsePounds('19.96'));
+    expect(july?.fix?.alsoRemoves).toEqual({ count: 1, continues: false });
+    expect(strings.debt.alsoRemoves('Sofa finance', 1, false)).toBe(
+      'This also removes 1 later payment to Sofa finance. Undo puts it back.',
+    );
+    // The fix removes exactly that one: Mon 23 Aug 2027's £35.85.
+    const fixed = runEdits(records, SUNDAY, july?.fix?.commands ?? []);
+    const after = paymentsOf(fixed.records, 'Sofa finance');
+    expect(after.at(-1)).toMatchObject({ date: '2027-07-23', amount: parsePounds('19.96') });
+    expect(after).toHaveLength(rows.length - 1);
+    // One Undo puts it back.
     const undone = applyWrites(fixed.records, fixed.edit.undo);
-    expect(paymentsOf(undone, 'Laptop loan').map((row) => row.date)).toEqual(
+    expect(paymentsOf(undone, 'Sofa finance').map((row) => row.date)).toEqual(
       rows.map((row) => row.date),
     );
   });
@@ -73,7 +90,12 @@ describe('Closing a debt offers "Also remove its 3 planned payments?" (answer 4)
       count: 11,
       continues: false,
     });
-    expect(debtNamed(examplePlan, 'Credit card').planned?.removing.continues).toBe(true);
+    // The Credit card's payments end once it's paid off (D862): 17 from Sun
+    // 15 Nov 2026 to Wed 15 Mar 2028. Before step 5b-5 they never ended, so it said "every".
+    expect(debtNamed(examplePlan, 'Credit card').planned?.removing).toEqual({
+      count: 17,
+      continues: false,
+    });
     expect(strings.closing.alsoRemove(6, false)).toBe('Also remove its 6 planned payments?');
     expect(strings.closing.alsoRemove(1, false)).toBe('Also remove its planned payment?');
     expect(strings.closing.alsoRemove(42, true)).toBe('Also remove every payment planned to it?');
@@ -143,11 +165,12 @@ describe("A debt's payments open the same edit sheet as on Coming up (answer 5)"
     const rows = paymentsOf(examplePlan, 'Credit card');
     expect(rows.every((row) => row.edit !== null)).toBe(true);
     const march = rows.find((row) => row.date === '2028-03-15');
+    // The plan's row is £20.99, what's left, as it is on the debt (D862).
     expect(march?.edit).toMatchObject({
       seriesId: march?.seriesId,
       originalDate: '2028-03-15',
       name: 'Credit card',
-      amount: parsePounds('25.00'),
+      amount: parsePounds('20.99'),
       editing: 'payment',
       linkedToDebt: true,
     });
