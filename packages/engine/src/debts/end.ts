@@ -71,8 +71,8 @@ export interface DebtEndLast {
 export interface DebtEnd {
   /**
    * The debt's payments end by themselves (D862). False for a pay-later
-   * purchase or a closed debt: the person says when the payment ends, and
-   * nothing else here is worked out.
+   * purchase: the person says when the payment ends, and nothing else here
+   * is worked out.
    */
   readonly endsByItself: boolean;
   /** How many of the payment's payments are still to go, not ticked, until the debt is paid off or they end. */

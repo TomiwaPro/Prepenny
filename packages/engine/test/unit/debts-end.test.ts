@@ -539,10 +539,10 @@ describe('which debts end by themselves (D862, D863)', () => {
     expect(planRows([{ ...payLater, balance: pounds('600.00') }], [three])).toHaveLength(3);
   });
 
-  it('a closed debt does not: its payments are whatever the person kept (D863)', () => {
+  it('a closed card or loan does too: a payment kept when it was closed still stops (D863)', () => {
     const closed = { ...carLoan, closed: true };
-    expect(endsByItself(closed, kinds)).toBe(false);
-    expect(planRows([closed], [payment('250.00')], { to: '2027-06-30' })).toHaveLength(7);
+    expect(endsByItself(closed, kinds)).toBe(true);
+    expect(planRows([closed], [payment('250.00')], { to: '2027-06-30' })).toHaveLength(4);
   });
 });
 

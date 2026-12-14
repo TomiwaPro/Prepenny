@@ -206,9 +206,9 @@ export interface DebtPlan {
   /** Every linked payment and statement day from the balance date to `to`, in the order they come off. */
   readonly rows: readonly DebtRow[];
   /**
-   * Its payments end by themselves once it's paid off (D862): a card with a
-   * limit, or a loan or something else, not closed. False for a pay-later
-   * purchase, which keeps its own payments (D843), and a closed debt.
+   * Its payments end by themselves once it's paid off (D862, D863): a card
+   * with a limit, or a loan or something else, closed or not. False for a
+   * pay-later purchase, which keeps its own payments (D843).
    */
   readonly endsByItself: boolean;
   /**
