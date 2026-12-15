@@ -2,41 +2,39 @@
 // (brief 4.6 and 5.6, ARCHITECTURE.md 2.6, D27, D34, D42, D43, D62, D63,
 // D98 to D101). Pure: "today" and the last day to look at are passed in.
 
-import { compareRows } from '../balance/order.ts';
-import { type CheckedTick, indexTicks, type TickIndex } from '../balance/ticks.ts';
+import { indexTicks } from '../balance/ticks.ts';
 import type { CheckedBudget, CheckedSpend } from '../budgets/check.ts';
 import { checkBudgets, checkSpends } from '../budgets/check.ts';
 import {
   addMonths,
   type Day,
   dayFromParts,
-  dayOfMonthOrLast,
   formatDate,
   LAST_YEAR,
-  monthFromNumber,
-  monthNumberOfDay,
   parseDate,
   partsOfDay,
 } from '../dates/day.ts';
-import { type Moment, parseTime } from '../dates/time.ts';
 import type { BankHolidayLookup } from '../dates/working-days.ts';
 import { EngineInputError } from '../errors.ts';
-import { fromOtherCurrency, type MinorUnits, toOtherCurrency } from '../money/currency.ts';
+import { fromOtherCurrency, type MinorUnits } from '../money/currency.ts';
 import { divideRounded } from '../money/decimal.ts';
-import { checkPence, type Pence, sumPence } from '../money/pence.ts';
-import {
-  type ChangeIndex,
-  indexChanges,
-  type PaymentOnDays,
-  paymentAtIndex,
-  paymentsOfSeriesBetween,
-  paymentWithDates,
-} from '../schedule/payments.ts';
+import { checkPence, sumPence } from '../money/pence.ts';
+import { indexChanges, paymentAtIndex, paymentWithDates } from '../schedule/payments.ts';
 import { markFamilies, type PreparedSeries, prepareSeries } from '../schedule/series.ts';
 import type { Series } from '../schedule/types.ts';
-import { hasStatements, statementOf } from './card.ts';
+import { statementOf } from './card.ts';
 import { type CheckedDebt, checkDebtLinks, checkDebts, isCard } from './check.ts';
+import { endsByItself, type KindRecords } from './ends.ts';
 import { type CardSpending, cardSpending, cardUseOf } from './limits.ts';
+import {
+  compareEvents,
+  type DebtEvent,
+  type DebtRecords,
+  debtEvents,
+  PAID_OFF_AT,
+  runDebt,
+  statementDays,
+} from './run.ts';
 import type { DebtPlan, DebtRow, DebtsInput, DebtsPlan } from './types.ts';
 
 /** How many months ahead the Debts screen looks for "Paid off on" (D43). */
@@ -55,70 +53,9 @@ export function debtsLookAhead(today: string): string {
   return formatDate(addMonths(day, DEBTS_MONTHS_AHEAD));
 }
 
-/** 1p, or 1 cent, or less left counts as paid off, including a small minus from rounding (D34, D42). */
-const PAID_OFF_AT = 1;
-
-/** A linked payment that comes off the debt, or a statement day, in the order they happen. */
-type Event =
-  | {
-      readonly kind: 'payment';
-      readonly day: Day;
-      readonly payment: PaymentOnDays;
-      readonly amount: MinorUnits;
-      readonly ticked: boolean;
-      readonly familyCreatedAt: Moment;
-      readonly familyId: string;
-    }
-  | { readonly kind: 'statement'; readonly day: Day };
-
-function compareEvents(a: Event, b: Event): number {
-  if (a.day !== b.day) return a.day - b.day;
-  // On a statement day, that day's payments come off before the interest (D101).
-  if (a.kind !== b.kind) return a.kind === 'payment' ? -1 : 1;
-  if (a.kind === 'statement' || b.kind === 'statement') return 0;
-  // The plan's same-day order (D12), so the same payment is always the one that pays it off.
-  const ordered = (event: typeof a) => ({
-    day: event.day,
-    flow: 'out' as const,
-    familyCreatedAt: event.familyCreatedAt,
-    familyId: event.familyId,
-    seriesId: event.payment.seriesId,
-    name: event.payment.name,
-    number: event.payment.number,
-  });
-  return compareRows(ordered(a), ordered(b));
-}
-
-/** The card's statement days after the balance date, up to `to` (D13, D101). */
-function statementDays(card: CheckedDebt, to: Day): Day[] {
-  const days: Day[] = [];
-  if (!hasStatements(card)) return days;
-  const statementDay = card.statementDay as number;
-  for (let month = monthNumberOfDay(card.balanceOn); ; month += 1) {
-    const { year, month: m } = monthFromNumber(month);
-    if (year > LAST_YEAR) break;
-    const day = dayOfMonthOrLast(year, m, statementDay);
-    if (day > to) break;
-    if (day > card.balanceOn) days.push(day);
-  }
-  return days;
-}
-
-/**
- * True when a tick is already inside the debt's balance (D62, D105, D138):
- * made in its steps, or made at or before it with a paid date on or before
- * its balance date. A payment ticked before a statement update but paid
- * after the statement's date isn't inside that statement's balance.
- */
-function insideBalance(tick: CheckedTick, card: CheckedDebt): boolean {
-  if (tick.inDebtUpdate === card.debt.id) return true;
-  return tick.tickedAt <= card.balanceAt && tick.paidOn <= card.balanceOn;
-}
-
-interface Records {
-  readonly changes: ChangeIndex;
-  readonly ticks: TickIndex;
-  readonly holidays: BankHolidayLookup;
+interface Records extends DebtRecords {
+  /** The plan's payments and budgets, to tell a pay-later card from a purchase (D851, D862). */
+  readonly kinds: KindRecords;
   readonly today: Day;
   readonly to: Day;
   readonly purchasesToTheEnd: boolean;
@@ -133,102 +70,44 @@ function workOutDebt(
   spendsOf: (budgetId: string) => readonly CheckedSpend[],
 ): DebtPlan {
   const { debt, balanceOn } = card;
-  const { changes, ticks, holidays } = records;
   const to = lookAheadOf(card, linked, records);
-  // Each payment converted at the debt's rate, rounded once (D9).
-  const convert = (pence: Pence): MinorUnits =>
-    card.rate === null ? pence : toOtherCurrency(pence, card.rate);
-
-  const events: Event[] = statementDays(card, to).map((day) => ({ kind: 'statement', day }));
-  // Every linked payment ticked after the balance was typed in, for Left now (D99, D104).
-  const tickedAfter: Event[] = [];
-  for (const one of linked) {
-    const ticksOfSeries = ticks.get(one.series.id);
-    const family = {
-      familyCreatedAt: parseTime(one.series.familyCreatedAt),
-      familyId: one.series.familyId,
-    };
-    // Ticked after the balance was typed in: it comes off, on its paid date,
-    // wherever its own date is (D27, D62).
-    for (const [originalDay, tick] of ticksOfSeries ?? []) {
-      const index = one.firstIndexOnOrAfter(originalDay);
-      // A tick for a payment that no longer exists is ignored (D83).
-      if (index >= one.count || one.dateAt(index) !== originalDay) continue;
-      if (insideBalance(tick, card)) continue;
-      const payment = paymentAtIndex(one, index, changes, holidays);
-      const event: Event = {
-        kind: 'payment',
-        day: tick.paidOn,
-        payment,
-        amount: convert(payment.amount),
-        ticked: true,
-        ...family,
-      };
-      tickedAfter.push(event);
-      if (tick.paidOn <= to) events.push(event);
-    }
-    // Planned payments from the balance date on (brief 5.6, D105): one due on
-    // the balance date itself comes off too, unless it was ticked at or
-    // before the update, which the ticks above already sort out. A removed
-    // payment takes nothing off unless it's ticked (D4, D83).
-    for (const payment of paymentsOfSeriesBetween(one, balanceOn, to, changes, holidays)) {
-      if (payment.skipped || ticksOfSeries?.has(payment.originalDay) === true) continue;
-      events.push({
-        kind: 'payment',
-        day: payment.day,
-        payment,
-        amount: convert(payment.amount),
-        ticked: false,
-        ...family,
-      });
-    }
-  }
-  events.sort(compareEvents);
-
+  const { events, tickedAfter } = debtEvents(card, linked, records, to);
   // Paid off on: the first date 1p or less is left (brief 5.6, D34, D42).
-  let balance = debt.balance;
-  let paidOffOn: Day | null = balance <= PAID_OFF_AT ? balanceOn : null;
-  let isEstimate = false;
-  const rows: DebtRow[] = [];
+  // A card with a limit or a loan stops there by itself (D862).
+  const ends = endsByItself(debt, records.kinds);
+  const run = runDebt(card, events, ends);
   const left = (exact: MinorUnits) => (exact <= PAID_OFF_AT ? 0 : exact);
-  for (const event of events) {
-    if (event.kind === 'statement') {
-      // No interest once it's paid off.
-      if (paidOffOn !== null) continue;
-      const statement = statementOf(card, balance, event.day);
-      balance = statement.after;
-      if (statement.interest > 0) isEstimate = true;
-      rows.push({
+  const rows: DebtRow[] = run.steps.map((step): DebtRow => {
+    if (step.kind === 'statement') {
+      return {
         kind: 'statement',
-        date: formatDate(event.day),
-        interest: statement.interest,
-        minimum: statement.minimum,
-        balanceAfter: balance,
-        leftAfter: left(balance),
-      });
-      continue;
+        date: formatDate(step.day),
+        interest: step.interest,
+        minimum: step.minimum,
+        balanceAfter: step.balanceAfter,
+        leftAfter: left(step.balanceAfter),
+      };
     }
-    // More than what's left (D63, D100): what's left counts as nothing once
-    // it's 1p or less, and a penny or cent over is only rounding (D34).
-    const over = event.amount - left(balance);
-    if (paidOffOn === null && event.payment.isEstimate) isEstimate = true;
-    balance = checkPence(balance - event.amount, `Debt ${debt.id}: what's left`);
-    // A payment that comes off at the start pays it off on the balance date,
-    // never before it (as D39).
-    if (paidOffOn === null && balance <= PAID_OFF_AT) paidOffOn = Math.max(event.day, balanceOn);
-    rows.push({
+    const { event } = step;
+    const shown =
+      step.cutFrom === null
+        ? event.payment
+        : { ...event.payment, amount: step.pounds, isLast: true };
+    return {
       kind: 'payment',
-      payment: paymentWithDates(event.payment),
+      payment: paymentWithDates(shown),
       date: formatDate(event.day),
-      amount: event.amount,
+      amount: step.amount,
       ticked: event.ticked,
       atStart: event.day < balanceOn,
-      balanceAfter: balance,
-      leftAfter: left(balance),
-      paidOff: balance <= PAID_OFF_AT,
-      moreThanLeft: over > PAID_OFF_AT ? over : null,
-    });
-  }
+      balanceAfter: step.balanceAfter,
+      leftAfter: left(step.balanceAfter),
+      paidOff: step.balanceAfter <= PAID_OFF_AT,
+      moreThanLeft: step.moreThanLeft,
+      cutFrom: step.cutFrom,
+    };
+  });
+  const { paidOffOn, balance, isEstimate } = run;
 
   const now = leftNowOf(card, tickedAfter, records.today);
   const paidOffNow = now.exact <= PAID_OFF_AT;
@@ -248,6 +127,7 @@ function workOutDebt(
     leftAtEnd: paidOffOn === null ? left(balance) : null,
     isEstimate,
     rows,
+    endsByItself: ends,
     card: isCard(debt.kind)
       ? cardUseOf(
           card,
@@ -296,11 +176,11 @@ const NOTHING_ON_CARD: CardSpending = { spentNow: 0, steps: [], spentFrom: [] };
  */
 function leftNowOf(
   card: CheckedDebt,
-  tickedAfter: readonly Event[],
+  tickedAfter: readonly DebtEvent[],
   today: Day,
 ): { exact: MinorUnits; interest: MinorUnits } {
-  const events: Event[] = [
-    ...statementDays(card, today).map((day): Event => ({ kind: 'statement', day })),
+  const events: DebtEvent[] = [
+    ...statementDays(card, today).map((day): DebtEvent => ({ kind: 'statement', day })),
     ...tickedAfter,
   ];
   events.sort(compareEvents);
@@ -333,7 +213,11 @@ function percentPaid(paidSoFar: MinorUnits, start: MinorUnits, paidOffNow: boole
   return Math.min(percent, 99);
 }
 
-function prepareAll(series: readonly Series[], holidays: BankHolidayLookup): PreparedSeries[] {
+/** Every series, prepared, with its family marked (D49). Refuses a list with one twice. */
+export function prepareAll(
+  series: readonly Series[],
+  holidays: BankHolidayLookup,
+): PreparedSeries[] {
   if (!Array.isArray(series)) {
     throw new EngineInputError('bad-series', 'The series must be a list.');
   }
@@ -355,8 +239,10 @@ function prepareAll(series: readonly Series[], holidays: BankHolidayLookup): Pre
  * what's left after it, and for credit cards each statement day's interest
  * and minimum, both estimates. Also "Owed now" across all debts, in pounds.
  *
- * Nothing changes on its own (D63): a payment bigger than what's left only
- * says how much more it is.
+ * The payments to a card with a limit, or to a loan or something else,
+ * end by themselves once it's paid off, the last one being what's left
+ * (D862). For any other debt nothing changes on its own (D63): a payment
+ * bigger than what's left only says how much more it is.
  */
 export function workOutDebts(input: DebtsInput): DebtsPlan {
   if (input === null || typeof input !== 'object') {
@@ -374,6 +260,7 @@ export function workOutDebts(input: DebtsInput): DebtsPlan {
     changes: indexChanges(input.changes ?? []),
     ticks: indexTicks(input.ticks ?? []),
     holidays: input.holidays,
+    kinds: { series: input.series, budgets: input.budgets ?? [] },
     today,
     to,
     purchasesToTheEnd: input.purchasesToTheEnd === true,

@@ -40,6 +40,30 @@ const figures = JSON.parse(readFileSync(join(fixtures, 'kept-figures.json'), 'ut
   }
 >;
 
+/**
+ * Leaves out the parts of the engine's answer added after the figures were
+ * made, which hold no money of their own: whether a debt's payments end by
+ * themselves, and a last payment's own amount (step 5b-5, D862).
+ */
+function withoutNewParts(key: string, value: unknown): unknown {
+  return key === 'endsByItself' || key === 'cutFrom' ? undefined : value;
+}
+
+/**
+ * Step 5b-5 (D862) changed the figures of Sam's two plans, and only these:
+ * his Credit card is paid off on Wed 15 Mar 2028 by a last payment of
+ * £20.99, what's left, instead of £25.00, and the seven £25.00 payments
+ * after it, Sat 15 Apr to Sun 15 Oct 2028, no longer go out. Nothing before
+ * Wed 15 Mar 2028 changes. test/unit/debts-end-existing.test.ts proves it,
+ * row by row, against what main's engine worked out before step 5b-5. These
+ * are the two plans' fingerprints since.
+ */
+const SINCE_5B_5: Readonly<Record<string, string>> = {
+  'sam-with-shifts-and-every-debt':
+    'c8d2f1b1c33f1fedb4e91df446feadc9ba52442c9d765c3b7b9a1f38c69328ce',
+  sam: '51394f419f3db4ca890a3b601bf0ad8e65806e4aa8434325150da8ec52b61e95',
+};
+
 /** What the engine works out from a plan's records now, as the fixture was made. */
 function workedOut(plan: Omit<WhatIfInput, 'holidays'>) {
   const input = { ...plan, holidays: englandAndWales } as WhatIfInput;
@@ -50,7 +74,9 @@ function workedOut(plan: Omit<WhatIfInput, 'holidays'>) {
     workOutPayday(input, outcome.real.plan, account.id),
   );
   return {
-    hash: createHash('sha256').update(JSON.stringify({ all, paydays })).digest('hex'),
+    hash: createHash('sha256')
+      .update(JSON.stringify({ all, paydays }, withoutNewParts))
+      .digest('hex'),
     lowest: outcome.accounts.map((one) => [one.accountId, one.real.lowestPoint]),
     debts: outcome.debts.map((one) => [one.debtId, one.real.paidOffOn, one.real.leftAtEnd]),
     pay: outcome.real.plan.accounts.flatMap((account) =>
@@ -79,9 +105,16 @@ describe('Plans made before step 5b-4 keep their money exactly (D855, D856)', ()
       expect(now.pay).toEqual(before?.pay);
       expect(now.adjustments).toEqual(before?.adjustments);
       // Then everything else.
-      expect(now.hash).toBe(before?.hash);
+      expect(now.hash).toBe(SINCE_5B_5[name] ?? before?.hash);
     });
   }
+
+  it('only Sam’s two plans have new fingerprints since step 5b-5 (D862)', () => {
+    expect(Object.keys(SINCE_5B_5)).toEqual(['sam-with-shifts-and-every-debt', 'sam']);
+    for (const [name, hash] of Object.entries(SINCE_5B_5)) {
+      expect(hash).not.toBe(figures[name]?.hash);
+    }
+  });
 
   it("Sam's overtime and missed shift stay as the amounts they made: +£155.12, +£68.80 and -£65.69", () => {
     expect(figures['sam-with-shifts-and-every-debt']?.adjustments).toEqual([

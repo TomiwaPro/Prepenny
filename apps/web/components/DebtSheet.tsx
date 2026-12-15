@@ -9,10 +9,13 @@
 // payments, as in setup. A debt's balance changes with Update from
 // statement (D103), so the change sheet doesn't ask for it. Each save is one
 // change with one Undo. A pay-later purchase is added as its payments, as
-// in setup, and PrePenny adds them up (step 5b-3, D843).
+// in setup, and PrePenny adds them up (step 5b-3, D843). A card's or a
+// loan's payment ends by itself when it's paid off, so the sheet says when,
+// in place of asking "When it ends" (step 5b-5, D862, D864).
 
 import type { Debt } from '@prepenny/engine';
 import { useId, useMemo, useState } from 'react';
+import { newDebtEndWords } from '../lib/debt-end.ts';
 import {
   KIND_CHOICES,
   type KindChoice,
@@ -42,6 +45,7 @@ import {
 } from '../lib/setup-forms.ts';
 import { strings } from '../strings/en-GB.ts';
 import { ChoiceList } from './ChoiceList.tsx';
+import { DebtEndLine } from './DebtEndLine.tsx';
 import { DEBT_FIELD_ORDER, DebtFields } from './DebtFields.tsx';
 import { CheckOption, Problem } from './Fields.tsx';
 import styles from './Form.module.css';
@@ -53,6 +57,9 @@ import { OutgoingFields, outgoingFieldIds } from './setup/OutgoingFields.tsx';
 import { useOpenCount } from './useOpenCount.ts';
 
 const t = strings.debtSheet;
+
+/** A card's or a loan's payment is saved with no end of its own: it ends when it's paid off (D862). */
+const NO_END = { ends: 'never', differentLast: false } as const;
 
 export function DebtSheet({
   open,
@@ -123,6 +130,20 @@ function DebtSheetForm({
   const buying = debt === null && choice === 'pay-later';
   const set = (change: Partial<DebtForm>) => setForm((now) => ({ ...now, ...change }));
   const base = `${id}-debt`;
+  // A card's or a loan's payment ends by itself when it's paid off (D862).
+  const adding = debt === null && choice !== null && !buying && !form.noPayments;
+  const endLine = useMemo(() => {
+    if (!adding || records === null) return null;
+    const built = buildDebt(
+      { ...form, name: form.name.trim() === '' ? '-' : form.name, ...NO_END },
+      today,
+      holidays,
+      { debtId: 'new-debt', seriesId: 'new-payment' },
+      timeNow(),
+    );
+    if (!built.ok) return null;
+    return newDebtEndWords(records, holidays, today, built.commands, timeNow(), form.name);
+  }, [adding, records, form, today, holidays]);
 
   /** A pay-later purchase: its name and its payments, added up (D843). */
   async function savePurchase() {
@@ -185,7 +206,7 @@ function DebtSheetForm({
         return;
       }
       const built = buildDebt(
-        form,
+        { ...form, ...NO_END },
         today,
         holidays,
         { debtId: newId(), seriesId: newId() },
@@ -283,7 +304,7 @@ function DebtSheetForm({
               accounts={accounts}
               howOften={['monthly', 'weekly', 'once', 'dates']}
               amountLabel={strings.setup.debts.payment}
-              showEnds
+              afterWhen={<DebtEndLine words={endLine} />}
             />
           )}
         </div>

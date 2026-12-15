@@ -34,11 +34,16 @@ async function openDebt(page: Page, name: string) {
   await expect(page.getByTestId('left-now')).toBeVisible();
 }
 
-/** The Laptop loan at £250.00, so its £150.00 on Sun 20 Dec is £50.00 more than what's left. */
-const smallerLaptopLoan: PlanRecords = {
+/**
+ * Sofa finance at £400.00, so its £37.88 on Fri 23 Jul 2027 is £17.92 more
+ * than what's left. Only a pay-later purchase keeps its payments as typed,
+ * so only it has the fix: a card's or a loan's payments end by themselves
+ * (D862).
+ */
+const smallerSofaFinance: PlanRecords = {
   ...examplePlan,
   debts: (examplePlan.debts ?? []).map((one) =>
-    one.id === 'laptop-loan' ? { ...one, balance: parsePounds('250.00') } : one,
+    one.id === 'sofa-finance' ? { ...one, balance: parsePounds('400.00') } : one,
   ),
 };
 
@@ -82,27 +87,23 @@ for (const colorScheme of ['light', 'dark'] as const) {
       ).toContainText(`${MINUS}£21.00`);
     });
 
-    test('answer 3: "Make it £20.99 and stop after it" says first which later payments go', async ({
+    test('answer 3: "Make it £19.96 and stop after it" says first which later payments go', async ({
       page,
     }) => {
-      await openDebt(page, 'Credit card');
-      await expect(page.getByTestId('fix')).toContainText(
-        'This also removes every later payment to Credit card. Undo puts them back.',
-      );
-      await useSetting(page, { plan: smallerLaptopLoan });
-      await openDebt(page, 'Laptop loan');
+      await useSetting(page, { plan: smallerSofaFinance });
+      await openDebt(page, 'Sofa finance');
       const fix = page.getByTestId('fix');
       await expect(fix).toContainText(
-        'This also removes 2 later payments to Laptop loan. Undo puts them back.',
+        'This also removes 1 later payment to Sofa finance. Undo puts it back.',
       );
       await noAxeProblems(page);
-      await fix.getByRole('button', { name: 'Make it £100.00 and stop after it' }).click();
+      await fix.getByRole('button', { name: 'Make it £19.96 and stop after it' }).click();
       await expect(undoBar(page)).toContainText(
-        'Laptop loan made £100.00, and later payments to it removed.',
+        'Sofa finance made £19.96, and later payments to it removed.',
       );
-      await expect(page.getByTestId('debt-row')).toHaveCount(2);
+      await expect(page.getByTestId('debt-row')).toHaveCount(10);
       await undo(page);
-      await expect(page.getByTestId('debt-row')).toHaveCount(4);
+      await expect(page.getByTestId('debt-row')).toHaveCount(11);
     });
 
     test('answer 4: closing a debt asks "Also remove its 6 planned payments?", with neither answer chosen', async ({

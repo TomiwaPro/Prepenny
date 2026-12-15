@@ -2,11 +2,10 @@
 // from (step 2f), with Sam's example on Sun 25 Oct 2026: the owner's tests 1
 // to 7 checked on the figures themselves, as well as on the screens.
 
-import { applyWrites, formatPounds, type PlanRecords, parsePounds } from '@prepenny/engine';
+import { formatPounds, type PlanRecords, parsePounds } from '@prepenny/engine';
 import { describe, expect, it } from 'vitest';
 import { examplePlan } from '../../data/example-plan.ts';
 import { compareWaysToPay, type DebtPaymentView, workOutDebtsView } from '../../lib/debts-view.ts';
-import { runEdits } from '../../lib/edit.ts';
 import { englandAndWales } from '../../lib/holidays.ts';
 import {
   workOutAccountsView,
@@ -53,31 +52,24 @@ describe('Debts (brief 4.6, D43, D99, D100)', () => {
     expect(rows.every((row) => row.fix === null)).toBe(true);
   });
 
-  it('test 3: the Credit card fix makes Wed 15 Mar 2028 £20.99 and removes the payments after it, as one undo', () => {
+  it('test 3: the Credit card pays £20.99 on Wed 15 Mar 2028, and nothing after it, by itself (D862)', () => {
+    // Before step 5b-5 this took the one-tap fix "Make it £20.99 and stop
+    // after it" (D63). A card's payments now end by themselves when it's
+    // paid off, the last one being what's left, so there's nothing to fix.
     const card = view.debts[5];
     const rows = (card?.rows ?? []) as readonly DebtPaymentView[];
     const march = rows.find((row) => row.date === '2028-03-15');
-    expect(march?.moreThanLeft).toBe(401);
-    expect(march?.fix?.amount).toBe(2099);
-    expect(march?.fix?.commands).toEqual([
-      {
-        kind: 'just-this-one',
-        seriesId: 'credit-card',
-        originalDate: '2028-03-15',
-        edits: { amount: 2099 },
-      },
-      { kind: 'remove-this-and-later', seriesId: 'credit-card', originalDate: '2028-04-15' },
-    ]);
-    const fixed = runEdits(examplePlan, SUNDAY, march?.fix?.commands ?? []);
-    const after = workOutDebtsView(fixed.records, SUNDAY).debts[5];
-    expect(after?.paidOffOn).toBe('2028-03-15');
-    expect(after?.rows.at(-1)?.date).toBe('2028-03-15');
-    expect(
-      ((after?.rows ?? []) as readonly DebtPaymentView[]).some((row) => row.moreThanLeft !== null),
-    ).toBe(false);
-    // One undo puts the debt back exactly as it was (D87).
-    const undone = applyWrites(fixed.records, fixed.edit.undo);
-    expect(workOutDebtsView(undone, SUNDAY).debts[5]).toEqual(card);
+    expect(march).toMatchObject({
+      amount: 2099,
+      inDebt: 2099,
+      cutFrom: 2500,
+      moreThanLeft: null,
+      fix: null,
+      paidOff: true,
+    });
+    expect(card?.paidOffOn).toBe('2028-03-15');
+    expect(rows.at(-1)?.date).toBe('2028-03-15');
+    expect(rows.some((row) => row.moreThanLeft !== null || row.fix !== null)).toBe(false);
   });
 
   it("test 4: comparing ways to pay step 1d's hand-worked card gives 150, 21 and 1 payments", () => {

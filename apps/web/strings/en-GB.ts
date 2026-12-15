@@ -1270,6 +1270,8 @@ export const strings = {
     minimumRow: (amount: string) => `Minimum about ${amount}`,
     left: (amount: string) => `${amount} left`,
     moreThanLeft: (amount: string) => `${amount} more than what's left`,
+    /** The payment that pays off a card or a loan, made what's left (step 5b-5, D862). */
+    lastPayment: "Last payment: what's left",
     fix: (amount: string) => `Make it ${amount} and stop after it`,
     /** What else "stop after it" removes, said before the tap (step 2g). */
     alsoRemoves: (name: string, count: number, continues: boolean) => {
@@ -1292,6 +1294,36 @@ export const strings = {
     fromCompany: (kind: string, company: string) => `${kind} from ${company}`,
     close: 'Close this debt',
     closedNote: 'This debt is closed, so it is not counted in Owed now.',
+  },
+
+  /**
+   * When a payment to a card or a loan ends (step 5b-5, D862 to D865): it
+   * ends by itself when the debt is paid off, so the sheets say when, in
+   * place of asking "When it ends". Numbers only, never advice.
+   */
+  debtEnd: {
+    /** "4 payments, last on Fri 26 Mar." */
+    payments: (count: number, date: string) =>
+      count === 1 ? `1 payment, on ${date}.` : `${count} payments, last on ${date}.`,
+    /** "4 payments, the last one £100.00 on Fri 26 Mar.": the last one is what's left. */
+    paymentsLess: (count: number, amount: string, date: string) =>
+      count === 1
+        ? `1 payment, ${amount} on ${date}.`
+        : `${count} payments, the last one ${amount} on ${date}.`,
+    thenPaidOff: (name: string) => `Then ${name} is paid off.`,
+    paidOffOn: (name: string, date: string) => `${name} is paid off on ${date}.`,
+    leftAfter: (amount: string, name: string) => `Then ${amount} is left on ${name}.`,
+    notNeeded: (name: string, date: string) =>
+      `${name} is paid off on ${date}, before this payment, so it won't go out.`,
+    alreadyPaidOff: (name: string) => `${name} is already paid off, so this payment won't go out.`,
+    neverInterest: (name: string) =>
+      `At this amount, ${name} is never paid off. The interest is as much as each payment, or more.`,
+    neverTooLong: (name: string) => `At this amount, ${name} isn't paid off in the next 100 years.`,
+    withInterest: "This includes interest, so it's an estimate.",
+    estimate: 'This is an estimate.',
+    /** In place of the debt's name, before it has one. */
+    thisDebt: 'this debt',
+    thisDebtStart: 'This debt',
   },
 
   /** The take-home pay calculator (brief 4.15, D120 to D128, step 2g): a public page only since step 5b-4 (D855). */

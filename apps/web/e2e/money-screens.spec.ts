@@ -282,41 +282,26 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(rows.first()).toContainText('Mon 26 Oct, €145.15');
     });
 
-    test('test 3: the Credit card payment on Wed 15 Mar 2028 is £4.01 more than what is left, and the fix makes it £20.99', async ({
+    test("test 3: the Credit card's last payment, on Wed 15 Mar 2028, is what's left: £20.99, by itself", async ({
       page,
     }) => {
+      // Before step 5b-5 this payment was £4.01 more than what's left, with
+      // the fix "Make it £20.99 and stop after it" (D63). A card's payments
+      // now end by themselves when it's paid off (D862).
       await openDebt(page, 'Credit card');
-      await expect(page.getByTestId('left-now')).toContainText(
-        'No interest added, because no rate is saved',
-      );
+      const leftNow = page.getByTestId('left-now');
+      await expect(leftNow).toContainText('No interest added, because no rate is saved');
+      await expect(leftNow).toContainText('Paid off on Wed 15 Mar 2028');
       const rows = page.getByTestId('debt-row');
-      await expect(rows).toHaveCount(24);
-      const march = debtRow(page, 'Wed 15 Mar 2028');
-      await expect(march).toContainText("£4.01 more than what's left");
-      await expect(march).toContainText('Paid off');
-      const fix = march.getByRole('button', { name: 'Make it £20.99 and stop after it' });
-      await expect(fix).toBeVisible();
-      // Only that payment offers the fix; the ones after it are all more than what's left.
-      await expect(page.getByRole('button', { name: /^Make it/ })).toHaveCount(1);
-      await expect(debtRow(page, 'Sun 15 Oct 2028')).toContainText("£25.00 more than what's left");
-      await noAxeProblems(page);
-
-      await fix.click();
-      await expect(undoBar(page)).toContainText(
-        'Credit card made £20.99, and later payments to it removed.',
-      );
-      // The fix has gone, so focus goes to Undo rather than being lost.
-      await expect(undoBar(page).getByRole('button', { name: 'Undo' })).toBeFocused();
       await expect(rows).toHaveCount(17);
+      const march = debtRow(page, 'Wed 15 Mar 2028');
       await expect(march).toContainText(`${MINUS}£20.99`);
+      await expect(march).toContainText("Last payment: what's left");
       await expect(march).toContainText('Paid off');
-      await expect(march).not.toContainText('more than');
-      await expect(page.getByTestId('left-now')).toContainText('Paid off on Wed 15 Mar 2028');
-
-      await undo(page);
-      await expect(rows).toHaveCount(24);
-      await expect(march).toContainText(`${MINUS}£25.00`);
-      await expect(march).toContainText("£4.01 more than what's left");
+      await expect(rows.last()).toContainText('Wed 15 Mar 2028');
+      await expect(page.getByText(/more than what's left/)).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /^Make it/ })).toHaveCount(0);
+      await noAxeProblems(page);
     });
 
     test("test 4: Compare ways to pay, on step 1d's hand-worked card", async ({ page }) => {

@@ -268,6 +268,49 @@ Close the private tab: nothing is kept, and your own plan on the live app was ne
 
 After it's merged, open PrePenny on your own phone with a signal: within a minute or two it updates itself, and Home has the three buttons. Your plan's figures are the same as before.
 
+## Step 5b-5: debts that end by themselves (15 minutes)
+
+Nothing to set up. On the pull request's preview, before it's merged: the preview link is on the pull request, in the comment that says the preview is ready. Use a private or incognito tab on your phone, so nothing is kept. Previews have signing in off, so there are no test accounts. Sam's example is always on Sun 25 Oct 2026, so the dates below work any day.
+
+### 5b-5-1. A loan says when it's paid off (4 minutes)
+
+1. Open the preview link, tap **Look at an example plan**, then **Debts**, then **Add a debt**.
+2. Choose **Loan or something else**. Type 1000 for **What you owe now**, 300 for **Each payment** and 26/12/2026 for **Next payment**, and choose **Every month, or every few months**. There's no **When it ends**. Under the dates: "4 payments, the last one £100.00 on Fri 26 Mar 2027. Then this debt is paid off."
+3. Type Car loan for **Name**: the line now says "Then Car loan is paid off."
+4. Change **Each payment** to 250: "4 payments, last on Fri 26 Mar 2027. Then Car loan is paid off." Change it back to 300.
+5. Tap **Add this debt**. Car loan says "Paid off on Fri 26 Mar 2027". Tap it: 4 payments, and the last, Fri 26 Mar 2027, is −£100.00 and says "Last payment: what's left". Nothing comes after it.
+
+### 5b-5-2. Paying extra moves the end (3 minutes)
+
+1. Tap **Home**, then **Add a payment**. Type Extra for **Name**, 300 for **Amount** and 15/01/2027 for **Next payment**, and choose **Once**.
+2. Choose **Debt** for **Type**, then **Debt: Car loan** under **Paying off a debt, or saving towards a goal**. Under it: "1 payment, on Fri 15 Jan 2027. Car loan is paid off on Fri 26 Feb 2027." Tap **Add payment**.
+3. Tap **Debts**: Car loan now says "Paid off on Fri 26 Feb 2027", a month sooner. Tap it: its last payment is Fri 26 Feb 2027, −£100.00, "Last payment: what's left".
+4. Tap **Home**, then **Add a payment**, and type Phone, 20, and a date, every month. An ordinary bill still asks **When it ends**. Close it.
+
+### 5b-5-3. A payment smaller than the interest (4 minutes)
+
+1. Tap **Debts**, then **Add a debt**. Type Store card for **Name**, choose **Card with a limit**, type 600 for **What you owe now**, tick **I don't have payments planned for it yet**, and tap **Add this debt**.
+2. Tap **Store card**, then **Change its details**. Type 24.9 for the interest rate and 10 for the statement day, and tap **Save**.
+3. Tap **Add a payment** on its page. Type 10 for **Amount** and 26/12/2026 for **Next payment**, choose **Every month, or every few months** and **Keep the date**, and choose **Debt: Store card** if it isn't already. Under it: "At this amount, Store card is never paid off. The interest is as much as each payment, or more."
+4. Change **Amount** to 50: "15 payments, the last one £14.07 on Sat 26 Feb 2028. Then Store card is paid off. This includes interest, so it's an estimate." Close it without saving.
+
+### 5b-5-4. Sam's Credit card (2 minutes)
+
+1. Close the private tab, open a new one, open the preview link, tap **Look at an example plan**, then **Debts**, then **Credit card**.
+2. It's paid off on Wed 15 Mar 2028, as before. That payment is now −£20.99, not −£25.00, and says "Last payment: what's left", with no button to fix it. Nothing comes after it: before this step, seven more £25.00 payments followed, to Sun 15 Oct 2028.
+3. Tap **Sofa finance**, a pay-later purchase: its payments are as typed from the pay-later app, as before.
+
+### 5b-5-5. Setup's Debts step (2 minutes)
+
+1. Close the private tab, open a new one, open the preview link, tap **Make my plan**, type 86.40 and tap **Next**. Tap **Skip this step** on Your pay, and again on Home and bills.
+2. **Debts**: tap **Yes**, type Credit card, choose **Card with a limit**, type 600 for **What you owe now**, 50 for **Paid each month**, and a date next week for **Next payment**. Under it, a line says "12 payments, last on", a date 11 months after that one, then "Then Credit card is paid off."
+
+### 5b-5-6. Clean up (1 minute)
+
+Close the private tab: nothing is kept, and your own plan on the live app was never touched. There are no test accounts to delete, as the preview has signing in off.
+
+After it's merged, open PrePenny on your own phone with a signal: within a minute or two it updates itself. If one of your debts is a card or a loan, its payments now stop on the day it's paid off, and the last one is what's left. Nothing before that day changes.
+
 ## Step 5c: founders, refer a friend and a free month (53 minutes)
 
 Before you start: step 5c merged, and its **Database** run has a green tick (5c-1). Stripe is still in test mode, so no real money moves.

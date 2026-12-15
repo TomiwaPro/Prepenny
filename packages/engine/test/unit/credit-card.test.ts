@@ -133,10 +133,16 @@ describe('owner test 5: a credit card worked out by hand', () => {
     expect(formatPounds(sumPence(statements(plan).map((row) => row.interest)))).toBe('102.32');
     const upToPaidOff = payments(plan).filter((row) => row.date <= '2028-07-15');
     expect(upToPaidOff).toHaveLength(21);
-    // The last £25.00 is more than what's left, by what the first 20 and the interest leave over.
+    // The last payment is what the first 20 and the interest leave over, and
+    // it's the last: a card's payments end by themselves (D862).
     const last = upToPaidOff.at(-1);
     expect(last?.paidOff).toBe(true);
-    expect((last?.moreThanLeft ?? 0) + (last?.balanceAfter ?? 0)).toBe(0);
+    expect([last?.cutFrom, last?.moreThanLeft, last?.balanceAfter]).toEqual([
+      pounds('25.00'),
+      null,
+      0,
+    ]);
+    expect(payments(plan)).toHaveLength(21);
     // No interest once it's paid off.
     expect(statements(plan).at(-1)?.date).toBe('2028-07-10');
   });

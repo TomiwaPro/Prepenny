@@ -1,0 +1,422 @@
+{
+  "kept sam-with-shifts-and-every-debt": {
+    "today": "2026-10-25",
+    "planFingerprint": "c62a332754eadc166ea25cf4542238443584c2b06f27da0400ffd6f49cdd5d80",
+    "debts": [
+      {
+        "id": "pay-later-card",
+        "leftNow": 46607,
+        "paidOffOn": "2026-10-29",
+        "leftAtEnd": null,
+        "rows": ["payment 2026-10-29 pay-later-card-in-full 2026-10-29 46607 46607 false 0 null"]
+      },
+      {
+        "id": "pay-in-3",
+        "leftNow": 18389,
+        "paidOffOn": "2026-12-06",
+        "leftAtEnd": null,
+        "rows": [
+          "payment 2026-11-07 pay-in-3-165 2026-11-07 4130 4130 false 14259 null",
+          "payment 2026-11-08 pay-in-3-79 2026-11-08 2000 2000 false 12259 null",
+          "payment 2026-11-21 pay-in-3-165 2026-11-21 4130 4130 false 8129 null",
+          "payment 2026-11-22 pay-in-3-79 2026-11-22 2000 2000 false 6129 null",
+          "payment 2026-12-05 pay-in-3-165 2026-12-05 4130 4130 false 1999 null",
+          "payment 2026-12-06 pay-in-3-79 2026-12-06 1999 1999 false 0 null"
+        ]
+      },
+      {
+        "id": "laptop-loan",
+        "leftNow": 48400,
+        "paidOffOn": "2027-02-20",
+        "leftAtEnd": null,
+        "rows": [
+          "payment 2026-11-10 laptop-loan-first 2026-11-10 15000 15000 false 33400 null",
+          "payment 2026-12-20 laptop-loan 2026-12-20 15000 15000 false 18400 null",
+          "payment 2027-01-20 laptop-loan 2027-01-20 15000 15000 false 3400 null",
+          "payment 2027-02-20 laptop-loan 2027-02-20 3400 3400 false 0 null"
+        ]
+      },
+      {
+        "id": "sofa-finance",
+        "leftNow": 45377,
+        "paidOffOn": "2027-08-23",
+        "leftAtEnd": null,
+        "rows": [
+          "payment 2026-11-10 sofa-finance-first 2026-11-10 7700 7700 false 37677 null",
+          "payment 2026-11-23 sofa-finance 2026-11-23 3788 3788 false 33889 null",
+          "payment 2026-12-23 sofa-finance 2026-12-23 3788 3788 false 30101 null",
+          "payment 2027-01-23 sofa-finance 2027-01-23 3788 3788 false 26313 null",
+          "payment 2027-02-23 sofa-finance 2027-02-23 3788 3788 false 22525 null",
+          "payment 2027-03-23 sofa-finance 2027-03-23 3788 3788 false 18737 null",
+          "payment 2027-04-23 sofa-finance 2027-04-23 3788 3788 false 14949 null",
+          "payment 2027-05-23 sofa-finance 2027-05-23 3788 3788 false 11161 null",
+          "payment 2027-06-23 sofa-finance 2027-06-23 3788 3788 false 7373 null",
+          "payment 2027-07-23 sofa-finance 2027-07-23 3788 3788 false 3585 null",
+          "payment 2027-08-23 sofa-finance 2027-08-23 3585 3585 false 0 null"
+        ]
+      },
+      {
+        "id": "credit-card",
+        "leftNow": 42099,
+        "paidOffOn": "2028-03-15",
+        "leftAtEnd": null,
+        "rows": [
+          "payment 2026-11-15 credit-card 2026-11-15 2500 2500 false 39599 null",
+          "payment 2026-12-15 credit-card 2026-12-15 2500 2500 false 37099 null",
+          "payment 2027-01-15 credit-card 2027-01-15 2500 2500 false 34599 null",
+          "payment 2027-02-15 credit-card 2027-02-15 2500 2500 false 32099 null",
+          "payment 2027-03-15 credit-card 2027-03-15 2500 2500 false 29599 null",
+          "payment 2027-04-15 credit-card 2027-04-15 2500 2500 false 27099 null",
+          "payment 2027-05-15 credit-card 2027-05-15 2500 2500 false 24599 null",
+          "payment 2027-06-15 credit-card 2027-06-15 2500 2500 false 22099 null",
+          "payment 2027-07-15 credit-card 2027-07-15 2500 2500 false 19599 null",
+          "payment 2027-08-15 credit-card 2027-08-15 2500 2500 false 17099 null",
+          "payment 2027-09-15 credit-card 2027-09-15 2500 2500 false 14599 null",
+          "payment 2027-10-15 credit-card 2027-10-15 2500 2500 false 12099 null",
+          "payment 2027-11-15 credit-card 2027-11-15 2500 2500 false 9599 null",
+          "payment 2027-12-15 credit-card 2027-12-15 2500 2500 false 7099 null",
+          "payment 2028-01-15 credit-card 2028-01-15 2500 2500 false 4599 null",
+          "payment 2028-02-15 credit-card 2028-02-15 2500 2500 false 2099 null",
+          "payment 2028-03-15 credit-card 2028-03-15 2500 2500 false 0 401",
+          "payment 2028-04-15 credit-card 2028-04-15 2500 2500 false 0 2500",
+          "payment 2028-05-15 credit-card 2028-05-15 2500 2500 false 0 2500",
+          "payment 2028-06-15 credit-card 2028-06-15 2500 2500 false 0 2500",
+          "payment 2028-07-15 credit-card 2028-07-15 2500 2500 false 0 2500",
+          "payment 2028-08-15 credit-card 2028-08-15 2500 2500 false 0 2500",
+          "payment 2028-09-15 credit-card 2028-09-15 2500 2500 false 0 2500",
+          "payment 2028-10-15 credit-card 2028-10-15 2500 2500 false 0 2500"
+        ]
+      },
+      {
+        "id": "family-loan",
+        "leftNow": 140057,
+        "paidOffOn": "2027-01-01",
+        "leftAtEnd": null,
+        "rows": [
+          "payment 2026-10-26 family-loan-first 2026-10-26 12500 14515 false 125542 null",
+          "payment 2026-11-06 family-loan-first 2026-11-06 12500 14515 false 111027 null",
+          "payment 2026-11-20 family-loan 2026-11-20 25000 29030 false 81997 null",
+          "payment 2026-12-04 family-loan 2026-12-04 25000 29030 false 52967 null",
+          "payment 2026-12-18 family-loan 2026-12-18 25000 29030 false 23937 null",
+          "payment 2027-01-01 family-loan 2027-01-01 20615 23938 false 0 null"
+        ]
+      },
+      {
+        "id": "temu",
+        "leftNow": 6600,
+        "paidOffOn": "2026-12-15",
+        "leftAtEnd": null,
+        "rows": [
+          "payment 2026-11-03 temu-payments 2026-11-03 1650 1650 false 4950 null",
+          "payment 2026-11-17 temu-payments 2026-11-17 1650 1650 false 3300 null",
+          "payment 2026-12-01 temu-payments 2026-12-01 1650 1650 false 1650 null",
+          "payment 2026-12-15 temu-payments 2026-12-15 1650 1650 false 0 null"
+        ]
+      },
+      {
+        "id": "overdraft-debt",
+        "leftNow": 32000,
+        "paidOffOn": null,
+        "leftAtEnd": 32000,
+        "rows": []
+      }
+    ]
+  },
+  "kept dee-with-shifts": {
+    "today": "2026-11-02",
+    "planFingerprint": "8390d1bc0083dd1236052f36d336730068c000b0f9723da2929c47be9e126427",
+    "debts": []
+  },
+  "kept sam": {
+    "today": "2026-10-25",
+    "planFingerprint": "6f16c2ad5cc19fe2e8982966c60a639753c8bb7a4d62069909571696b9b4d5f1",
+    "debts": [
+      {
+        "id": "pay-later-card",
+        "leftNow": 46607,
+        "paidOffOn": "2026-10-29",
+        "leftAtEnd": null,
+        "rows": ["payment 2026-10-29 pay-later-card-in-full 2026-10-29 46607 46607 false 0 null"]
+      },
+      {
+        "id": "pay-in-3",
+        "leftNow": 18389,
+        "paidOffOn": "2026-12-06",
+        "leftAtEnd": null,
+        "rows": [
+          "payment 2026-11-07 pay-in-3-165 2026-11-07 4130 4130 false 14259 null",
+          "payment 2026-11-08 pay-in-3-79 2026-11-08 2000 2000 false 12259 null",
+          "payment 2026-11-21 pay-in-3-165 2026-11-21 4130 4130 false 8129 null",
+          "payment 2026-11-22 pay-in-3-79 2026-11-22 2000 2000 false 6129 null",
+          "payment 2026-12-05 pay-in-3-165 2026-12-05 4130 4130 false 1999 null",
+          "payment 2026-12-06 pay-in-3-79 2026-12-06 1999 1999 false 0 null"
+        ]
+      },
+      {
+        "id": "laptop-loan",
+        "leftNow": 48400,
+        "paidOffOn": "2027-02-20",
+        "leftAtEnd": null,
+        "rows": [
+          "payment 2026-11-10 laptop-loan-first 2026-11-10 15000 15000 false 33400 null",
+          "payment 2026-12-20 laptop-loan 2026-12-20 15000 15000 false 18400 null",
+          "payment 2027-01-20 laptop-loan 2027-01-20 15000 15000 false 3400 null",
+          "payment 2027-02-20 laptop-loan 2027-02-20 3400 3400 false 0 null"
+        ]
+      },
+      {
+        "id": "sofa-finance",
+        "leftNow": 45377,
+        "paidOffOn": "2027-08-23",
+        "leftAtEnd": null,
+        "rows": [
+          "payment 2026-11-10 sofa-finance-first 2026-11-10 7700 7700 false 37677 null",
+          "payment 2026-11-23 sofa-finance 2026-11-23 3788 3788 false 33889 null",
+          "payment 2026-12-23 sofa-finance 2026-12-23 3788 3788 false 30101 null",
+          "payment 2027-01-23 sofa-finance 2027-01-23 3788 3788 false 26313 null",
+          "payment 2027-02-23 sofa-finance 2027-02-23 3788 3788 false 22525 null",
+          "payment 2027-03-23 sofa-finance 2027-03-23 3788 3788 false 18737 null",
+          "payment 2027-04-23 sofa-finance 2027-04-23 3788 3788 false 14949 null",
+          "payment 2027-05-23 sofa-finance 2027-05-23 3788 3788 false 11161 null",
+          "payment 2027-06-23 sofa-finance 2027-06-23 3788 3788 false 7373 null",
+          "payment 2027-07-23 sofa-finance 2027-07-23 3788 3788 false 3585 null",
+          "payment 2027-08-23 sofa-finance 2027-08-23 3585 3585 false 0 null"
+        ]
+      },
+      {
+        "id": "credit-card",
+        "leftNow": 42099,
+        "paidOffOn": "2028-03-15",
+        "leftAtEnd": null,
+        "rows": [
+          "payment 2026-11-15 credit-card 2026-11-15 2500 2500 false 39599 null",
+          "payment 2026-12-15 credit-card 2026-12-15 2500 2500 false 37099 null",
+          "payment 2027-01-15 credit-card 2027-01-15 2500 2500 false 34599 null",
+          "payment 2027-02-15 credit-card 2027-02-15 2500 2500 false 32099 null",
+          "payment 2027-03-15 credit-card 2027-03-15 2500 2500 false 29599 null",
+          "payment 2027-04-15 credit-card 2027-04-15 2500 2500 false 27099 null",
+          "payment 2027-05-15 credit-card 2027-05-15 2500 2500 false 24599 null",
+          "payment 2027-06-15 credit-card 2027-06-15 2500 2500 false 22099 null",
+          "payment 2027-07-15 credit-card 2027-07-15 2500 2500 false 19599 null",
+          "payment 2027-08-15 credit-card 2027-08-15 2500 2500 false 17099 null",
+          "payment 2027-09-15 credit-card 2027-09-15 2500 2500 false 14599 null",
+          "payment 2027-10-15 credit-card 2027-10-15 2500 2500 false 12099 null",
+          "payment 2027-11-15 credit-card 2027-11-15 2500 2500 false 9599 null",
+          "payment 2027-12-15 credit-card 2027-12-15 2500 2500 false 7099 null",
+          "payment 2028-01-15 credit-card 2028-01-15 2500 2500 false 4599 null",
+          "payment 2028-02-15 credit-card 2028-02-15 2500 2500 false 2099 null",
+          "payment 2028-03-15 credit-card 2028-03-15 2500 2500 false 0 401",
+          "payment 2028-04-15 credit-card 2028-04-15 2500 2500 false 0 2500",
+          "payment 2028-05-15 credit-card 2028-05-15 2500 2500 false 0 2500",
+          "payment 2028-06-15 credit-card 2028-06-15 2500 2500 false 0 2500",
+          "payment 2028-07-15 credit-card 2028-07-15 2500 2500 false 0 2500",
+          "payment 2028-08-15 credit-card 2028-08-15 2500 2500 false 0 2500",
+          "payment 2028-09-15 credit-card 2028-09-15 2500 2500 false 0 2500",
+          "payment 2028-10-15 credit-card 2028-10-15 2500 2500 false 0 2500"
+        ]
+      },
+      {
+        "id": "family-loan",
+        "leftNow": 140057,
+        "paidOffOn": "2027-01-01",
+        "leftAtEnd": null,
+        "rows": [
+          "payment 2026-10-26 family-loan-first 2026-10-26 12500 14515 false 125542 null",
+          "payment 2026-11-06 family-loan-first 2026-11-06 12500 14515 false 111027 null",
+          "payment 2026-11-20 family-loan 2026-11-20 25000 29030 false 81997 null",
+          "payment 2026-12-04 family-loan 2026-12-04 25000 29030 false 52967 null",
+          "payment 2026-12-18 family-loan 2026-12-18 25000 29030 false 23937 null",
+          "payment 2027-01-01 family-loan 2027-01-01 20615 23938 false 0 null"
+        ]
+      }
+    ]
+  },
+  "kept priya": {
+    "today": "2026-10-25",
+    "planFingerprint": "51b67303535f6eed37900ed0ab94ed73cd94e913d9ad0fa4d98a84c6ac2149ab",
+    "debts": []
+  },
+  "kept kofi": {
+    "today": "2026-10-28",
+    "planFingerprint": "0a32a6a4a6e166be76fd653d3c1c5b7b6d915016b04291df3167443a4b0959e9",
+    "debts": [
+      {
+        "id": "van-finance",
+        "leftNow": 693600,
+        "paidOffOn": "2028-10-05",
+        "leftAtEnd": null,
+        "rows": [
+          "payment 2026-11-05 van-finance 2026-11-05 28900 28900 false 664700 null",
+          "payment 2026-12-05 van-finance 2026-12-05 28900 28900 false 635800 null",
+          "payment 2027-01-05 van-finance 2027-01-05 28900 28900 false 606900 null",
+          "payment 2027-02-05 van-finance 2027-02-05 28900 28900 false 578000 null",
+          "payment 2027-03-05 van-finance 2027-03-05 28900 28900 false 549100 null",
+          "payment 2027-04-05 van-finance 2027-04-05 28900 28900 false 520200 null",
+          "payment 2027-05-05 van-finance 2027-05-05 28900 28900 false 491300 null",
+          "payment 2027-06-05 van-finance 2027-06-05 28900 28900 false 462400 null",
+          "payment 2027-07-05 van-finance 2027-07-05 28900 28900 false 433500 null",
+          "payment 2027-08-05 van-finance 2027-08-05 28900 28900 false 404600 null",
+          "payment 2027-09-05 van-finance 2027-09-05 28900 28900 false 375700 null",
+          "payment 2027-10-05 van-finance 2027-10-05 28900 28900 false 346800 null",
+          "payment 2027-11-05 van-finance 2027-11-05 28900 28900 false 317900 null",
+          "payment 2027-12-05 van-finance 2027-12-05 28900 28900 false 289000 null",
+          "payment 2028-01-05 van-finance 2028-01-05 28900 28900 false 260100 null",
+          "payment 2028-02-05 van-finance 2028-02-05 28900 28900 false 231200 null",
+          "payment 2028-03-05 van-finance 2028-03-05 28900 28900 false 202300 null",
+          "payment 2028-04-05 van-finance 2028-04-05 28900 28900 false 173400 null",
+          "payment 2028-05-05 van-finance 2028-05-05 28900 28900 false 144500 null",
+          "payment 2028-06-05 van-finance 2028-06-05 28900 28900 false 115600 null",
+          "payment 2028-07-05 van-finance 2028-07-05 28900 28900 false 86700 null",
+          "payment 2028-08-05 van-finance 2028-08-05 28900 28900 false 57800 null",
+          "payment 2028-09-05 van-finance 2028-09-05 28900 28900 false 28900 null",
+          "payment 2028-10-05 van-finance 2028-10-05 28900 28900 false 0 null"
+        ]
+      }
+    ]
+  },
+  "kept jess-and-tom": {
+    "today": "2026-10-25",
+    "planFingerprint": "f721d602048b1e518d2c1b5351cb417ffe45328ca3c5613f5f1bab0c15a6026a",
+    "debts": [
+      {
+        "id": "tom-car-loan",
+        "leftNow": 216000,
+        "paidOffOn": "2027-10-18",
+        "leftAtEnd": null,
+        "rows": [
+          "payment 2026-11-18 tom-car-loan 2026-11-18 18000 18000 false 198000 null",
+          "payment 2026-12-18 tom-car-loan 2026-12-18 18000 18000 false 180000 null",
+          "payment 2027-01-18 tom-car-loan 2027-01-18 18000 18000 false 162000 null",
+          "payment 2027-02-18 tom-car-loan 2027-02-18 18000 18000 false 144000 null",
+          "payment 2027-03-18 tom-car-loan 2027-03-18 18000 18000 false 126000 null",
+          "payment 2027-04-18 tom-car-loan 2027-04-18 18000 18000 false 108000 null",
+          "payment 2027-05-18 tom-car-loan 2027-05-18 18000 18000 false 90000 null",
+          "payment 2027-06-18 tom-car-loan 2027-06-18 18000 18000 false 72000 null",
+          "payment 2027-07-18 tom-car-loan 2027-07-18 18000 18000 false 54000 null",
+          "payment 2027-08-18 tom-car-loan 2027-08-18 18000 18000 false 36000 null",
+          "payment 2027-09-18 tom-car-loan 2027-09-18 18000 18000 false 18000 null",
+          "payment 2027-10-18 tom-car-loan 2027-10-18 18000 18000 false 0 null"
+        ]
+      }
+    ]
+  },
+  "kept ali": {
+    "today": "2026-11-02",
+    "planFingerprint": "207c9a559138c106b0d3eefceb1f533f8b1dfb9359d2a7f8a63c9cdc2ae6ac22",
+    "debts": []
+  },
+  "sam everything": {
+    "today": "2026-10-25",
+    "planFingerprint": "6f16c2ad5cc19fe2e8982966c60a639753c8bb7a4d62069909571696b9b4d5f1",
+    "debts": [
+      {
+        "id": "pay-later-card",
+        "leftNow": 46607,
+        "paidOffOn": "2026-10-29",
+        "leftAtEnd": null,
+        "rows": ["payment 2026-10-29 pay-later-card-in-full 2026-10-29 46607 46607 false 0 null"]
+      },
+      {
+        "id": "pay-in-3",
+        "leftNow": 18389,
+        "paidOffOn": "2026-12-06",
+        "leftAtEnd": null,
+        "rows": [
+          "payment 2026-11-07 pay-in-3-165 2026-11-07 4130 4130 false 14259 null",
+          "payment 2026-11-08 pay-in-3-79 2026-11-08 2000 2000 false 12259 null",
+          "payment 2026-11-21 pay-in-3-165 2026-11-21 4130 4130 false 8129 null",
+          "payment 2026-11-22 pay-in-3-79 2026-11-22 2000 2000 false 6129 null",
+          "payment 2026-12-05 pay-in-3-165 2026-12-05 4130 4130 false 1999 null",
+          "payment 2026-12-06 pay-in-3-79 2026-12-06 1999 1999 false 0 null"
+        ]
+      },
+      {
+        "id": "laptop-loan",
+        "leftNow": 48400,
+        "paidOffOn": "2027-02-20",
+        "leftAtEnd": null,
+        "rows": [
+          "payment 2026-11-10 laptop-loan-first 2026-11-10 15000 15000 false 33400 null",
+          "payment 2026-12-20 laptop-loan 2026-12-20 15000 15000 false 18400 null",
+          "payment 2027-01-20 laptop-loan 2027-01-20 15000 15000 false 3400 null",
+          "payment 2027-02-20 laptop-loan 2027-02-20 3400 3400 false 0 null"
+        ]
+      },
+      {
+        "id": "sofa-finance",
+        "leftNow": 45377,
+        "paidOffOn": "2027-08-23",
+        "leftAtEnd": null,
+        "rows": [
+          "payment 2026-11-10 sofa-finance-first 2026-11-10 7700 7700 false 37677 null",
+          "payment 2026-11-23 sofa-finance 2026-11-23 3788 3788 false 33889 null",
+          "payment 2026-12-23 sofa-finance 2026-12-23 3788 3788 false 30101 null",
+          "payment 2027-01-23 sofa-finance 2027-01-23 3788 3788 false 26313 null",
+          "payment 2027-02-23 sofa-finance 2027-02-23 3788 3788 false 22525 null",
+          "payment 2027-03-23 sofa-finance 2027-03-23 3788 3788 false 18737 null",
+          "payment 2027-04-23 sofa-finance 2027-04-23 3788 3788 false 14949 null",
+          "payment 2027-05-23 sofa-finance 2027-05-23 3788 3788 false 11161 null",
+          "payment 2027-06-23 sofa-finance 2027-06-23 3788 3788 false 7373 null",
+          "payment 2027-07-23 sofa-finance 2027-07-23 3788 3788 false 3585 null",
+          "payment 2027-08-23 sofa-finance 2027-08-23 3585 3585 false 0 null"
+        ]
+      },
+      {
+        "id": "credit-card",
+        "leftNow": 42099,
+        "paidOffOn": "2028-03-15",
+        "leftAtEnd": null,
+        "rows": [
+          "payment 2026-11-15 credit-card 2026-11-15 2500 2500 false 39599 null",
+          "payment 2026-12-15 credit-card 2026-12-15 2500 2500 false 37099 null",
+          "payment 2027-01-15 credit-card 2027-01-15 2500 2500 false 34599 null",
+          "payment 2027-02-15 credit-card 2027-02-15 2500 2500 false 32099 null",
+          "payment 2027-03-15 credit-card 2027-03-15 2500 2500 false 29599 null",
+          "payment 2027-04-15 credit-card 2027-04-15 2500 2500 false 27099 null",
+          "payment 2027-05-15 credit-card 2027-05-15 2500 2500 false 24599 null",
+          "payment 2027-06-15 credit-card 2027-06-15 2500 2500 false 22099 null",
+          "payment 2027-07-15 credit-card 2027-07-15 2500 2500 false 19599 null",
+          "payment 2027-08-15 credit-card 2027-08-15 2500 2500 false 17099 null",
+          "payment 2027-09-15 credit-card 2027-09-15 2500 2500 false 14599 null",
+          "payment 2027-10-15 credit-card 2027-10-15 2500 2500 false 12099 null",
+          "payment 2027-11-15 credit-card 2027-11-15 2500 2500 false 9599 null",
+          "payment 2027-12-15 credit-card 2027-12-15 2500 2500 false 7099 null",
+          "payment 2028-01-15 credit-card 2028-01-15 2500 2500 false 4599 null",
+          "payment 2028-02-15 credit-card 2028-02-15 2500 2500 false 2099 null",
+          "payment 2028-03-15 credit-card 2028-03-15 2500 2500 false 0 401",
+          "payment 2028-04-15 credit-card 2028-04-15 2500 2500 false 0 2500",
+          "payment 2028-05-15 credit-card 2028-05-15 2500 2500 false 0 2500",
+          "payment 2028-06-15 credit-card 2028-06-15 2500 2500 false 0 2500",
+          "payment 2028-07-15 credit-card 2028-07-15 2500 2500 false 0 2500",
+          "payment 2028-08-15 credit-card 2028-08-15 2500 2500 false 0 2500",
+          "payment 2028-09-15 credit-card 2028-09-15 2500 2500 false 0 2500",
+          "payment 2028-10-15 credit-card 2028-10-15 2500 2500 false 0 2500"
+        ]
+      },
+      {
+        "id": "family-loan",
+        "leftNow": 140057,
+        "paidOffOn": "2027-01-01",
+        "leftAtEnd": null,
+        "rows": [
+          "payment 2026-10-26 family-loan-first 2026-10-26 12500 14515 false 125542 null",
+          "payment 2026-11-06 family-loan-first 2026-11-06 12500 14515 false 111027 null",
+          "payment 2026-11-20 family-loan 2026-11-20 25000 29030 false 81997 null",
+          "payment 2026-12-04 family-loan 2026-12-04 25000 29030 false 52967 null",
+          "payment 2026-12-18 family-loan 2026-12-18 25000 29030 false 23937 null",
+          "payment 2027-01-01 family-loan 2027-01-01 20615 23938 false 0 null"
+        ]
+      }
+    ]
+  },
+  "dee": {
+    "today": "2026-11-02",
+    "planFingerprint": "f3e623071405704ffd2dfe598190be3b213cad367c2c7585340b4d2c4190fa00",
+    "debts": []
+  },
+  "morgan": {
+    "today": "2026-12-11",
+    "planFingerprint": "b53ccd02fe293aec533ff993f8f275f3dc96927f89a7469b818be053a1ea0ca2",
+    "debts": []
+  }
+}
