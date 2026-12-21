@@ -256,6 +256,8 @@ export const strings = {
       startedError: 'Type an amount, for example 600, or leave it empty.',
       interest: 'Interest rate a year, if any',
       interestHint: 'As a percentage, for example 24.9.',
+      /** A loan's or something else's rate, since step 5b-5 (D868). */
+      loanInterestHint: 'As a percentage, for example 9.9.',
       interestError: 'Type the rate as a percentage, for example 24.9.',
       statementDay: 'Statement day of the month',
       statementDayHint: 'Needed with an interest rate. A number from 1 to 31.',
@@ -1321,6 +1323,13 @@ export const strings = {
     neverTooLong: (name: string) => `At this amount, ${name} isn't paid off in the next 100 years.`,
     withInterest: "This includes interest, so it's an estimate.",
     estimate: 'This is an estimate.',
+    /**
+     * After it, for a card or a loan with no rate saved (D869): on the
+     * payment sheet and in setup's Debts step, where there's no rate box.
+     */
+    noRate: 'No interest is counted. If it has interest, add its rate in the Debts tab.',
+    /** The same, in the Debts tab's Add a debt, whose rate box is above it. */
+    noRateAbove: 'No interest is counted. If it has interest, type its interest rate above.',
     /** In place of the debt's name, before it has one. */
     thisDebt: 'this debt',
     thisDebtStart: 'This debt',
@@ -2002,7 +2011,7 @@ export const strings = {
       intro: "It's what's left on each of your debts today, added up in pounds.",
       count: (count: number) =>
         count === 1 ? 'You have 1 debt still owed.' : `You have ${count} debts still owed.`,
-      estimate: "It's an estimate, because a credit card's interest is worked out in it.",
+      estimate: "It's an estimate, because a card's or a loan's interest is worked out in it.",
       chart:
         'The chart under it goes down by each planned payment, until the day the last debt is paid off.',
     },

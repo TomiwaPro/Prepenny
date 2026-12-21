@@ -115,6 +115,26 @@ export function endWords(
 }
 
 /**
+ * The line after the end's words for a card or a loan with no rate saved
+ * (D869), as no interest is counted: pointing to its rate box where it's
+ * above, or else to the Debts tab. Null once a rate is typed, and for a
+ * pay-later debt, which has no rate (D868).
+ */
+export function noRateWords(
+  debt: Pick<Debt, 'kind' | 'interestRate'>,
+  where: 'box-above' | 'debts-tab',
+): string | null {
+  if (debt.kind === 'pay-later' || debt.interestRate !== undefined) return null;
+  return where === 'box-above' ? t.noRateAbove : t.noRate;
+}
+
+/** The new debt the commands would add, or null. */
+export function newDebtOf(commands: readonly EditCommand[]): Debt | null {
+  for (const command of commands) if (command.kind === 'add-debt') return command.debt;
+  return null;
+}
+
+/**
  * The words for a new debt and its payment, from the commands that would
  * add them (setup's Debts step, the Debts tab's Add a debt), with the name
  * as typed: "this debt" until there is one. Null when the commands don't

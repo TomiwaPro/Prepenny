@@ -19,6 +19,8 @@ import {
   draftSeries,
   endWords,
   newDebtEndWords,
+  newDebtOf,
+  noRateWords,
   previewEnd,
 } from '../../lib/debt-end.ts';
 import { englandAndWales } from '../../lib/holidays.ts';
@@ -257,5 +259,76 @@ describe('worked out from the plan, with the payment as it would be saved (D862)
         'Car loan',
       ),
     ).toBeNull();
+  });
+});
+
+describe("a card or a loan with no rate: the owner's Car loan (D868, D869)", () => {
+  // £5,000.00 owed, £200.00 a month from Sat 26 Dec 2026, 9.9% a year.
+  const loan = (fields: Partial<Debt> = {}): Debt => ({
+    id: 'car-loan',
+    name: 'Car loan',
+    kind: 'loan',
+    currency: 'GBP',
+    balance: parsePounds('5000.00'),
+    balanceOn: today,
+    balanceAt: '2026-12-14T09:00:00Z',
+    startingBalance: parsePounds('5000.00'),
+    ...fields,
+  });
+  const commands = (debt: Debt): EditCommand[] => [
+    { kind: 'add-debt', debt },
+    {
+      kind: 'add-payment',
+      series: {
+        id: 'new-payment',
+        accountId: 'current',
+        name: 'Car loan',
+        direction: 'out',
+        amount: parsePounds('200.00'),
+        start: '2026-12-26',
+        schedule: { kind: 'monthly', every: 1, on: { kind: 'day', day: 26 } },
+        end: { kind: 'never' },
+        holidayRule: 'keep',
+        type: 'debt',
+        debtId: 'car-loan',
+        isEstimate: false,
+      },
+      madeAt: '2026-12-14T09:00:00Z',
+    },
+  ];
+  const records: PlanRecords = { ...examplePlan, debts: [], series: [] };
+  const words = (debt: Debt) =>
+    newDebtEndWords(records, holidays, today, commands(debt), '2026-12-14T09:00:00Z', 'Car loan');
+
+  it('with 9.9% saved: 28 payments, the last one £171.14, and no line after it', () => {
+    const rated = loan({ interestRate: '9.9' });
+    expect(words(rated)).toBe(
+      "28 payments, the last one £171.14 on Mon\u00a026\u00a0Mar\u00a02029. Then Car loan is paid off. This includes interest, so it's an estimate.",
+    );
+    expect(noRateWords(rated, 'debts-tab')).toBeNull();
+    expect(noRateWords(rated, 'box-above')).toBeNull();
+  });
+
+  it('with no rate: 25 payments, then a line that no interest is counted', () => {
+    const plain = loan();
+    expect(words(plain)).toBe(
+      '25 payments, last on Tue\u00a026\u00a0Dec\u00a02028. Then Car loan is paid off.',
+    );
+    expect(noRateWords(plain, 'debts-tab')).toBe(
+      'No interest is counted. If it has interest, add its rate in the Debts tab.',
+    );
+    expect(noRateWords(plain, 'box-above')).toBe(
+      'No interest is counted. If it has interest, type its interest rate above.',
+    );
+    expect(newDebtOf(commands(plain))).toBe(plain);
+  });
+
+  it('says it for a card or anything else with no rate, never for pay later', () => {
+    const line = 'No interest is counted. If it has interest, add its rate in the Debts tab.';
+    for (const kind of ['credit-card', 'loan', 'overdraft', 'owed-to-a-person'] as const) {
+      expect(noRateWords({ kind }, 'debts-tab')).toBe(line);
+    }
+    expect(noRateWords({ kind: 'credit-card', interestRate: '24.9' }, 'debts-tab')).toBeNull();
+    expect(noRateWords({ kind: 'pay-later' }, 'debts-tab')).toBeNull();
   });
 });

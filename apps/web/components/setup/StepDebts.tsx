@@ -19,7 +19,7 @@
 import type { EditCommand } from '@prepenny/engine';
 import { useId, useState } from 'react';
 import { formatDay } from '../../lib/dates.ts';
-import { newDebtEndWords } from '../../lib/debt-end.ts';
+import { newDebtEndWords, newDebtOf, noRateWords } from '../../lib/debt-end.ts';
 import { engineKindOf, KIND_CHOICES, type KindChoice, kindOptions } from '../../lib/debt-kinds.ts';
 import { newId, timeInOrder, timeNow } from '../../lib/ids.ts';
 import { formatIn, formatMoney } from '../../lib/money.ts';
@@ -235,8 +235,14 @@ export function StepDebts() {
     if (!outcome.ok) step.setProblem(strings.setup.problem);
   }
 
-  /** "4 payments, last on Fri 26 Mar. Then Car loan is paid off." (D864), once the boxes allow it. */
-  const endLine = (form: ShortDebt): string | null => {
+  /**
+   * "4 payments, last on Fri 26 Mar. Then Car loan is paid off." (D864), once
+   * the boxes allow it, and as setup asks no rate, that no interest is
+   * counted, and where to add it (D869).
+   */
+  const endLine = (
+    form: ShortDebt,
+  ): { readonly words: string | null; readonly noRate: string | null } | null => {
     if (form.kind === null || form.kind === 'pay-later') return null;
     const built = buildDebt(
       debtFormOf(
@@ -250,14 +256,18 @@ export function StepDebts() {
       timeNow(),
     );
     if (!built.ok) return null;
-    return newDebtEndWords(
-      step.records,
-      step.holidays,
-      step.today,
-      built.commands,
-      timeNow(),
-      form.name,
-    );
+    const debt = newDebtOf(built.commands);
+    return {
+      words: newDebtEndWords(
+        step.records,
+        step.holidays,
+        step.today,
+        built.commands,
+        timeNow(),
+        form.name,
+      ),
+      noRate: debt === null ? null : noRateWords(debt, 'debts-tab'),
+    };
   };
 
   const mistake = (
@@ -419,7 +429,7 @@ export function StepDebts() {
                   onChange={(date) => setForm(draft.key, { date })}
                   error={error('date')}
                 />
-                {form.kind === null ? null : <DebtEndLine words={endLine(form)} />}
+                {form.kind === null ? null : <EndLine line={endLine(form)} />}
               </>
             )}
             <button
@@ -444,4 +454,13 @@ export function StepDebts() {
       <p className={formStyles.hint}>{t.moreLater}</p>
     </StepFrame>
   );
+}
+
+/** The end's words for a debt in setup, and the line after them (D864, D869). */
+function EndLine({
+  line,
+}: {
+  readonly line: { readonly words: string | null; readonly noRate: string | null } | null;
+}) {
+  return <DebtEndLine words={line?.words ?? null} noRate={line?.noRate ?? null} />;
 }

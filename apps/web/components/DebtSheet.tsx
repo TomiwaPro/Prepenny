@@ -15,7 +15,7 @@
 
 import type { Debt } from '@prepenny/engine';
 import { useId, useMemo, useState } from 'react';
-import { newDebtEndWords } from '../lib/debt-end.ts';
+import { newDebtEndWords, newDebtOf, noRateWords } from '../lib/debt-end.ts';
 import {
   KIND_CHOICES,
   type KindChoice,
@@ -142,7 +142,12 @@ function DebtSheetForm({
       timeNow(),
     );
     if (!built.ok) return null;
-    return newDebtEndWords(records, holidays, today, built.commands, timeNow(), form.name);
+    const debt = newDebtOf(built.commands);
+    return {
+      words: newDebtEndWords(records, holidays, today, built.commands, timeNow(), form.name),
+      // Its rate box is above, in its details (D869).
+      noRate: debt === null ? null : noRateWords(debt, 'box-above'),
+    };
   }, [adding, records, form, today, holidays]);
 
   /** A pay-later purchase: its name and its payments, added up (D843). */
@@ -304,7 +309,9 @@ function DebtSheetForm({
               accounts={accounts}
               howOften={['monthly', 'weekly', 'once', 'dates']}
               amountLabel={strings.setup.debts.payment}
-              afterWhen={<DebtEndLine words={endLine} />}
+              afterWhen={
+                <DebtEndLine words={endLine?.words ?? null} noRate={endLine?.noRate ?? null} />
+              }
             />
           )}
         </div>

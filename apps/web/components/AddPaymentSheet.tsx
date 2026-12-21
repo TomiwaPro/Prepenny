@@ -18,7 +18,13 @@ import {
 } from '@prepenny/engine';
 import { type RefObject, useId, useMemo, useRef, useState } from 'react';
 import { myName, useSharedPlan } from '../data/shared-plan.ts';
-import { debtEndsByItself, draftSeries, endWords, previewEnd } from '../lib/debt-end.ts';
+import {
+  debtEndsByItself,
+  draftSeries,
+  endWords,
+  noRateWords,
+  previewEnd,
+} from '../lib/debt-end.ts';
 import { englandAndWales, holidaysOf } from '../lib/holidays.ts';
 import { newId, timeNow } from '../lib/ids.ts';
 import {
@@ -182,7 +188,11 @@ function PaymentFields({
     );
     if (!built.ok || debt === undefined) return null;
     const series = draftSeries({ ...built.series, id: 'new-payment' }, timeNow());
-    return endWords(previewEnd(records, holidays, today, { series }), debt, today);
+    return {
+      words: endWords(previewEnd(records, holidays, today, { series }), debt, today),
+      // No rate box here: its rate is added in the Debts tab (D869).
+      noRate: noRateWords(debt, 'debts-tab'),
+    };
   }, [endsItself, records, debtId, form, monthlyOn, link, today, holidays]);
 
   function focusFirst(found: PaymentErrors) {
@@ -376,7 +386,9 @@ function PaymentFields({
           </span>
         </Field>
       ) : null}
-      {endsItself ? <DebtEndLine words={endLine} /> : null}
+      {endsItself ? (
+        <DebtEndLine words={endLine?.words ?? null} noRate={endLine?.noRate ?? null} />
+      ) : null}
 
       <CheckOption checked={form.isEstimate} onChange={(value) => set('isEstimate', value)}>
         {t.isEstimate}

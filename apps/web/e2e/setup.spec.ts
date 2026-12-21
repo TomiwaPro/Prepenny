@@ -916,6 +916,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(form.getByTestId('debt-end')).toHaveText(
         '12 payments, last on Sun 21 Nov 2027. Then Credit card is paid off.',
       );
+      // Setup asks no rate, so it says no interest is counted, and where to add it (D869).
+      await expect(form.getByTestId('debt-no-rate')).toHaveText(
+        'No interest is counted. If it has interest, add its rate in the Debts tab.',
+      );
       await noAxeProblems(page);
       await next(page);
 
