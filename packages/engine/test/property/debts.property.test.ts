@@ -7,8 +7,13 @@
 //   D42), with no interest after it, and "left at the end" only when there's none.
 // - "More than what's left" is what a payment has over what was left (D63, D100).
 // - A loan's or a card's payments end by themselves (D862): the one that pays
-//   it off is what's left, and only a ticked payment comes after it. The plan
-//   takes exactly the same payments, at the same amounts, from the bank.
+//   it off is what's left, and only a ticked payment, or one whose amount was
+//   typed for just this one, comes after it. A typed amount is never made
+//   what's left (D867). The plan takes exactly the same payments, at the same
+//   amounts, from the bank.
+// - A card's interest is its rate ÷ 12 of what's owed on its statement day; a
+//   loan's, on the day of each month's first payment, after that day's
+//   payments (D868).
 // - Left now is never below zero or above the balance plus the interest
 //   since the update, and progress is 100% only when it's paid off (D34,
 //   D99, D104).
@@ -48,6 +53,8 @@ const timeOn = (date: string, minute: number) =>
 const debtWish = fc.record({
   euros: fc.boolean(),
   card: fc.boolean(),
+  /** A loan with a rate (D868). */
+  loanRate: fc.boolean(),
   balance: fc.integer({ min: 0, max: 200_000 }),
   start: fc.integer({ min: 0, max: 300_000 }),
   statementDay: fc.integer({ min: 1, max: 31 }),
@@ -107,7 +114,9 @@ function build(wish: Wishes): DebtsInput {
           statementDay: d.statementDay,
           minimumRule: { kind: 'rule', percent: '1', atLeast: 500 },
         }
-      : {}),
+      : d.loanRate
+        ? { interestRate: '9.9' }
+        : {}),
   };
   const series: Series[] = wish.series.map((s, i) => {
     const schedule: Schedule = s.weekly
@@ -183,6 +192,59 @@ interface Seen {
   readonly interestInLeftNow: boolean;
   /** A payment was made what's left (D862). */
   readonly cut: boolean;
+  /** A loan's interest was added (D868). */
+  readonly loanInterest: boolean;
+}
+
+/** The yearly rate in hundredths of a percent: 24.9% is 2490. */
+const RATE_HUNDREDTHS: Readonly<Record<string, bigint>> = { '24.9': 2490n, '9.9': 990n };
+
+/** A month's interest on what's owed, rounded once (D9). */
+const monthsInterest = (owed: number, rate: string) =>
+  owed <= 0 ? 0 : Number(divideRounded(BigInt(owed) * (RATE_HUNDREDTHS[rate] as bigint), 120_000n));
+
+/**
+ * The days a loan's interest is added (D868), worked out a second way: for
+ * each month, the first day a payment comes off it from its balance date on,
+ * the month being that of the payment's own date. A payment comes off on its
+ * paid date when it's ticked after the balance was typed in, or on its date
+ * when it isn't ticked; a removed one doesn't come off. Each day with how
+ * many months' interest it adds: two, when a payment due months ahead is
+ * ticked as paid on the day another month's first payment comes off.
+ */
+function loanInterestDays(input: DebtsInput, debt: Debt): Map<string, number> {
+  const first = new Map<string, string>();
+  const note = (originalDate: string, date: string) => {
+    if (date < debt.balanceOn || date > input.to) return;
+    const month = originalDate.slice(0, 7);
+    const found = first.get(month);
+    if (found === undefined || date < found) first.set(month, date);
+  };
+  for (const one of input.series) {
+    const payments = workOutPayments({
+      series: [one],
+      changes: (input.changes ?? []).filter((c) => c.seriesId === one.id),
+      holidays: englandAndWales,
+      from: at(debt.balanceOn, -400),
+      to: at(input.to, 400),
+    });
+    for (const payment of payments) {
+      const tick = (input.ticks ?? []).find(
+        (t) => t.seriesId === one.id && t.originalDate === payment.originalDate,
+      );
+      if (tick === undefined) {
+        if (!payment.skipped) note(payment.originalDate, payment.date);
+        continue;
+      }
+      const inside =
+        tick.inDebtUpdate === debt.id ||
+        (tick.tickedAt <= debt.balanceAt && tick.paidOn <= debt.balanceOn);
+      if (!inside) note(payment.originalDate, tick.paidOn);
+    }
+  }
+  const days = new Map<string, number>();
+  for (const day of first.values()) days.set(day, (days.get(day) ?? 0) + 1);
+  return days;
 }
 
 /** Every check on one made-up debt. */
@@ -191,25 +253,47 @@ function checkDebt(wish: Wishes): Seen {
   let paidOff = false;
   let interestInLeftNow = false;
   let cut = false;
+  let loanInterest = false;
   const input = build(wish);
   const plan = workOutDebts(input).debts[0];
   if (plan === undefined) throw new Error('No debt.');
   const debt = input.debts[0] as Debt;
 
+  const typed = (payment: { seriesId: string; originalDate: string }) =>
+    (input.changes ?? []).some(
+      (c) =>
+        c.seriesId === payment.seriesId &&
+        c.originalDate === payment.originalDate &&
+        c.amount !== undefined,
+    );
+  const interestDays =
+    debt.kind === 'credit-card' || debt.interestRate === undefined
+      ? new Map<string, number>()
+      : loanInterestDays(input, debt);
   let balance = debt.balance;
   let firstPaidOff: string | null = balance <= 1 ? debt.balanceOn : null;
   for (const row of plan.rows) {
     if (row.kind === 'statement') {
       expect(firstPaidOff, 'interest after it was paid off').toBeNull();
-      expect(row.interest).toBeGreaterThanOrEqual(0);
+      expect(row.interest).toBe(monthsInterest(balance, debt.interestRate as string));
+      if (debt.kind !== 'credit-card') {
+        // A loan's interest: on the day of a month's first payment, after it (D868).
+        expect(interestDays.has(row.date), 'a loan interest day').toBe(true);
+        loanInterest = true;
+      }
       balance += row.interest;
       withInterest += row.interest > 0 ? 1 : 0;
       if (row.minimum !== null) {
         expect(row.minimum).toBeLessThanOrEqual(Math.max(0, balance));
       }
     } else {
-      // Once it's paid off, only a ticked payment still comes off (D862).
-      if (firstPaidOff !== null) expect(row.ticked, 'a payment after it was paid off').toBe(true);
+      // Once it's paid off, only a ticked payment, or one whose amount was
+      // typed for just this one, still comes off (D862, D867).
+      if (firstPaidOff !== null) {
+        expect(row.ticked || typed(row.payment), 'a payment after it was paid off').toBe(true);
+      }
+      // A typed amount is kept as typed, never made what's left (D867).
+      if (typed(row.payment)) expect(row.cutFrom).toBeNull();
       // What's left counts as nothing once it's 1p or less (D100).
       const over = row.amount - (balance <= 1 ? 0 : balance);
       expect(row.moreThanLeft).toBe(over > 1 ? over : null);
@@ -279,8 +363,11 @@ function checkDebt(wish: Wishes): Seen {
     const monthEnd = new Date(Date.UTC(y, m, 0)).getUTCDate();
     const statementToday =
       debt.statementDay !== undefined && d === Math.min(debt.statementDay, monthEnd);
-    if (statementToday && i > 0 && i <= daysToToday && !gone && walk > 0) {
-      const added = Number(divideRounded(BigInt(walk) * 249n, 12000n));
+    // A loan's interest day can be its balance date, after that day's payments (D868).
+    const times = statementToday ? (i > 0 ? 1 : 0) : i >= 0 ? (interestDays.get(day) ?? 0) : 0;
+    for (let n = 0; n < times; n += 1) {
+      if (i > daysToToday || gone || walk <= 0) break;
+      const added = monthsInterest(walk, debt.interestRate as string);
       interest += added;
       walk += added;
     }
@@ -293,7 +380,9 @@ function checkDebt(wish: Wishes): Seen {
   expect(plan.leftNow).toBeGreaterThanOrEqual(0);
   expect(plan.leftNow).toBeLessThanOrEqual(debt.balance + plan.interestSinceUpdate);
   expect(plan.leftNowIsEstimate).toBe(plan.interestSinceUpdate > 0);
-  if (debt.kind !== 'credit-card') expect(plan.interestSinceUpdate).toBe(0);
+  if (debt.interestRate === undefined) expect(plan.interestSinceUpdate).toBe(0);
+  // No rate saved: it says no interest is added (D104, D868).
+  expect(plan.interestNotIncluded).toBe(debt.interestRate === undefined);
   expect(plan.paidOffNow).toBe(plan.leftNow === 0);
   expect(plan.percentPaid === 100).toBe(plan.paidOffNow);
   expect(plan.percentPaid).toBeGreaterThanOrEqual(0);
@@ -337,7 +426,7 @@ function checkDebt(wish: Wishes): Seen {
     .map((row) => `${row.payment.seriesId} ${row.payment.originalDate} ${row.payment.amount}`)
     .sort();
   expect(planned).toEqual(fromDebt);
-  return { paidOff, withInterest, interestInLeftNow, cut };
+  return { paidOff, withInterest, interestInLeftNow, cut, loanInterest };
 }
 
 /**
@@ -356,6 +445,7 @@ const FIXED_DEBTS: readonly Wishes[] = Array.from({ length: 120 }, (_, i) => {
     debt: {
       euros: false,
       card: true,
+      loanRate: false,
       balance: 100_000 + 100 * i,
       start: 150_000,
       statementDay,
@@ -384,9 +474,11 @@ describe('debts hold for any debt, payments, ticks and changes', () => {
     let withInterest = 0;
     let interestInLeftNow = 0;
     let cut = 0;
+    let loanInterest = 0;
     const count = (seen: Seen) => {
       if (seen.paidOff) paidOff += 1;
       if (seen.cut) cut += 1;
+      if (seen.loanInterest) loanInterest += 1;
       withInterest += seen.withInterest;
       if (seen.interestInLeftNow) interestInLeftNow += 1;
     };
@@ -418,5 +510,7 @@ describe('debts hold for any debt, payments, ticks and changes', () => {
       { numRuns: 1000 },
     );
     enough();
+    // Enough loans with their interest added (D868).
+    expect(loanInterest).toBeGreaterThan(50);
   });
 });

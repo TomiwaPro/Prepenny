@@ -1,6 +1,7 @@
 // Where the plan's payments to a debt stop (step 5b-5, D862): for each debt
 // whose payments end by itself, the payment that pays it off is what's
-// left, and no payment that isn't ticked goes out after it. Worked out the
+// left, and no payment that isn't ticked goes out after it. A payment whose
+// amount was typed for just this one goes as typed (D867). Worked out the
 // same way as the Debts screen (run.ts), so the plan and the Debts screen
 // always agree on the day and the amount.
 
@@ -81,13 +82,15 @@ export function paidOffStops(
 /**
  * What happens to one of a linked series' payments in the plan: it goes as
  * it is, it's what's left (its amount in pounds), or it doesn't go at all
- * because the debt's already paid off by then. A ticked payment always goes:
- * it really went out.
+ * because the debt's already paid off by then. A `kept` payment always goes
+ * as it is: a ticked one really went out (D862), and one whose amount was
+ * typed for just this one is kept as typed (D867), so it's never the one
+ * made what's left.
  */
 export function stoppedPayment(
   stop: DebtStop,
   payment: PaymentOnDays,
-  ticked: boolean,
+  kept: boolean,
   family: { readonly familyCreatedAt: Moment; readonly familyId: string },
 ): 'as-it-is' | 'not-needed' | Pence {
   const { cut } = stop;
@@ -98,7 +101,7 @@ export function stoppedPayment(
   ) {
     return cut.pounds;
   }
-  if (ticked || payment.day < stop.from) return 'as-it-is';
+  if (kept || payment.day < stop.from) return 'as-it-is';
   if (stop.after === null) return 'not-needed';
   const order = orderOfPayment({ day: payment.day, payment, ...family });
   return compareRows(order, stop.after) > 0 ? 'not-needed' : 'as-it-is';

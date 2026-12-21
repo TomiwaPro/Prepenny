@@ -33,7 +33,6 @@ import {
   debtEvents,
   PAID_OFF_AT,
   runDebt,
-  statementDays,
 } from './run.ts';
 import type { DebtPlan, DebtRow, DebtsInput, DebtsPlan } from './types.ts';
 
@@ -109,7 +108,7 @@ function workOutDebt(
   });
   const { paidOffOn, balance, isEstimate } = run;
 
-  const now = leftNowOf(card, tickedAfter, records.today);
+  const now = leftNowOf(card, events, tickedAfter, records.today);
   const paidOffNow = now.exact <= PAID_OFF_AT;
   const leftNow = paidOffNow ? 0 : now.exact;
   const paidSoFar = Math.max(0, debt.startingBalance - leftNow);
@@ -118,7 +117,7 @@ function workOutDebt(
     leftNow,
     interestSinceUpdate: now.interest,
     leftNowIsEstimate: now.interest > 0,
-    interestNotIncluded: debt.kind === 'credit-card' && card.interestRate === null,
+    interestNotIncluded: debt.kind !== 'pay-later' && card.interestRate === null,
     leftNowInPounds: card.rate === null ? leftNow : fromOtherCurrency(leftNow, card.rate),
     paidOffNow,
     paidSoFar,
@@ -169,18 +168,20 @@ const NOTHING_ON_CARD: CardSpending = { spentNow: 0, steps: [], spentFrom: [] };
  * Left now (D27, D62, D99, D104): from the balance on its date, take off
  * every linked payment ticked after it was typed in, on its paid date, and
  * for a credit card add the estimated interest on each statement day after
- * the balance date, up to and including today. On a statement day, that
+ * the balance date, or for a loan with a rate each month's (D868), up to
+ * and including today. On a statement day, that
  * day's payments come off before the interest, and no interest is added
  * once it's paid off (D101). Payments not ticked yet don't come off: the
  * card hasn't seen them.
  */
 function leftNowOf(
   card: CheckedDebt,
+  statements: readonly DebtEvent[],
   tickedAfter: readonly DebtEvent[],
   today: Day,
 ): { exact: MinorUnits; interest: MinorUnits } {
   const events: DebtEvent[] = [
-    ...statementDays(card, today).map((day): DebtEvent => ({ kind: 'statement', day })),
+    ...statements.filter((event) => event.kind === 'statement' && event.day <= today),
     ...tickedAfter,
   ];
   events.sort(compareEvents);

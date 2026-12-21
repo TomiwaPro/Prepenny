@@ -554,8 +554,11 @@ function collectPayments(
       found?.add(planned.originalDay);
       let payment = planned;
       if (stop !== undefined) {
-        const ticked = ticksOfSeries?.has(planned.originalDay) === true;
-        const stopped = stoppedPayment(stop, planned, ticked, source);
+        // Ticked, or its amount typed for just this one: it goes as it is (D862, D867).
+        const kept =
+          ticksOfSeries?.has(planned.originalDay) === true ||
+          changes.get(id)?.get(planned.originalDay)?.change.amount !== undefined;
+        const stopped = stoppedPayment(stop, planned, kept, source);
         if (stopped === 'not-needed') return;
         if (stopped !== 'as-it-is') payment = { ...planned, amount: stopped, isLast: true };
       }

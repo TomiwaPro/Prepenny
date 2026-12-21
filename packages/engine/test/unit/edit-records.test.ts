@@ -666,7 +666,7 @@ describe('owner test 4: every refusal has a plain code', () => {
       },
     ],
     [
-      'interest on a loan',
+      'a statement day on a loan',
       'credit-card-only',
       {
         kind: 'add-debt',
@@ -674,6 +674,24 @@ describe('owner test 4: every refusal has a plain code', () => {
           id: 'd',
           name: 'Debt',
           kind: 'loan',
+          currency: 'GBP',
+          statementDay: 10,
+          balance: 100,
+          balanceOn: samToday,
+          balanceAt: '2026-10-25T12:00:00Z',
+          startingBalance: 100,
+        },
+      },
+    ],
+    [
+      'interest on pay later',
+      'no-interest-rate',
+      {
+        kind: 'add-debt',
+        debt: {
+          id: 'd',
+          name: 'Debt',
+          kind: 'pay-later',
           currency: 'GBP',
           interestRate: '10',
           balance: 100,

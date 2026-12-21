@@ -9,11 +9,17 @@
 //   nothing off unless it's ticked (D4, D83). On a statement day, that day's
 //   payments come off before a credit card's interest (D101).
 // - Paid off on is the first day 1p, or 1 cent, or less is left (D34, D42).
+// - A loan's interest (D868): each month, straight after that month's
+//   first payment to it, as a card's comes after its statement day's
+//   payments (loan.ts).
 // - A debt whose payments end by itself (D862, ends.ts): the payment that
 //   pays it off is what's left, when it's more than that by more than 1p or
 //   1 cent (D34), and no payment that isn't ticked comes after it. A ticked
 //   payment really went out, so it always stays, at its own amount, except
 //   the one that pays it off, which is what's left, as the plan showed it.
+//   A payment whose amount was typed for just this one is kept exactly as
+//   typed, ticked or not, before or after it's paid off (D867): only
+//   payments the person didn't type are worked out.
 // - Any other debt changes nothing on its own (D63): a payment bigger than
 //   what's left only says how much more it is.
 
@@ -39,6 +45,7 @@ import {
 import type { PreparedSeries } from '../schedule/series.ts';
 import { hasStatements, statementOf } from './card.ts';
 import type { CheckedDebt } from './check.ts';
+import { hasLoanInterest, loanInterestDays } from './loan.ts';
 
 /** 1p, or 1 cent, or less left counts as paid off, including a small minus from rounding (D34, D42). */
 export const PAID_OFF_AT = 1;
@@ -51,11 +58,13 @@ export interface PaymentEvent {
   /** What comes off the debt, in its own currency: the payment converted at its rate, rounded once (D9). */
   readonly amount: MinorUnits;
   readonly ticked: boolean;
+  /** Its amount was typed for just this one (D867): it's kept as typed, never worked out. */
+  readonly typed: boolean;
   readonly familyCreatedAt: Moment;
   readonly familyId: string;
 }
 
-/** A credit card's statement day (D13, D101). */
+/** A credit card's statement day (D13, D101), or a day a loan's interest is added (D868). */
 export interface StatementEvent {
   readonly kind: 'statement';
   readonly day: Day;
@@ -64,7 +73,7 @@ export interface StatementEvent {
 export type DebtEvent = PaymentEvent | StatementEvent;
 
 /** The plan's same-day order for a payment that comes off a debt (D12, D80, D89). */
-export function orderOfPayment(event: Omit<PaymentEvent, 'kind' | 'amount' | 'ticked'>) {
+export function orderOfPayment(event: Omit<PaymentEvent, 'kind' | 'amount' | 'ticked' | 'typed'>) {
   return {
     day: event.day,
     flow: 'out' as const,
@@ -140,6 +149,9 @@ export function debtEvents(
   const tickedAfter: PaymentEvent[] = [];
   for (const one of linked) {
     const ticksOfSeries = ticks.get(one.series.id);
+    const changesOfSeries = changes.get(one.series.id);
+    const typed = (payment: PaymentOnDays) =>
+      changesOfSeries?.get(payment.originalDay)?.change.amount !== undefined;
     const family = {
       familyCreatedAt: parseTime(one.series.familyCreatedAt),
       familyId: one.series.familyId,
@@ -158,6 +170,7 @@ export function debtEvents(
         payment,
         amount: convert(payment.amount),
         ticked: true,
+        typed: typed(payment),
         ...family,
       };
       tickedAfter.push(event);
@@ -175,10 +188,12 @@ export function debtEvents(
         payment,
         amount: convert(payment.amount),
         ticked: false,
+        typed: typed(payment),
         ...family,
       });
     }
   }
+  if (hasLoanInterest(card)) events.push(...loanInterestDays(card, events));
   events.sort(compareEvents);
   return { events, tickedAfter };
 }
@@ -283,14 +298,21 @@ export function runDebt(
       continue;
     }
     // Once a debt that ends by itself is paid off, only a ticked payment
-    // still comes after: it really went out (D862).
-    if (endsByItself && paidOffOn !== null && !event.ticked) continue;
+    // still comes after, because it really went out (D862), or one whose
+    // amount was typed for just this one, because it's kept as typed (D867).
+    if (endsByItself && paidOffOn !== null && !event.ticked && !event.typed) continue;
     let pounds = event.payment.amount;
     let amount = event.amount;
     let cutFrom: Pence | null = null;
     // What's left counts as nothing once it's 1p or less, and a penny or
-    // cent over is only rounding (D34, D100).
-    if (endsByItself && paidOffOn === null && amount - left(balance) > PAID_OFF_AT) {
+    // cent over is only rounding (D34, D100). A typed amount is never cut,
+    // so it says how much more it is than what's left (D63, D867).
+    if (
+      endsByItself &&
+      !event.typed &&
+      paidOffOn === null &&
+      amount - left(balance) > PAID_OFF_AT
+    ) {
       cutFrom = pounds;
       pounds = poundsToClear(card, left(balance), pounds);
       amount = convert(pounds);

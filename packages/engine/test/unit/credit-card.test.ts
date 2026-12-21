@@ -380,7 +380,7 @@ describe("D104: a credit card's left now includes the interest since the last up
     expect(cardOn('2026-11-20').interestNotIncluded).toBe(false);
   });
 
-  it("says Interest not included only for a credit card: other debts' payments already include it (D98)", () => {
+  it('says no interest is added for a card or a loan with no rate, but not for pay later (D104, D868)', () => {
     const loan: Debt = {
       id: 'card',
       name: 'Loan',
@@ -391,7 +391,12 @@ describe("D104: a credit card's left now includes the interest since the last up
       balanceAt: '2026-10-25T08:30:00Z',
       startingBalance: 10000,
     };
-    expect(cardOn('2026-11-20', { debts: [loan] }).interestNotIncluded).toBe(false);
+    const noted = (debt: Debt) => cardOn('2026-11-20', { debts: [debt] }).interestNotIncluded;
+    expect(noted(loan)).toBe(true);
+    expect(noted({ ...loan, kind: 'overdraft' })).toBe(true);
+    expect(noted({ ...loan, kind: 'owed-to-a-person' })).toBe(true);
+    expect(noted({ ...loan, interestRate: '9.9' })).toBe(false);
+    expect(noted({ ...loan, kind: 'pay-later' })).toBe(false);
   });
 });
 

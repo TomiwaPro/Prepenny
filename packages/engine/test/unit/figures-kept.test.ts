@@ -21,7 +21,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { type WhatIfInput, whatIf, workOutPayday } from '../../src/index.ts';
+import { type Debt, type WhatIfInput, whatIf, workOutPayday } from '../../src/index.ts';
 import { englandAndWales } from '../fixtures/holidays.ts';
 
 const fixtures = join(import.meta.dirname, '..', 'fixtures');
@@ -43,11 +43,34 @@ const figures = JSON.parse(readFileSync(join(fixtures, 'kept-figures.json'), 'ut
 /**
  * Leaves out the parts of the engine's answer added after the figures were
  * made, which hold no money of their own: whether a debt's payments end by
- * themselves, and a last payment's own amount (step 5b-5, D862).
+ * themselves, and a last payment's own amount (step 5b-5, D862). And reads
+ * whether a debt's page says no interest is added as it was then, for a
+ * credit card only: a loan or anything else with no rate says it too since
+ * D868, which is checked on its own below.
  */
-function withoutNewParts(key: string, value: unknown): unknown {
-  return key === 'endsByItself' || key === 'cutFrom' ? undefined : value;
+function withoutNewParts(this: unknown, key: string, value: unknown): unknown {
+  if (key === 'endsByItself' || key === 'cutFrom') return undefined;
+  if (key === 'interestNotIncluded') {
+    return value === true && (this as { debt: Debt }).debt.kind === 'credit-card';
+  }
+  return value;
 }
+
+/**
+ * The debts whose page says "No interest added, because no rate is saved".
+ * Before D868, only Sam's Credit card, which has no rate. Since, his Laptop
+ * loan, Family loan and Overdraft, Kofi's Van finance and Tom's Car loan
+ * too: none has a rate. A pay-later debt never says it.
+ */
+const NO_RATE_NOTE: Readonly<Record<string, readonly string[]>> = {
+  'sam-with-shifts-and-every-debt': ['laptop-loan', 'credit-card', 'family-loan', 'overdraft-debt'],
+  'dee-with-shifts': [],
+  sam: ['laptop-loan', 'credit-card', 'family-loan'],
+  priya: [],
+  kofi: ['van-finance'],
+  'jess-and-tom': ['tom-car-loan'],
+  ali: [],
+};
 
 /**
  * Step 5b-5 (D862) changed the figures of Sam's two plans, and only these:
@@ -86,6 +109,9 @@ function workedOut(plan: Omit<WhatIfInput, 'holidays'>) {
         .map((row) => [account.account.id, row.date, row.change, row.leftAfter]),
     ),
     adjustments: (input.payAdjustments ?? []).map((one) => [one.id, one.change]),
+    noRateNote: outcome.real.debts.debts
+      .filter((one) => one.interestNotIncluded)
+      .map((one) => one.debt.id),
   };
 }
 
@@ -106,6 +132,11 @@ describe('Plans made before step 5b-4 keep their money exactly (D855, D856)', ()
       expect(now.adjustments).toEqual(before?.adjustments);
       // Then everything else.
       expect(now.hash).toBe(SINCE_5B_5[name] ?? before?.hash);
+    });
+
+    it(`${name}: says no interest is added for each card or loan with no rate (D868)`, () => {
+      const now = workedOut(records[name] as Omit<WhatIfInput, 'holidays'>);
+      expect(now.noRateNote).toEqual(NO_RATE_NOTE[name]);
     });
   }
 

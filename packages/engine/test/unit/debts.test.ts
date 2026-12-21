@@ -637,9 +637,13 @@ describe('D98: what a debt and its links must be', () => {
     refusedWith('repeated-debt', { ...base, debts: [...samDebts, samDebts[0] as Debt] });
   });
 
-  it('gives only a credit card an interest rate, a statement day and a minimum', () => {
-    refusedWith('credit-card-only', { ...base, debts: debts({ interestRate: '24.9' }) });
+  it('gives only a credit card a statement day and a minimum, and pay later no rate (D98, D868)', () => {
+    refusedWith('no-interest-rate', { ...base, debts: debts({ interestRate: '24.9' }) });
     refusedWith('credit-card-only', { ...base, debts: debts({ statementDay: 10 }) });
+    refusedWith('credit-card-only', {
+      ...base,
+      debts: withStatement('family-loan', { interestRate: '9.9', statementDay: 10 }),
+    });
     refusedWith('credit-card-only', {
       ...base,
       debts: debts({ minimumRule: { kind: 'typed', amount: 500 } }),

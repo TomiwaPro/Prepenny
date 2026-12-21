@@ -112,15 +112,15 @@ export function checkDebt(debt: Debt, today: Day): CheckedDebt {
   }
 
   const card = debt.kind === 'credit-card';
-  for (const field of [
-    'interestRate',
-    'zeroInterestUntil',
-    'statementDay',
-    'minimumRule',
-  ] as const) {
+  for (const field of ['zeroInterestUntil', 'statementDay', 'minimumRule'] as const) {
     if (debt[field] !== undefined && !card) {
       fail(id, 'credit-card-only', `only a credit card has ${field} (D98).`);
     }
+  }
+  // A loan, or anything else that isn't a card, can have a rate too since
+  // step 5b-5 (D868). A pay-later debt still can't.
+  if (debt.interestRate !== undefined && debt.kind === 'pay-later') {
+    fail(id, 'no-interest-rate', 'a pay-later debt has no interest rate (D98, D868).');
   }
   const interestRate =
     debt.interestRate === undefined
@@ -143,7 +143,7 @@ export function checkDebt(debt: Debt, today: Day): CheckedDebt {
     }
     statementDay = debt.statementDay;
   }
-  if (statementDay === null && (interestRate !== null || minimum?.kind === 'rule')) {
+  if (card && statementDay === null && (interestRate !== null || minimum?.kind === 'rule')) {
     fail(id, 'needs-statement-day', 'interest and a minimum rule need a statement day (D13).');
   }
   let limit: number | null = null;

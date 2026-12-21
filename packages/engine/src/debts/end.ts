@@ -92,9 +92,9 @@ export interface DebtEnd {
   readonly never: 'interest' | 'too-long' | null;
   /** What's still left after the payment's last one, when that doesn't pay it off, in the debt's currency. */
   readonly leftAfterLast: MinorUnits | null;
-  /** The figures include a credit card's interest, or a payment marked as an estimate (D100). */
+  /** The figures include a card's or a loan's interest, or a payment marked as an estimate (D100, D868). */
   readonly isEstimate: boolean;
-  /** The figures include a credit card's estimated interest. */
+  /** The figures include a card's or a loan's estimated interest (D868). */
   readonly withInterest: boolean;
 }
 
@@ -119,7 +119,7 @@ function lastDay(today: Day, months: number): Day {
 /**
  * When a payment to a debt ends (D862): how many of its payments are still
  * to go, its last one, and when the debt's paid off, from the debt's
- * balance and every payment linked to it, with a credit card's interest.
+ * balance and every payment linked to it, with a card's or a loan's interest.
  * The payment is worked out as part of the plan, so another payment to the
  * same debt, or one already ticked, counts too.
  */
