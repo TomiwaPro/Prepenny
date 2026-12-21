@@ -268,22 +268,22 @@ Close the private tab: nothing is kept, and your own plan on the live app was ne
 
 After it's merged, open PrePenny on your own phone with a signal: within a minute or two it updates itself, and Home has the three buttons. Your plan's figures are the same as before.
 
-## Step 5b-5: debts that end by themselves (15 minutes)
+## Step 5b-5: debts that end by themselves (27 minutes)
 
 Nothing to set up. On the pull request's preview, before it's merged: the preview link is on the pull request, in the comment that says the preview is ready. Use a private or incognito tab on your phone, so nothing is kept. Previews have signing in off, so there are no test accounts. Sam's example is always on Sun 25 Oct 2026, so the dates below work any day.
 
 ### 5b-5-1. A loan says when it's paid off (4 minutes)
 
 1. Open the preview link, tap **Look at an example plan**, then **Debts**, then **Add a debt**.
-2. Choose **Loan or something else**. Type 1000 for **What you owe now**, 300 for **Each payment** and 26/12/2026 for **Next payment**, and choose **Every month, or every few months**. There's no **When it ends**. Under the dates: "4 payments, the last one £100.00 on Fri 26 Mar 2027. Then this debt is paid off."
+2. Choose **Loan or something else**. Type 1000 for **What you owe now**, 300 for **Each payment** and 26/12/2026 for **Next payment**, and choose **Every month, or every few months**. There's no **When it ends**. Under the dates: "4 payments, the last one £100.00 on Fri 26 Mar 2027. Then this debt is paid off." In the same box, under it: "No interest is counted. If it has interest, type its interest rate above."
 3. Type Car loan for **Name**: the line now says "Then Car loan is paid off."
 4. Change **Each payment** to 250: "4 payments, last on Fri 26 Mar 2027. Then Car loan is paid off." Change it back to 300.
-5. Tap **Add this debt**. Car loan says "Paid off on Fri 26 Mar 2027". Tap it: 4 payments, and the last, Fri 26 Mar 2027, is −£100.00 and says "Last payment: what's left". Nothing comes after it.
+5. Tap **Add this debt**. Car loan says "Paid off on Fri 26 Mar 2027". Tap it: under **Left now**, "No interest added, because no rate is saved". 4 payments, and the last, Fri 26 Mar 2027, is −£100.00 and says "Last payment: what's left". Nothing comes after it.
 
 ### 5b-5-2. Paying extra moves the end (3 minutes)
 
 1. Tap **Home**, then **Add a payment**. Type Extra for **Name**, 300 for **Amount** and 15/01/2027 for **Next payment**, and choose **Once**.
-2. Choose **Debt** for **Type**, then **Debt: Car loan** under **Paying off a debt, or saving towards a goal**. Under it: "1 payment, on Fri 15 Jan 2027. Car loan is paid off on Fri 26 Feb 2027." Tap **Add payment**.
+2. Choose **Debt** for **Type**, then **Debt: Car loan** under **Paying off a debt, or saving towards a goal**. Under it: "1 payment, on Fri 15 Jan 2027. Car loan is paid off on Fri 26 Feb 2027." and "No interest is counted. If it has interest, add its rate in the Debts tab." Tap **Add payment**.
 3. Tap **Debts**: Car loan now says "Paid off on Fri 26 Feb 2027", a month sooner. Tap it: its last payment is Fri 26 Feb 2027, −£100.00, "Last payment: what's left".
 4. Tap **Home**, then **Add a payment**, and type Phone, 20, and a date, every month. An ordinary bill still asks **When it ends**. Close it.
 
@@ -291,7 +291,7 @@ Nothing to set up. On the pull request's preview, before it's merged: the previe
 
 1. Tap **Debts**, then **Add a debt**. Type Store card for **Name**, choose **Card with a limit**, type 600 for **What you owe now**, tick **I don't have payments planned for it yet**, and tap **Add this debt**.
 2. Tap **Store card**, then **Change its details**. Type 24.9 for the interest rate and 10 for the statement day, and tap **Save**.
-3. Tap **Add a payment** on its page. Type 10 for **Amount** and 26/12/2026 for **Next payment**, choose **Every month, or every few months** and **Keep the date**, and choose **Debt: Store card** if it isn't already. Under it: "At this amount, Store card is never paid off. The interest is as much as each payment, or more."
+3. Tap **Add a payment** on its page. Type 10 for **Amount** and 26/12/2026 for **Next payment**, choose **Every month, or every few months** and **Keep the date**, and choose **Debt: Store card** if it isn't already. Under it: "At this amount, Store card is never paid off. The interest is as much as each payment, or more." Its rate is saved, so there's no line about interest.
 4. Change **Amount** to 50: "15 payments, the last one £14.07 on Sat 26 Feb 2028. Then Store card is paid off. This includes interest, so it's an estimate." Close it without saving.
 
 ### 5b-5-4. Sam's Credit card (2 minutes)
@@ -303,13 +303,33 @@ Nothing to set up. On the pull request's preview, before it's merged: the previe
 ### 5b-5-5. Setup's Debts step (2 minutes)
 
 1. Close the private tab, open a new one, open the preview link, tap **Make my plan**, type 86.40 and tap **Next**. Tap **Skip this step** on Your pay, and again on Home and bills.
-2. **Debts**: tap **Yes**, type Credit card, choose **Card with a limit**, type 600 for **What you owe now**, 50 for **Paid each month**, and a date next week for **Next payment**. Under it, a line says "12 payments, last on", a date 11 months after that one, then "Then Credit card is paid off."
+2. **Debts**: tap **Yes**, type Credit card, choose **Card with a limit**, type 600 for **What you owe now**, 50 for **Paid each month**, and a date next week for **Next payment**. Under it, a line says "12 payments, last on", a date 11 months after that one, then "Then Credit card is paid off." In the same box, under it: "No interest is counted. If it has interest, add its rate in the Debts tab." Setup asks no rate.
 
-### 5b-5-6. Clean up (1 minute)
+### 5b-5-6. A loan's interest rate (6 minutes)
+
+Your decisions D868 and D869.
+
+1. Close the private tab, open a new one, open the preview link, tap **Look at an example plan**, then **Debts**, then **Add a debt**.
+2. Choose **Loan or something else**. Type Car loan for **Name**, 5000 for **What you owe now**, 200 for **Each payment** and 26/12/2026 for **Next payment**, and choose **Every month, or every few months**. In the box under the dates: "25 payments, last on Tue 26 Dec 2028. Then Car loan is paid off." and "No interest is counted. If it has interest, type its interest rate above."
+3. Scroll up: under **What it started at, if you know** there's a box **Interest rate a year, if any**, "As a percentage, for example 9.9." Type 9.9. The second line goes, and the first says "28 payments, the last one £171.14 on Mon 26 Mar 2029. Then Car loan is paid off. This includes interest, so it's an estimate."
+4. Clear the rate: the second line comes back, with 25 payments. Type 9.9 again and tap **Add this debt**.
+5. Tap **Car loan**. There's no "No interest added" line. Each payment is followed by "Interest, estimate": the first, Sat 26 Dec, is +£39.60, then +£38.28 on Tue 26 Jan 2027. The Debts tab looks 24 months ahead, so the last rows are Tue 26 Sep 2028, and the top says "£1,148.01 still left on Wed 25 Oct 2028".
+6. Tap **Change its details**: **Interest rate a year, if any** says 9.9. Clear it and tap **Save**. Under **Left now**: "No interest added, because no rate is saved", and the "Interest, estimate" rows have gone.
+
+### 5b-5-7. A last payment you type is kept (5 minutes)
+
+Your decision D867.
+
+1. Close the private tab, open a new one, open the preview link, tap **Look at an example plan**, then **Debts**, then **Add a debt**. As in 5b-5-1, add Car loan: **Loan or something else**, 1000, 300 a month from 26/12/2026. Tap **Add this debt**, then **Car loan**.
+2. Its last payment, Fri 26 Mar 2027, is −£100.00, "Last payment: what's left". Say the lender's letter says the last payment is £180.00. Tap that payment, type 180 for **Amount**, leave **Just this one** chosen, and tap **Save**. "Car loan changed for just this one."
+3. That payment is now −£180.00, as typed, and says "£80.00 more than what's left" and "Paid off", with a button "Make it £100.00 and stop after it". Don't tap it. Nothing comes after it, and Car loan is still paid off on Fri 26 Mar 2027.
+4. Tap the payment again, type 50 for **Amount**, and tap **Save**. It's −£50.00, as typed, with no line about what's left. A new last payment follows, Mon 26 Apr 2027, −£50.00, "Last payment: what's left": a typed amount less than what's left changes nothing else. Car loan is now paid off on Mon 26 Apr 2027.
+
+### 5b-5-8. Clean up (1 minute)
 
 Close the private tab: nothing is kept, and your own plan on the live app was never touched. There are no test accounts to delete, as the preview has signing in off.
 
-After it's merged, open PrePenny on your own phone with a signal: within a minute or two it updates itself. If one of your debts is a card or a loan, its payments now stop on the day it's paid off, and the last one is what's left. Nothing before that day changes.
+After it's merged, open PrePenny on your own phone with a signal: within a minute or two it updates itself. If one of your debts is a card or a loan, its payments now stop on the day it's paid off, and the last one is what's left, unless you typed its amount yourself. Nothing before that day changes. A loan with no rate saved now says "No interest added, because no rate is saved": add its rate in **Change its details** if it has interest.
 
 ## Step 5c: founders, refer a friend and a free month (53 minutes)
 
