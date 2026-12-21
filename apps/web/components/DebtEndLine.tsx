@@ -15,18 +15,14 @@ export function DebtEndLine({
   readonly words: string | null;
   readonly noRate?: string | null;
 }) {
+  // One box, with the line about interest under the end's words (as D869).
   return (
-    <div aria-live="polite">
-      {words === null ? null : (
-        <p className={styles.note} data-testid="debt-end">
-          {words}
-        </p>
-      )}
-      {words === null || noRate === null ? null : (
-        <p className={styles.note} data-testid="debt-no-rate">
-          {noRate}
-        </p>
-      )}
+    <div
+      aria-live="polite"
+      className={words === null ? undefined : `${styles.note} ${styles.noteLines}`}
+    >
+      {words === null ? null : <p data-testid="debt-end">{words}</p>}
+      {words === null || noRate === null ? null : <p data-testid="debt-no-rate">{noRate}</p>}
     </div>
   );
 }

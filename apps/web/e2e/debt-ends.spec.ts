@@ -281,6 +281,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(rows.first()).toContainText(`${MINUS}£180.00`);
       await expect(rows.first()).toContainText("£80.00 more than what's left");
       await expect(rows.first()).toContainText('Paid off');
+      // The one-tap fix a pay-later purchase's row has (D63), not tapped here.
+      await expect(
+        rows.first().getByRole('button', { name: 'Make it £100.00 and stop after it' }),
+      ).toBeVisible();
       await noAxeProblems(page);
       await noSidewaysScroll(page);
 
