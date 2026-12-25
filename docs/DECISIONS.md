@@ -516,7 +516,7 @@ Why: the same rule as balance updates, so a payment ticked later the same day st
 
 ### D63. Paying more than what's left
 
-Agreed 27 Oct 2026. Needed before step 1d.
+Agreed 27 Oct 2026. Needed before step 1d. **For a card or a loan, replaced by D862 (14 Dec 2026): its payments end by themselves when it's paid off, the last one being what's left. A pay-later purchase keeps this.**
 
 The plan makes no automatic change. Sam's Credit card has £20.99 left before its payment on Wed 15 Mar 2028, but the planned payment is £25.00. The debt shows "Paid off" (D34), and the payment says "£4.01 more than what's left", with a one-tap fix: "Make it £20.99 and stop after it". A minimum worked out from a rule never goes above the balance.
 
@@ -576,7 +576,7 @@ Why: brief 5.5 lists the payments before the short date, and moving a payment sh
 
 ### D70. Test: Credit card paid off on Wed 15 Mar 2028
 
-Agreed 27 Oct 2026.
+Agreed 27 Oct 2026. **Changed by D862 (14 Dec 2026): that payment is now £20.99 by itself, and says "Last payment: what's left".**
 
 Test for step 1d: looking 24 months ahead (D43), Sam's Credit card is paid off on Wed 15 Mar 2028, and that payment shows "£4.01 more than what's left" (D63).
 
@@ -892,7 +892,7 @@ D98 to D103 were decided on 29 Oct 2026 while building step 1d. The minimum rule
 Decided 29 Oct 2026 in step 1d. Adds to brief 4.6 and 5.2, D13 and D65.
 
 - A debt has the fields in ARCHITECTURE.md 3.3: name, kind, currency, rate, the balance with its date and the time it was typed in or updated from a statement (D62), the starting balance, and for credit cards the interest rate, statement day and minimum (D13). It also says who it belongs to (D65) and whether it's closed.
-- Only a credit card has an interest rate, a statement day or a minimum. A loan's or a pay-later plan's instalments already include any interest, so adding interest would count it twice. A credit card needs a statement day when it has an interest rate or a minimum rule (D13).
+- Only a credit card has an interest rate, a statement day or a minimum. A loan's or a pay-later plan's instalments already include any interest, so adding interest would count it twice. A credit card needs a statement day when it has an interest rate or a minimum rule (D13). **Changed by D868 (21 Dec 2026): a loan or something else can have an interest rate too, since its payments now end by themselves (D862) and its interest decides when. Only a credit card has a statement day, "0% until" or a minimum, and a pay-later debt still has no rate.**
 - A debt in pounds has no rate. A debt in any other currency needs one, above zero. Every currency is counted in hundredths, like pence and cents. Currencies without hundredths, like the yen, are for later (brief Part 10), so until then the app offers only currencies that have them.
 - Only money going out can be linked to a debt, because paying a debt is money going out. Neither half of a private transfer can be linked: the shared half has no debt (D16), and the private half's money goes to the joint account, not to the debt.
 - A series split from a linked series stays linked (D49), so a split never changes a debt.
@@ -975,7 +975,7 @@ Agreed 1 Nov 2026, from the owner's review of step 1d. Answers the question in D
 - A credit card's Left now includes the interest added on each statement day since the last Update from statement, up to and including today, labelled as an estimate.
 - It's worked out from the balance on its date: payments ticked after the update come off on their paid dates, and each statement day after the balance date adds the month's interest (D101) on what's left then. On a statement day, that day's payments come off first. Payments not ticked yet don't come off, because the card hasn't seen them. No interest is added once it's paid off.
 - Progress and Owed now use this Left now. Owed now is labelled as an estimate when any Left now in it is.
-- A card with no rate or a 0% rate never gets interest. A credit card with no rate says "Interest not included". Other kinds of debt don't, because their payments already include any interest (D98).
+- A card with no rate or a 0% rate never gets interest. A credit card with no rate says "Interest not included". Other kinds of debt don't, because their payments already include any interest (D98). **Changed by D869 (16 Dec 2026): a loan or something else with no rate says it too, "No interest added, because no rate is saved". A pay-later debt still doesn't.**
 
 Test: on Fri 20 Nov, owner test 5's card, with the £25.00 on Sun 15 Nov ticked, shows £404.73: £420.99, plus £8.74 on Tue 10 Nov, minus £25.00.
 
@@ -10764,3 +10764,135 @@ The owner's answer to question 73, 12 Dec 2026. Confirms D860's "This is my pay"
 Test: `supabase/tests/database/24-sharing-accounts.test.sql` ("pay-has-details").
 
 Why: the owner's answer.
+
+### D862. A card's or a loan's payments end by themselves when it's paid off
+
+The owner's decision, 14 Dec 2026, with step 5b-5's instructions. Replaces D63 for cards and loans.
+
+- **The decision, in the owner's words:** for "Card with a limit" and "Loan or something else", a payment that pays off a debt ends by itself when the debt is paid off. People type what they owe and what they pay; PrePenny works out the rest. "Pay later" keeps step 5b-3's form: each payment and the last date, copied from the pay-later app (D843).
+- **No "When it ends".** A payment linked to a card or a loan never asks it, nor a different last amount. A line says what PrePenny works out instead (D864). "When it ends" stays for ordinary bills, such as a phone contract, and for a pay-later purchase's payments.
+- **The last payment is what's left.** £1,000.00 at £300.00 a month is 3 payments of £300.00, then £100.00. With an interest rate, the interest is counted, which can change the count or the last payment.
+- **It moves by itself.** Changing the amount, paying extra, or updating the balance from a statement moves the end, as the plan and the Debts tab are worked out again from them.
+- **Debts made before** whose payments were set to "It doesn't end" or a date now stop when the debt is paid off: from the paid-off date on, and only then. Of every kept plan, only Sam's Credit card changes: Wed 15 Mar 2028's £25.00 becomes £20.99, and the seven £25.00 payments from Sat 15 Apr to Sun 15 Oct 2028 go (104 over 10 years). Its paid-off date, Left now, the lowest point and Left to spend stay the same. Every other plan, and every other debt in Sam's, gives every figure the same.
+
+Test: `packages/engine/test/unit/debts-end.test.ts` (the owner's cases), `packages/engine/test/unit/debts-end-existing.test.ts` (what changes in plans made before, against `test/fixtures/before-5b-5.json`, main's figures), `packages/engine/test/unit/figures-kept.test.ts`, `packages/engine/test/property/debts.property.test.ts`, `apps/web/test/unit/debt-end.test.ts` and `apps/web/e2e/debt-ends.spec.ts`.
+
+Why: the owner's decision. Before, a person had to work out how many payments were left and say so, and if they didn't, the plan kept taking money for a debt already paid off.
+
+### D863. Which debts end by themselves
+
+Decided in this step, 14 Dec 2026, building D862.
+
+- **Every debt but a pay-later purchase** ends by itself: a card with a limit, a pay-later card (which is a card with a limit, D851), a loan or something else, and every kind from before 5b-4 that shows under those names (D856), in any currency.
+- **A closed debt too.** Closing a paid-off debt must never bring its payments back, and the owner's rule has no exception for it.
+- **A pay-later purchase** keeps its payments as typed (D843): what's left is worked out from them, and "Make it £19.96 and stop after it" (D63) is still offered when one is more than what's left.
+- **A ticked payment** stays as it was, at its own amount, even after the debt is paid off: it really went out.
+- **A plan worked out without its debts** gives every figure as before, as nothing then says which payments pay off what.
+
+Test: `packages/engine/test/unit/debts-end.test.ts` ("kinds", "closed").
+
+Why: a pay-later purchase is the one kind typed exactly as its company sets the payments; for the rest, the person only knows what's owed and what they pay.
+
+### D864. The line in place of "When it ends"
+
+Decided in this step, 14 Dec 2026, building D862.
+
+- **Where:** the payment sheet, once it's linked to a card or a loan, under **Paying off a debt, or saving towards a goal**; the Debts tab's **Add a debt**, for a card or a loan, under the payment's dates; and setup's Debts step, once a debt's kind is chosen, under its next payment.
+- **What it says**, worked out again as the boxes change, and read out by screen readers when it changes:
+  - "4 payments, last on Fri 26 Mar. Then Car loan is paid off."
+  - "4 payments, the last one £100.00 on Fri 26 Mar. Then Car loan is paid off." when the last is less.
+  - "1 payment, on Sat 26 Dec." and "1 payment, £100.00 on Sat 26 Dec." for one.
+  - "Car loan is paid off on Fri 26 Feb." in place of "Then …" when other payments pay it off after this one's last.
+  - "Then £400.00 is left on Car loan." when this payment ends first, by its own end from before, and nothing else pays it off.
+  - "Car loan is paid off on Fri 26 Feb, before this payment, so it won't go out." and "Car loan is already paid off, so this payment won't go out."
+  - "At this amount, Car loan is never paid off. The interest is as much as each payment, or more." when the interest is at least each payment.
+  - "At this amount, Car loan isn't paid off in the next 100 years." when it's paid off, but not within 100 years.
+  - "This includes interest, so it's an estimate." with interest, or "This is an estimate." when a payment is an estimate.
+  - "this debt" until the debt has a name.
+- **On a debt's page,** the payment that's cut to what's left says "Last payment: what's left", in place of "£4.01 more than what's left" and its fix.
+
+Test: `apps/web/test/unit/debt-end.test.ts`, `apps/web/e2e/debt-ends.spec.ts`, and setup's Debts step in `apps/web/e2e/setup.spec.ts`.
+
+Why: the owner asked for a line such as "4 payments, last on Fri 26 Mar. Then Car loan is paid off.", with plain, calm words for a payment that never pays it off (docs/VOICE.md).
+
+### D865. How the engine works out the end
+
+Decided in this step, 14 Dec 2026, building D862.
+
+- **The same sums everywhere.** The plan, the Debts tab and the line all take each debt's payments in date order, with the same-day order (D12), its statements and their interest (D101), from its balance (D100). They share one piece of the engine (`packages/engine/src/debts/run.ts`), in whole pence and cents.
+- **The payment that pays it off** is made what's left when it's more than that by over a penny or cent. **Changed by D867 (16 Dec 2026): not when its amount was typed for just this one, which is kept as typed.** A penny or cent over is only rounding (D34, D100), so it's kept as typed: the Family loan's last £206.15 still leaves €0.01 over, as before. In another currency, what's left is turned into pounds at the debt's rate and rounded to the penny (D9), with 1p more when that would leave more than a cent.
+- **Every unticked payment after it** is gone from the plan and the Debts tab, whatever its own end says, including one skipped or moved there.
+- **The line looks up to 100 years ahead** (`DEBT_END_YEARS`): 25 months first, as the Debts tab does (D43), then further only when it's not paid off by then. It's never paid off at that amount when what's owed grows to 1,000 times what it is now, or is no less than now after 100 years. Otherwise, if it's still not paid off, it isn't paid off in the next 100 years.
+
+Test: `packages/engine/test/unit/debts-end.test.ts` and `packages/engine/test/property/debts.property.test.ts`.
+
+Why: the owner said the sums live in the engine, in whole pence, and one way of working them out means the line, the plan and the Debts tab can't disagree.
+
+### D866. Sam's hand-typed plan types two of brief 8.2's last payments
+
+Decided in this step, 14 Dec 2026, from the end-to-end tests.
+
+- **What happens:** the end-to-end journey types Sam's plan on the screens, his pay-later debts as loans, as step 5b-3 left them (D843), and checks every day's balance against brief 8.3 to the end of February 2027. With D862, his loans' payments no longer ask "When it ends", and the last ones are worked out: the Laptop loan's £34.00 and Sofa finance's £35.85 come out exactly as the brief has them. Two don't. Pay in 3's second order is £20.00 against £19.99 left, a penny over, which is rounding (D865), and the Family loan's last is worked out as £206.14 (€239.37 left), where the brief has £206.15.
+- **Now:** the journey types those two as the brief has them, with "Just this one" on Sun 6 Dec and Fri 1 Jan 2027, as a person would from the app or the letter. Both are within a penny or cent of what's left, so they're kept as typed, and every figure in brief 8.3 is the same. No expected figure changed.
+
+Test: `apps/web/e2e/people.spec.ts` ("Sam sets up brief 8.2's plan on the screens").
+
+Why: brief 8.3's figures must hold, and they do; only how the journey types them changed, because the screens no longer ask what PrePenny now works out.
+
+### D867. A payment typed for just this one is kept exactly as typed
+
+The owner's decision, 16 Dec 2026, before merging step 5b-5. Changes D865.
+
+- **The problem:** when someone typed a payment's amount with **Just this one**, and it was more than PrePenny worked out was left, PrePenny quietly cut it back. PrePenny thinks £100.00 is left on Car loan, the lender's letter says the last payment is £180.00, and the person types £180.00: the plan still took £100.00, so it showed them £80.00 richer than they are.
+- **Now:** a payment whose amount the person typed themselves for just this one is kept exactly as typed, ticked or not. The plan takes £180.00.
+- **The debt still says Paid off**, and that payment's row says how much more it is than what's left, "£80.00 more than what's left", with the one-tap fix a pay-later purchase's has (D63), as the person may want it.
+- **Payments after it still stop by themselves** (D862).
+- **Only payments the person didn't type are worked out by PrePenny.** A typed amount less than what's left changes nothing: it goes as typed, and the next payment is made what's left as before.
+
+Test: `packages/engine/test/unit/debts-typed-and-interest.test.ts` (the £180.00 example, a typed amount less than what's left, a typed one that's ticked), `packages/engine/test/property/debts.property.test.ts`, and test 3 of `apps/web/e2e/debt-ends.spec.ts`.
+
+Why: what the person types for one payment is what they know will go out, from a letter or their bank. Cutting it back shows them money they won't have.
+
+### D868. A loan can have an interest rate
+
+The owner's decision, 21 Dec 2026, answering a question about D869: "Rate box, interest after". Changes D98.
+
+- **The problem:** without a rate, PrePenny stops a loan's payments too early when it really has interest. Car loan, £5,000.00 owed, £200.00 a month, 9.9% a year: PrePenny said 25 payments; really it's 28, so the last 3 months showed £200.00 a month more than the person will have. Before, only a credit card could have a rate (D98), so there was nowhere to type it.
+- **Now:** a loan or something else gets one new box, **Interest rate a year, if any** ("As a percentage, for example 9.9."), in the Debts tab's **Add a debt** and **Change its details**. Setup's Debts step still asks no rate.
+- **Each month,** PrePenny adds what's owed × the rate ÷ 12, rounded once to the penny (D9), straight after that month's payment, as a card's interest comes after its statement day's payments (D101). The Car loan at 9.9%: £39.60 after the first payment, then £38.28, and so on; 28 payments, the last £171.14 on Mon 26 Mar 2029, £571.14 of interest in all. It's an estimate, so the line says "This includes interest, so it's an estimate."
+- Its interest counts in Left now, as a card's does (D104), and in the plan, the Debts tab and the line, the same way.
+- **A card changed to a loan keeps its rate;** its statement day, "0% until" and minimum go, as only a card has them. A loan changed to a card needs its statement day, as any card with a rate does (D13).
+
+Test: `packages/engine/test/unit/debts-typed-and-interest.test.ts` (D868), `apps/web/test/unit/debt-kinds.test.ts`, `supabase/tests/database/58-loan-interest.test.sql`, and test 2 of `apps/web/e2e/debt-ends.spec.ts`.
+
+Why: the owner's example is out by £600.00 over three months without it, and a rate is the one thing a person can read off their loan agreement.
+
+### D869. A line when a card or a loan has no rate saved
+
+The owner's decision, 16 Dec 2026, before merging step 5b-5. Adds to D864 and changes D104.
+
+- **Where D864's line shows** for a card or a loan with no interest rate saved, one short line follows it, in the same box:
+  - the payment sheet and setup's Debts step, which have no rate box: "No interest is counted. If it has interest, add its rate in the Debts tab."
+  - the Debts tab's **Add a debt**, whose rate box is above it: "No interest is counted. If it has interest, type its interest rate above."
+- **It goes as soon as a rate is typed,** and comes back if it's taken away.
+- **On a loan's own page,** with no rate saved, Left now says what a card's already does: "No interest added, because no rate is saved".
+- **No other new boxes or taps.** The owner accepted D868's one box.
+
+Test: `apps/web/test/unit/debt-end.test.ts`, `packages/engine/test/unit/credit-card.test.ts` (D104, D868), tests 1 and 2 of `apps/web/e2e/debt-ends.spec.ts`, and Morgan's card in `apps/web/e2e/setup.spec.ts`.
+
+Why: with no rate, PrePenny counts no interest, and a person should see that before trusting the date it's paid off.
+
+### D870. The details of D867 to D869
+
+Decided in this step, 21 Dec 2026, building the owner's decisions. The owner can change any of these.
+
+- **"That month's payment" (D868)** is the first payment to the loan in the month of the payment's own date, before a weekend or bank holiday move. So a payment moved into the next month still has its own month's interest straight after it, and moving a date never adds or loses a month's interest. A month with no payment, as when one is removed with **Just this one**, adds no interest. Interest is never added before the balance date, or after it's paid off.
+- **Weekly payments, or two payments to one loan:** the interest comes after the first of the month's payments.
+- **A loan with no payment linked** adds no interest, as there's no month's payment to come after.
+- **Which debts get the rate box and the line:** "Loan or something else" in every kind it's kept as, a loan, an overdraft or money owed to a person (D856), and "Card with a limit" when it's a credit card. A pay-later card from before step 5b-4 can't have a rate (D98), so it has no line pointing to one.
+- **A typed amount after the debt is paid off (D867)** is kept too, as typed, and says how much more it is than what's left: the owner said only payments the person didn't type are worked out. A payment typed with **Just this one** counts as typed when its amount was changed, or when "This is an estimate" was unticked for it, which saves the amount shown as the real one (D111).
+- **Plans made before:** no kept plan's money changes. None has a typed amount on a payment to a card or a loan, and no loan had a rate. Five debts in them, with no rate, now say "No interest added, because no rate is saved": Sam's Laptop loan and Family loan in both his plans, his Overdraft in one, Kofi's Van finance and Tom's Car loan.
+
+Test: `packages/engine/test/unit/debts-typed-and-interest.test.ts` ("moved into the next month", "a month whose payment is removed"), `packages/engine/test/property/debts.property.test.ts`, and `packages/engine/test/unit/figures-kept.test.ts`.
+
+Why: each follows the owner's words, and none changes a figure the owner didn't ask to change.

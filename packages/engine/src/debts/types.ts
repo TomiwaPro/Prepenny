@@ -55,7 +55,12 @@ export interface Debt {
   readonly balanceAt: string;
   /** For the progress bar: "Started at €2,396.93". */
   readonly startingBalance: MinorUnits;
-  /** Credit cards only: the yearly interest rate as a percentage, "24.9". */
+  /**
+   * The yearly interest rate as a percentage, "24.9": a credit card's, or
+   * since step 5b-5 a loan's or anything else's but a pay-later debt (D868).
+   * A card's interest is added on its statement day, a loan's straight after
+   * each month's first payment to it.
+   */
   readonly interestRate?: string;
   /**
    * Credit cards only: "0% until" this date, "YYYY-MM-DD" (D106). A statement
@@ -139,8 +144,17 @@ export interface DebtPaymentRow {
   /**
    * How much more it is than what was left before it, when that's more than
    * 1p or 1 cent: "£4.01 more than what's left" (D63). Otherwise null.
+   * Never for the payment that pays off a debt that ends by itself: that
+   * one is what's left (D862).
    */
   readonly moreThanLeft: MinorUnits | null;
+  /**
+   * The payment that pays off a debt that ends by itself, when it was more
+   * than what was left by more than 1p or 1 cent: its own amount, in pounds.
+   * It's made what's left, in `payment.amount` and `amount` (D862).
+   * Otherwise null.
+   */
+  readonly cutFrom: Pence | null;
 }
 
 /** A credit card's statement day: the month's interest and minimum, both estimates (brief 5.6). */
@@ -163,14 +177,18 @@ export interface DebtPlan {
   /**
    * Left now (D27, D62, D104): the balance minus every linked payment ticked
    * after the balance was typed in, plus a credit card's estimated interest
-   * on each statement day since then, up to today. Never below zero (D34).
+   * on each statement day since then, or a loan's each month (D868), up to
+   * today. Never below zero (D34).
    */
   readonly leftNow: MinorUnits;
-  /** The estimated interest inside Left now (D104): 0 for anything but a credit card with a rate. */
+  /** The estimated interest inside Left now (D104): 0 for a debt with no rate. */
   readonly interestSinceUpdate: MinorUnits;
   /** Left now includes estimated interest, so it's labelled as an estimate (D104). */
   readonly leftNowIsEstimate: boolean;
-  /** A credit card with no interest rate: the screen says "Interest not included" (D104). */
+  /**
+   * A credit card, or a loan or anything else that isn't pay later, with no
+   * interest rate: the screen says no interest is added (D104, D868).
+   */
   readonly interestNotIncluded: boolean;
   /** Left now in pounds, converted at the debt's rate and rounded once (D9). */
   readonly leftNowInPounds: Pence;
@@ -196,6 +214,12 @@ export interface DebtPlan {
   readonly isEstimate: boolean;
   /** Every linked payment and statement day from the balance date to `to`, in the order they come off. */
   readonly rows: readonly DebtRow[];
+  /**
+   * Its payments end by themselves once it's paid off (D862, D863): a card
+   * with a limit, or a loan or something else, closed or not. False for a
+   * pay-later purchase, which keeps its own payments (D843).
+   */
+  readonly endsByItself: boolean;
   /**
    * A credit card or a pay-later card (step 4m): what's used on it now, its
    * limit and when the plan takes it over. Null for the other kinds of debt.

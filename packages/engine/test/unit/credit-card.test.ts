@@ -133,10 +133,16 @@ describe('owner test 5: a credit card worked out by hand', () => {
     expect(formatPounds(sumPence(statements(plan).map((row) => row.interest)))).toBe('102.32');
     const upToPaidOff = payments(plan).filter((row) => row.date <= '2028-07-15');
     expect(upToPaidOff).toHaveLength(21);
-    // The last £25.00 is more than what's left, by what the first 20 and the interest leave over.
+    // The last payment is what the first 20 and the interest leave over, and
+    // it's the last: a card's payments end by themselves (D862).
     const last = upToPaidOff.at(-1);
     expect(last?.paidOff).toBe(true);
-    expect((last?.moreThanLeft ?? 0) + (last?.balanceAfter ?? 0)).toBe(0);
+    expect([last?.cutFrom, last?.moreThanLeft, last?.balanceAfter]).toEqual([
+      pounds('25.00'),
+      null,
+      0,
+    ]);
+    expect(payments(plan)).toHaveLength(21);
     // No interest once it's paid off.
     expect(statements(plan).at(-1)?.date).toBe('2028-07-10');
   });
@@ -374,7 +380,7 @@ describe("D104: a credit card's left now includes the interest since the last up
     expect(cardOn('2026-11-20').interestNotIncluded).toBe(false);
   });
 
-  it("says Interest not included only for a credit card: other debts' payments already include it (D98)", () => {
+  it('says no interest is added for a card or a loan with no rate, but not for pay later (D104, D868)', () => {
     const loan: Debt = {
       id: 'card',
       name: 'Loan',
@@ -385,7 +391,12 @@ describe("D104: a credit card's left now includes the interest since the last up
       balanceAt: '2026-10-25T08:30:00Z',
       startingBalance: 10000,
     };
-    expect(cardOn('2026-11-20', { debts: [loan] }).interestNotIncluded).toBe(false);
+    const noted = (debt: Debt) => cardOn('2026-11-20', { debts: [debt] }).interestNotIncluded;
+    expect(noted(loan)).toBe(true);
+    expect(noted({ ...loan, kind: 'overdraft' })).toBe(true);
+    expect(noted({ ...loan, kind: 'owed-to-a-person' })).toBe(true);
+    expect(noted({ ...loan, interestRate: '9.9' })).toBe(false);
+    expect(noted({ ...loan, kind: 'pay-later' })).toBe(false);
   });
 });
 

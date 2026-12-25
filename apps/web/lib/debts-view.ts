@@ -3,7 +3,9 @@
 // off, and for one debt every linked payment with what's left after it, a
 // credit card's statement days and what's needed to compare ways to pay.
 // Worked out in the background worker from the engine's own figures, 24
-// months ahead (D43). A payment bigger than what's left carries the one-tap
+// months ahead (D43). A card's or a loan's payments end by themselves when
+// it's paid off, the last one being what's left (step 5b-5, D862). A
+// pay-later purchase's payment bigger than what's left carries the one-tap
 // fix as the engine's commands: "Make it £20.99 and stop after it" (D63).
 
 import {
@@ -55,6 +57,8 @@ export interface DebtPaymentView {
   readonly moreThanLeft: MinorUnits | null;
   /** The one-tap fix, on the first payment that's more than what's left (D63). */
   readonly fix: DebtFix | null;
+  /** The last payment, made what's left (D862): its own amount, in pounds. Otherwise null. */
+  readonly cutFrom: Pence | null;
   /**
    * The payment as the edit sheet changes it, from the plan worked out as
    * far ahead as the debt looks, or null when it has no row in the plan, as
@@ -412,8 +416,12 @@ function plannedOf(
       });
       count += rows.length - from;
     }
-    // Only a family that still has payments planned after the last day looked at carries on.
-    if (first !== undefined) continues ||= continuesAfter(records, familyId, to, holidays);
+    // Only a family that still has payments planned after the last day looked
+    // at carries on: never a card's or a loan's once it's paid off (D862).
+    const stops = plan.endsByItself && plan.paidOffOn !== null;
+    if (first !== undefined && !stops) {
+      continues ||= continuesAfter(records, familyId, to, holidays);
+    }
   }
   return commands.length === 0 ? null : { removing: { count, continues }, commands };
 }
@@ -505,6 +513,7 @@ function rowsOf(
       paidOff: row.paidOff,
       moreThanLeft: row.moreThanLeft,
       fix,
+      cutFrom: row.cutFrom,
       edit: editRow(payment.seriesId, payment.originalDate),
     });
   }

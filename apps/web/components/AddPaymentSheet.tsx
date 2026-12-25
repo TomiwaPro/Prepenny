@@ -6,7 +6,9 @@
 // different last amount; the weekend and bank holiday rule; its type (D79);
 // a debt or savings goal it's linked to; whether it's an estimate; and a
 // note. It's saved at once as one change, the plan updates, and the undo
-// bar can take it back.
+// bar can take it back. Linked to a card with a limit, or a loan or
+// something else, it ends by itself when the debt is paid off, so it says
+// when in place of asking "When it ends" (step 5b-5, D862, D864).
 
 import {
   type Direction,
@@ -16,6 +18,13 @@ import {
 } from '@prepenny/engine';
 import { type RefObject, useId, useMemo, useRef, useState } from 'react';
 import { myName, useSharedPlan } from '../data/shared-plan.ts';
+import {
+  debtEndsByItself,
+  draftSeries,
+  endWords,
+  noRateWords,
+  previewEnd,
+} from '../lib/debt-end.ts';
 import { englandAndWales, holidaysOf } from '../lib/holidays.ts';
 import { newId, timeNow } from '../lib/ids.ts';
 import {
@@ -32,6 +41,7 @@ import { addPaymentCommand } from '../lib/private-transfer.ts';
 import { refusalMessage } from '../lib/refusals.ts';
 import { strings } from '../strings/en-GB.ts';
 import { ChoiceList } from './ChoiceList.tsx';
+import { DebtEndLine } from './DebtEndLine.tsx';
 import { CheckOption, describedBy, Field, MoneyInput, Problem } from './Fields.tsx';
 import styles from './Form.module.css';
 import { usePlanActions } from './PlanProvider.tsx';
@@ -49,6 +59,9 @@ import {
 const t = strings.addPayment;
 
 const mistakes = paymentMistakes;
+
+/** A payment that ends by itself is saved with no end of its own (D862). */
+const NO_END = { ends: 'never', differentLast: false } as const;
 
 /** How the form starts when it's opened from a debt or a savings goal (step 2f): linked to it. */
 export type PaymentPreset = Partial<
@@ -160,6 +173,27 @@ function PaymentFields({
     ...goals.map((goal) => ({ value: `goal:${goal.id}`, label: t.goal(goal.name) })),
   ];
   const link = links.some((one) => one.value === form.link) ? form.link : '';
+  // Linked to a card with a limit, or a loan or something else, it ends by
+  // itself when the debt is paid off (D862): no "When it ends" to ask.
+  const records = loaded?.records ?? null;
+  const debtId = link.startsWith('debt:') ? link.slice('debt:'.length) : null;
+  const endsItself = debtId !== null && records !== null && debtEndsByItself(records, debtId);
+  const endLine = useMemo(() => {
+    if (!endsItself || records === null || debtId === null) return null;
+    const debt = (records.debts ?? []).find((one) => one.id === debtId);
+    const built = buildPayment(
+      { ...form, name: form.name.trim() === '' ? '-' : form.name, monthlyOn, link, ...NO_END },
+      today,
+      holidays,
+    );
+    if (!built.ok || debt === undefined) return null;
+    const series = draftSeries({ ...built.series, id: 'new-payment' }, timeNow());
+    return {
+      words: endWords(previewEnd(records, holidays, today, { series }), debt, today),
+      // No rate box here: its rate is added in the Debts tab (D869).
+      noRate: noRateWords(debt, 'debts-tab'),
+    };
+  }, [endsItself, records, debtId, form, monthlyOn, link, today, holidays]);
 
   function focusFirst(found: PaymentErrors) {
     const field = FIELD_ORDER.find((one) => found[one] !== undefined);
@@ -170,7 +204,11 @@ function PaymentFields({
   async function save() {
     if (busy) return;
     setProblem(null);
-    const built = buildPayment({ ...form, monthlyOn, link }, today, holidays);
+    const built = buildPayment(
+      { ...form, monthlyOn, link, ...(endsItself ? NO_END : {}) },
+      today,
+      holidays,
+    );
     if (!built.ok) {
       setErrors(built.errors);
       focusFirst(built.errors);
@@ -296,6 +334,7 @@ function PaymentFields({
         refs={when}
         today={today}
         holidays={holidays}
+        showEnds={!endsItself}
       />
 
       {form.howOften === 'monthly' && monthlyOn === 'last-working-day' ? null : (
@@ -346,6 +385,9 @@ function PaymentFields({
             </select>
           </span>
         </Field>
+      ) : null}
+      {endsItself ? (
+        <DebtEndLine words={endLine?.words ?? null} noRate={endLine?.noRate ?? null} />
       ) : null}
 
       <CheckOption checked={form.isEstimate} onChange={(value) => set('isEstimate', value)}>

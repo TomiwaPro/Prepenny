@@ -6,8 +6,10 @@
 // card's interest and minimum as estimates (D101, D104, D106), every linked
 // payment with what's left after it, and the actions: Update from statement
 // (D62, D103), Change the rate, Add a payment, Change its details and
-// Close. A payment bigger than what's left says by how much, with the one-tap
-// fix "Make it £20.99 and stop after it" (D63). A credit card with a
+// Close. A card's or a loan's payments end by themselves once it's paid
+// off, the last one saying it's what's left (step 5b-5, D862). A pay-later
+// purchase's payment bigger than what's left says by how much, with the
+// one-tap fix "Make it £20.99 and stop after it" (D63). A credit card with a
 // statement day can compare ways to pay, as numbers only (D102). A card with
 // a limit says what's used of it, and when the plan takes it over, in words
 // (step 4m, D675). A pay-later debt that isn't a card has Change its
@@ -138,7 +140,11 @@ function Row({
         debt.currency === 'GBP' ? when : t.secondForeign(when, formatIn(row.inDebt, debt.currency))
       }
       third={
-        row.moreThanLeft === null ? null : t.moreThanLeft(formatIn(row.moreThanLeft, debt.currency))
+        row.cutFrom !== null
+          ? t.lastPayment
+          : row.moreThanLeft === null
+            ? null
+            : t.moreThanLeft(formatIn(row.moreThanLeft, debt.currency))
       }
       amount={formatMoney(-row.amount)}
       moneyIn={false}

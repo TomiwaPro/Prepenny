@@ -99,7 +99,7 @@ describe("owner test 1: Sam's debts (brief 8.3, D15)", () => {
   });
 });
 
-describe('owner test 2 (D70, D63): the Credit card, looking 24 months ahead (D43)', () => {
+describe('owner test 2 (D70, D862): the Credit card, looking 24 months ahead (D43)', () => {
   const card = byId(lookingAhead).get('credit-card') as DebtPlan;
 
   it('looks to Wed 25 Oct 2028, 24 months after Sun 25 Oct 2026', () => {
@@ -109,41 +109,44 @@ describe('owner test 2 (D70, D63): the Credit card, looking 24 months ahead (D43
     expect(debtsLookAhead('2028-02-29')).toBe('2030-02-28');
   });
 
-  it('is paid off on Wed 15 Mar 2028, and that payment is £4.01 more than what is left', () => {
+  it('is paid off on Wed 15 Mar 2028, by a last payment of £20.99, what is left (D862)', () => {
     expect(card.paidOffOn).toBe('2028-03-15');
+    expect(card.endsByItself).toBe(true);
     const rows = paymentRows(card);
     const last = rows.find((row) => row.date === '2028-03-15');
-    expect(last).toMatchObject({ paidOff: true, leftAfter: 0, moreThanLeft: pounds('4.01') });
-    expect(formatPounds(last?.balanceAfter ?? 0)).toBe('-4.01');
+    // Before step 5b-5 (D63) this payment stayed £25.00, "£4.01 more than what's left".
+    expect(last).toMatchObject({
+      paidOff: true,
+      leftAfter: 0,
+      balanceAfter: 0,
+      moreThanLeft: null,
+      cutFrom: pounds('25.00'),
+      amount: pounds('20.99'),
+    });
+    expect(formatPounds(last?.payment.amount ?? 0)).toBe('20.99');
     // The payment before it leaves £20.99.
     expect(formatPounds(rows[rows.indexOf(last as DebtPaymentRow) - 1]?.leftAfter ?? 0)).toBe(
       '20.99',
     );
   });
 
-  it('changes nothing on its own: the payment is still £25.00, and later ones are still planned (D63)', () => {
+  it('ends by itself: no payment after Wed 15 Mar 2028, in the Debts screen or the plan (D862)', () => {
     const rows = paymentRows(card);
-    expect(formatPounds(rows.find((row) => row.date === '2028-03-15')?.payment.amount ?? 0)).toBe(
-      '25.00',
+    // Before step 5b-5 (D63), seven more £25.00 payments to Sun 15 Oct 2028 were still planned.
+    expect(rows.filter((row) => row.date > '2028-03-15')).toEqual([]);
+    expect(rows.at(-1)?.date).toBe('2028-03-15');
+    // The plan with Sam's debts: £25.00 each month, then £20.99, then nothing.
+    const withDebts = workOutPlan(samPlan({ to: '2028-10-31', debts: samDebts }));
+    const cardRows = withDebts.accounts[0]?.rows.filter(
+      (row) => row.payment.seriesId === 'credit-card',
     );
-    // Each later payment is all more than what's left, which is nothing.
-    expect(
-      rows.filter((row) => row.date > '2028-03-15').map((row) => [row.date, row.moreThanLeft]),
-    ).toEqual(
-      [
-        '2028-04-15',
-        '2028-05-15',
-        '2028-06-15',
-        '2028-07-15',
-        '2028-08-15',
-        '2028-09-15',
-        '2028-10-15',
-      ].map((date) => [date, pounds('25.00')]),
-    );
-    // The plan itself is untouched: the bank still sees every £25.00.
+    expect(cardRows?.at(-1)).toMatchObject({ date: '2028-03-15', change: -pounds('20.99') });
+    expect(cardRows?.slice(0, -1).every((row) => row.change === -pounds('25.00'))).toBe(true);
+    // A plan worked out without its debts can't tell, so the bank still sees every £25.00.
     const plan = workOutPlan(samPlan({ to: '2028-10-31' }));
-    const cardRows = plan.accounts[0]?.rows.filter((row) => row.payment.seriesId === 'credit-card');
-    expect(cardRows?.every((row) => row.change === -pounds('25.00'))).toBe(true);
+    const without = plan.accounts[0]?.rows.filter((row) => row.payment.seriesId === 'credit-card');
+    expect(without?.at(-1)?.date).toBe('2028-10-15');
+    expect(without?.every((row) => row.change === -pounds('25.00'))).toBe(true);
   });
 
   it('is an estimate, because its payments are estimates; the Family loan is not', () => {
@@ -424,8 +427,20 @@ describe('test 28 and D98 to D100: left now and paid off on', () => {
     const twoPence = plan({ debts: [{ ...card, balance: 10002 }] });
     expect(paymentRows(twoPence)[3]).toMatchObject({ paidOff: false, leftAfter: 2 });
     expect(twoPence.paidOffOn).toBe('2026-11-30');
-    // The fifth payment is £24.98 more than the 2p left.
-    expect(paymentRows(twoPence)[4]?.moreThanLeft).toBe(2498);
+    // A loan's payments end by themselves (D862): the fifth payment is the 2p left, and it's the last.
+    expect(paymentRows(twoPence)[4]).toMatchObject({
+      amount: 2,
+      cutFrom: 2500,
+      moreThanLeft: null,
+    });
+    expect(paymentRows(twoPence)).toHaveLength(5);
+    // A pay-later purchase keeps its own payments (D843): the fifth is £24.98 more than the 2p left (D63).
+    const purchase = plan({
+      debts: [{ ...card, kind: 'pay-later', balance: 10002 }],
+      series: [{ ...weekly, end: { kind: 'after', payments: 6 } }],
+    });
+    expect(purchase.paidOffOn).toBe('2026-11-30');
+    expect(paymentRows(purchase)[4]?.moreThanLeft).toBe(2498);
   });
 
   it('is paid off on the balance date when nothing is owed', () => {
@@ -622,9 +637,13 @@ describe('D98: what a debt and its links must be', () => {
     refusedWith('repeated-debt', { ...base, debts: [...samDebts, samDebts[0] as Debt] });
   });
 
-  it('gives only a credit card an interest rate, a statement day and a minimum', () => {
-    refusedWith('credit-card-only', { ...base, debts: debts({ interestRate: '24.9' }) });
+  it('gives only a credit card a statement day and a minimum, and pay later no rate (D98, D868)', () => {
+    refusedWith('no-interest-rate', { ...base, debts: debts({ interestRate: '24.9' }) });
     refusedWith('credit-card-only', { ...base, debts: debts({ statementDay: 10 }) });
+    refusedWith('credit-card-only', {
+      ...base,
+      debts: withStatement('family-loan', { interestRate: '9.9', statementDay: 10 }),
+    });
     refusedWith('credit-card-only', {
       ...base,
       debts: debts({ minimumRule: { kind: 'typed', amount: 500 } }),
@@ -734,8 +753,10 @@ describe('edge cases found by review', () => {
   });
 
   it('counts a payment after a debt is paid off with 1p left as all more than what is left (D100)', () => {
+    // A pay-later purchase keeps its own payments (D843), so the second still comes off (D63).
     const plan = debtOf(
       input({
+        debts: [{ ...small, kind: 'pay-later' }],
         series: [once('first', '2026-11-01', '26.00'), once('second', '2026-12-01', '25.00')],
       }),
       'small',
@@ -743,6 +764,16 @@ describe('edge cases found by review', () => {
     expect(paymentRows(plan).map((row) => [row.leftAfter, row.moreThanLeft])).toEqual([
       [0, null],
       [0, pounds('25.00')],
+    ]);
+    // A loan's payments end once 1p or less is left (D34, D862), so the second isn't needed.
+    const loan = debtOf(
+      input({
+        series: [once('first', '2026-11-01', '26.00'), once('second', '2026-12-01', '25.00')],
+      }),
+      'small',
+    );
+    expect(paymentRows(loan).map((row) => [row.leftAfter, row.moreThanLeft, row.cutFrom])).toEqual([
+      [0, null, null],
     ]);
   });
 

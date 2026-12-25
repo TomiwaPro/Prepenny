@@ -6,7 +6,8 @@
 // at. A card with a limit can say its limit (step 4m, D669) and its company,
 // so a Klarna Card sits with Klarna's other debts (D847, D856); a credit
 // card asks its interest rate, "0% until", statement day and minimum. A loan
-// or something else can be in euros or dollars, with a rate. Adding one,
+// or something else can be in euros or dollars, with a rate, and asks its
+// interest rate too since step 5b-5 (D868). Adding one,
 // "Pay later" asks only the purchase's boxes, which the sheet shows under
 // these (D843).
 
@@ -18,6 +19,7 @@ import {
   type DebtCurrency,
   type DebtErrors,
   type DebtForm,
+  hasLoanRate,
 } from '../lib/setup-forms.ts';
 import { strings } from '../strings/en-GB.ts';
 import { ChoiceList } from './ChoiceList.tsx';
@@ -317,6 +319,10 @@ function DebtDetails({
       {showOwed ? money('owed', t.owed, null) : null}
       {money('started', t.started, t.startedHint)}
       {showLimit && choice === 'card' ? money('limit', sheet.limit, sheet.limitHint) : null}
+      {/* A loan or something else's rate, if any, since step 5b-5 (D868). */}
+      {choice === 'loan' && hasLoanRate(form.kind)
+        ? percent('interest', t.interest, t.loanInterestHint)
+        : null}
       {form.kind === 'credit-card' ? (
         <>
           {percent('interest', t.interest, t.interestHint)}

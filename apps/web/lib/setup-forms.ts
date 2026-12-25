@@ -575,7 +575,7 @@ export interface DebtForm extends OutgoingForm {
   readonly owed: string;
   /** What it started at, if known, for the progress bar. */
   readonly started: string;
-  /** Credit cards: the yearly interest rate, if any. */
+  /** The yearly interest rate, if any: a credit card's, or a loan's since step 5b-5 (D868). */
   readonly interest: string;
   /** Credit cards: the statement day, needed with an interest rate (D13). */
   readonly statementDay: string;
@@ -694,6 +694,23 @@ interface CardDetails {
   readonly minimumRule: MinimumRule | null;
 }
 
+/**
+ * A loan, an overdraft or money owed to a person can have an interest rate
+ * too, since step 5b-5 (D868); a pay-later debt can't. Only a credit card
+ * has "0% until", a statement day and a minimum (D98).
+ */
+export function hasLoanRate(kind: DebtKind): boolean {
+  return kind !== 'credit-card' && kind !== 'pay-later';
+}
+
+/** The rate typed, as the engine wants it, or null with a mistake when it's wrong. */
+function interestOf(form: DebtForm, errors: DebtErrors): string | null {
+  if (form.interest.trim() === '') return null;
+  const rate = positiveDecimal(form.interest.replace(/%$/, ''), PERCENT);
+  if (rate === null || Number(rate) > 100) errors.interest = 'interestError';
+  return rate;
+}
+
 function cardDetailsOf(form: DebtForm, errors: DebtErrors): CardDetails {
   const none: CardDetails = {
     interestRate: null,
@@ -701,12 +718,9 @@ function cardDetailsOf(form: DebtForm, errors: DebtErrors): CardDetails {
     zeroInterestUntil: null,
     minimumRule: null,
   };
+  if (hasLoanRate(form.kind)) return { ...none, interestRate: interestOf(form, errors) };
   if (form.kind !== 'credit-card') return none;
-  let interestRate: string | null = null;
-  if (form.interest.trim() !== '') {
-    interestRate = positiveDecimal(form.interest.replace(/%$/, ''), PERCENT);
-    if (interestRate === null || Number(interestRate) > 100) errors.interest = 'interestError';
-  }
+  const interestRate = interestOf(form, errors);
   let minimumRule: MinimumRule | null = null;
   if (form.minimum === 'typed') {
     const amount = parseAmount(form.minimumAmount);

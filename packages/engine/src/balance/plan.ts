@@ -30,6 +30,7 @@ import {
   LONGEST_RUN_WITHOUT_A_WORKING_DAY,
 } from '../dates/working-days.ts';
 import { type CheckedDebt, checkDebtLinks, checkDebts } from '../debts/check.ts';
+import { type DebtStop, paidOffStops, stoppedPayment } from '../debts/stops.ts';
 import type { Debt } from '../debts/types.ts';
 import { EngineInputError } from '../errors.ts';
 import { type CheckedGoal, checkGoalLinks, checkGoals } from '../goals/goals.ts';
@@ -485,11 +486,14 @@ function setAsideOf(
  * overdue, brief 5.5), plus every ticked payment, wherever its date, because
  * a payment paid early goes on the day it was paid (D1). A pay-later bill
  * without its real amount yet is the budget's estimate (D32), and money
- * coming in brings its set-aside with it (D64).
+ * coming in brings its set-aside with it (D64). A payment to a debt that
+ * ends by itself stops once the debt's paid off, the one that pays it off
+ * being what's left (D862).
  */
 function collectPayments(
   checked: CheckedRecords,
   worked: ReadonlyMap<string, WorkedBudget>,
+  stops: ReadonlyMap<string, DebtStop>,
   to: Day,
   holidays: BankHolidayLookup,
 ): Movement[] {
@@ -544,8 +548,20 @@ function collectPayments(
     // The payments already added, only needed when some of them are ticked.
     const found =
       ticksOfSeries === undefined && setAsideTicksOfSeries === undefined ? null : new Set<Day>();
-    const add = (payment: PaymentOnDays) => {
-      found?.add(payment.originalDay);
+    // Where a payment to a debt that ends by itself stops (D862).
+    const stop = stops.get(id);
+    const add = (planned: PaymentOnDays) => {
+      found?.add(planned.originalDay);
+      let payment = planned;
+      if (stop !== undefined) {
+        // Ticked, or its amount typed for just this one: it goes as it is (D862, D867).
+        const kept =
+          ticksOfSeries?.has(planned.originalDay) === true ||
+          changes.get(id)?.get(planned.originalDay)?.change.amount !== undefined;
+        const stopped = stoppedPayment(stop, planned, kept, source);
+        if (stopped === 'not-needed') return;
+        if (stopped !== 'as-it-is') payment = { ...planned, amount: stopped, isLast: true };
+      }
       // A bill without its real amount yet is the budget's estimate (D32).
       const estimate =
         bill !== null && changes.get(id)?.get(payment.originalDay)?.change.amount === undefined;
@@ -1013,6 +1029,7 @@ function hasBudgetOn(checked: CheckedRecords, accountId: string, today: Day): bo
 function workOutAccounts(
   checked: CheckedRecords,
   payOf: (budget: CheckedBudget) => BudgetPay,
+  stops: ReadonlyMap<string, DebtStop>,
   holidays: BankHolidayLookup,
   today: Day,
   to: Day,
@@ -1029,7 +1046,7 @@ function workOutAccounts(
   }
   const bills = new Map([...worked].filter(([, one]) => one.checked.billDay !== null));
   const movements = [
-    ...collectPayments(checked, bills, to, holidays),
+    ...collectPayments(checked, bills, stops, to, holidays),
     ...[...worked.values()].flatMap(budgetMovements),
   ];
   const works = new Map<string, AccountWork>();
@@ -1071,7 +1088,22 @@ export function workOutPlan(input: PlanInput): Plan {
   // A budget follows the main pay of the person who added it (D508): the
   // viewer's own, or another person's, from their paydays (D512).
   const payOf = budgetPayOf(checked.paydays, pay, input.holidays, today);
-  const { worked, works } = workOutAccounts(checked, payOf, input.holidays, today, to);
+  const nextMainPayday = main?.firstAfter(today) ?? null;
+  // Left to spend always looks as far as the day before the next main
+  // payday, however far the plan looks (D143). When that's further, the
+  // accounts are worked out again to that day for it alone.
+  const window = leftToSpendWindow(main, nextMainPayday, today);
+  const last = window !== null && window.last > to ? window.last : to;
+  // Where payments to a debt that ends by itself stop (D862), as far as
+  // either of them looks.
+  const stops = paidOffStops(
+    checked.debts,
+    prepared,
+    [...checked.budgets.values()].map((one) => one.budget),
+    { changes, ticks, holidays: input.holidays },
+    last,
+  );
+  const { worked, works } = workOutAccounts(checked, payOf, stops, input.holidays, today, to);
 
   // A pay-later bill as the budget shows it (D32, D111).
   const preparedById = new Map(prepared.map((one) => [one.series.id, one]));
@@ -1095,15 +1127,8 @@ export function workOutPlan(input: PlanInput): Plan {
     };
   const budgetPlans = [...worked.values()].map((one) => budgetPlanOf(one, billOf(one)));
 
-  const nextMainPayday = main?.firstAfter(today) ?? null;
-  // Left to spend always looks as far as the day before the next main
-  // payday, however far the plan looks (D143). When that's further, the
-  // accounts are worked out again to that day for it alone.
-  const window = leftToSpendWindow(main, nextMainPayday, today);
   const forLeftToSpend =
-    window !== null && window.last > to
-      ? workOutAccounts(checked, payOf, input.holidays, today, window.last).works
-      : works;
+    last > to ? workOutAccounts(checked, payOf, stops, input.holidays, today, last).works : works;
   const accountPlans: AccountPlan[] = [...works.values()].map((work) => {
     const { lowestPoint, firstUnderWarning } = lowestAndFirstUnder(work, today);
     const payLater: PayLaterLeft[] = budgetPlans.flatMap(({ budget, current }) =>

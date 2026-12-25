@@ -215,3 +215,102 @@ describe('A card can say its company, so a Klarna Card sits in the Klarna group'
     });
   });
 });
+
+describe('A loan or something else can have an interest rate (step 5b-5, D868)', () => {
+  const today = PAY_LATER_EXAMPLE_TODAY;
+  const holidays = englandAndWales();
+  const ids = { debtId: 'car-loan', seriesId: 'car-loan-pay' };
+  const loanForm = (interest: string) => ({
+    ...blankDebt('current'),
+    kind: engineKindOf('loan'),
+    name: 'Car loan',
+    owed: '5000.00',
+    interest,
+    noPayments: true,
+  });
+  const added = (interest: string) => {
+    const built = buildDebt(loanForm(interest), today, holidays, ids, '2026-12-21T09:00:00Z');
+    if (!built.ok) return built;
+    const first = built.commands[0];
+    if (first?.kind !== 'add-debt') throw new Error('No debt.');
+    return first.debt;
+  };
+
+  it('Added with 9.9%: a loan with its rate, and no statement day', () => {
+    const debt = added('9.9');
+    expect(debt).toMatchObject({ kind: 'loan', interestRate: '9.9', balance: 500_000 });
+    expect(debt).not.toHaveProperty('statementDay');
+  });
+
+  it('Added with no rate: none saved', () => {
+    expect(added('')).not.toHaveProperty('interestRate');
+  });
+
+  it('A rate that is not a percentage is a mistake, as for a card', () => {
+    expect(added('nine')).toEqual({ ok: false, errors: { interest: 'interestError' } });
+    expect(added('101')).toEqual({ ok: false, errors: { interest: 'interestError' } });
+  });
+
+  it('Changed from a card to a loan, it keeps its rate and its statement day goes', () => {
+    const card: Debt = {
+      id: 'card',
+      name: 'Card',
+      kind: 'credit-card',
+      currency: 'GBP',
+      balance: 40_000,
+      balanceOn: today,
+      balanceAt: '2026-12-07T09:00:00Z',
+      startingBalance: 40_000,
+      interestRate: '24.9',
+      statementDay: 10,
+    };
+    const form = {
+      ...debtFormOf(card, 'current'),
+      kind: engineKindOf('loan', { kind: 'credit-card', choice: 'card' }),
+    };
+    expect(buildDebtChange(form, card)).toEqual({
+      ok: true,
+      command: {
+        kind: 'change-debt',
+        debtId: 'card',
+        edits: { kind: 'loan', statementDay: null },
+      },
+    });
+  });
+
+  it("A loan's rate changes with Change its details, and can be taken away", () => {
+    const loan: Debt = {
+      id: 'car-loan',
+      name: 'Car loan',
+      kind: 'loan',
+      currency: 'GBP',
+      balance: 500_000,
+      balanceOn: today,
+      balanceAt: '2026-12-07T09:00:00Z',
+      startingBalance: 500_000,
+    };
+    const form = debtFormOf(loan, 'current');
+    expect(buildDebtChange({ ...form, interest: '9.9' }, loan)).toEqual({
+      ok: true,
+      command: { kind: 'change-debt', debtId: 'car-loan', edits: { interestRate: '9.9' } },
+    });
+    const rated = { ...loan, interestRate: '9.9' };
+    expect(buildDebtChange({ ...debtFormOf(rated, 'current'), interest: '' }, rated)).toEqual({
+      ok: true,
+      command: { kind: 'change-debt', debtId: 'car-loan', edits: { interestRate: null } },
+    });
+  });
+
+  it('A pay-later purchase has no rate box, so none is saved', () => {
+    const built = buildDebt(
+      { ...loanForm('9.9'), kind: 'pay-later', amount: '100.00', noPayments: true },
+      today,
+      holidays,
+      ids,
+      '2026-12-21T09:00:00Z',
+    );
+    if (!built.ok) throw new Error('Not built.');
+    expect(built.commands[0]).toMatchObject({ kind: 'add-debt' });
+    expect((built.commands[0] as { debt: Debt }).debt).not.toHaveProperty('interestRate');
+  });
+});

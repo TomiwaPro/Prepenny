@@ -35,6 +35,16 @@ On the Debts tab, a company's purchases, and its card if you have one, are toget
 
 A payment pays off a debt when it's linked to it. In **Add a payment**, choose the debt under **Paying off a debt, or saving towards a goal**. Each linked payment then comes off what's left.
 
+## Payments stop when it's paid off
+
+A card's or a loan's payments stop by themselves on the day it's paid off, so it never asks when they end. You type what you owe and what you pay, and PrePenny works out the rest. If the last payment is more than what's left, it's made what's left: £1,000.00 at £300.00 a month is 3 payments of £300.00, then £100.00. As you type, it says what it works out: "4 payments, the last one £100.00 on Fri 26 Mar. Then Car loan is paid off." With interest, it's counted too, so it's an estimate.
+
+Change the payment, add an extra one or update from a statement, and the end moves by itself. If a payment is no more than the interest each month, it says the debt is never paid off at that amount. With no interest rate saved, no interest is counted, and it says so under the end, with where to add the rate.
+
+If you type a payment's amount yourself, for just this one, it's kept as you typed it, even when it's more than what's left. For example, your lender's letter says the last payment is £180.00 but PrePenny thinks £100.00 is left: the payment stays £180.00, the debt is still paid off, and the payment says it's £80.00 more than what's left. Only the payments you didn't type are worked out.
+
+A pay-later purchase is different: type its payments and the last one's date, as your pay-later app shows them.
+
 ## What each debt shows
 
 Tap a debt to see:
@@ -43,13 +53,17 @@ Tap a debt to see:
 - **Paid off on**: the date the last planned payment clears it. If it isn't cleared within 24 months, it says what will still be left then.
 - Every payment, with what's left after it.
 
-If a payment is more than what's left, it says so, with a button to make it the right amount and stop after it.
+A card's or a loan's last payment says **Last payment: what's left**. For a pay-later purchase, or a payment whose amount you typed for just this one, if a payment is more than what's left, it says so, with a button to make it the right amount and stop after it.
 
 ## Keeping it right
 
 When a statement comes, tap **Update from statement** and type what it says you owe. Tick any payment it already shows, so it comes off once.
 
 For a pay-later purchase, tap **Change its payments** and type them again as your pay-later app shows them now, for example after paying one early. PrePenny starts from what's planned. Any payment due today or before that isn't ticked is listed: tick the ones that have gone. The rest are taken off, as the payments you type are all that's left. What you've paid so far stays as it was. A pay-later debt added before purchases had their own boxes has **Change its payments** too: choose its company and type its payments, and from then on it's a purchase like the others.
+
+## Interest on a loan
+
+A loan or something else can have an interest rate: type it in **Interest rate a year, if any**, when you add it or in **Change its details**. Each month, straight after that month's payment, PrePenny adds an estimate of the interest on what's left. Car loan, £5,000.00 at £200.00 a month and 9.9% a year: 28 payments, the last one £171.14. Without a rate, it's 25 payments, and the loan's page says "No interest added, because no rate is saved".
 
 ## Credit cards
 
