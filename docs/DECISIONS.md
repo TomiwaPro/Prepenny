@@ -10899,7 +10899,7 @@ Why: each follows the owner's words, and none changes a figure the owner didn't 
 
 ## Tidy-up: security alerts and a security policy
 
-D871 to D873 come from the owner's instructions of 26 Dec 2026, and were decided while building them, the same day.
+D871 to D874 come from the owner's instructions of 26 Dec 2026, and were decided while building them, the same day.
 
 ### D871. Why step 5b-5 didn't go live: a test that left out the year
 
@@ -10949,3 +10949,18 @@ Decided 26 Dec 2026, from the owner's instructions. The repository is public (D4
 - **GitHub's private reporting was switched off** when this was written, checked with GitHub's own API on 26 Dec 2026. Its link works once the owner switches it on: `docs/TRY-PHASE-5.md` says how. Email works either way.
 
 Why: the owner's instructions. A person who finds a problem should have a private way to say so.
+
+### D874. The update tests no longer get in the way of the update they wait for
+
+Decided 26 Dec 2026, from this step's full end-to-end run on the building computer. Adds to D595 and D857.
+
+- **What happened.** Two tests of an open PrePenny updating itself failed, each at 360px: `e2e/updating.spec.ts` test 2 (signed out) and `e2e/updating-signed-in.spec.ts` in light. The new version never took over. The same tests passed at 320px in the same run.
+- **The cause, in the tests.** While waiting, they asked the old offline helper which version it holds, once a second. Chrome lets a new helper take over only when the old one is idle. When a question reaches the old one just as the new one is ready, Chrome waits for the old one's next idle moment. Playwright, the program that runs these tests, stays attached to each helper, and then that moment doesn't come: a minute and a half later the new version was still waiting. It's a matter of milliseconds, so it was rare: once in about 200 tries made to catch it, with the new version whole on the phone and ready.
+- **Shown both ways.** Asking without a pause, the old way failed 6 times out of 6. With nobody asking, the new version took over within 60 milliseconds, 6 times out of 6.
+- **The fix** is in the tests only (`versionOnThePhone` in `e2e/updating.ts`): it asks each helper once, and again only when another has taken charge. Looking without a pause, it now passes every time. The tests check the same things, with the same limits.
+- **On a phone** nothing is attached, and PrePenny asks only when it looks for a new version, about once a minute. In a plain Chrome, asked at just the wrong moment, the new version took over 30 seconds after the last question. So what a person could notice, rarely, is an update that comes once PrePenny has been left alone for half a minute, with the note showing meanwhile and nothing lost. The app isn't changed.
+- **Not from the updated tools:** the app's files are the same (D872), and it's how Chrome changes helpers. It also fits the failure of 7 Dec 2026 that D857 looked into, whose cause was never seen: the signed-in test failed, then passed a minute later. D857's limits stay, as they stop other waits.
+
+Test: `apps/web/e2e/updating.spec.ts` and `updating-signed-in.spec.ts`.
+
+Why: a check that fails now and then hides real failures, and can stop the live app updating after a merge (D297).
