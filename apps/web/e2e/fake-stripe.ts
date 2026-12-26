@@ -675,6 +675,24 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     json(response, 200, { invoice: invoice.id, subscription: asStripe(sub) });
     return;
   }
+  if (url.pathname === '/_test/period' && request.method === 'POST') {
+    // The year or month a subscription is in, as if it had started then.
+    const { subscription, start, end } = JSON.parse(await read(request)) as {
+      subscription: string;
+      start: number;
+      end: number;
+    };
+    const sub = subscriptions.get(subscription);
+    if (sub === undefined) {
+      json(response, 404, null);
+      return;
+    }
+    sub.periodStart = start;
+    sub.periodEnd = end;
+    await send('customer.subscription.updated', sub);
+    json(response, 200, { subscription: asStripe(sub) });
+    return;
+  }
   if (url.pathname === '/_test/expire-page' && request.method === 'POST') {
     const { session } = JSON.parse(await read(request)) as { session: string };
     const found = sessions.get(session);
@@ -805,6 +823,15 @@ export async function renew(
       body: JSON.stringify({ subscription, fail }),
     })
   ).json() as never;
+}
+
+/** Moves the year or month a subscription is in, as if it had started then (seconds, step 5d). */
+export async function movePeriod(subscription: string, start: number, end: number): Promise<void> {
+  const moved = await fetch(`${FAKE_STRIPE}/_test/period`, {
+    method: 'POST',
+    body: JSON.stringify({ subscription, start, end }),
+  });
+  if (!moved.ok) throw new Error('No such subscription at the stand-in for Stripe.');
 }
 
 /** A Checkout page reaching its time, closing unpaid, as Stripe closes it. */
