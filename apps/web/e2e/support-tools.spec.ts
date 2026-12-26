@@ -342,11 +342,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(support.getByTestId('support-tax-year')).toContainText(t.taxYearFine);
       // Step 5b's five counts, step 5c's billing emails and founders' places
       // (D824), and step 5d's three on places through organisations (D887).
-      const counts = support.getByTestId('support-usage').getByTestId('support-count');
-      await expect(counts).toHaveCount(11);
-      for (const label of [t.organisations, t.organisationPlaces, t.organisationPlacesInUse]) {
-        await expect(counts.filter({ hasText: label })).toHaveText(new RegExp(`^${label}\\d+$`));
-      }
+      await expect(support.getByTestId('support-usage').getByTestId('support-count')).toHaveCount(
+        11,
+      );
       await checkView(support, 'support');
       // Closing the tab signs out there: a new tab asks to sign in again.
       const another = await supportComputer.newPage();
@@ -816,8 +814,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       );
       await expect(tax).toContainText('6');
       const usage = page.getByTestId('support-usage');
-      // Each count by its name, in order: step 5c added the last three (D824).
-      await expect(usage.getByTestId('support-count')).toHaveCount(8);
+      // Each count by its name, in order: step 5c added the three before the
+      // last three (D824), and step 5d the last three (D887).
+      await expect(usage.getByTestId('support-count')).toHaveCount(11);
       const labels = [
         t.opened7,
         t.opened30,
@@ -827,6 +826,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
         t.billingEmails(20),
         t.billingEmailsWaiting,
         t.foundersLeft,
+        t.organisations,
+        t.organisationPlaces,
+        t.organisationPlacesInUse,
       ];
       for (const [index, label] of labels.entries()) {
         const count = usage.getByTestId('support-count').nth(index);
