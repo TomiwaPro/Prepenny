@@ -21,7 +21,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(146);
+select plan(149);
 
 update app.support_test set scale = 1 where only_one;
 delete from net.http_request_queue;
@@ -266,6 +266,7 @@ select tests.as_test();
 select is(pg_temp.dashboard('riverside') -> 'in_use', '2'::jsonb, 'The organisation sees no change until the morning');
 select ok(app.billing_for_support(tests.id('sam'))::text !~ 'Riverside', 'Support isn''t told which organisation');
 select is(app.billing_for_support(tests.id('sam')) -> 'place' ->> 'ended', 'false', 'only that a place covers them');
+select is(app.billing_for_support(tests.id('riverside')) ->> 'access', 'organisation', 'An organisation''s sign-in is said to be one');
 
 -- ---------------------------------------------------------------------------
 -- 4. Never more people than places, and the link replaced (D878).
@@ -372,6 +373,14 @@ select is(pg_temp.dashboard('riverside') ->> 'places' || ' then ' || (pg_temp.da
   '15 then 10', 'This year''s places stay until the new year');
 select is(pg_temp.billing('priya') -> 'organisation_place' ->> 'ends', 'true', 'Priya, one of the last two to join, is told hers ends');
 select is(pg_temp.billing('sam') -> 'organisation_place' ->> 'ends', 'false', 'Sam, the first, keeps his');
+-- Subscribing before a place ends: the first payment waits until it has (D880).
+select tests.as_person('priya');
+select is(public.billing_facts() ->> 'free_until', pg_temp.billing('priya') -> 'organisation_place' ->> 'until',
+  'If Priya subscribes now, she pays nothing until her place has ended');
+select tests.as_person('sam');
+select is(public.billing_facts() -> 'free_until', public.billing_facts() -> 'trial_ends_at',
+  'For Sam, whose place carries on, there''s no such date');
+select tests.as_test();
 select is(pg_temp.said(pg_temp.event('evt_o7', 'customer.subscription.updated',
   pg_temp.sub('sub_river', 'cus_riverside', 10, 'active', now() + interval '1 year'), now() + interval '3 minutes')), 'saved', 'The new year starts');
 select is(cardinality(pg_temp.with_places('riverside')), 10, '10 keep their places');

@@ -364,11 +364,11 @@ $$;
 
 -- An account's subscription as support sees it, as step 5c made it, with
 -- whether a place through an organisation covers it and until when, never
--- which organisation (D876).
+-- which organisation (D876), and an organisation's sign-in said to be one.
 create or replace function app.billing_for_support(person uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
-    'access', app.access(person) ->> 'access',
+    'access', case when app.is_organisation(person) then 'organisation' else app.access(person) ->> 'access' end,
     'trial_ends_at', app.utc_words((select t.ends_at from app.trials t where t.person_id = person)),
     'subscription', (select jsonb_build_object('kind', s.kind, 'every', s.every, 'status', s.status,
         'period_end', app.utc_words(s.period_end), 'ends_at', app.utc_words(s.ends_at),
@@ -1027,6 +1027,53 @@ begin
         where r.id = j.organisation_order and r.state in ('open', 'paid')))
       order by j.id)
     from (select * from app.billing_jobs x where x.done_at is null order by x.id limit 20) j), '[]'::jsonb);
+end;
+$$;
+
+-- What the billing function needs about a person, as step 5c made it, with
+-- when their own first payment can be: after their free trial, and after a
+-- place that's known to end (D880), so nothing is paid for days they have.
+create or replace function public.billing_facts() returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+  own app.subscriptions;
+  problem text := app.version_problem();
+begin
+  if not app.session_ok() or not exists (select 1 from public.people p where p.id = me) then
+    perform app.refuse('not-allowed', '42501');
+  end if;
+  if problem is not null then
+    perform app.refuse(problem);
+  end if;
+  own := app.own_subscription(me);
+  return jsonb_build_object(
+    'person', me,
+    'email', (select nullif(lower(u.email), '') from auth.users u where u.id = me),
+    'customer', (select c.customer from app.billing_customers c where c.person_id = me),
+    'trial_ends_at', app.utc_exact((select t.ends_at from app.trials t where t.person_id = me)),
+    'free_until', app.utc_exact(greatest((select t.ends_at from app.trials t where t.person_id = me),
+      app.place_ends(app.place_of(me)))),
+    'in_a_plan_with', (select count(*) from app.plan_now(me) p
+      join public.plan_members m on m.plan_id = p.plan_id and m.left_at is null and m.person_id <> me),
+    'own', case when own.id is null then null else jsonb_build_object('id', own.id, 'kind', own.kind,
+      'every', own.every, 'status', own.status, 'pence', own.pence,
+      'period_start', extract(epoch from own.period_start)::bigint,
+      'period_end', extract(epoch from own.period_end)::bigint,
+      'ends_at', extract(epoch from own.ends_at)::bigint,
+      'trial_end', extract(epoch from own.trial_end)::bigint,
+      'charge_day', own.charge_day,
+      'extra_pence', case when own.extra_on is not null and own.extra_on >= coalesce(own.period_end, '-infinity')
+        then own.extra_pence else 0 end) end,
+    'prices', coalesce((select jsonb_agg(jsonb_build_object('kind', p.kind, 'every', p.every,
+      'pence', p.pence, 'price', p.stripe_price)) from app.prices p), '[]'::jsonb),
+    'portal', (select s.portal from app.billing_settings s where s.one),
+    'founders_portal', (select s.founders_portal from app.billing_settings s where s.one),
+    'place', (select jsonb_build_object('place', f.place, 'state', f.state, 'session', f.session,
+        'lost', f.lost_at is not null)
+      from app.founders_places f where f.person_id = me),
+    'site', (select e.site from app.email_sender e limit 1),
+    'now', extract(epoch from now())::bigint);
 end;
 $$;
 

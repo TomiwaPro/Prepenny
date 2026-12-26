@@ -352,6 +352,8 @@ interface Facts {
   readonly email: string | null;
   readonly customer: string | null;
   readonly trial_ends_at: string | null;
+  /** After the trial, and after a place through an organisation that's known to end (D880). */
+  readonly free_until: string | null;
   readonly own: {
     readonly id: string;
     readonly kind: string;
@@ -377,6 +379,15 @@ interface Facts {
   readonly site: string | null;
   readonly now: number;
 }
+
+/**
+ * When the first payment can be, in seconds: after the free trial (D814),
+ * and, for someone's own subscription, after a place that's known to end
+ * (D880). Couple covers a partner from the start, so it waits only for the
+ * trial. The app says the same before anything is paid (lib/billing.ts).
+ */
+const freeUntil = (facts: Facts, kind: string): number | null =>
+  seconds(kind === 'couple' ? facts.trial_ends_at : facts.free_until);
 
 const seconds = (text: string | null): number | null => {
   if (text === null) return null;
@@ -447,7 +458,7 @@ async function forPerson(
       if (founders && place !== null && (place.lost || place.state === 'taken')) {
         return problem(409, 'founders-gone');
       }
-      const first = firstPayment(now, seconds(facts.trial_ends_at), asked.day);
+      const first = firstPayment(now, freeUntil(facts, asked.kind), asked.day);
       // A place held for an earlier founders' page: that page is closed
       // first, so only one page can ever be paid for each place (D819).
       if (place !== null && place.state === 'held' && isSession(place.session)) {
@@ -607,7 +618,7 @@ async function forPerson(
         },
         asked.day,
         now,
-        seconds(facts.trial_ends_at),
+        freeUntil(facts, own.kind),
       );
       if (!change.ok) return problem(409, change.why);
       if (asked.preview === true) return answer(200, { change });
