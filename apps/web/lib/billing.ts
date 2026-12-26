@@ -1,7 +1,7 @@
 'use client';
 
-// Subscriptions on the phone (steps 5b and 5c, brief 4.17, D760 to D772,
-// D818 to D826).
+// Subscriptions on the phone (steps 5b to 5d, brief 4.17, D760 to D772,
+// D818 to D826, D880).
 //
 // - What the account says: the server sends the person's subscription with
 //   every look at the account (hello), and the phone keeps the last one in
@@ -20,6 +20,8 @@
 // - Founders' places and free months (D818 to D824): how many places are
 //   left, and whether "Can't afford it this month" is there now, worked out
 //   with the same rules as the billing function's.
+// - A place through an employer or housing association (step 5d, D880):
+//   everything works until it ends. Only the person's own phone knows.
 //
 // Nothing about money is written to the console or anywhere else.
 
@@ -49,7 +51,7 @@ const t = strings.billing;
 // ---------------------------------------------------------------------------
 // What the account says.
 
-export type Access = 'trial' | 'own' | 'partner' | 'grace' | 'ended';
+export type Access = 'trial' | 'own' | 'partner' | 'place' | 'grace' | 'ended';
 
 export interface Price {
   readonly kind: Kind;
@@ -104,6 +106,15 @@ export interface FreeMonths {
   readonly limitAt: string | null;
 }
 
+/** A place through an organisation (step 5d, D880): the person's own, now or in the last 30 days. */
+export interface OrganisationPlace {
+  readonly organisation: string;
+  readonly ended: boolean;
+  /** It's known to end at `until`; otherwise it carries on if the organisation renews it. */
+  readonly ends: boolean;
+  readonly until: string | null;
+}
+
 export interface Billing {
   readonly access: Access;
   /** When what the person has now ends, if it does: the trial, or a subscription that's cancelled. */
@@ -117,6 +128,7 @@ export interface Billing {
   readonly prices: readonly Price[];
   readonly founders: Founders;
   readonly freeMonths: FreeMonths;
+  readonly place: OrganisationPlace | null;
 }
 
 const NO_FOUNDERS: Founders = { inAll: 500, left: 0, mine: null };
@@ -133,7 +145,7 @@ const NO_MONTHS: FreeMonths = {
   limitAt: null,
 };
 
-const ACCESS = new Set<Access>(['trial', 'own', 'partner', 'grace', 'ended']);
+const ACCESS = new Set<Access>(['trial', 'own', 'partner', 'place', 'grace', 'ended']);
 const text = (value: unknown) => (typeof value === 'string' && value !== '' ? value : null);
 const whole = (value: unknown) =>
   typeof value === 'number' && Number.isSafeInteger(value) ? value : null;
@@ -182,6 +194,16 @@ function freeMonthsOf(raw: unknown): FreeMonths {
     limitAt: text(m.limit_at),
   };
 }
+
+function placeOf(raw: unknown): OrganisationPlace | null {
+  if (raw === null || typeof raw !== 'object') return null;
+  const p = raw as Record<string, unknown>;
+  const organisation = text(p.organisation);
+  return organisation === null
+    ? null
+    : { organisation, ended: p.ended === true, ends: p.ends === true, until: text(p.until) };
+}
+
 const everyOf = (value: unknown): Every | null =>
   value === 'month' || value === 'year' ? value : null;
 
@@ -227,6 +249,7 @@ export function billingOf(raw: unknown): Billing | null {
     prices,
     founders: foundersOf(b.founders),
     freeMonths: freeMonthsOf(b.free_months),
+    place: placeOf(b.organisation_place),
   };
 }
 
@@ -382,8 +405,8 @@ export function phoneTrialEndsAt(): string | null {
 // When a change needs a subscription (D762).
 
 export type Limit =
-  /** The account's trial has ended, or its subscription has. */
-  | { readonly why: 'trial-ended' | 'ended'; readonly signedIn: true }
+  /** The account's trial has ended, or its subscription, or its place through an organisation. */
+  | { readonly why: 'trial-ended' | 'ended' | 'place-ended'; readonly signedIn: true }
   /** The trial on this phone, with no account, has ended. */
   | { readonly why: 'phone-trial-ended'; readonly signedIn: false };
 
@@ -407,10 +430,17 @@ export function limitOf(input: {
   if (input.signedIn) {
     if (billing === null) return null;
     if (billing.access === 'ended') {
-      return { why: billing.hadOne ? 'ended' : 'trial-ended', signedIn: true };
+      return {
+        why:
+          billing.place?.ended === true ? 'place-ended' : billing.hadOne ? 'ended' : 'trial-ended',
+        signedIn: true,
+      };
     }
     if (billing.access === 'trial' && past(billing.endsAt, now)) {
       return { why: 'trial-ended', signedIn: true };
+    }
+    if (billing.access === 'place' && past(billing.endsAt, now)) {
+      return { why: 'place-ended', signedIn: true };
     }
     if (billing.access !== 'trial' && past(billing.endsAt, now)) {
       return { why: 'ended', signedIn: true };
@@ -502,16 +532,33 @@ export function daysLeft(moment: string, now: number): number {
   return Math.max(0, Math.ceil((Date.parse(moment) - now) / 86_400_000) - 1);
 }
 
+/**
+ * When the first payment can be, for someone subscribing now: after the free
+ * trial (D814), and, for their own subscription, after a place that's known
+ * to end (step 5d, D880), so nothing is paid for days they already have. A
+ * Couple covers a partner from the start, so it doesn't wait for a place.
+ * The billing function works it out the same way.
+ */
+export function freeUntil(billing: Billing, kind: Kind): string | null {
+  const { trialEndsAt, place } = billing;
+  const placeEnds =
+    kind !== 'couple' && place !== null && !place.ended && place.ends ? place.until : null;
+  if (placeEnds === null) return trialEndsAt;
+  if (trialEndsAt === null) return placeEnds;
+  return Date.parse(placeEnds) > Date.parse(trialEndsAt) ? placeEnds : trialEndsAt;
+}
+
 /** What happens if someone subscribes now, in words (D764), from the same rules as the server's. */
 export function firstPaymentWords(
   price: Price,
   day: number,
-  trialEndsAt: string | null,
+  /** When the first payment can be (freeUntil). */
+  free: string | null,
   now: number,
 ): string {
   const first: FirstPayment = firstPayment(
     Math.floor(now / 1000),
-    trialEndsAt === null ? null : Math.floor(Date.parse(trialEndsAt) / 1000),
+    free === null ? null : Math.floor(Date.parse(free) / 1000),
     day,
   );
   const money = formatMoney(price.pence);

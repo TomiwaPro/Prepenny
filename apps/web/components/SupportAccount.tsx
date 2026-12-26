@@ -499,6 +499,11 @@ function BillingCard({ billing }: { readonly billing: AccountDetail['billing'] }
           )}
         </>
       )}
+      {billing.place === null || billing.place.until === null ? null : (
+        <p className={styles.line}>
+          {(billing.place.ended ? b.placeEnded : b.placeUntil)(dayOfMoment(billing.place.until))}
+        </p>
+      )}
       {billing.founders === null ? null : (
         <p className={styles.line}>{b.founders[billing.founders]}</p>
       )}

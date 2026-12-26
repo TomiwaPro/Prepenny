@@ -92,6 +92,10 @@ export const supportStrings = {
       `Billing emails sent in the last 24 hours, out of ${aDay} a day at most`,
     billingEmailsWaiting: 'Billing emails waiting to go',
     foundersLeft: "Founders' places left",
+    /** Step 5d (D876): counts only, never which organisation someone is with. */
+    organisations: 'Organisations with places',
+    organisationPlaces: 'Places organisations have paid for',
+    organisationPlacesInUse: 'Of those, places in use, counted at 6am',
 
     /** One message. */
     backToInbox: 'Back to the inbox',
@@ -231,6 +235,8 @@ export const supportStrings = {
         trial: 'Can plan: in the free trial',
         own: 'Can plan: their own subscription',
         partner: "Can plan: their partner's Couple subscription",
+        place: 'Can plan: a place through an organisation. PrePenny never says which',
+        organisation: "This is an organisation's sign-in. It never has a plan",
         grace: 'Can plan: a Couple subscription still covers them after leaving',
         ended: 'Can plan: no. They can still see the plan, update the balance and tick payments',
       } as Record<string, string>,
@@ -256,6 +262,9 @@ export const supportStrings = {
       ends: (day: string) => `Cancelled: ends on ${day}`,
       ended: (day: string) => `Ended on ${day}`,
       chargeDay: (day: number) => `Paid on day ${day} of the month`,
+      /** A place through an organisation (step 5d, D880). */
+      placeUntil: (day: string) => `Their place is paid for until ${day}`,
+      placeEnded: (day: string) => `They had a place that ended on ${day}`,
       noCard: 'PrePenny never has their card details. Stripe keeps them.',
       /** Step 5c (D818 to D824). */
       founders: {

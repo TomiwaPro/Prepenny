@@ -1,14 +1,15 @@
 'use client';
 
-// The Subscription screen, under More (steps 5b and 5c, brief 4.17, D760 to
-// D772, D818 to D824): where the person is, what they pay and when, and what
+// The Subscription screen, under More (steps 5b to 5d, brief 4.17, D760 to
+// D772, D818 to D824, D880): where the person is, what they pay and when, and what
 // they can do: in the free trial or after it, Subscribe, at the founders'
 // price while places are left; once subscribed, "Can't afford it this
 // month" in the month before a payment (one tap, no questions), change the
 // day of the month they pay, update their card or see receipts on Stripe's
 // own portal, and cancel in two taps; once cancelled, keep it after all.
-// Free months from friends and support say what they did. Prices always say
-// what they are in weeks too. Payments happen on Stripe's own pages; no
+// Free months from friends and support say what they did. A place through an
+// employer or housing association says until when, and can be given back
+// (step 5d, D880). Prices always say what they are in weeks too. Payments happen on Stripe's own pages; no
 // Stripe script runs here.
 //
 // Coming back from Stripe's page (?back=paid), it looks at the account until
@@ -29,6 +30,7 @@ import {
   type Every,
   firstPaymentWords,
   foundersOffered,
+  freeUntil,
   type GivenMonth,
   goTo,
   type Kind,
@@ -42,6 +44,7 @@ import { formatMoney } from '../lib/money.ts';
 import { strings } from '../strings/en-GB.ts';
 import { ChoiceList } from './ChoiceList.tsx';
 import formStyles from './Form.module.css';
+import { GiveBackSheet } from './GiveBackSheet.tsx';
 import { usePlan, usePlanActions } from './PlanProvider.tsx';
 import { ScreenHeader } from './ScreenParts.tsx';
 import styles from './Screens.module.css';
@@ -90,6 +93,7 @@ export function SubscriptionScreen() {
   const [subscribing, setSubscribing] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [changingDay, setChangingDay] = useState(false);
+  const [givingBack, setGivingBack] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [busy, setBusy] = useState(false);
@@ -158,6 +162,7 @@ export function SubscriptionScreen() {
   // What the person has now, in words.
   const lines: string[] = [];
   const own = billing?.own ?? null;
+  const place = billing?.place ?? null;
   const going = billing?.access === 'own' && own !== null;
   if (now !== null) {
     if (!signedIn) {
@@ -170,11 +175,13 @@ export function SubscriptionScreen() {
     } else if (billing !== null) {
       if (limit !== null) {
         lines.push(
-          limit.why === 'ended'
-            ? t.subscriptionEnded
-            : billing.trialEndsAt === null
-              ? t.trialEndedNoDate
-              : t.trialEnded(dayWords(billing.trialEndsAt)),
+          limit.why === 'place-ended' && place !== null && place.until !== null
+            ? t.place.ended(place.organisation, dayWords(place.until))
+            : limit.why === 'ended'
+              ? t.subscriptionEnded
+              : billing.trialEndsAt === null
+                ? t.trialEndedNoDate
+                : t.trialEnded(dayWords(billing.trialEndsAt)),
           t.stillWorks,
           t.toChange,
         );
@@ -196,14 +203,18 @@ export function SubscriptionScreen() {
         } else if (own.endsAt !== null) {
           lines.push(t.endsOn(kind, dayWords(own.endsAt)), t.untilThen);
         } else if (own.status === 'trialing' && own.trialEnd !== null && own.extraPence === 0) {
-          // In the free trial, the first payment waits for it (D814). After it,
-          // Stripe's free days are a free month's (D820) or a new day's (D764),
-          // so it's the next payment, not the trial's.
-          const inTrial = billing.trialEndsAt !== null && Date.parse(billing.trialEndsAt) > now;
+          // In the free trial, the first payment waits for it (D814), and for a
+          // place that's known to end (D880). After those, Stripe's free days
+          // are a free month's (D820) or a new day's (D764), so it's the next
+          // payment, not the first.
+          const free = freeUntil(billing, own.kind ?? 'solo');
+          const waiting = free !== null && Date.parse(free) > now;
           lines.push(
-            inTrial || own.pence === null
-              ? t.firstFree(dayWords(own.trialEnd))
-              : t.next(formatMoney(own.pence), dayWords(own.trialEnd)),
+            own.pence !== null && !waiting
+              ? t.next(formatMoney(own.pence), dayWords(own.trialEnd))
+              : waiting && free !== billing.trialEndsAt
+                ? t.firstFreePlace(dayWords(own.trialEnd))
+                : t.firstFree(dayWords(own.trialEnd)),
           );
           if (own.every === 'month' && own.chargeDay !== null)
             lines.push(t.paidOn(t.nth(own.chargeDay)));
@@ -234,6 +245,20 @@ export function SubscriptionScreen() {
       } else if (billing.access === 'partner') {
         lines.push(t.partner(partner ?? strings.together.YourPartner));
         if (billing.endsAt !== null) lines.push(t.partnerEnds(dayWords(billing.endsAt)));
+      } else if (billing.access === 'place' && place !== null) {
+        lines.push(t.place.covers(place.organisation));
+        if (place.until !== null) {
+          lines.push(
+            place.ends
+              ? t.place.ends(dayWords(place.until))
+              : t.place.until(place.organisation, dayWords(place.until)),
+          );
+        }
+        // A place is for one person: a partner still needs Couple (D880).
+        const couple = billing.prices.find((one) => one.kind === 'couple' && one.every === 'month');
+        if (partner !== null && couple !== undefined)
+          lines.push(t.place.onlyYou(partner, priceWords(couple)));
+        lines.push(t.place.sees(place.organisation));
       } else if (billing.access === 'grace' && billing.endsAt !== null) {
         lines.push(t.grace(dayWords(billing.endsAt)), t.graceAfter);
       } else if (billing.access === 'trial' && billing.endsAt !== null) {
@@ -241,6 +266,26 @@ export function SubscriptionScreen() {
           t.trialLeft(daysLeft(billing.endsAt, now), dayWords(billing.endsAt)),
           t.trialLine,
         );
+      }
+      // A place as well as something else, or one that has ended (D880).
+      if (place !== null && billing.access !== 'place' && limit?.why !== 'place-ended') {
+        const { organisation, until: lasts } = place;
+        if (place.ended) {
+          if (lasts !== null) lines.push(t.place.ended(organisation, dayWords(lasts)));
+        } else {
+          lines.push(
+            lasts === null
+              ? t.place.too(organisation)
+              : t.place.tooUntil(organisation, dayWords(lasts)),
+          );
+          if (going && own?.kind === 'couple') {
+            if (partner !== null) lines.push(t.place.coupleToo(partner));
+          } else if (going) {
+            lines.push(t.place.payingToo);
+          } else if (billing.access === 'partner') {
+            lines.push(t.place.coveredToo(partner ?? strings.together.YourPartner));
+          }
+        }
       }
       // Free months (D820 to D824): what one did, what's waiting, and a friend's code.
       const months = billing.freeMonths;
@@ -275,7 +320,12 @@ export function SubscriptionScreen() {
     else setProblem(done.problem);
   };
 
-  const canSubscribe = signedIn && billing !== null && !going && billing.access !== 'partner';
+  // With a place, there's nothing to subscribe to until it's known to end,
+  // except Couple, for a partner it doesn't cover (D880).
+  const needsNothing =
+    billing?.access === 'place' && place !== null && !place.ends && partner === null;
+  const canSubscribe =
+    signedIn && billing !== null && !going && billing.access !== 'partner' && !needsNothing;
   return (
     <>
       {header}
@@ -403,6 +453,18 @@ export function SubscriptionScreen() {
               {strings.billing.more.cancel}
             </button>
           ) : null}
+          {place !== null && !place.ended ? (
+            <button
+              type="button"
+              className={formStyles.outlined}
+              onClick={() => {
+                setSaid(null);
+                setGivingBack(true);
+              }}
+            >
+              {t.place.giveBack}
+            </button>
+          ) : null}
         </div>
         <p className={styles.second}>{t.neverSeesCard}</p>
       </section>
@@ -440,6 +502,17 @@ export function SubscriptionScreen() {
           billing={billing}
           day={suggestedDay(until)}
           onClose={() => setSubscribing(false)}
+        />
+      ) : null}
+      {billing !== null && place !== null && !place.ended ? (
+        <GiveBackSheet
+          open={givingBack}
+          billing={billing}
+          now={now}
+          onClose={(words) => {
+            setGivingBack(false);
+            if (words !== null) setSaid(words);
+          }}
         />
       ) : null}
       {billing !== null && going ? (
@@ -548,7 +621,9 @@ function SubscribeSheet({
   // Solo at the founders' price takes Solo's place while places are left (D818).
   const founders = foundersOffered(billing);
   const single: Kind = founders ? 'founders' : 'solo';
-  const [kind, setKind] = useState<Kind>(single);
+  // A place that carries on covers the person already: only Couple adds anything (D880).
+  const coupleOnly = billing.access === 'place' && billing.place?.ends === false;
+  const [kind, setKind] = useState<Kind>(coupleOnly ? 'couple' : single);
   const [every, setEvery] = useState<Every>('month');
   const [day, setDay] = useState(suggested);
   const [busy, setBusy] = useState(false);
@@ -562,8 +637,9 @@ function SubscribeSheet({
   }, [open, suggested]);
   // The places ran out while the sheet was open: Solo instead.
   useEffect(() => {
-    if (kind !== 'couple' && kind !== single) setKind(single);
-  }, [kind, single]);
+    if (coupleOnly) setKind('couple');
+    else if (kind !== 'couple' && kind !== single) setKind(single);
+  }, [kind, single, coupleOnly]);
 
   const priceOf = (k: Kind, e: Every) =>
     billing.prices.find((one) => one.kind === k && one.every === e) ?? null;
@@ -580,7 +656,7 @@ function SubscribeSheet({
   const summary =
     chosen === null || now === null
       ? null
-      : firstPaymentWords(chosen, day, billing.trialEndsAt, now);
+      : firstPaymentWords(chosen, day, freeUntil(billing, chosen.kind), now);
 
   return (
     <Sheet open={open} title={t.sheet.title} intro={t.sheet.intro} onClose={onClose}>
@@ -590,16 +666,20 @@ function SubscribeSheet({
           name={`${base}-kind`}
           value={kind}
           options={[
-            founders
-              ? {
-                  value: 'founders',
-                  label: t.sheet.founders,
-                  hint: t.sheet.foundersHint(
-                    Math.max(1, billing.founders.left),
-                    billing.founders.inAll,
-                  ),
-                }
-              : { value: 'solo', label: t.sheet.solo },
+            ...(coupleOnly
+              ? []
+              : founders
+                ? [
+                    {
+                      value: 'founders' as const,
+                      label: t.sheet.founders,
+                      hint: t.sheet.foundersHint(
+                        Math.max(1, billing.founders.left),
+                        billing.founders.inAll,
+                      ),
+                    },
+                  ]
+                : [{ value: 'solo' as const, label: t.sheet.solo }]),
             { value: 'couple', label: t.sheet.couple, hint: t.sheet.coupleHint },
           ]}
           onChange={setKind}

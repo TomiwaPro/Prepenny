@@ -72,6 +72,10 @@ Go to **More**, then **Subscription**, then **Change the day you pay**. Your nex
 
 You won't pay again, and everything works until the end of what you've paid for. Until then, **Keep my subscription** on the **Subscription** screen undoes it.
 
+## If your employer or housing association pays
+
+Some employers and housing associations pay for places on PrePenny. If you have one, there's nothing for you to pay. See [A place through your employer or housing association](14-a-place-through-work-or-your-landlord.md).
+
 ## In a shared plan
 
 - If your partner pays for Couple, it covers you too.

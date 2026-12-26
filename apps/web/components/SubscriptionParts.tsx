@@ -53,7 +53,10 @@ export function moreLine(
     const ends = phoneTrialEndsAt();
     return ends === null ? null : t.more.phoneTrialDays(daysLeft(ends, now));
   }
-  if (limit !== null) return limit.why === 'ended' ? t.more.ended : t.more.trialEnded;
+  if (limit !== null) {
+    if (limit.why === 'place-ended') return t.more.placeEnded;
+    return limit.why === 'ended' ? t.more.ended : t.more.trialEnded;
+  }
   const own = billing.own;
   switch (billing.access) {
     case 'own':
@@ -65,6 +68,13 @@ export function moreLine(
         : t.more.own(kindName(own.kind), formatMoney(own.pence), own.every);
     case 'partner':
       return t.more.partner(partner ?? strings.together.YourPartner);
+    case 'place': {
+      const { place } = billing;
+      if (place === null) return null;
+      return place.ends && place.until !== null
+        ? t.more.placeEnds(dayWords(place.until))
+        : t.more.place(place.organisation);
+    }
     case 'grace':
       return billing.endsAt === null ? null : t.more.covered(dayWords(billing.endsAt));
     case 'trial':
