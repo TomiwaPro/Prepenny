@@ -259,6 +259,8 @@ export const strings = {
       /** A loan's or something else's rate, since step 5b-5 (D868). */
       loanInterestHint: 'As a percentage, for example 9.9.',
       interestError: 'Type the rate as a percentage, for example 24.9.',
+      /** For a loan or something else, to match its hint (step 5d, D889). */
+      loanInterestError: 'Type the rate as a percentage, for example 9.9.',
       statementDay: 'Statement day of the month',
       statementDayHint: 'Needed with an interest rate. A number from 1 to 31.',
       statementDayError: 'Type the statement day, a number from 1 to 31.',
