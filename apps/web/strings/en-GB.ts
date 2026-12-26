@@ -2248,6 +2248,16 @@ export const strings = {
   },
 
   /**
+   * An organisation's sign-in, used on PrePenny's app (step 5d, D877): it
+   * never has a plan, so the app shows only this.
+   */
+  organisationAccount: {
+    heading: "This is an organisation's sign-in.",
+    line: "It's for looking after places, not for a plan. To use PrePenny yourself, sign out, then sign in with your own email address.",
+    open: 'Open your places',
+  },
+
+  /**
    * "Let support see my plan", under More, Security (step 4j, question 13,
    * D618): for 7 days, read only, ended at any time.
    */
@@ -2418,6 +2428,10 @@ export const strings = {
       covered: (date: string) => `Covered until ${date}`,
       ended: 'Subscription ended',
       paymentFailed: "Last payment didn't go through",
+      /** A place through an employer or housing association (step 5d, D880). */
+      place: (organisation: string) => `Your place through ${organisation}`,
+      placeEnds: (date: string) => `Your place ends on ${date}`,
+      placeEnded: 'Your place has ended',
       cancel: 'Cancel my subscription',
       /** Refer a friend (step 5c, D822). */
       refer: 'Refer a friend',
@@ -2452,6 +2466,7 @@ export const strings = {
     nextWithExtra: (money: string, date: string, price: string, extra: string) =>
       `Next payment: ${money} on ${date}: ${price}, and ${extra} for the days to your new payment day.`,
     firstFree: (date: string) => `No payment until ${date}, when your free trial has ended.`,
+    firstFreePlace: (date: string) => `No payment until ${date}, when your place has ended.`,
     paidOn: (nth: string) => `Paid on the ${nth} of each month.`,
     paidYearly: 'Paid once a year.',
     endsOn: (kind: string, date: string) => `${kind} ends on ${date}. You won't pay again.`,
@@ -2486,6 +2501,45 @@ export const strings = {
     stillWaiting:
       "Stripe hasn't said yet. If you paid, it will show here soon. Nothing is paid twice.",
     loading: 'Finding your subscription.',
+
+    /**
+     * A place through an employer or housing association, on the Subscription
+     * screen (step 5d, D880): only ever on the person's own phone.
+     */
+    place: {
+      covers: (organisation: string) =>
+        `You have a place through ${organisation}. Everything works, and you pay nothing.`,
+      until: (organisation: string, date: string) =>
+        `It's paid for until ${date}. It carries on after that if ${organisation} renews it.`,
+      ends: (date: string) =>
+        `It ends on ${date}. Nothing in your plan is deleted, and you can subscribe if you want to carry on.`,
+      /** With their own subscription, or a partner's Couple, as well. */
+      too: (organisation: string) => `You have a place through ${organisation} too.`,
+      tooUntil: (organisation: string, date: string) =>
+        `You have a place through ${organisation} too, until ${date}.`,
+      payingToo:
+        "So you don't need to pay for your own. If you cancel it, you keep it until the end of what you've paid for.",
+      coupleToo: (partner: string) =>
+        `Your place covers you only. Your Couple subscription covers ${partner} too.`,
+      coveredToo: (partner: string) =>
+        `${partner}'s Couple subscription covers you already, so you could give your place back for someone else to use.`,
+      onlyYou: (partner: string, price: string) =>
+        `Your place covers you only. Couple covers you and ${partner} for ${price}.`,
+      sees: (organisation: string) =>
+        `${organisation} only sees how many places are in use, never who has one.`,
+      ended: (organisation: string, date: string) =>
+        `Your place through ${organisation} ended on ${date}.`,
+      giveBack: 'Give my place back',
+      giveBackTitle: 'Give your place back?',
+      giveBackIntro: (organisation: string) =>
+        `Someone else can use it then. ${organisation} isn't told who gave it back. Nothing in your plan is deleted.`,
+      giveBackTrial: (date: string) => `Your free trial carries on until ${date}.`,
+      giveBackThen:
+        "After that, you'll need to subscribe to change your plan, or use the link again while a place is free.",
+      giveBackYes: 'Yes, give it back',
+      giveBackNo: 'Keep my place',
+      givenBack: "You've given your place back.",
+    },
 
     /** Founders' places and free months on the Subscription screen (step 5c, D818 to D824). */
     foundersLine:
@@ -2641,6 +2695,7 @@ export const strings = {
     home: {
       ended: 'Your free trial has ended.',
       subscriptionEnded: 'Your subscription has ended.',
+      placeEnded: (organisation: string) => `Your place through ${organisation} has ended.`,
       line: 'You can still update your balance and tick payments. To change your plan, subscribe.',
       see: 'See how to subscribe',
     },
@@ -2648,6 +2703,326 @@ export const strings = {
     /** In What if, and in a payment's sheet, once the trial has ended. */
     whatIfNeeds: 'What if needs a subscription.',
     changeNeeds: 'Changing payments needs a subscription. You can still mark it as paid.',
+  },
+
+  /**
+   * For organisations (step 5d, brief 4.17, D875 to D890): the public page
+   * where an employer or housing association chooses how many places to pay
+   * for. Prices come from PrePenny's settings, never from here.
+   */
+  organisations: {
+    heading: 'For organisations',
+    purpose: 'Pay for PrePenny for the people who work for you, or who rent from you.',
+    /** The link to this page, on the front page and the help centre. */
+    link: 'For organisations',
+    whatHeading: 'What PrePenny does',
+    what: "It shows someone what will be left in their account after each payment coming up, and the lowest point before payday. They type in what their bank shows. PrePenny never connects to anyone's bank.",
+    costHeading: 'What it costs',
+    price: (month: string, year: string) =>
+      `${month} a person a month, paid once a year: ${year} for each place.`,
+    onePerson: 'One place is for one person.',
+    placesLabel: 'How many places?',
+    placesHint: (fewest: string, most: string) =>
+      `From ${fewest} to ${most}. You can add more at any time.`,
+    placesWrong: (fewest: string, most: string) =>
+      `Type a number from ${fewest} to ${most}, for example 25.`,
+    total: (places: string, money: string) => `${places} places: ${money} a year.`,
+    go: 'Get these places',
+    card: "You pay by card on Stripe's own page. Stripe is a payment company, and PrePenny never sees your card.",
+    finding: 'Finding the price.',
+    notSetUp: "Places aren't on sale yet.",
+    couldNotLoad:
+      "PrePenny couldn't reach its server, so the price can't be shown. Try again in a minute.",
+    tryAgain: 'Try again',
+    getHeading: 'What each person gets',
+    get: [
+      'Everything in PrePenny until the end of your year. They pay nothing.',
+      'Their own sign-in and their own plan. It stays theirs when they leave you, or when your places end.',
+    ],
+    seeHeading: 'What you see, and what you never see',
+    see: 'You see how many places are in use, such as 7 of 10, counted once a day.',
+    never:
+      'You never see who has a place, their email address, when they use PrePenny, or anything about their money. We tell them so before they join.',
+    howHeading: 'How it works',
+    how: [
+      'Choose how many places, and pay for a year by card.',
+      'Share one link with everyone. Anyone who wants a place opens it and joins by themselves.',
+      'Open your places at any time to see how many are in use, or to add or remove some.',
+    ],
+    yearHeading: 'Each year',
+    year: [
+      'Your places renew once a year, on the same date. We email you about a month before.',
+      'Add places at any time. You pay only for what is left of your year.',
+      'Remove places, or stop, at any time. That starts from your next renewal, and nothing is paid back for the year you have paid for.',
+      "When places end, nothing in anyone's plan is deleted. Each person is asked to subscribe if they want to carry on.",
+    ],
+    alreadyHeading: 'Already have places?',
+    open: 'Open your places',
+  },
+
+  /**
+   * An organisation's own page (step 5d, D876 to D883): its places, its link
+   * and its payments. It never says who has a place.
+   */
+  places: {
+    heading: 'Your places',
+    purpose: 'For the organisation that pays: your link, how many places are in use, and payments.',
+    signInHeading: 'Sign in for your organisation',
+    signInPurpose:
+      "This sign-in is only for your organisation's places. It has nothing to do with anyone's plan. Closing this tab signs you out.",
+    chose: (places: string, money: string) =>
+      `You chose ${places} places, ${money} a year. Sign in first, then pay.`,
+    emailLabel: "Your organisation's email address",
+    emailHint:
+      "We'll email a 6-digit code to it. Use one your organisation keeps, such as office@example.com. Your invoices go there too.",
+    emailMissing: 'Type an email address, for example office@example.com.',
+    codeHint:
+      "It's in an email from PrePenny. If it isn't there, look in your junk or spam folder. The link in it works too.",
+    linkPurpose: 'You opened the sign-in link from your email. Tap the button to sign in here.',
+    aboutPlaces: 'What places are, and what they cost',
+    tooManyEmails: 'Too many codes have been sent in the last hour. Try again in an hour.',
+    tooManyTries: 'Too many tries from here. Wait 5 minutes, then try again.',
+    loading: 'Finding your places.',
+
+    /** An address that already has a plan of its own (D877). */
+    usesPrepenny: {
+      heading: 'This email address has a plan',
+      line: "This email address is used for someone's own plan in PrePenny. Your organisation needs a sign-in of its own, kept apart from anyone's plan.",
+      other: 'Use a different email address',
+    },
+
+    /** Before anything else: the name people see. */
+    name: {
+      heading: 'Name your organisation',
+      label: "Your organisation's name",
+      hint: 'People see it when they open your link, for example Harbour Housing.',
+      missing: "Type your organisation's name, up to 80 letters.",
+      save: 'Save',
+      saving: 'Saving.',
+    },
+
+    /** Getting places, the first time or after they've ended. */
+    get: {
+      heading: 'Get places',
+      total: (places: string, money: string) =>
+        `${places} places: ${money} today, then once a year on the same date until you stop.`,
+      go: 'Continue to Stripe',
+      going: 'Opening Stripe',
+    },
+
+    /** Back from Stripe's page. */
+    back: {
+      waiting: 'Waiting for Stripe to say your payment went through.',
+      paid: (places: string) => `Paid. You have ${places} places. Share your link below.`,
+      notPaid: 'Nothing was paid.',
+      stillWaiting:
+        "Stripe hasn't said yet. If you paid, your places will show here soon. Nothing is paid twice.",
+    },
+
+    use: {
+      heading: 'Places in use',
+      inUse: (used: string, places: string) => `${used} of ${places} places in use`,
+      counted: (date: string) => `Counted once a day, at 6am. Last counted on ${date}.`,
+      never:
+        "PrePenny never tells you who has a place, when they joined or when they use it. That's why the number changes once a day.",
+    },
+
+    link: {
+      heading: 'Your link',
+      line: "Anyone who opens this link can take a place, until they're all in use.",
+      tip: 'Share it with everyone at once, such as in an email to all staff, so nobody has to ask you for it.',
+      label: 'The link to share',
+      copy: 'Copy link',
+      copied: 'Link copied.',
+      copyFailed: "Couldn't copy it. Press and hold the link to copy it.",
+      replace: 'Replace the link',
+      replaceTitle: 'Replace your link?',
+      replaceIntro:
+        'The old link stops working straight away. Everyone who has joined keeps their place. Share the new link with anyone still to join.',
+      replaceYes: 'Yes, replace it',
+      replaceNo: 'Keep this link',
+      replaced: 'Done. This is your new link, and the old one has stopped working.',
+    },
+
+    change: {
+      heading: 'Add or remove places',
+      label: 'How many places do you want?',
+      hint: (places: string) => `You have ${places} places now.`,
+      hintNext: (places: string, next: string, date: string) =>
+        `You have ${places} places now, and ${next} from ${date}.`,
+      /** More places, paid for the days left in the year (D881). */
+      more: (add: string, one: boolean, money: string, days: number, of: number) =>
+        `${add} more ${one ? 'place' : 'places'}: ${money} today, for the ${days} ${days === 1 ? 'day' : 'days'} left of your ${of}-day year.`,
+      moreFree: (add: string, one: boolean) =>
+        `${add} more ${one ? 'place' : 'places'}, with nothing to pay today: ${one ? 'its' : 'their'} share of this year is under 30p.`,
+      moreAfter: (date: string, places: string, money: string) =>
+        `From ${date}, ${places} places are ${money} a year.`,
+      moreEnds: (date: string) => `They end on ${date}, with the rest of your places.`,
+      /** Fewer places, from the next renewal (D882). */
+      fewer: (places: string, date: string) => `You keep all ${places} places until ${date}.`,
+      fewerAfter: (date: string, places: string, money: string) =>
+        `From ${date}, you have ${places} places, for ${money} a year. Nothing is paid back for this year.`,
+      fewerPeople: (used: string, places: string, date: string) =>
+        `${used} places were in use when we last counted. The ${places} people who joined first keep theirs. The other places end on ${date}, and we email those people a few days before.`,
+      keep: (places: string) => `You keep your ${places} places next year too.`,
+      same: (places: string) =>
+        `You have ${places} places already. Type a different number to change it.`,
+      sameNext: (places: string, date: string) =>
+        `You already have ${places} places from ${date}. Type a different number to change it.`,
+      go: 'Change places',
+      moreGo: 'Continue to Stripe',
+      freeGo: 'Add them now',
+      fewerGo: (places: string) => `Change to ${places} places`,
+      keepGo: (places: string) => `Keep ${places} places`,
+      saidMore: (places: string) => `Done. You now have ${places} places.`,
+      saidFewer: (date: string, places: string) => `Done. From ${date}, you have ${places} places.`,
+      saidKeep: (places: string) => `Done. You keep your ${places} places.`,
+      stopped: (date: string) =>
+        `Your places end on ${date}, so there are none to remove. To have fewer next year, keep renewing first.`,
+      failed: 'You can add or remove places once your payment has gone through.',
+      renewing: 'Your places renew within the hour. You can add or remove some after that.',
+    },
+
+    pay: {
+      heading: 'Payments',
+      renews: (money: string, date: string, places: string) =>
+        `Next payment: ${money} on ${date}, for ${places} places for another year.`,
+      email: 'We email you about a month before, so you can change it or stop.',
+      ends: (date: string) => `Your places end on ${date}. Nothing more is taken.`,
+      failed: (money: string) =>
+        `Stripe couldn't take ${money} for this year. It will try again over the next few days. Update your card to keep your places.`,
+      failedPeople: 'Everyone who has joined keeps their place while Stripe is still trying.',
+      updateCard: 'Update your card',
+      portal: 'Update your card or see invoices',
+      stop: 'Stop renewing',
+      stopTitle: 'Stop renewing your places?',
+      stopIntro: (date: string) =>
+        `Your places end on ${date}, and nothing more is taken. Until then, everyone keeps their place.`,
+      stopThen:
+        "When they end, each person is asked to subscribe if they want to carry on. Nothing in anyone's plan is deleted.",
+      stopYes: 'Yes, stop renewing',
+      stopNo: 'Keep renewing',
+      stopped: (date: string) => `Done. Your places end on ${date}.`,
+      /** After a payment that didn't go through: they end at once. */
+      endNow: 'End your places now',
+      endNowTitle: 'End your places now?',
+      endNowIntro:
+        "Everyone's place ends straight away, and Stripe stops trying to take the payment that didn't go through.",
+      endNowYes: 'Yes, end them now',
+      endNowNo: 'Keep my places',
+      endedNow: 'Done. Your places have ended.',
+      keep: 'Keep renewing',
+      kept: (date: string) => `Done. Your places renew on ${date}.`,
+      card: "Payments are on Stripe's own page. PrePenny never sees your card.",
+    },
+
+    ended: {
+      heading: 'Your places have ended',
+      line: (date: string) => `They ended on ${date}. Your link has stopped working.`,
+      people:
+        "Each person who had one was asked to subscribe if they want to carry on. Nothing in anyone's plan was deleted.",
+      again: 'If you get places again, the same link starts working again.',
+    },
+
+    about: {
+      heading: 'Your organisation',
+      change: 'Change the name',
+      changeTitle: 'Change the name',
+      changeIntro: 'People see this name when they open your link.',
+      invoices:
+        'To change the name on your invoices, go to Update your card or see invoices instead.',
+      changed: 'Name changed.',
+      signOut: 'Sign out',
+      signingOut: 'Signing out.',
+      deleteLater: 'You can delete this sign-in once your places have ended.',
+      delete: 'Delete this sign-in',
+      deleteTitle: 'Delete this sign-in?',
+      deleteIntro:
+        "Your organisation's name, email address and link are deleted from PrePenny. This can't be undone.",
+      deleteYes: 'Yes, delete it',
+      deleteNo: 'Keep it',
+      deleted: 'Deleted. PrePenny keeps nothing about your organisation.',
+    },
+
+    problems: {
+      offline: "You're offline. Connect to the internet, then try again.",
+      'not-set-up': "Places aren't on sale yet.",
+      'not-allowed': 'Sign in again, then try again.',
+      'update-needed': 'PrePenny is updating. Load this page again in a moment.',
+      already: 'Your organisation has places already. Load this page again to see them.',
+      'no-places': "Your organisation doesn't have any places to change.",
+      'no-customer': "There's nothing in Stripe for your organisation yet. Get places first.",
+      'price-changed': 'The amount has changed since this page opened. Check it, then try again.',
+      'page-open':
+        'Your last payment is still going through at Stripe. Try again in a few minutes.',
+      'payment-failed': "Update your card first: your last payment didn't go through.",
+      stopped: 'Your places are set to end. Keep renewing first, then change them.',
+      renewing: 'Your places renew within the hour. Try again after that.',
+      other:
+        "Stripe can't be reached right now. Nothing was paid or changed. Try again in a few minutes.",
+      server: "PrePenny couldn't reach its server. Try again in a minute.",
+    },
+  },
+
+  /** The page an organisation's link opens (step 5d, D878, D880). */
+  place: {
+    heading: 'Your place on PrePenny',
+    purpose: 'Your employer or housing association has paid for people to use PrePenny.',
+    loading: 'Looking at your link.',
+    couldNotLoad: "PrePenny couldn't reach its server. Try again in a minute.",
+    tryAgain: 'Try again',
+    off: "Signing in isn't switched on here, so places can't be used.",
+    noLink: "There's no link here. Open the link you were given again.",
+    notFound:
+      'This link has stopped working. It may have been replaced by a new one, or the places may have ended.',
+    full: (organisation: string) =>
+      `All the places ${organisation} has paid for are in use. Try this link again later, in case one comes free.`,
+    fullTrial: 'You can still try PrePenny free for 30 days, with no card.',
+    paidFor: (organisation: string) => `${organisation} has paid for places on PrePenny.`,
+    free: (date: string) =>
+      `One can be yours until ${date}, longer if they renew it. You get everything, pay nothing and need no card.`,
+    /** While the date isn't known, as when a yearly payment is being tried again. */
+    freeNoDate: 'One can be yours. You get everything, pay nothing and need no card.',
+    what: "PrePenny shows what you'll have left after each payment coming up, so you know before you're short.",
+
+    seesHeading: (organisation: string) => `What ${organisation} can see`,
+    sees: "Only how many places are in use, such as 7 of 10. We count once a day, so the number doesn't change the moment you join.",
+    neverHeading: 'What they never see',
+    never: [
+      'That you have a place, or your name',
+      'Your email address',
+      'Anything about your money or your plan',
+      'When you use PrePenny',
+    ],
+    yours:
+      'Your plan is yours. If you leave them, your place carries on until it ends, and your plan stays.',
+    ownEmail: "Use your own email address, not one from work. It's how you'll get back in later.",
+    signIn: 'Sign up or sign in',
+    signInLine: 'Sign up or sign in first, then take your place.',
+    use: 'Use my place',
+    using: 'Getting your place.',
+    notNow: 'Not now',
+
+    /** Someone who already has PrePenny another way (D880). Said to them alone. */
+    paysSolo:
+      "You pay for Solo now, and you don't need both. Nothing is cancelled for you. Once you have your place, you can cancel Solo under More, Subscription, and keep it until the end of what you've paid for.",
+    paysFounders:
+      "You pay the founders' price now, and you don't need both. If you cancel it, you lose the founders' price for good. If you'd rather keep it, leave this place for someone else.",
+    paysCouple:
+      'You pay for Couple now. This place covers you only, so if you cancel Couple, your partner loses theirs.',
+    covered:
+      "Your partner's Couple subscription covers you already, so you don't need this place now. If you take it, your partner isn't told.",
+    another: (organisation: string) =>
+      `You have a place through ${organisation} already, and you can have one at a time.`,
+    swap: (organisation: string) => `Use this place, and give back ${organisation}'s`,
+    mine: (organisation: string) => `You have your place through ${organisation}.`,
+    mineUntil: (date: string) => `Everything works until ${date}, and longer if they renew it.`,
+    mineEnds: (date: string) => `Everything works until ${date}.`,
+    minePays: 'You still pay for your own subscription too. You can cancel it under Subscription.',
+    openSubscription: 'Open Subscription',
+    openPlan: 'Open PrePenny',
+    organisationAccount:
+      "You're signed in with an organisation's sign-in. To take a place, sign out and use your own email address.",
   },
 
   /** Refer a friend, under More (step 5c, brief 4.17, D822, D823). */
