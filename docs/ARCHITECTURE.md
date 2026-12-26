@@ -1694,7 +1694,7 @@ prepenny/
                          tax year file, bank holiday refresh
   docs/                  BRIEF, DECISIONS, VOICE, DESIGN, ARCHITECTURE
   .github/workflows/     The checks GitHub runs on every push
-  CLAUDE.md, PLAN.md, README.md
+  CLAUDE.md, PLAN.md, README.md, SECURITY.md
   package.json, pnpm-workspace.yaml, tsconfig.base.json, biome.json
 ```
 
