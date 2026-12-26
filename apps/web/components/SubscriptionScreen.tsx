@@ -54,6 +54,7 @@ import {
   DayChoice,
   DaySheet,
   kindName,
+  partnerInside,
   usePartnerName,
 } from './SubscriptionParts.tsx';
 import { useLimit, useNow } from './useLimit.ts';
@@ -197,7 +198,7 @@ export function SubscriptionScreen() {
         }
         if (own.kind === 'founders') lines.push(t.foundersLine);
         if (own.kind === 'couple')
-          lines.push(partner === null ? t.coversTwo : t.coversYouAnd(partner));
+          lines.push(partner === null ? t.coversTwo : t.coversYouAnd(partnerInside(partner)));
         if (own.status === 'past_due') {
           lines.push(t.paymentFailed);
         } else if (own.endsAt !== null) {
@@ -240,7 +241,8 @@ export function SubscriptionScreen() {
           const couple = billing.prices.find(
             (one) => one.kind === 'couple' && one.every === own.every,
           );
-          if (couple !== undefined) lines.push(t.soloInShared(partner, priceWords(couple)));
+          if (couple !== undefined)
+            lines.push(t.soloInShared(partnerInside(partner), priceWords(couple)));
         }
       } else if (billing.access === 'partner') {
         lines.push(t.partner(partner ?? strings.together.YourPartner));
@@ -257,7 +259,7 @@ export function SubscriptionScreen() {
         // A place is for one person: a partner still needs Couple (D880).
         const couple = billing.prices.find((one) => one.kind === 'couple' && one.every === 'month');
         if (partner !== null && couple !== undefined)
-          lines.push(t.place.onlyYou(partner, priceWords(couple)));
+          lines.push(t.place.onlyYou(partnerInside(partner), priceWords(couple)));
         lines.push(t.place.sees(place.organisation));
       } else if (billing.access === 'grace' && billing.endsAt !== null) {
         lines.push(t.grace(dayWords(billing.endsAt)), t.graceAfter);
@@ -279,7 +281,7 @@ export function SubscriptionScreen() {
               : t.place.tooUntil(organisation, dayWords(lasts)),
           );
           if (going && own?.kind === 'couple') {
-            if (partner !== null) lines.push(t.place.coupleToo(partner));
+            if (partner !== null) lines.push(t.place.coupleToo(partnerInside(partner)));
           } else if (going) {
             lines.push(t.place.payingToo);
           } else if (billing.access === 'partner') {
@@ -466,7 +468,8 @@ export function SubscriptionScreen() {
             </button>
           ) : null}
         </div>
-        <p className={styles.second}>{t.neverSeesCard}</p>
+        {/* Someone whose place carries on has nothing to pay. */}
+        {needsNothing ? null : <p className={styles.second}>{t.neverSeesCard}</p>}
       </section>
       {afford === null || own === null || billing === null ? null : (
         <AffordCard

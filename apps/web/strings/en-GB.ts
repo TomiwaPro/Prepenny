@@ -2740,7 +2740,7 @@ export const strings = {
       'Their own sign-in and their own plan. It stays theirs when they leave you, or when your places end.',
     ],
     seeHeading: 'What you see, and what you never see',
-    see: 'You see how many places are in use, such as 7 of 10, counted once a day.',
+    see: 'You see how many places are in use, such as 7\u00a0of\u00a010, counted once a day.',
     never:
       'You never see who has a place, their email address, when they use PrePenny, or anything about their money. We tell them so before they join.',
     howHeading: 'How it works',
@@ -2986,7 +2986,7 @@ export const strings = {
     what: "PrePenny shows what you'll have left after each payment coming up, so you know before you're short.",
 
     seesHeading: (organisation: string) => `What ${organisation} can see`,
-    sees: "Only how many places are in use, such as 7 of 10. We count once a day, so the number doesn't change the moment you join.",
+    sees: "Only how many places are in use, such as 7\u00a0of\u00a010. We count once a day, so the number doesn't change the moment you join.",
     neverHeading: 'What they never see',
     never: [
       'That you have a place, or your name',

@@ -39,6 +39,10 @@ export function usePartnerName(): string | null {
   return hasPartner(shared) ? (partnerOf(shared)?.name ?? strings.together.YourPartner) : null;
 }
 
+/** A partner's name in the middle of a sentence: "your partner" while they haven't given one. */
+export const partnerInside = (name: string) =>
+  name === strings.together.YourPartner ? strings.together.yourPartner : name;
+
 export const kindName = (kind: Kind | null) => t.kinds[kind ?? 'solo'];
 
 /** The one line on More's card. */
