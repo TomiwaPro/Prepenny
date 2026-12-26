@@ -299,12 +299,33 @@ export async function markTheOldPage(page: Page): Promise<void> {
   await page.evaluate(() => Reflect.set(window, '__theOldPage', true));
 }
 
-/** Which version the offline helper in charge of the page holds. */
+/**
+ * Which version the offline helper in charge of the page holds. It asks each
+ * helper once, and again only when another has taken charge, so a test can
+ * look as often as it likes.
+ *
+ * It used to ask at every look, once a second, which now and then stopped
+ * the very update it was waiting for (D874). Chrome lets a new helper take
+ * over only when the old one is idle. When a question reaches the old one
+ * just as the new one is ready, Chrome waits for the old one's next idle
+ * moment: 30 quiet seconds later in a plain Chrome, and not within a minute
+ * and a half here, as Playwright is attached to it.
+ */
 export async function versionOnThePhone(page: Page): Promise<string | null> {
   try {
     return await page.evaluate(async () => {
+      const helper = navigator.serviceWorker.controller;
+      const known = Reflect.get(window, '__updatingTestHeld') as
+        | { helper: ServiceWorker; build: string }
+        | undefined;
+      if (known !== undefined && known.helper === helper) return known.build;
       const answer = await fetch('/offline-version.json', { cache: 'no-store' });
-      return ((await answer.json()) as { build: string }).build;
+      const { build } = (await answer.json()) as { build: string };
+      // Kept only when the same helper was in charge before and after asking.
+      if (helper !== null && navigator.serviceWorker.controller === helper) {
+        Reflect.set(window, '__updatingTestHeld', { helper, build });
+      }
+      return build;
     });
   } catch {
     return null;
