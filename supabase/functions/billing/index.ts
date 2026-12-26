@@ -14,6 +14,8 @@
 //   next payment a month later, or a payment that didn't go through let go
 //   of). The database decides who's asking (billing_facts), as for every
 //   step the phone takes.
+// - From an organisation's own sign-in (step 5d): buying places, more of them,
+//   fewer, and the rest, in ./places.ts.
 // - From Stripe: a message about a subscription, with Stripe's signature,
 //   checked here with the endpoint's secret before the database hears it
 //   (stripe_event), which keeps each message by its id so the same one twice
@@ -21,7 +23,8 @@
 // - From the database: `jobs`: forgetting a deleted account's Stripe
 //   customer, which ends its subscription in Stripe straight away (D769);
 //   asking Stripe how a founders' Checkout page ended, to give its place back
-//   or keep it (D819); and giving a free month from a friend or support
+//   or keep it (D819); an organisation's order whose page has closed (D881);
+//   and giving a free month from a friend or support
 //   (D820), after checking a friend and the person who referred them didn't
 //   pay with the same card (D823). Stripe says only whether two cards are the
 //   same, by its fingerprints; nothing about a card is kept or sent on.
@@ -34,6 +37,27 @@
 // The rules are in ./rules.ts, tested with Node (scripts/billing-function.test.ts).
 
 import {
+  answer,
+  type Call,
+  CORS,
+  closePage,
+  database,
+  factsOf,
+  isCustomer,
+  isSession,
+  keysFrom,
+  MOST_BYTES,
+  nowSeconds,
+  problem,
+  type Rpc,
+  reason,
+  type Stripe,
+  secretKey,
+  stripe,
+  subscriptionOf,
+} from './calls.ts';
+import { forOrganisation, type OrderJob, orderJob, placesAdded } from './places.ts';
+import {
   AFFORD_WITHIN,
   checkoutFields,
   checkSignature,
@@ -42,151 +66,12 @@ import {
   type FreeMonth,
   fingerprintsOf,
   firstPayment,
-  formOf,
   freeMonth,
   isEvery,
   isKind,
   isPayDay,
-  isTestKey,
-  isWebhookSecret,
-  STRIPE_API,
-  STRIPE_VERSION,
   sharedCard,
-  stripeTime,
 } from './rules.ts';
-
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers':
-    'authorization, apikey, content-type, x-client-info, x-prepenny-version',
-  'Access-Control-Max-Age': '86400',
-};
-
-/** How long a call to Stripe or the database may take. */
-const ANSWER_WITHIN_MS = 15_000;
-/** The largest request read: Stripe's messages are well under this. */
-const MOST_BYTES = 512 * 1024;
-
-function answer(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
-  });
-}
-
-const problem = (status: number, code: string) => answer(status, { problem: code });
-
-/** The project's secret key: one of the new keys if there are any, or the older service key. */
-function secretKey(): string | null {
-  const keys = Deno.env.get('SUPABASE_SECRET_KEYS');
-  if (keys !== undefined && keys !== '') {
-    try {
-      const parsed = JSON.parse(keys) as Record<string, unknown>;
-      const first = parsed.default ?? Object.values(parsed)[0];
-      if (typeof first === 'string' && first !== '') return first;
-    } catch {
-      // Not as expected: the older key below.
-    }
-  }
-  const older = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  return older === undefined || older === '' ? null : older;
-}
-
-const nowSeconds = () => Math.floor(Date.now() / 1000);
-
-interface Keys {
-  readonly secretKey: string;
-  readonly webhookSecret: string;
-  readonly api: string;
-}
-
-/**
- * The database's steps, with Supabase's own secret key. A step it refuses
- * throws its reason, such as "founders-full", for the phone to be told.
- */
-function database(url: string, key: string) {
-  const headers: Record<string, string> = {
-    apikey: key,
-    ...(key.startsWith('sb_') ? {} : { Authorization: `Bearer ${key}` }),
-    'Content-Type': 'application/json',
-  };
-  return async (name: string, args: Record<string, unknown> = {}): Promise<unknown> => {
-    const response = await fetch(`${url}/rest/v1/rpc/${name}`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(args),
-      signal: AbortSignal.timeout(ANSWER_WITHIN_MS),
-    });
-    const body = await response.json().catch(() => null);
-    if (!response.ok) {
-      const message = (body as { message?: unknown } | null)?.message;
-      throw new Error(
-        typeof message === 'string' && /^[a-z][a-z-]{1,40}$/.test(message) ? message : 'database',
-      );
-    }
-    return body;
-  };
-}
-
-/** Stripe's test keys from the Vault, or null when they aren't set yet. */
-async function keysFrom(rpc: ReturnType<typeof database>): Promise<Keys | null> {
-  const found = (await rpc('billing_keys')) as {
-    secret_key?: unknown;
-    webhook_secret?: unknown;
-    api?: unknown;
-  } | null;
-  if (found === null || !isTestKey(found.secret_key) || !isWebhookSecret(found.webhook_secret)) {
-    return null;
-  }
-  const api =
-    typeof found.api === 'string' && /^http:\/\/[a-z0-9.-]+:\d{2,5}$/.test(found.api)
-      ? found.api
-      : STRIPE_API;
-  return { secretKey: found.secret_key, webhookSecret: found.webhook_secret, api };
-}
-
-interface Stripe {
-  readonly ok: boolean;
-  readonly status: number;
-  readonly body: Record<string, unknown>;
-  readonly at: number | null;
-}
-
-type Call = ReturnType<typeof stripe>;
-type Rpc = ReturnType<typeof database>;
-
-const reason = (error: unknown) => (error instanceof Error ? error.message : 'database');
-
-/** One request to Stripe's API, in test mode, with the pinned version. */
-function stripe(keys: Keys) {
-  return async (
-    method: 'GET' | 'POST' | 'DELETE',
-    path: string,
-    fields: Record<string, string> = {},
-    idempotency?: string,
-  ): Promise<Stripe> => {
-    const response = await fetch(`${keys.api}${path}`, {
-      method,
-      headers: {
-        Authorization: `Bearer ${keys.secretKey}`,
-        'Stripe-Version': STRIPE_VERSION,
-        ...(method === 'POST' ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}),
-        ...(idempotency === undefined ? {} : { 'Idempotency-Key': idempotency }),
-      },
-      ...(method === 'POST' ? { body: formOf(fields) } : {}),
-      redirect: 'error',
-      signal: AbortSignal.timeout(ANSWER_WITHIN_MS),
-    });
-    const body = ((await response.json().catch(() => ({}))) ?? {}) as Record<string, unknown>;
-    return {
-      ok: response.ok,
-      status: response.status,
-      body,
-      at: stripeTime(response.headers.get('date')),
-    };
-  };
-}
 
 // ---------------------------------------------------------------------------
 // Stripe's messages.
@@ -207,6 +92,8 @@ async function fromStripe(request: Request, rpc: ReturnType<typeof database>): P
   if (event === null) return problem(400, 'bad-event');
   try {
     const result = (await rpc('stripe_event', { event })) as { result?: unknown } | null;
+    // An organisation paid for more places: Stripe is told, for the next renewal (D881).
+    if (result?.result === 'places-added') await placesAdded(stripe(keys), rpc, event);
     return answer(200, { received: true, result: result?.result ?? null });
   } catch {
     // Stripe sends it again later.
@@ -243,42 +130,8 @@ interface Job {
   readonly place: number | null;
   readonly session: string | null;
   readonly free_month: MonthJob | null;
-}
-
-const isCustomer = (value: unknown): value is string =>
-  typeof value === 'string' && /^cus_[A-Za-z0-9_]{1,100}$/.test(value);
-const isSession = (value: unknown): value is string =>
-  typeof value === 'string' && /^cs_[A-Za-z0-9_]{1,200}$/.test(value);
-const isSubscription = (value: unknown): value is string =>
-  typeof value === 'string' && /^sub_[A-Za-z0-9_]{1,100}$/.test(value);
-
-/** The subscription a Checkout page made, as its id, whether or not Stripe expanded it. */
-function subscriptionOf(page: Record<string, unknown>): string | null {
-  const sub = page.subscription;
-  const id = typeof sub === 'object' && sub !== null ? (sub as { id?: unknown }).id : sub;
-  return isSubscription(id) ? id : null;
-}
-
-/**
- * Closes a Checkout page, so a founders' place isn't held by two (D819).
- * Answers "paid" with its subscription when it was paid first.
- */
-async function closePage(
-  call: Call,
-  session: string,
-): Promise<{
-  readonly status: 'closed' | 'paid' | 'unknown';
-  readonly subscription: string | null;
-}> {
-  const closed = await call('POST', `/v1/checkout/sessions/${session}/expire`).catch(() => null);
-  if (closed?.ok) return { status: 'closed', subscription: null };
-  const found = await call('GET', `/v1/checkout/sessions/${session}`).catch(() => null);
-  if (!found?.ok) return { status: 'unknown', subscription: null };
-  if (found.body.status === 'expired') return { status: 'closed', subscription: null };
-  if (found.body.status === 'complete') {
-    return { status: 'paid', subscription: subscriptionOf(found.body) };
-  }
-  return { status: 'unknown', subscription: null };
+  /** An organisation's order whose page has closed, or whose places Stripe hasn't been told of (D881). */
+  readonly order: OrderJob | null;
 }
 
 /** A founders' place whose Checkout page has closed: given back, or kept for its subscription (D819). */
@@ -471,6 +324,12 @@ async function jobs(rpc: ReturnType<typeof database>, tick: string | null): Prom
         if (await monthJob(call, rpc, job)) done += 1;
         continue;
       }
+      if (job.job === 'organisation-order') {
+        const ok = job.order === null || (await orderJob(call, rpc, job.order));
+        await rpc('billing_job_done', { job_id: job.id, done: ok });
+        if (ok) done += 1;
+        continue;
+      }
       if (job.job !== 'forget-customer' || !isCustomer(job.customer)) continue;
       // Forgetting a customer in Stripe ends their subscriptions there at once.
       // One Stripe has forgotten already answers 404: done just the same.
@@ -519,31 +378,6 @@ interface Facts {
   readonly now: number;
 }
 
-/** The person's facts, asked as the person, so the database checks their sign-in and version. */
-async function factsOf(request: Request, url: string): Promise<Facts | Response> {
-  const authorization = request.headers.get('authorization');
-  const apikey = request.headers.get('apikey');
-  if (authorization === null || apikey === null) return problem(401, 'not-allowed');
-  const response = await fetch(`${url}/rest/v1/rpc/billing_facts`, {
-    method: 'POST',
-    headers: {
-      apikey,
-      Authorization: authorization,
-      'Content-Type': 'application/json',
-      'x-prepenny-version': request.headers.get('x-prepenny-version') ?? '',
-    },
-    body: '{}',
-    signal: AbortSignal.timeout(ANSWER_WITHIN_MS),
-  });
-  const body = (await response.json().catch(() => null)) as Record<string, unknown> | null;
-  if (!response.ok) {
-    const message = body?.message;
-    if (message === 'update-needed' || message === 'server-behind') return problem(409, message);
-    return problem(response.status === 503 ? 503 : 401, 'not-allowed');
-  }
-  return body as unknown as Facts;
-}
-
 const seconds = (text: string | null): number | null => {
   if (text === null) return null;
   const ms = Date.parse(text);
@@ -589,7 +423,7 @@ async function forPerson(
   url: string,
   rpc: ReturnType<typeof database>,
 ): Promise<Response> {
-  const facts = await factsOf(request, url);
+  const facts = await factsOf<Facts>(request, url, 'billing_facts');
   if (facts instanceof Response) return facts;
   const keys = await keysFrom(rpc);
   if (keys === null || facts.site === null) return problem(503, 'not-set-up');
@@ -887,6 +721,9 @@ Deno.serve(async (request) => {
       return problem(400, 'bad-choice');
     }
     if (asked.jobs === true) return await jobs(rpc, request.headers.get('x-prepenny-tick'));
+    if (typeof asked.ask === 'string' && asked.ask.startsWith('places-')) {
+      return await forOrganisation(request, asked, url, rpc);
+    }
     return await forPerson(request, asked, url, rpc);
   } catch {
     return problem(503, 'server');

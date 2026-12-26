@@ -774,34 +774,42 @@ exception
 end;
 $$;
 
--- Stripe's page for more places was paid (D881): the places are there at
--- once, and only once, whichever way the news came: Stripe's message, the
--- dashboard coming back, or the 10-minute check.
+-- More places were paid for, or cost under 30p, which Stripe can't take
+-- (D881): they're there at once, and only once, whichever way the news came:
+-- Stripe's message, the dashboard coming back, or the 10-minute check.
+create function app.order_is_paid(order_id uuid) returns text
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  found_one app.organisation_orders;
+begin
+  perform 1 from app.organisations o where o.id = (select r.organisation_id from app.organisation_orders r
+    where r.id = order_id) for update;
+  select * into found_one from app.organisation_orders r where r.id = order_id for update;
+  if found_one.id is null then
+    return 'not-ours';
+  -- The first year's places come with its subscription.
+  elsif found_one.kind = 'first' then
+    return 'not-needed';
+  elsif found_one.state in ('paid', 'done') then
+    return 'already';
+  end if;
+  update app.organisation_orders r set state = 'paid', paid_at = now() where r.id = order_id;
+  update app.organisations o set places = o.places + found_one.places where o.id = found_one.organisation_id;
+  return 'places-added';
+end;
+$$;
+
+-- What Stripe's message about a page says of it.
 create function app.order_paid(session text, payment_status text) returns text
 language plpgsql volatile security definer set search_path = '' as $$
 declare
-  its_organisation uuid := (select r.organisation_id from app.organisation_orders r
-    where r.session = order_paid.session);
-  found_one app.organisation_orders;
+  its_order uuid := (select r.id from app.organisation_orders r where r.session = order_paid.session);
 begin
-  if its_organisation is null then
-    return 'not-ours';
-  end if;
-  perform 1 from app.organisations o where o.id = its_organisation for update;
-  select * into found_one from app.organisation_orders r where r.session = order_paid.session for update;
-  -- The first year's places come with its subscription.
-  if found_one.kind = 'first' then
-    return 'not-needed';
-  end if;
-  if found_one.state in ('paid', 'done') then
-    return 'already';
-  end if;
-  if payment_status is distinct from 'paid' and payment_status is distinct from 'no_payment_required' then
+  if its_order is not null and payment_status is distinct from 'paid'
+      and payment_status is distinct from 'no_payment_required' then
     return 'not-paid';
   end if;
-  update app.organisation_orders r set state = 'paid', paid_at = now() where r.id = found_one.id;
-  update app.organisations o set places = o.places + found_one.places where o.id = its_organisation;
-  return 'places-added';
+  return app.order_is_paid(its_order);
 end;
 $$;
 
@@ -954,15 +962,13 @@ $$;
 create function public.organisation_order_ended(order_id uuid, how text) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare
-  found_one app.organisation_orders;
   outcome text := how;
 begin
   perform app.billing_function_only();
-  select * into found_one from app.organisation_orders r where r.id = order_id;
   if how = 'closed' then
     update app.organisation_orders r set state = 'closed' where r.id = order_id and r.state = 'open';
   elsif how = 'paid' then
-    outcome := app.order_paid(found_one.session, 'paid');
+    outcome := app.order_is_paid(order_id);
   elsif how = 'settled' then
     update app.organisation_orders r set state = 'done' where r.id = order_id and r.state = 'paid';
   else
@@ -1336,7 +1342,7 @@ begin
       'no_plan_for_an_organisation', 'new_place_code', 'organisation_name', 'places_in_use', 'place_is_free',
       'place_of', 'place_ends', 'end_places', 'with_place', 'access', 'could_plan_until', 'place_json',
       'billing_json', 'billing_for_support', 'organisation_json', 'organisation_session', 'my_organisation',
-      'organisation_goes', 'save_organisation', 'order_paid', 'seconds_of', 'order_json',
+      'organisation_goes', 'save_organisation', 'order_is_paid', 'order_paid', 'seconds_of', 'order_json',
       'billing_function_only', 'count_time', 'organisations_upkeep', 'billing_tick', 'billing_emails_due',
       'places_words', 'send_place_email', 'send_billing_email', 'set_place_price')
   loop

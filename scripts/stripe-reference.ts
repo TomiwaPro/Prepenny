@@ -11,7 +11,9 @@
 // line_items and wallet_options opened up) and expire,
 // payment_method_configurations/create, subscriptions/retrieve and update,
 // invoices/list and void, charges/list, customers/list_payment_methods and
-// webhook_endpoints/list and update. An object whose insides PrePenny never
+// webhook_endpoints/list and update. Read there on 26 Dec 2026 for step 5d:
+// checkout/sessions/create's line_items.price_data and payment_intent_data,
+// and subscriptions/update's items. An object whose insides PrePenny never
 // sends is "loose": taken, but not looked into.
 //
 // Only the tests use this file, and stripe-prices.ts for its list of the
@@ -426,7 +428,22 @@ export const REFERENCE: Readonly<Record<string, Endpoint>> = {
           adjustable_quantity: loose,
           metadata: map,
           price: text,
-          price_data: loose,
+          price_data: group({
+            currency: needed(text),
+            product: text,
+            product_data: group({
+              description: text,
+              images: list(text),
+              metadata: map,
+              name: needed(text),
+              tax_code: text,
+              unit_label: text,
+            }),
+            recurring: loose,
+            tax_behavior: text,
+            unit_amount: whole(0),
+            unit_amount_decimal: text,
+          }),
           quantity: whole(0),
           tax_rates: list(text),
         }),
@@ -438,7 +455,20 @@ export const REFERENCE: Readonly<Record<string, Endpoint>> = {
       name_collection: loose,
       optional_items: loose,
       origin_context: loose,
-      payment_intent_data: loose,
+      payment_intent_data: group({
+        application_fee_amount: whole(0),
+        capture_method: text,
+        description: text,
+        metadata: map,
+        on_behalf_of: text,
+        receipt_email: text,
+        setup_future_usage: oneOf('off_session', 'on_session'),
+        shipping: loose,
+        statement_descriptor: text,
+        statement_descriptor_suffix: text,
+        transfer_data: loose,
+        transfer_group: text,
+      }),
       payment_method_collection: oneOf('always', 'if_required'),
       payment_method_configuration: text,
       payment_method_data: loose,
@@ -480,6 +510,14 @@ export const REFERENCE: Readonly<Record<string, Endpoint>> = {
       if (at !== null && (at < now + 30 * 60 - 60 || at > now + 24 * 3600 + 60)) {
         return 'Invalid expires_at: must be between 30 minutes and 24 hours from now.';
       }
+      // payment_intent_data: "for Checkout Sessions in `payment` mode"; subscription_data
+      // likewise "in `subscription` mode".
+      if (given.payment_intent_data !== undefined && given.mode !== 'payment') {
+        return 'You can only use payment_intent_data in payment mode.';
+      }
+      if (given.subscription_data !== undefined && given.mode !== 'subscription') {
+        return 'You can only use subscription_data in subscription mode.';
+      }
       // subscription_data.trial_end: "Has to be at least 48 hours in the future."
       const data = given.subscription_data;
       const trialEnd =
@@ -515,7 +553,22 @@ export const REFERENCE: Readonly<Record<string, Endpoint>> = {
       description: text,
       discounts: loose,
       invoice_settings: loose,
-      items: loose,
+      items: list(
+        group({
+          billing_thresholds: loose,
+          clear_usage: yesNo,
+          current_trial: loose,
+          deleted: yesNo,
+          discounts: loose,
+          id: text,
+          metadata: map,
+          price: text,
+          price_data: loose,
+          quantity: whole(0),
+          tax_rates: loose,
+        }),
+        20,
+      ),
       metadata: map,
       off_session: yesNo,
       on_behalf_of: text,
