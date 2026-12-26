@@ -1099,17 +1099,34 @@ Nothing needs setting up for Stripe's customer portal: PrePenny makes its own se
 
 What changed (D818 to D828): Solo at the founders' price, £1.99 a month or £14.99 a year, for the first 500 subscribers, ending by itself; **Refer a friend** under **More**, a free month each once a friend's first payment goes through, up to 12 a year; **"Can't afford it this month"** on **Subscription**, one tap, up to 3 a year; **Give a free month** for support; and emails before a first payment, before a yearly renewal and before a free trial ends, 20 a day at most. A new database change, `20261206100000_founders_referrals_free_months.sql`. Still test mode only.
 
-**What you need to set up: nothing, unless the Database run warns you.** After merging, the **Database** workflow makes PrePenny Founders and its two prices in Stripe, the founders' portal settings and the "PrePenny: card only" payment setting, and adds Stripe's `invoice.paid` message to the webhook from part AC, which refer a friend needs. Open **Actions**, **Database**, its newest run: a green tick, and **Stripe, in test mode** ends "invoice.paid added to the webhook's messages." (later runs: "the webhook already sends invoice.paid.").
+**What you need to set up: nothing, unless the Database run warns you.** After merging, the **Database** workflow makes PrePenny Founders and its two prices in Stripe, the founders' portal settings and the "PrePenny: card only" payment setting, and adds Stripe's `invoice.paid` message to the webhook from part AC, which refer a friend needs. Open **Actions**, **Database**, its newest run: a green tick, and **Stripe, in test mode** ends "the messages PrePenny needs were added to the webhook." (later runs: "the webhook already sends every message PrePenny needs.").
 
-**Only if that run has a yellow warning "Stripe's messages"**, add `invoice.paid` by hand:
+**Only if that run has a yellow warning "Stripe's messages"**, add `invoice.paid` and, since step 5d, `checkout.session.completed` by hand:
 
 1. On stripe.com, in test mode, open **Developers** (or **Workbench**), then **Webhooks** (or **Event destinations**), then PrePenny's destination, `PrePenny billing`.
-2. Tap **Edit destination** (or **⋯**, then **Update details**). Under **Events**, search for `invoice.paid` and tick it, keeping the three ticked already: `customer.subscription.created`, `customer.subscription.updated` and `customer.subscription.deleted`. Tap **Save destination** (or **Update endpoint**). The signing secret doesn't change, so nothing changes in GitHub.
-3. Run **Database** again by hand: **Actions**, **Database**, **Run workflow**, keeping **Branch: main**, then **Run workflow**. It now ends "the webhook already sends invoice.paid."
+2. Tap **Edit destination** (or **⋯**, then **Update details**). Under **Events**, search for `invoice.paid` and tick it, then `checkout.session.completed` and tick it, keeping the three ticked already: `customer.subscription.created`, `customer.subscription.updated` and `customer.subscription.deleted`. Tap **Save destination** (or **Update endpoint**). The signing secret doesn't change, so nothing changes in GitHub.
+3. Run **Database** again by hand: **Actions**, **Database**, **Run workflow**, keeping **Branch: main**, then **Run workflow**. It now ends "the webhook already sends every message PrePenny needs."
 
 Then `docs/TRY-PHASE-5.md`, step 5c.
 
 **Changing the founders' price:** as any price, in `supabase/prices.json` (part AC). Founders already subscribed keep the price they're on. The number of places, 500, is in the database change (`app.founders_places_in_all`), as the brief sets it.
+
+### AE. Step 5d: places for organisations
+
+What changed (D875 to D890): a page for organisations, https://prepenny.co.uk/organisations/, where an employer or housing association pays for at least 10 places at £1.50 a person a month, once a year, by card on Stripe's own page; the organisation's own page, with its link and how many places are in use, never who; the page its link opens; a place's lines on **Subscription**; three emails; and a new database change, `20261226100000_organisations.sql`. Still test mode only.
+
+**What you need to set up: one setting to check at Stripe** (about 2 minutes, before or after merging). It says what Stripe does when a payment never goes through. Stripe's guide says it tries a card again up to 8 times over 2 weeks, but not which of the choices after that an account starts with. PrePenny needs the first one: with **leave past due**, an organisation that never pays would keep its places for good, and so would anyone's own subscription.
+
+1. On stripe.com, in test mode, open https://dashboard.stripe.com/test/settings/billing/automatic (or **Settings**, then **Billing**, then **Subscriptions and emails**).
+2. Find the part about failed payments for subscriptions (**Manage failed payments**). Leave the tries as they are. Where it says what happens **if all retries for a payment fail**, choose **cancel the subscription**. If it's chosen already, there's nothing to change. Tap **Save** if it's offered.
+
+This is written from Stripe's guide, read on 26 Dec 2026, as the building computer can't open your Dashboard, so a label may be slightly different. It's set again for real payments before launch (PLAN.md, launch checklist item 11).
+
+**Everything else sets itself up.** After merging, the **Database** workflow makes "PrePenny place for one person" and its £18.00 yearly price in Stripe, and the organisations' portal settings, and adds Stripe's `checkout.session.completed` message to the webhook from part AC. Open **Actions**, **Database**, its newest run: a green tick, and **Stripe, in test mode** ends "In Stripe: products, 1 made and 3 found again; prices, 1 made and 6 found again; the customer portal's settings brought up to date; the messages PrePenny needs were added to the webhook." Later runs: "products, 0 made and 4 found again; prices, 0 made and 7 found again" and "the webhook already sends every message PrePenny needs." **Only if that run has a yellow warning "Stripe's messages"**, do part AD's 3 steps by hand. Nothing at Supabase, Cloudflare, Resend, Google or UptimeRobot.
+
+Then `docs/TRY-PHASE-5.md`, step 5d.
+
+**Changing the price of a place, or the fewest an organisation can buy:** in `supabase/prices.json`, `"places": {"month": "1.50", "fewest": 10}`, as any price (part AC). Organisations that have places already keep the price they started with (D879).
 
 ## Bank holidays
 

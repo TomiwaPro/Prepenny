@@ -605,7 +605,7 @@ export function PayCard({
       </h2>
       {failed ? (
         <>
-          <p className={formStyles.problem}>{t.pay.failed(money)}</p>
+          <p className={styles.failed}>{t.pay.failed(money)}</p>
           <p className={screenStyles.line}>{t.pay.failedPeople}</p>
         </>
       ) : endsAt !== null ? (

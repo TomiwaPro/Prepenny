@@ -76,3 +76,13 @@
   font-size: var(--size-body);
   font-weight: 700;
 }
+
+/* A payment that didn't go through. Not in red: that's for Short, and for
+ * mistakes in what was typed (DESIGN.md, "Never"). */
+.failed {
+  padding: var(--space-3);
+  border-radius: var(--radius-inner);
+  background: var(--sunk);
+  font-size: var(--size-body);
+  font-weight: 600;
+}
