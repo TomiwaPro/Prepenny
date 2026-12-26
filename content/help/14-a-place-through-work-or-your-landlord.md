@@ -33,10 +33,10 @@ We email you a few days before it ends. Nothing in your plan is deleted: you can
 
 You can use a place as well. Nothing of yours is cancelled for you, so you'd be paying for something you no longer need.
 
-- **Solo**: once you have your place, you can cancel Solo. It lasts until the end of what you've paid for.
-- **The founders' price**: if you cancel, you lose it for good. If you'd rather keep it, leave the place for someone else.
-- **Couple**: a place is for one person. If you cancel Couple, your partner loses theirs.
-- **Your partner pays for Couple**: you're covered already, so you don't need a place.
+- If you pay for **Solo**, you can cancel it once you have your place. It lasts until the end of what you've paid for.
+- If you pay the founders' price and cancel, you lose that price for good. If you'd rather keep it, leave the place for someone else.
+- If you pay for **Couple**, a place is for one person only. If you cancel Couple, your partner loses theirs.
+- If your partner pays for Couple, you're covered already, so you don't need a place.
 
 ## Giving your place back
 
@@ -44,8 +44,9 @@ Go to **More**, then **Subscription**, then **Give my place back**. Someone else
 
 ## If the link doesn't work
 
-- **All the places are in use**: try the link again another day, in case one comes free.
-- **The link has stopped working**: it may have been replaced by a new one, or the places may have ended.
+If all the places are in use, try the link again another day, in case one comes free.
+
+If the link has stopped working, it may have been replaced by a new one, or the places may have ended.
 
 ## If you're an employer or a housing association
 

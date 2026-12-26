@@ -338,11 +338,7 @@ export async function forOrganisation(
       if (own === null) return problem(409, 'no-places');
       if (own.status === 'past_due') return problem(409, 'payment-failed');
       if (own.ends_at !== null) return problem(409, 'stopped');
-      if (
-        !isWhole(places) ||
-        places < Math.min(price.fewest, own.places) ||
-        places > own.places
-      ) {
+      if (!isWhole(places) || places < Math.min(price.fewest, own.places) || places > own.places) {
         return problem(400, 'bad-choice');
       }
       const changed = await renewWith(call, own.id, own.item, places);
