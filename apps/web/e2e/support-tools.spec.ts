@@ -340,10 +340,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await openAsSupport(support);
       await expect(support.getByTestId('support-inbox')).toContainText(t.inboxHeading);
       await expect(support.getByTestId('support-tax-year')).toContainText(t.taxYearFine);
-      // Step 5b's five counts, and step 5c's billing emails and founders' places (D824).
-      await expect(support.getByTestId('support-usage').getByTestId('support-count')).toHaveCount(
-        8,
-      );
+      // Step 5b's five counts, step 5c's billing emails and founders' places
+      // (D824), and step 5d's three on places through organisations (D887).
+      const counts = support.getByTestId('support-usage').getByTestId('support-count');
+      await expect(counts).toHaveCount(11);
+      for (const label of [t.organisations, t.organisationPlaces, t.organisationPlacesInUse]) {
+        await expect(counts.filter({ hasText: label })).toHaveText(new RegExp(`^${label}\\d+$`));
+      }
       await checkView(support, 'support');
       // Closing the tab signs out there: a new tab asks to sign in again.
       const another = await supportComputer.newPage();
