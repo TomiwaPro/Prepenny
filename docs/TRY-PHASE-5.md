@@ -488,7 +488,7 @@ On device A.
 
 On device A.
 
-1. Under **Add or remove places**, type 15. As you bought the places today, it says "5 more places: £90.00 today, for the 365 days left of your 365-day year." and what a year costs from the renewal: £270.00. (366 days if a 29 February is in the year.) Tap **Continue to Stripe** and pay with the same card: "Done. You now have 15 places."
+1. Under **Add or remove places**, type 15. As you bought the places today, it says "5 more places: £90.00 today, for the 365 days left of your 365-day year." and what a year costs from the renewal: £270.00. (366 days if a 29 February is in the year.) Tap **Continue to Stripe** and pay with the same card: "Paid. You have 15 places. Share your link below."
 2. Type 12: "You keep all 15 places until" the renewal, then "you have 12 places, for £216.00 a year. Nothing is paid back for this year." Tap **Change to 12 places**. **Payments** now says £216.00 for 12 places.
 3. Type 15 again and tap **Keep 15 places**: "Done. You keep your 15 places."
 4. Tap **Replace the link**, then **Yes, replace it**. On device B, open the old link in a new tab: "This link has stopped working. It may have been replaced by a new one, or the places may have ended." On **Subscription**, Sam's place is still there.
