@@ -10896,3 +10896,71 @@ Decided in this step, 21 Dec 2026, building the owner's decisions. The owner can
 Test: `packages/engine/test/unit/debts-typed-and-interest.test.ts` ("moved into the next month", "a month whose payment is removed"), `packages/engine/test/property/debts.property.test.ts`, and `packages/engine/test/unit/figures-kept.test.ts`.
 
 Why: each follows the owner's words, and none changes a figure the owner didn't ask to change.
+
+## Tidy-up: security alerts and a security policy
+
+D871 to D874 come from the owner's instructions of 26 Dec 2026, and were decided while building them, the same day.
+
+### D871. Why step 5b-5 didn't go live: a test that left out the year
+
+Decided 26 Dec 2026. Found while starting from `main`.
+
+- **What happened.** Step 5b-5 was merged on 25 Dec 2026, and `main`'s checks then failed, so neither the app nor the database was updated, as it should be (D175, D297). The live app stayed as it was after step 5b-4. One test failed, four times: `e2e/support-tools.spec.ts` test 3, at 320px and 360px, in light and dark.
+- **The cause, in the test.** Support access lasts 7 days (D617). From 25 December it ends in the next year, and Activity says so: "Jess let PrePenny support see the plan until Fri 1 Jan 2027." That's right: VOICE.md adds the year when it isn't this year. The test wrote the date itself, always without a year. On 21 Dec, when step 5b-5's pull request passed, 7 days on was still 2026.
+- **The fix** is in the test only: it takes the day from the database and writes it with the app's own words for a date (`formatDay`, as `e2e/people.spec.ts` does), so it's right on any day. It's as strict as before, and nothing in the app changes.
+- **Looked for in the other tests:** `e2e/support.spec.ts` also writes a date without its year, but looks for it inside a longer line, so it passes with or without one.
+
+Test: `e2e/support-tools.spec.ts` test 3, run on 26 Dec 2026, when access ends on Sat 2 Jan 2027.
+
+Why: every pull request from 25 to 31 December would fail the same way, this one included.
+
+### D872. The build and test tools updated for GitHub's security alerts
+
+Decided 26 Dec 2026, from the owner's instructions. Replaces D171, and changes the versions in D77 and D172.
+
+`pnpm audit` found 6 known problems on `main` in 4 packages, all in tools that build and test PrePenny. It now finds none.
+
+| Package | Comes in through | Was | Now | Out since |
+| --- | --- | --- | --- | --- |
+| vite | Vitest, 5.0.5 to 5.1.2 | 8.3.5 | 8.4.2 | 8 Dec |
+| ws | Wrangler, 4.151.3 to 4.171.1 | 8.21.0 | 8.23.1 | 27 Nov |
+| glob | Serwist's build step (`@serwist/cli`), 9.5.13 to 9.5.15 | 14.0.2 | 14.0.9 | 8 Dec |
+| minimatch | glob | 11.0.1 | 11.0.12 | 8 Dec |
+
+- **At least two weeks old,** as the owner asked: not only these, but all 86 packages the change adds. The newest is postcss 8.5.35, from 11 Dec 2026. pnpm was told the same rule while it chose them.
+- **No overrides, and D171's four are gone.** Two of them had become the cause: they held glob at 14.0.2 and minimatch at 11.0.1, the fixes of November, which newer alerts are about. The other two aren't needed: Serwist now asks for zod 4.6.7 itself, and Wrangler for undici 7.30.2.
+- **vite:** no version of Vitest insists on the fixed vite, as each accepts any vite 8. So Vitest was updated, and vite moved up to the newest one that's old enough. `pnpm-lock.yaml` keeps it there, and the building-block check (D527) would stop a change that took it back.
+- **Which Wrangler:** 4.171.0 is the first with the fixed ws, and 4.171.1 its small fix. Newer ones are old enough too, but the smallest step that has the fix is the easiest to check, and they'd bring in a second version of zod.
+- **Which Serwist:** 9.5.15 is the first with the fixed glob. The part of Serwist that runs on phones (`serwist`) stays at 9.5.13: no alert is about it.
+- **What people download is unchanged, byte for byte.** `main` and this change were each built with the same build name, as Next.js otherwise gives every build a random one: all 508 files of the app are identical, the offline helper included. So are the support dashboard, the reminders function's file and the few lines Cloudflare runs in front of the pages.
+- **Wrangler's reading of the page rules** (D529, D559) is the same code in 4.171.1 as in 4.151.3, with the same limits, so the two comments that name the version now name the new one.
+- **378 packages, up from 332.** Most of the new ones are Wrangler's: it now brings Cloudflare's own library for its service.
+- **One test names versions:** `scripts/building-blocks-list.test.ts` reads PrePenny's own list and looks for Wrangler and Vitest by version, so those two lines follow them, as Next.js's did (D558).
+
+Why: the owner's instructions. An updated tool brings its own fixes along, where an override holds a package still until someone remembers it.
+
+### D873. SECURITY.md: how to tell PrePenny about a security problem
+
+Decided 26 Dec 2026, from the owner's instructions. The repository is public (D452), so anyone may find a problem in it.
+
+- `SECURITY.md` says how to tell PrePenny privately, on GitHub or by email to hello@prepenny.co.uk, asks people not to post it publicly first, and says what happens next. GitHub shows it on the repository's Security page.
+- **"We aim to answer within 1 working day"** is the same aim as every other message to PrePenny (D608). It gives no date for a fix, as nobody could check that promise (VOICE.md).
+- **It asks for made-up amounts and nobody's real details,** so a report never holds someone's money (brief 7.2).
+- **GitHub's private reporting was switched off** when this was written, checked with GitHub's own API on 26 Dec 2026. Its link works once the owner switches it on: `docs/TRY-PHASE-5.md` says how. Email works either way.
+
+Why: the owner's instructions. A person who finds a problem should have a private way to say so.
+
+### D874. The update tests no longer get in the way of the update they wait for
+
+Decided 26 Dec 2026, from this step's full end-to-end run on the building computer. Adds to D595 and D857.
+
+- **What happened.** Two tests of an open PrePenny updating itself failed, each at 360px: `e2e/updating.spec.ts` test 2 (signed out) and `e2e/updating-signed-in.spec.ts` in light. The new version never took over. The same tests passed at 320px in the same run.
+- **The cause, in the tests.** While waiting, they asked the old offline helper which version it holds, once a second. Chrome lets a new helper take over only when the old one is idle. When a question reaches the old one just as the new one is ready, Chrome waits for the old one's next idle moment. Playwright, the program that runs these tests, stays attached to each helper, and then that moment doesn't come: a minute and a half later the new version was still waiting. It's a matter of milliseconds, so it was rare: once in about 200 tries made to catch it, with the new version whole on the phone and ready.
+- **Shown both ways.** Asking without a pause, the old way failed 6 times out of 6. With nobody asking, the new version took over within 60 milliseconds, 6 times out of 6.
+- **The fix** is in the tests only (`versionOnThePhone` in `e2e/updating.ts`): it asks each helper once, and again only when another has taken charge. Looking without a pause, it now passes every time. The tests check the same things, with the same limits.
+- **On a phone** nothing is attached, and PrePenny asks only when it looks for a new version, about once a minute. In a plain Chrome, asked at just the wrong moment, the new version took over 30 seconds after the last question. So what a person could notice, rarely, is an update that comes once PrePenny has been left alone for half a minute, with the note showing meanwhile and nothing lost. The app isn't changed.
+- **Not from the updated tools:** the app's files are the same (D872), and it's how Chrome changes helpers. It also fits the failure of 7 Dec 2026 that D857 looked into, whose cause was never seen: the signed-in test failed, then passed a minute later. D857's limits stay, as they stop other waits.
+
+Test: `apps/web/e2e/updating.spec.ts` and `updating-signed-in.spec.ts`.
+
+Why: a check that fails now and then hides real failures, and can stop the live app updating after a merge (D297).

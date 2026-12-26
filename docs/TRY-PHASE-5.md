@@ -331,6 +331,15 @@ Close the private tab: nothing is kept, and your own plan on the live app was ne
 
 After it's merged, open PrePenny on your own phone with a signal: within a minute or two it updates itself. If one of your debts is a card or a loan, its payments now stop on the day it's paid off, and the last one is what's left, unless you typed its amount yourself. Nothing before that day changes. A loan with no rate saved now says "No interest added, because no rate is saved": add its rate in **Change its details** if it has interest.
 
+## Tidy-up: security alerts and a security policy (4 minutes)
+
+No test accounts, so nothing to clean up.
+
+1. **Switch on private reports,** before or after merging. Signed in to GitHub, open https://github.com/TomiwaPro/Prepenny/settings/security_analysis, find **Private vulnerability reporting** and tap **Enable**. It then says **Disable**. GitHub changes its menus now and then, so a word may be slightly different.
+2. **After merging,** open https://github.com/TomiwaPro/Prepenny/security/policy: it shows the page "Security", with the two ways to tell PrePenny.
+3. **The alerts:** a few minutes after merging, open https://github.com/TomiwaPro/Prepenny/security/dependabot: the 5 alerts have gone from **Open**.
+4. **Step 5b-5 goes live with this one** (D871). About an hour after merging, do step 5b-5's section above.
+
 ## Step 5c: founders, refer a friend and a free month (53 minutes)
 
 Before you start: step 5c merged, and its **Database** run has a green tick (5c-1). Stripe is still in test mode, so no real money moves.

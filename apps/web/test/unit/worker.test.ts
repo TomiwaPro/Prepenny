@@ -33,7 +33,7 @@ const RULES = [
 /**
  * What Cloudflare sends for an address, applying each rule that matches in
  * the order given, as its own code does (workers-shared,
- * asset-worker/src/utils/headers.ts, in Wrangler 4.151.3): "!" takes a header
+ * asset-worker/src/utils/headers.ts, in Wrangler 4.171.1): "!" takes a header
  * off, then each header is put on, beside one an earlier rule put on.
  */
 function cloudflare(rules: string, path: string): Response {

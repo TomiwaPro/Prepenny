@@ -28,6 +28,7 @@
 
 import { mkdirSync } from 'node:fs';
 import { test as base, expect, type Page } from '@playwright/test';
+import { formatDay } from '../lib/dates.ts';
 import { LOCAL_SUPABASE } from '../lib/sign-in-config.ts';
 import { TEST_SETTING_KEY } from '../lib/test-setting.ts';
 import { strings } from '../strings/en-GB.ts';
@@ -496,15 +497,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(page.getByTestId('support-access')).toContainText(a.notLooked);
       await checkView(page, 'support-access-on');
       const jess = await personOn(page);
-      const until = sql(`select to_char((ends_at at time zone 'Europe/London')::date, 'Dy FMDD Mon')
-        from app.support_access where person_id = ${quoted(jess)} and ended_at is null`);
+      const [until, today] = sql(`select (ends_at at time zone 'Europe/London')::date
+        || ' ' || (now() at time zone 'Europe/London')::date
+        from app.support_access where person_id = ${quoted(jess)} and ended_at is null`).split(
+        ' ',
+      ) as [string, string];
 
-      // Tom is told in Activity, with the day it ends by itself (a date's parts
-      // are kept together with non-breaking spaces).
-      const day = until.replaceAll(' ', '[ \\u00a0]');
+      // Tom is told in Activity, with the day it ends by itself, in the app's own
+      // words for a date: with its year when it isn't this year's, as 7 days from
+      // 25 December on (VOICE.md, D871).
       await openActivity(tom.page);
       await expect(entries(tom.page).first()).toContainText(
-        new RegExp(`Jess let PrePenny support see the plan until ${day}\\.`),
+        `Jess let PrePenny support see the plan until ${formatDay(until, today)}.`,
         { timeout: 20_000 },
       );
       await checkView(tom.page, 'activity-tom-told');

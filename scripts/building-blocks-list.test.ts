@@ -276,8 +276,8 @@ describe('the snapshot for GitHub', () => {
     }
     for (const url of [
       'pkg:npm/%40playwright/test@1.64.1',
-      'pkg:npm/wrangler@4.151.3',
-      'pkg:npm/vitest@5.0.5',
+      'pkg:npm/wrangler@4.171.1',
+      'pkg:npm/vitest@5.1.2',
       'pkg:npm/typescript@6.0.3',
       'pkg:npm/pnpm@12.16.1',
     ]) {

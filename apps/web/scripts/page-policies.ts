@@ -17,7 +17,7 @@
 
 import { createHash } from 'node:crypto';
 
-/** Cloudflare's limits for _headers, from Wrangler 4.151.3's own reading of it. */
+/** Cloudflare's limits for _headers, from Wrangler 4.171.1's own reading of it. */
 export const MAX_RULES = 100;
 export const MAX_LINE_LENGTH = 2000;
 
