@@ -611,6 +611,8 @@ select app.set_prices('[{"kind":"solo","every":"month","pence":299,"price":"pric
   {"kind":"founders","every":"month","pence":199,"price":"price_local_founders_month"},
   {"kind":"founders","every":"year","pence":1499,"price":"price_local_founders_year"}]'::jsonb,
   'bpc_local_portal', 'bpc_local_founders_portal');
+-- Places for organisations (step 5d): £1.50 a person a month, at least 10.
+select app.set_place_price(150, 'price_local_place_year', 10, 'bpc_local_places_portal');
 update app.billing_settings set test_api = 'http://host.docker.internal:4177' where one;
 -- The billing emails' scheduled job is switched off too (step 5c): the
 -- tests send them when they choose (app.send_billing_emails).

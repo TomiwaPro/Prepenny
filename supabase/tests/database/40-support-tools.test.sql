@@ -723,7 +723,8 @@ select is((public.support_usage() ->> 'reminders_on')::integer,
 select ok((public.support_usage() ->> 'shared_plans')::integer >= 1, 'Jess and Tom''s plan counts as shared');
 select is_empty(format($$ select k from jsonb_object_keys(%L::jsonb) k
      where k not in ('sign_ups', 'opened_7', 'opened_30', 'shared_plans', 'reminders_on', 'waiting', 'billing_emails',
-       'founders_left', 'now') $$,
+       'founders_left', 'organisations', 'now')
+     or (k = 'organisations' and jsonb_path_exists(%1$L::jsonb, '$.organisations.* ? (@.type() != "number")')) $$,
      public.support_usage()),
   'Usage is counts only: no names, addresses or money');
 -- Support's own account is left out of the usage numbers (D640).

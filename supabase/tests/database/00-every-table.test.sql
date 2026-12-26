@@ -146,7 +146,10 @@ select set_eq(
     -- Step 5b: the prices, the person's own facts for the billing function,
     -- and whether they can plan, for importing a backup (D760, D762, D763).
     'prices', 'billing_facts', 'founders_places', 'referral_code', 'use_friend_code',
-    'support_give_free_month', 'i_can_plan'],
+    'support_give_free_month', 'i_can_plan',
+    -- Step 5d: an organisation's own steps, and a person's place (D876 to D882).
+    'place_price', 'organisation', 'name_organisation', 'replace_place_link', 'delete_organisation',
+    'organisation_facts', 'look_at_place', 'take_place', 'give_place_back'],
   'A signed-in person can use only the checks the privacy rules call, and the steps the phone calls'
 );
 
@@ -184,7 +187,10 @@ select set_eq(
     'bring_phone_plan', 'save_undo', 'bring_phone_part',
     -- Step 5b: the prices, and the person's own facts for the billing function (D760, D763).
     'prices', 'billing_facts', 'founders_places', 'referral_code', 'use_friend_code',
-    'support_give_free_month'],
+    'support_give_free_month',
+    -- Step 5d: an organisation's own steps, and a person's place (D876 to D882).
+    'place_price', 'organisation', 'name_organisation', 'replace_place_link', 'delete_organisation',
+    'organisation_facts', 'look_at_place', 'take_place', 'give_place_back'],
   'The Data API''s part holds only the steps the phone calls'
 );
 
@@ -194,13 +200,14 @@ select set_eq(
 -- Supabase's admin key (supabase/functions/get-back-in). Since step 4i, ask
 -- for a code to prove their address and write to support. Since step 4j,
 -- use the stop link for a two-step wait. Since step 5b, read the prices
--- (D763). Nothing else.
+-- (D763). Since step 5d, read a place's price, and what an organisation's
+-- link says to whoever has it (D879, D880). Nothing else.
 select set_eq(
   $$ select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname in ('public', 'app') and has_function_privilege('anon', p.oid, 'execute') $$,
   array['send_get_in_code', 'stop_get_back_in_with_link', 'support_code', 'send_support',
-    'stop_two_step_off_with_link', 'prices', 'founders_places'],
-  'Someone who isn''t signed in can only ask for a code at a backup email, use a stop link, write to support, and read the prices and how many founders'' places are left'
+    'stop_two_step_off_with_link', 'prices', 'founders_places', 'place_price', 'look_at_place'],
+  'Someone who isn''t signed in can only ask for a code at a backup email, use a stop link, write to support, read the prices and how many founders'' places are left, and look at an organisation''s link they have'
 );
 
 -- The three steps that finish getting back in, and since step 4j the link
