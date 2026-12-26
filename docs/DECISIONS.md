@@ -10896,3 +10896,56 @@ Decided in this step, 21 Dec 2026, building the owner's decisions. The owner can
 Test: `packages/engine/test/unit/debts-typed-and-interest.test.ts` ("moved into the next month", "a month whose payment is removed"), `packages/engine/test/property/debts.property.test.ts`, and `packages/engine/test/unit/figures-kept.test.ts`.
 
 Why: each follows the owner's words, and none changes a figure the owner didn't ask to change.
+
+## Tidy-up: security alerts and a security policy
+
+D871 to D873 come from the owner's instructions of 26 Dec 2026, and were decided while building them, the same day.
+
+### D871. Why step 5b-5 didn't go live: a test that left out the year
+
+Decided 26 Dec 2026. Found while starting from `main`.
+
+- **What happened.** Step 5b-5 was merged on 25 Dec 2026, and `main`'s checks then failed, so neither the app nor the database was updated, as it should be (D175, D297). The live app stayed as it was after step 5b-4. One test failed, four times: `e2e/support-tools.spec.ts` test 3, at 320px and 360px, in light and dark.
+- **The cause, in the test.** Support access lasts 7 days (D617). From 25 December it ends in the next year, and Activity says so: "Jess let PrePenny support see the plan until Fri 1 Jan 2027." That's right: VOICE.md adds the year when it isn't this year. The test wrote the date itself, always without a year. On 21 Dec, when step 5b-5's pull request passed, 7 days on was still 2026.
+- **The fix** is in the test only: it takes the day from the database and writes it with the app's own words for a date (`formatDay`, as `e2e/people.spec.ts` does), so it's right on any day. It's as strict as before, and nothing in the app changes.
+- **Looked for in the other tests:** `e2e/support.spec.ts` also writes a date without its year, but looks for it inside a longer line, so it passes with or without one.
+
+Test: `e2e/support-tools.spec.ts` test 3, run on 26 Dec 2026, when access ends on Sat 2 Jan 2027.
+
+Why: every pull request from 25 to 31 December would fail the same way, this one included.
+
+### D872. The build and test tools updated for GitHub's security alerts
+
+Decided 26 Dec 2026, from the owner's instructions. Replaces D171, and changes the versions in D77 and D172.
+
+`pnpm audit` found 6 known problems on `main` in 4 packages, all in tools that build and test PrePenny. It now finds none.
+
+| Package | Comes in through | Was | Now | Out since |
+| --- | --- | --- | --- | --- |
+| vite | Vitest, 5.0.5 to 5.1.2 | 8.3.5 | 8.4.2 | 8 Dec |
+| ws | Wrangler, 4.151.3 to 4.171.1 | 8.21.0 | 8.23.1 | 27 Nov |
+| glob | Serwist's build step (`@serwist/cli`), 9.5.13 to 9.5.15 | 14.0.2 | 14.0.9 | 8 Dec |
+| minimatch | glob | 11.0.1 | 11.0.12 | 8 Dec |
+
+- **At least two weeks old,** as the owner asked: not only these, but all 86 packages the change adds. The newest is postcss 8.5.35, from 11 Dec 2026. pnpm was told the same rule while it chose them.
+- **No overrides, and D171's four are gone.** Two of them had become the cause: they held glob at 14.0.2 and minimatch at 11.0.1, the fixes of November, which newer alerts are about. The other two aren't needed: Serwist now asks for zod 4.6.7 itself, and Wrangler for undici 7.30.2.
+- **vite:** no version of Vitest insists on the fixed vite, as each accepts any vite 8. So Vitest was updated, and vite moved up to the newest one that's old enough. `pnpm-lock.yaml` keeps it there, and the building-block check (D527) would stop a change that took it back.
+- **Which Wrangler:** 4.171.0 is the first with the fixed ws, and 4.171.1 its small fix. 4.172.0 and later bring in zod 4.6.6, which D171 moved away from, so they'd have needed an override.
+- **Which Serwist:** 9.5.15 is the first with the fixed glob. The part of Serwist that runs on phones (`serwist`) stays at 9.5.13: no alert is about it.
+- **What people download is unchanged, byte for byte.** `main` and this change were each built with the same build name, as Next.js otherwise gives every build a random one: all 508 files of the app are identical, the offline helper included. So are the support dashboard, the reminders function's file and the few lines Cloudflare runs in front of the pages.
+- **Wrangler's reading of the page rules** (D529, D559) is the same code in 4.171.1 as in 4.151.3, with the same limits, so the two comments that name the version now name the new one.
+- **378 packages, up from 332.** Most of the new ones are Wrangler's: it now brings Cloudflare's own library for its service.
+- **One test names versions:** `scripts/building-blocks-list.test.ts` reads PrePenny's own list and looks for Wrangler and Vitest by version, so those two lines follow them, as Next.js's did (D558).
+
+Why: the owner's instructions. An updated tool brings its own fixes along, where an override holds a package still until someone remembers it.
+
+### D873. SECURITY.md: how to tell PrePenny about a security problem
+
+Decided 26 Dec 2026, from the owner's instructions. The repository is public (D452), so anyone may find a problem in it.
+
+- `SECURITY.md` says how to tell PrePenny privately, on GitHub or by email to hello@prepenny.co.uk, asks people not to post it publicly first, and says what happens next. GitHub shows it on the repository's Security page.
+- **"We aim to answer within 1 working day"** is the same aim as every other message to PrePenny (D608). It gives no date for a fix, as nobody could check that promise (VOICE.md).
+- **It asks for made-up amounts and nobody's real details,** so a report never holds someone's money (brief 7.2).
+- **GitHub's private reporting was switched off** when this was written, checked with GitHub's own API on 26 Dec 2026. Its link works once the owner switches it on: `docs/TRY-PHASE-5.md` says how. Email works either way.
+
+Why: the owner's instructions. A person who finds a problem should have a private way to say so.
