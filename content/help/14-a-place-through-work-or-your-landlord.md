@@ -16,7 +16,7 @@ They see one number: how many places are in use, such as 7 of 10. It's counted o
 
 They never see:
 
-- that you have a place, or your name
+- your name, or who has a place
 - your email address
 - anything about your money or your plan
 - when you use PrePenny.

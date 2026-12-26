@@ -2995,7 +2995,7 @@ export const strings = {
     seesOnlyYou: 'If they gave the link only to you, that number could tell them you joined.',
     neverHeading: 'What they never see',
     never: [
-      'That you have a place, or your name',
+      'Your name, or who has a place',
       'Your email address',
       'Anything about your money or your plan',
       'When you use PrePenny',
