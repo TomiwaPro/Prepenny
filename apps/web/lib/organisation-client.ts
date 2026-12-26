@@ -158,8 +158,20 @@ export const nameOrganisation = (name: string) => rpc('name_organisation', { nam
 /** "Replace the link": the old one stops at once. */
 export const replaceLink = () => rpc('replace_place_link', {}, dashboardOf);
 
-/** Deletes this sign-in and everything of the organisation's, once no places are going. */
-export const deleteOrganisation = () => rpc('delete_organisation', {}, () => true);
+const deleteNow = () => rpc('delete_organisation', {}, () => 'deleted' as const);
+
+/**
+ * Deletes this sign-in and everything of the organisation's, once no places
+ * are going. A page of Stripe's still open is closed first, so it can't be
+ * paid afterwards. If it was paid already, nothing is deleted: "paid" (D885).
+ */
+export async function deleteOrganisation(): Promise<Done<'deleted' | 'paid'>> {
+  const asked = await deleteNow();
+  if (asked.ok || asked.problem !== 'page-open') return asked;
+  const closed = await askPlaces({ ask: 'places-close' });
+  if (!closed.ok) return closed;
+  return closed.value.state === 'paid' ? { ok: true, value: 'paid' } : deleteNow();
+}
 
 // ---------------------------------------------------------------------------
 // The billing function.
@@ -171,13 +183,14 @@ export type PlacesAsk =
   | { readonly ask: 'places-stop' }
   | { readonly ask: 'places-keep' }
   | { readonly ask: 'places-portal' }
-  | { readonly ask: 'places-look' };
+  | { readonly ask: 'places-look' }
+  | { readonly ask: 'places-close' };
 
 export interface PlacesAnswer {
   /** Stripe's page to go to, when there's something to pay or change there. */
   readonly url?: string;
   readonly done?: boolean;
-  /** For `places-look`: how Stripe's page ended. */
+  /** For `places-look` and `places-close`: how Stripe's page ended. */
   readonly state?: 'none' | 'paid' | 'open' | 'closed';
 }
 

@@ -1,6 +1,6 @@
 # A place through your employer or housing association
 
-Some employers and housing associations pay for PrePenny for their people. If yours does, you get everything in PrePenny and pay nothing, and they never learn that you use it.
+Some employers and housing associations pay for PrePenny for their people. If yours does, you get everything in PrePenny and pay nothing, and we never tell them who uses it.
 
 ## Using your place
 
@@ -12,7 +12,7 @@ Some employers and housing associations pay for PrePenny for their people. If yo
 
 ## What they can see
 
-They see one number: how many places are in use, such as 7 of 10. It's counted once a day, so it doesn't change the moment you join.
+They see one number: how many places are in use, such as 7 of 10. It's counted once a day, so it doesn't change the moment you join. If they gave the link only to you, that number could tell them you joined.
 
 They never see:
 

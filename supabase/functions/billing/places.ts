@@ -13,6 +13,8 @@
 //   away after a payment that didn't go through, and changing their mind.
 // - `places-portal`: Stripe's portal, to update the card and see invoices.
 // - `places-look`: back from Stripe's page, how it ended.
+// - `places-close`: before the sign-in is deleted, a page of Stripe's still
+//   open is closed, unless it was paid first (D885).
 //
 // Stripe is given the organisation's name and its sign-in email, for its
 // invoices, and how many places. Never who has one: it isn't asked for here,
@@ -34,7 +36,13 @@ import {
   type Stripe,
   stripe,
 } from './calls.ts';
-import { morePlaces, morePlacesFields, NOT_ADDED_WITHIN, placesFields } from './rules.ts';
+import {
+  customerKept,
+  morePlaces,
+  morePlacesFields,
+  NOT_ADDED_WITHIN,
+  placesFields,
+} from './rules.ts';
 
 /** An order as the database describes it, with the organisation's subscription. */
 export interface OrderJob {
@@ -202,15 +210,12 @@ async function customerFor(
     `prepenny-organisation-${facts.organisation}-${await mark(`${facts.name} ${facts.email}`)}`,
   ).catch(() => null);
   if (made === null || !made.ok || typeof made.body.id !== 'string') return problem(502, 'stripe');
-  const kept = (await rpc('organisation_customer', {
-    organisation: facts.organisation,
-    customer: made.body.id,
-  }).catch(() => null)) as { customer?: unknown } | null;
-  // One PrePenny couldn't note, or made beside another at the same moment, is forgotten.
-  if (kept?.customer !== made.body.id) {
-    await call('DELETE', `/v1/customers/${made.body.id}`).catch(() => null);
-  }
-  return typeof kept?.customer === 'string' ? kept.customer : problem(503, 'server');
+  const madeId = made.body.id;
+  const { use, forget } = await customerKept(madeId, () =>
+    rpc('organisation_customer', { organisation: facts.organisation, customer: madeId }),
+  );
+  if (forget) await call('DELETE', `/v1/customers/${madeId}`).catch(() => null);
+  return use ?? problem(503, 'server');
 }
 
 /** Notes the order, makes its page at Stripe and notes that too, so a paid page is always known. */
@@ -341,10 +346,16 @@ export async function forOrganisation(
       if (!isWhole(places) || places < Math.min(price.fewest, own.places) || places > own.places) {
         return problem(400, 'bad-choice');
       }
+      // As its year turns, Stripe may have renewed already, and what's asked
+      // for here would be taken for what was just paid for.
+      if (own.period_end - now < NOT_ADDED_WITHIN) return problem(409, 'renewing');
       const changed = await renewWith(call, own.id, own.item, places);
       if (changed === null || !changed.ok) return problem(502, 'stripe');
-      await save(rpc, changed);
-      return answer(200, { done: true });
+      // Settled: this is the number for next year, whatever Stripe was still
+      // to be told about places added a moment ago.
+      return (await save(rpc, changed, true))
+        ? answer(200, { done: true })
+        : problem(503, 'server');
     }
 
     case 'places-stop':
@@ -388,6 +399,12 @@ export async function forOrganisation(
       if (page === null || !page.ok) return problem(502, 'stripe');
       if (page.body.status === 'open') return answer(200, { state: 'open' });
       const ended = await finish(call, rpc, order);
+      return ended === 'unknown' ? problem(502, 'stripe') : answer(200, { state: ended });
+    }
+
+    case 'places-close': {
+      if (facts.order?.state !== 'open') return answer(200, { state: 'none' });
+      const ended = await finish(call, rpc, facts.order);
       return ended === 'unknown' ? problem(502, 'stripe') : answer(200, { state: ended });
     }
 

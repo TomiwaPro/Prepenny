@@ -825,6 +825,14 @@ export async function renew(
   ).json() as never;
 }
 
+/** How many places a subscription renews with, as Stripe has it (step 5d). */
+export async function placesAt(subscription: string): Promise<number | undefined> {
+  const found = (await (
+    await fetch(`${FAKE_STRIPE}/_test/subscription/${encodeURIComponent(subscription)}`)
+  ).json()) as { items: { data: { quantity: number }[] } } | null;
+  return found?.items.data[0]?.quantity;
+}
+
 /** Moves the year or month a subscription is in, as if it had started then (seconds, step 5d). */
 export async function movePeriod(subscription: string, start: number, end: number): Promise<void> {
   const moved = await fetch(`${FAKE_STRIPE}/_test/period`, {

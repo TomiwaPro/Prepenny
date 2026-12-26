@@ -14,7 +14,8 @@
 //    fewer from the next renewal; keeping them all; stopping and starting
 //    renewal; replacing the link; and changing the name.
 // 3. A renewal that doesn't go through, ending the places, getting some
-//    again on the same link, and deleting the sign-in.
+//    again on the same link, and deleting the sign-in, with a page of
+//    Stripe's paid or left open.
 // 4. Someone who already pays for Solo, the founders' price or Couple, is
 //    covered by a partner's Couple, or has a place somewhere else, is told
 //    what a place means for them; giving a place back; and a full or
@@ -24,7 +25,11 @@
 //    page without paying, and Stripe's messages coming late.
 // 6. 25 people opening the link at the same moment, for 10 places: exactly
 //    10 get one.
-// 7. As requests: nobody but its own sign-in can see or change its places,
+// 7. A sign-in deleted while Stripe's page is open or just paid: nothing
+//    paid for is lost, and an unpaid page can't be paid afterwards.
+// 8. Fewer places chosen just after adding some stay chosen, and none can
+//    be changed in the last hour of the year.
+// 9. As requests: nobody but its own sign-in can see or change its places,
 //    and it can't see or change anyone's plan.
 
 import { randomUUID } from 'node:crypto';
@@ -39,12 +44,13 @@ import {
   askedOf,
   holdMessages,
   movePeriod,
+  placesAt,
   renew,
   sendAgain,
   sendNew,
   sentTo,
 } from './fake-stripe.ts';
-import { foundersLeft } from './founders.ts';
+import { foundersLeft, runBillingJobs } from './founders.ts';
 import { noSidewaysScroll } from './journeys.ts';
 import {
   askBilling,
@@ -54,6 +60,7 @@ import {
   fillPlaces,
   linkOf,
   organisationWith,
+  payOn,
   rpc,
   subscriptionOf,
   type TestOrganisation,
@@ -604,8 +611,28 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await sendNew(subscriptionOf(millbrook), 'customer.subscription.deleted', 'canceled');
       await page.goto('/organisations/');
       await page.getByRole('link', { name: o.open }).click();
-      await about.getByRole('button', { name: t.about.delete }).click();
       const deleting = page.getByRole('dialog', { name: t.about.deleteTitle });
+      const deleteIt = async () => {
+        await about.getByRole('button', { name: t.about.delete }).click();
+        await deleting.getByRole('button', { name: t.about.deleteYes }).click();
+      };
+      // Paid on Stripe's page, whose message is late, and the sign-in deleted
+      // from another visit: the places are there, and so is the sign-in.
+      await holdMessages(await customerIdOf(millbrook), true);
+      await get.getByRole('button', { name: t.get.go }).click();
+      await expect(page.getByRole('heading', { name: 'Test payment page' })).toBeVisible();
+      await payOn(page.url());
+      await page.goto(PLACES);
+      await deleteIt();
+      await expect(page.getByTestId('places-said')).toHaveText(t.back.paid('10'));
+      await expect(page.getByTestId('places-in-use')).toBeVisible();
+      await holdMessages(await customerIdOf(millbrook), false);
+      await sendNew(subscriptionOf(millbrook), 'customer.subscription.deleted', 'canceled');
+      await page.reload();
+      // A page opened and left unpaid: it's closed, and the sign-in goes.
+      await get.getByRole('button', { name: t.get.go }).click();
+      await page.getByRole('button', { name: 'Go back without paying' }).click();
+      await about.getByRole('button', { name: t.about.delete }).click();
       await looksRight(page);
       await deleting.getByRole('button', { name: t.about.deleteYes }).click();
       await expect(page.getByTestId('places-said')).toHaveText(t.about.deleted);
@@ -823,6 +850,24 @@ for (const colorScheme of ['light', 'dark'] as const) {
         sql(`select * from app.organisations where id = ${quoted(harbour.id)}`),
         'the late messages change nothing',
       ).toBe(before);
+      // The email's link opened in another tab signs in that tab, and only
+      // that one: the first still shows where to type a code.
+      const waiting = await secondPhone(browser, info, colorScheme);
+      const first = waiting.page;
+      const office = newEmail('office');
+      await first.goto(PLACES);
+      await first.getByLabel(t.emailLabel).fill(office);
+      await first.getByRole('button', { name: strings.signIn.sendCode }).click();
+      const codeBox = first.getByLabel(strings.signIn.codeLabel);
+      await expect(codeBox).toBeVisible();
+      const second = await waiting.context.newPage();
+      await second.goto((await signInEmail(office, 1, PLACES)).link);
+      await second.getByRole('button', { name: strings.signIn.finishLink }).click();
+      await expect(second.getByTestId('name-organisation')).toBeVisible();
+      await first.bringToFront();
+      await expect(codeBox).toBeVisible();
+      await expect(first.getByText(t.problems.server)).toHaveCount(0);
+      await waiting.context.close();
       // The tab's sign-in ends with the tab: a new one asks again.
       const other = await context.newPage();
       await other.goto(PLACES);
@@ -861,7 +906,71 @@ test('6. 25 people opening the link at the same moment, for 10 places: exactly 1
   expect((await dashboardAnswer(riverside)).in_use).toBe(10);
 });
 
-test("7. nobody but an organisation's own sign-in can see or change its places, and it can't see or change anyone's plan", async () => {
+test("7. a page of Stripe's and the sign-in: nothing paid for is ever deleted, and an unpaid page is closed first", async () => {
+  test.setTimeout(120_000);
+  const [millbrook, harbour] = await Promise.all([
+    organisationWith('Millbrook Foods', 0),
+    organisationWith('Harbour Housing', 0),
+  ]);
+  const go = { ask: 'places-checkout', places: 10, pence: 18_000 };
+  const there = (id: string) => sql(`select count(*) from auth.users where id = ${quoted(id)}`);
+
+  // Paid, and Stripe's message isn't here yet: the places come, and the sign-in stays.
+  const paid = await askBilling(millbrook.token, go);
+  await holdMessages(await customerIdOf(millbrook), true);
+  await payOn(paid.answer.url);
+  expect((await rpc(millbrook.token, 'delete_organisation')).answer).toMatchObject({
+    message: 'page-open',
+  });
+  expect((await askBilling(millbrook.token, { ask: 'places-close' })).answer).toEqual({
+    state: 'paid',
+  });
+  expect((await rpc(millbrook.token, 'delete_organisation')).answer).toMatchObject({
+    message: 'places-going',
+  });
+  expect(there(millbrook.id)).toBe('1');
+  expect(await dashboardAnswer(millbrook)).toMatchObject({ state: 'going', places: 10 });
+
+  // Open and unpaid: closed, so it can't be paid afterwards, and then the sign-in goes.
+  const open = await askBilling(harbour.token, go);
+  expect((await rpc(harbour.token, 'delete_organisation')).answer).toMatchObject({
+    message: 'page-open',
+  });
+  expect((await askBilling(harbour.token, { ask: 'places-close' })).answer).toEqual({
+    state: 'closed',
+  });
+  const late = await fetch(String(open.answer.url));
+  expect(await late.text(), 'the page takes no payment now').toContain('This page has gone.');
+  expect((await rpc(harbour.token, 'delete_organisation')).status).toBe(200);
+  expect(there(harbour.id)).toBe('0');
+});
+
+test('8. fewer places chosen just after adding some stay chosen, and none can be changed as the year turns', async () => {
+  test.setTimeout(120_000);
+  const riverside = await organisationWith('Riverside Homes', 10);
+  // Five more are paid for, and Stripe couldn't be told of them for next year.
+  sql(`insert into app.organisation_orders (organisation_id, kind, places, pence, state, session, paid_at)
+      values (${quoted(riverside.id)}, 'more', 5, 9000, 'paid', ${quoted(`cs_untold_${riverside.id.replaceAll('-', '')}`)}, now());
+    update app.organisations set places = 15 where id = ${quoted(riverside.id)}`);
+  expect(await dashboardAnswer(riverside)).toMatchObject({ places: 15, next_places: 15 });
+  const fewer = await askBilling(riverside.token, { ask: 'places-fewer', places: 11 });
+  expect(fewer.status, JSON.stringify(fewer.answer)).toBe(200);
+  // The check every 10 minutes leaves the choice as it is.
+  await runBillingJobs();
+  expect(await dashboardAnswer(riverside)).toMatchObject({ places: 15, next_places: 11 });
+  expect(await placesAt(subscriptionOf(riverside)), 'and so does Stripe').toBe(11);
+
+  // In the last hour of the year, Stripe may have renewed already.
+  sql(
+    `update app.organisations set period_end = now() + interval '30 minutes' where id = ${quoted(riverside.id)}`,
+  );
+  expect((await askBilling(riverside.token, { ask: 'places-fewer', places: 10 })).answer).toEqual({
+    problem: 'renewing',
+  });
+  expect(await dashboardAnswer(riverside)).toMatchObject({ next_places: 11 });
+});
+
+test("9. nobody but an organisation's own sign-in can see or change its places, and it can't see or change anyone's plan", async () => {
   test.setTimeout(120_000);
   const [riverside, harbour] = await Promise.all([
     organisationWith('Riverside Homes', 10),
@@ -896,6 +1005,7 @@ test("7. nobody but an organisation's own sign-in can see or change its places, 
       'places-stop',
       'places-keep',
       'places-portal',
+      'places-close',
     ]) {
       const answer = await askBilling(token, { ask, places: 12, pence: 3600 });
       expect(answer.status, `${who}: ${ask}`).toBeGreaterThanOrEqual(400);

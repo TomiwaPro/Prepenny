@@ -21,7 +21,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(149);
+select plan(156);
 
 update app.support_test set scale = 1 where only_one;
 delete from net.http_request_queue;
@@ -203,7 +203,7 @@ select is(pg_temp.said(pg_temp.event('evt_o3', 'invoice.paid',
 
 -- Anyone with the link sees whose places they are before signing up.
 select tests.as_nobody();
-select is(public.look_at_place(pg_temp.code('riverside')) - 'until', '{"pays": null, "state": "open", "another": null,
+select is(public.look_at_place(pg_temp.code('riverside')) - 'until', '{"pays": null, "state": "open", "ends": false, "another": null,
   "covered": false, "organisation": "Riverside Homes"}'::jsonb, 'The link says whose places they are, to anyone who has it');
 select ok((public.look_at_place(pg_temp.code('riverside')) ->> 'until')::timestamptz
   between now() + interval '1 year' - interval '2 seconds' and now() + interval '1 year' + interval '2 seconds',
@@ -317,6 +317,19 @@ select is(public.organisation_order('cs_more') -> 'quantity', '15'::jsonb, 'Stri
 select is(public.organisation_subscription(pg_temp.sub('sub_river', 'cus_riverside', 15, 'active', now()),
   extract(epoch from now() + interval '1 minute')::bigint, true) ->> 'result', 'saved', 'and is');
 select is(public.organisation_order('cs_more') ->> 'state', 'done', 'so the order is done');
+-- Fewer chosen before Stripe could be told of places just added: the choice
+-- stands, and the check every 10 minutes doesn't put the larger number back (D882).
+select tests.as_test();
+update app.organisation_orders set state = 'paid' where session = 'cs_more';
+select tests.as_supabase_admin();
+select is(public.organisation_subscription(pg_temp.sub('sub_river', 'cus_riverside', 11, 'active', now()),
+  extract(epoch from now() + interval '70 seconds')::bigint, true) ->> 'result', 'saved', 'Eleven are chosen for next year instead');
+select is(public.organisation_order('cs_more') ->> 'state', 'done', 'so nothing is left to tell Stripe');
+select is(pg_temp.dashboard('riverside') ->> 'places' || ' then ' || (pg_temp.dashboard('riverside') ->> 'next_places'),
+  '15 then 11', 'and next year has 11');
+select tests.as_supabase_admin();
+select public.organisation_subscription(pg_temp.sub('sub_river', 'cus_riverside', 15, 'active', now()),
+  extract(epoch from now() + interval '80 seconds')::bigint, true);
 select tests.as_person('one-9');
 select lives_ok(format('select public.take_place(%L)', pg_temp.code('riverside')), 'The 11th can join now');
 
@@ -371,6 +384,13 @@ select is(pg_temp.said(pg_temp.event('evt_o6', 'customer.subscription.updated',
   pg_temp.sub('sub_river', 'cus_riverside', 10, 'active', now()), now() + interval '2 minutes')), 'saved', 'It chooses 10 for next year');
 select is(pg_temp.dashboard('riverside') ->> 'places' || ' then ' || (pg_temp.dashboard('riverside') ->> 'next_places'),
   '15 then 10', 'This year''s places stay until the new year');
+select tests.as_person('priya');
+select is(public.look_at_place(pg_temp.code('riverside')) ->> 'ends', 'true', 'The link tells Priya the same as her phone: hers won''t carry on');
+select tests.as_person('sam');
+select is(public.look_at_place(pg_temp.code('riverside')) ->> 'ends', 'false', 'and Sam that his may');
+select tests.as_nobody();
+select is(public.look_at_place(pg_temp.code('riverside')) ->> 'ends', 'true', 'Someone new isn''t told a place would carry on');
+select tests.as_test();
 select is(pg_temp.billing('priya') -> 'organisation_place' ->> 'ends', 'true', 'Priya, one of the last two to join, is told hers ends');
 select is(pg_temp.billing('sam') -> 'organisation_place' ->> 'ends', 'false', 'Sam, the first, keeps his');
 -- Subscribing before a place ends: the first payment waits until it has (D880).
@@ -446,6 +466,13 @@ select tests.as_test();
 select pg_temp.said(pg_temp.event('evt_r3', 'customer.subscription.deleted',
   pg_temp.sub('sub_river2', 'cus_riverside', 12, 'canceled', now(), false, now()), now() + interval '7 minutes'));
 delete from app.billing_jobs;
+insert into app.organisation_orders (organisation_id, kind, places, pence)
+  values (tests.id('riverside'), 'first', 10, 18000);
+select tests.as_person('riverside');
+select is(pg_temp.refusal('select public.delete_organisation()'), 'page-open',
+  'Nor while a page it could pay on is open, so nothing paid is ever lost');
+select tests.as_test();
+update app.organisation_orders set state = 'closed' where organisation_id = tests.id('riverside');
 select tests.as_person('riverside');
 select is(public.delete_organisation(), '{"deleted": true}'::jsonb, 'Once they''ve ended, it can');
 select tests.as_test();

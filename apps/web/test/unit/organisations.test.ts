@@ -140,6 +140,10 @@ describe('the link (D878)', () => {
         covered: false,
       }),
     ).toMatchObject({ state: 'open', organisation: 'Riverside Homes', pays: 'solo' });
+    // Only a plain yes says it won't carry on.
+    const look = { state: 'open', organisation: 'Riverside Homes' };
+    expect(placeLookOf({ ...look, ends: true })?.ends).toBe(true);
+    expect(placeLookOf(look)?.ends).toBe(false);
     expect(placeLookOf({ state: 'something-new' })).toBeNull();
     expect(placeLookOf(null)).toBeNull();
   });

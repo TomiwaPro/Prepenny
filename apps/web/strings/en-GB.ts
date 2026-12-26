@@ -2956,6 +2956,7 @@ export const strings = {
       'page-open':
         'Your last payment is still going through at Stripe. Try again in a few minutes.',
       'payment-failed': "Update your card first: your last payment didn't go through.",
+      'places-going': 'You have places now. You can delete this sign-in once they have ended.',
       stopped: 'Your places are set to end. Keep renewing first, then change them.',
       renewing: 'Your places renew within the hour. Try again after that.',
       other:
@@ -2981,12 +2982,17 @@ export const strings = {
     paidFor: (organisation: string) => `${organisation} has paid for places on PrePenny.`,
     free: (date: string) =>
       `One can be yours until ${date}, longer if they renew it. You get everything, pay nothing and need no card.`,
+    /** When the organisation has stopped, or has fewer places from its next renewal. */
+    freeEnds: (date: string) =>
+      `One can be yours until ${date}. You get everything, pay nothing and need no card.`,
     /** While the date isn't known, as when a yearly payment is being tried again. */
     freeNoDate: 'One can be yours. You get everything, pay nothing and need no card.',
     what: "PrePenny shows what you'll have left after each payment coming up, so you know before you're short.",
 
     seesHeading: (organisation: string) => `What ${organisation} can see`,
     sees: "Only how many places are in use, such as 7\u00a0of\u00a010. We count once a day, so the number doesn't change the moment you join.",
+    /** The one way a count can point to someone, said plainly (D876). */
+    seesOnlyYou: 'If they gave the link only to you, that number could tell them you joined.',
     neverHeading: 'What they never see',
     never: [
       'That you have a place, or your name',

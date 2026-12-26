@@ -171,6 +171,13 @@ export function tabSignIn({
     const config = signInConfig();
     if (config === null) return Promise.reject(new Error('off'));
     made ??= import('@supabase/supabase-js').then(({ createClient }) => {
+      // Supabase's library tells every open tab with the same key when one
+      // signs in or out, but the sign-in itself is in one tab only: a tab left
+      // on "Type your code" while the email's link was opened in another
+      // would think it was signed in, with nothing to show for it. So each
+      // page has a key of its own, kept under the usual name in its tab.
+      const own = `${key}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+      const usual = (name: string) => name.replace(own, key);
       const one = createClient(config.url, config.key, {
         // The database answers only the version it is (lib/version.ts), and
         // every request has a time limit (D404), as in the app.
@@ -179,8 +186,12 @@ export function tabSignIn({
           fetch: fetchWithTimeLimit(),
         },
         auth: {
-          storage: tabStore,
-          storageKey: key,
+          storage: {
+            getItem: (name: string) => tabStore.getItem(usual(name)),
+            setItem: (name: string, value: string) => tabStore.setItem(usual(name), value),
+            removeItem: (name: string) => tabStore.removeItem(usual(name)),
+          },
+          storageKey: own,
           persistSession: true,
           autoRefreshToken: true,
           // The page reads the email's link itself.

@@ -783,7 +783,14 @@ export function AboutCard({
         onYes={async () => {
           const done = await deleteOrganisation();
           if (!done.ok) return organisationWords(done.problem);
-          onDeleted();
+          if (done.value === 'deleted') {
+            onDeleted();
+            return null;
+          }
+          // Stripe's page had just been paid: the places are there, and so is the sign-in.
+          const now = await readDashboard();
+          if (!now.ok || now.value.kind !== 'organisation') return t.problems.already;
+          onDone(t.back.paid(countWords(now.value.organisation.places)), now.value);
           return null;
         }}
         onClose={() => setDeleting(false)}

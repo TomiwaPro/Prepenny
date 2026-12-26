@@ -10992,11 +10992,15 @@ The owner's rule: "counts only, never names, email addresses or when someone las
 - **The number is counted once a day, at 6am**, and doesn't change in between (question 74). A number that changed at once would tell a manager who has just sent the link to one person whether that person joined.
 - **Support never learns which organisation someone is with.** The support dashboard says a place covers them and until when, and, in Usage, how many organisations, places and places in use there are in all (D887).
 - **The join page says it plainly**, before anyone signs in: "What Riverside Homes can see: Only how many places are in use, such as 7 of 10." and "What they never see": that you have a place, or your name; your email address; anything about your money or your plan; when you use PrePenny. The help article says the same.
-- **What a count can still show, said honestly.** If every place is in use, and an organisation bought exactly as many places as it has people, it knows they all joined. The link also says so at once when every place is taken, as nobody should sign up for a place that isn't there. The dashboard suggests sharing the link with everyone at once, so nobody has to ask a manager for it.
+- **What a count can still show, said honestly.** Counting once a day hides when someone joined, but no count can hide everything (found by the review of this step, and put to the owner in question 74):
+  - An organisation that gives the link to one person only can see the next morning's number go up by one. So the join page says so, before anyone signs in: "If they gave the link only to you, that number could tell them you joined." The help article says the same, and no page promises that an organisation could never work it out.
+  - If every place is in use, and an organisation bought exactly as many places as it has people, it knows they all joined.
+  - The link says so at once when every place is taken, as nobody should sign up for a place that isn't there. Someone who filled all but one place with addresses of their own, then gave the link to one person, could watch for that. It can't be hidden, as the last place really has gone.
+  - The dashboard suggests sharing the link with everyone at once, so nobody has to ask a manager for it.
 
 **The example:** Riverside Homes has 10 places. At 6am on Tuesday 7 are in use. Priya joins at 10am. The page says "7 of 10 places in use" until 6am on Wednesday, then 8.
 
-Test: database test 59 ("The dashboard's whole answer: nothing in it is about a person", "No id, name, address or time of anyone who joined"); `organisations.spec.ts` tests 1 and 7: Sam's address and id are nowhere in the organisation's page, and the count doesn't move until the morning.
+Test: database test 59 ("The dashboard's whole answer: nothing in it is about a person", "No id, name, address or time of anyone who joined"); `organisations.spec.ts` tests 1 and 9: Sam's address and id are nowhere in the organisation's page, and the count doesn't move until the morning.
 
 Why: someone using PrePenny through their employer must never be exposed by it.
 
@@ -11008,9 +11012,10 @@ The owner's rule: "separate from anyone's plan, with no access to any plan". The
 - **One address is one or the other.** The database refuses a plan to an organisation's sign-in, and an organisation to an address that has a plan. Someone who tries is told "This email address has a plan" and asked for another one.
 - **The app opens nothing for it.** Signed in to PrePenny itself, it sees "This is an organisation's sign-in.", a button to its places and a way to sign out.
 - **Its email's link opens its own page**, and says "phone or computer", as an office is likely to use one.
+- **Each tab trusts only its own sign-in.** The email's link opened in another tab signs in that tab, and the first stays where it was, able to ask for a new code. Before the review it took the other tab's sign-in for its own and could read nothing. The same goes for the support dashboard, which shares the code.
 - **Nobody else can see or change it**: every step reads the organisation from the sign-in, never from what's asked.
 
-Test: database test 59; `organisations.spec.ts` tests 5 and 7, which tries every step as another organisation, as Sam and as nobody at all, and reads every table people's plans are in with the organisation's own sign-in: nothing comes back.
+Test: database test 59; `organisations.spec.ts` tests 5 and 9, which tries every step as another organisation, as Sam and as nobody at all, and reads every table people's plans are in with the organisation's own sign-in: nothing comes back.
 
 Why: whoever looks after places at work should never have a way to a plan, their own included.
 
@@ -11087,6 +11092,9 @@ Decided in step 5d, and asked as question 81.
 
 - **The year already paid for stays as it is**: every place stays until the renewal date, and nothing is paid back.
 - **From the renewal, the organisation pays for the new number**, never fewer than 10. Until then it can change its mind, by typing the present number.
+- **The last choice stands.** Fewer places chosen just after adding some stay chosen, even if Stripe couldn't be told about the added ones at once.
+- **Not in the last hour before a renewal**, as when adding places (D881): Stripe may have renewed already, and places just paid for could be taken away.
+- **The link says "until", without "longer if they renew it", once the organisation has stopped or chosen fewer places than it has**, as a new place may not carry on. It never says whether one would, as that would show how many are in use.
 - **If more people have places than there will be**, the people who joined first keep theirs. The others keep theirs until the renewal date, are told on **Subscription**, and are emailed 3 days before. The organisation is told how many places were in use when they were last counted, and never who loses one.
 
 **The example:** Harbour Housing has 15 places with 12 in use, and chooses 10 from Sat 1 Jan 2028. The 10 who joined first carry on. The last 2 to join are emailed on Wed 29 Dec 2027, and can subscribe or not.
@@ -11129,8 +11137,10 @@ Decided in step 5d.
 - **One Stripe page open at a time for an organisation.** Opening another closes the one before, so two tabs can't pay twice.
 - **Coming back from Stripe, PrePenny asks Stripe itself how it ended**, so the places are there even when Stripe's message is late. A message that comes later, or twice, changes nothing.
 - **If Stripe can't be told about next year's number straight after more places are paid for**, the places are there anyway, and a check every 10 minutes tells Stripe again until it's done.
+- **A sign-in can't be deleted while one of Stripe's pages could still be paid.** PrePenny closes the page first. If it had just been paid, the places are there and nothing is deleted. The database refuses it too, whatever is asked.
+- **Stripe's record of an organisation is never deleted unless PrePenny is sure it keeps another**, so an answer lost on the way can't leave an organisation unable to pay.
 
-Test: `organisations.spec.ts` test 5 holds Stripe's messages back, then sends them twice; database test 59, part 5.
+Test: `organisations.spec.ts` test 5 holds Stripe's messages back, then sends them twice, and tests 3, 7 and 8 delete a sign-in with a page paid or open and choose fewer places straight after adding some; database test 59, parts 5 and 9; `scripts/billing-function.test.ts`.
 
 Why: the same care as someone's own subscription (D765, D819).
 

@@ -210,13 +210,21 @@ language sql stable security definer set search_path = '' as $$
   where p.person_id = person and p.ended_at is null
 $$;
 
+-- How many places are paid for from the next renewal: what Stripe has been
+-- told, or, for a few minutes after more are paid for, is about to be (D881).
+create function app.next_places(o app.organisations) returns integer
+language sql stable security definer set search_path = '' as $$
+  select case when exists (select 1 from app.organisation_orders r
+    where r.organisation_id = o.id and r.state = 'paid') then o.places else o.quantity end
+$$;
+
 -- When a place ends, if that's known: the organisation has stopped it
 -- renewing, or pays for fewer places next year than there are people, when
 -- those who joined first keep theirs (D882). Null while it carries on.
 create function app.place_ends(place app.organisation_places) returns timestamptz
 language sql stable security definer set search_path = '' as $$
   select case when o.ends_at is not null then o.ends_at
-    when o.quantity < (select count(*) from app.organisation_places p
+    when app.next_places(o) < (select count(*) from app.organisation_places p
       where p.organisation_id = place.organisation_id and p.ended_at is null
         and (p.joined_at, p.id) <= (place.joined_at, place.id))
       then o.period_end end
@@ -496,9 +504,7 @@ language sql stable security definer set search_path = '' as $$
     'state', case when o.subscription is null then 'none' when not app.going(o.status) then 'ended'
       when o.status = 'past_due' then 'payment-failed' else 'going' end,
     'places', o.places, 'in_use', least(o.counted, o.places), 'counted_at', app.utc_exact(o.counted_at),
-    -- Next year's places: what Stripe has been told, or is about to be.
-    'next_places', case when exists (select 1 from app.organisation_orders r
-      where r.organisation_id = o.id and r.state = 'paid') then o.places else o.quantity end,
+    'next_places', app.next_places(o),
     'pence', o.pence, 'period_start', app.utc_exact(o.period_start), 'period_end', app.utc_exact(o.period_end),
     'ends_at', app.utc_exact(o.ends_at), 'ended_at', app.utc_exact(o.ended_at),
     'has_customer', o.customer is not null,
@@ -583,6 +589,8 @@ $$;
 
 -- Deletes the organisation's sign-in and everything of it, once no places
 -- are going: PrePenny keeps nothing, and Stripe forgets the customer (D769).
+-- Not while a page of Stripe's may be open or paid: it's closed first, so
+-- nothing paid for is ever deleted with it (D885).
 create function public.delete_organisation() returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -592,6 +600,9 @@ begin
   select * into o from app.organisations x where x.id = me for update;
   if coalesce(app.going(o.status), false) then
     perform app.refuse('places-going');
+  end if;
+  if exists (select 1 from app.organisation_orders r where r.organisation_id = me and r.state = 'open') then
+    perform app.refuse('page-open');
   end if;
   perform app.delete_person(me);
   return jsonb_build_object('deleted', true);
@@ -620,7 +631,10 @@ create trigger prepenny_organisation_goes before delete on app.organisations
 
 -- What the link says, to anyone who has it: whose places they are, until
 -- when, and whether one is free. For someone signed in, whether they have
--- one already, and what covers them now, said to them alone.
+-- one already, and what covers them now, said to them alone. `ends`: it
+-- won't last past that date. For someone with a place here, theirs; for
+-- anyone else, only what the organisation itself has chosen, never how many
+-- places are in use, as the organisation has the link too (D876).
 create function public.look_at_place(code text) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -646,6 +660,8 @@ begin
       else 'open' end,
     'organisation', o.name,
     'until', app.utc_exact(case when o.status <> 'past_due' then coalesce(o.ends_at, o.period_end) end),
+    'ends', case when mine.organisation_id = o.id then app.place_ends(mine) is not null
+      else o.ends_at is not null or app.next_places(o) < o.places end,
     'another', (select x.name from app.organisations x where x.id = mine.organisation_id and x.id <> o.id),
     'pays', own.kind,
     'covered', me is not null and (app.partner_couple(me)).id is not null);
@@ -1387,7 +1403,7 @@ begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'app' and p.proname in ('is_organisation', 'one_kind_of_account',
       'no_plan_for_an_organisation', 'new_place_code', 'organisation_name', 'places_in_use', 'place_is_free',
-      'place_of', 'place_ends', 'end_places', 'with_place', 'access', 'could_plan_until', 'place_json',
+      'place_of', 'next_places', 'place_ends', 'end_places', 'with_place', 'access', 'could_plan_until', 'place_json',
       'billing_json', 'billing_for_support', 'organisation_json', 'organisation_session', 'my_organisation',
       'organisation_goes', 'save_organisation', 'order_is_paid', 'order_paid', 'seconds_of', 'order_json',
       'billing_function_only', 'count_time', 'organisations_upkeep', 'billing_tick', 'billing_emails_due',

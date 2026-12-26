@@ -60,6 +60,8 @@ export interface PlaceLook {
   readonly state: PlaceState;
   readonly organisation: string;
   readonly until: string | null;
+  /** It won't last past that date, even if the organisation renews. */
+  readonly ends: boolean;
   /** The other organisation they have a place through already. */
   readonly another: string | null;
   /** Their own subscription, if they pay for one. */
@@ -98,6 +100,7 @@ export function placeLookOf(raw: unknown): PlaceLook | null {
     state,
     organisation: organisation ?? '',
     until: text(look.until),
+    ends: look.ends === true,
     another: text(look.another),
     pays: pays === 'solo' || pays === 'couple' || pays === 'founders' ? pays : null,
     covered: look.covered === true,

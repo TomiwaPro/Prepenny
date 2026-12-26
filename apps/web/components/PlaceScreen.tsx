@@ -57,6 +57,7 @@ function WhatTheySee({ organisation }: { readonly organisation: string }) {
         {t.seesHeading(organisation)}
       </h2>
       <p className={screenStyles.line}>{t.sees}</p>
+      <p className={screenStyles.line}>{t.seesOnlyYou}</p>
       <div className={styles.never}>
         <h3 className={styles.neverHeading}>{t.neverHeading}</h3>
         <ul className={styles.points}>
@@ -232,7 +233,9 @@ export function PlaceScreen() {
                 {t.mine(organisation)}
               </p>
               {until === null ? null : (
-                <p className={screenStyles.line}>{t.mineUntil(dayWords(until))}</p>
+                <p className={screenStyles.line}>
+                  {found.ends ? t.mineEnds(dayWords(until)) : t.mineUntil(dayWords(until))}
+                </p>
               )}
               {found.pays === null ? null : <p className={screenStyles.line}>{t.minePays}</p>}
               <div className={screenStyles.actions}>
@@ -261,7 +264,11 @@ export function PlaceScreen() {
                 {t.paidFor(organisation)}
               </p>
               <p className={screenStyles.line}>
-                {until === null ? t.freeNoDate : t.free(dayWords(until))}
+                {until === null
+                  ? t.freeNoDate
+                  : found.ends
+                    ? t.freeEnds(dayWords(until))
+                    : t.free(dayWords(until))}
               </p>
               <p className={screenStyles.line}>{t.what}</p>
             </section>

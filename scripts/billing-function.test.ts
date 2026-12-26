@@ -11,6 +11,7 @@ import {
   CHECKOUT_TRIAL_AT_LEAST,
   checkoutFields,
   checkSignature,
+  customerKept,
   dayChange,
   dayOfMonth,
   daysPence,
@@ -665,4 +666,19 @@ test("the page for more places: one payment, exactly the price shown, saying wha
     ),
     /payment_intent_data in payment mode/,
   );
+});
+
+test("an organisation's customer is never forgotten in Stripe when PrePenny may have kept it (D885)", async () => {
+  const answers = (kept: (string | null)[]) => async () => {
+    const customer = kept.shift() ?? null;
+    if (customer === null) throw new Error('no answer');
+    return { customer };
+  };
+  const use = (kept: (string | null)[]) => customerKept('cus_new', answers(kept));
+  assert.deepEqual(await use(['cus_new']), { use: 'cus_new', forget: false });
+  // Kept, but the answer was lost: asked once more, and never forgotten.
+  assert.deepEqual(await use([null, 'cus_new']), { use: 'cus_new', forget: false });
+  assert.deepEqual(await use([null, null]), { use: null, forget: false });
+  // Another was kept at the same moment: that one is used, and this one goes.
+  assert.deepEqual(await use(['cus_other']), { use: 'cus_other', forget: true });
 });

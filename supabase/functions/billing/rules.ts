@@ -548,3 +548,21 @@ export function eventOf(body: string): Record<string, unknown> | null {
     return null;
   }
 }
+
+/**
+ * Which of Stripe's customers to use, once PrePenny has been asked to keep
+ * the one just made, and whether to forget that one (D885). With no answer
+ * it's asked once more: it may be kept all the same, so it's never forgotten
+ * without knowing another was. Trying again gets the same one from Stripe,
+ * or finds it kept.
+ */
+export async function customerKept(
+  made: string,
+  keep: () => Promise<unknown>,
+): Promise<{ readonly use: string | null; readonly forget: boolean }> {
+  const ask = () => keep().catch(() => null) as Promise<{ customer?: unknown } | null>;
+  const kept = ((await ask()) ?? (await ask()))?.customer;
+  return typeof kept === 'string'
+    ? { use: kept, forget: kept !== made }
+    : { use: null, forget: false };
+}
