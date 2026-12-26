@@ -41,6 +41,10 @@ export function HelpSite({
           <a className={supportStyles.footerLink} href="/contact/">
             {strings.support.contact.cantSignIn}
           </a>
+          {/* For an employer or housing association (step 5d, D875). */}
+          <a className={supportStyles.footerLink} href="/organisations/">
+            {strings.organisations.link}
+          </a>
           {/* PrePenny's status page, at UptimeRobot (step 4k, D643). */}
           <StatusLink className={supportStyles.footerLink} />
         </div>

@@ -26,7 +26,7 @@ import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { openDb, ownPlanOnPhone } from '../data/db.ts';
 import { forgetEverything, planSafelyKept } from '../data/forget.ts';
-import { supportAccountHere } from '../data/support-account.ts';
+import { noPlanAccountHere } from '../data/no-plan-account.ts';
 import {
   bringPhonePlan,
   type Connection,
@@ -48,6 +48,7 @@ import {
 } from '../lib/account.ts';
 import { formatDay } from '../lib/dates.ts';
 import { HELP_ROUTES } from '../lib/help-routes.ts';
+import { keptPlaceCode } from '../lib/place-link.ts';
 import { passSecondStep, twoStep } from '../lib/security.ts';
 import { keptToken } from '../lib/sharing.ts';
 import { signInConfig } from '../lib/sign-in-config.ts';
@@ -67,8 +68,11 @@ import { SupportFooter } from './SomethingWrong.tsx';
 const t = strings.signIn;
 
 type Mode = 'sign-in' | 'sign-up';
-/** Where the sign-in page was opened from: More, an invite link (step 3f), or the welcome. */
-type From = 'more' | 'join' | 'welcome';
+/**
+ * Where the sign-in page was opened from: More, an invite link (step 3f), an
+ * organisation's link to its places (step 5d), or the welcome.
+ */
+type From = 'more' | 'join' | 'place' | 'welcome';
 type Busy =
   | 'sending'
   | 'checking'
@@ -138,16 +142,21 @@ export function wordsFor(problem: Problem, sentAt: number | null): string {
 }
 
 /** Where to go once signed in. */
-const afterSignIn = (from: From) =>
-  // An invite link opened before signing in waits on this phone (step 3f),
-  // even when the sign-in email's link, which opens this page afresh, was used.
-  from === 'join' || keptToken() !== null ? '/join/' : from === 'more' ? '/app/more/' : '/app/';
+function afterSignIn(from: From): string {
+  // An organisation's link, or an invite link (step 3f), opened before
+  // signing in waits on this phone, even when the sign-in email's link,
+  // which opens this page afresh, was used.
+  if (from === 'place') return '/place/';
+  if (from === 'join' || keptToken() !== null) return '/join/';
+  if (keptPlaceCode() !== null) return '/place/';
+  return from === 'more' ? '/app/more/' : '/app/';
+}
 
 /** This page's own address, keeping only who it's for and where it was opened from. */
 function pageAddress(mode: Mode, from: From): string {
   const query = new URLSearchParams();
   if (mode === 'sign-up') query.set('to', 'sign-up');
-  if (from === 'more' || from === 'join') query.set('from', from);
+  if (from !== 'welcome') query.set('from', from);
   const text = query.toString();
   return `/sign-in/${text === '' ? '' : `?${text}`}`;
 }
@@ -226,7 +235,8 @@ export function SignInScreen() {
     const hash = new URLSearchParams(window.location.hash.slice(1));
     const opened: Mode = search.get('to') === 'sign-up' ? 'sign-up' : 'sign-in';
     const asked = search.get('from');
-    const cameFrom: From = asked === 'more' || asked === 'join' ? asked : 'welcome';
+    const cameFrom: From =
+      asked === 'more' || asked === 'join' || asked === 'place' ? asked : 'welcome';
     setMode(opened);
     setFrom(cameFrom);
     const tokenHash = hash.get('token_hash');
@@ -320,9 +330,10 @@ export function SignInScreen() {
    * goes up later.
    */
   async function signedInNow(cameFrom: From) {
-    // Support's own account never has a plan: the app shows only a line
-    // saying so (D640, components/SupportAccountGate.tsx), nothing more here.
-    if (supportAccountHere()) return;
+    // Support's own account and an organisation's sign-in never have a plan:
+    // the app shows only a line saying so (D640, D877,
+    // components/NoPlanAccountScreen.tsx), nothing more here.
+    if (noPlanAccountHere() !== null) return;
     // Two-step sign-in on: the authenticator app's code first (step 3e).
     const state = await twoStep();
     if (state.ok && state.value.on && !state.value.passed) {

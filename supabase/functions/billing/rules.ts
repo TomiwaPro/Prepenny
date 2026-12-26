@@ -348,6 +348,123 @@ export function sharedCard(friend: readonly string[], referrer: readonly string[
 }
 
 // ---------------------------------------------------------------------------
+// Places for organisations (step 5d, D879 to D883).
+
+/** The least Stripe takes on a card, in pence: under it there's nothing to pay (D881). */
+export const LEAST_PAYMENT = 30;
+/**
+ * More places can't be added this close to the renewal, so Stripe's page has
+ * always closed before the new year is paid for (D881).
+ */
+export const NOT_ADDED_WITHIN = 3600;
+
+/** A moment's date in the UK, as a count of days, so two of them can be taken apart. */
+export function ukDay(seconds: number): number {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/London',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+  }).formatToParts(new Date(seconds * 1000));
+  const part = (type: string) => Number(parts.find((one) => one.type === type)?.value);
+  return Date.UTC(part('year'), part('month') - 1, part('day')) / (DAY * 1000);
+}
+
+/** A date as Stripe's page names it: "1 Jan 2028". */
+export const ukDate = (seconds: number): string =>
+  new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/London',
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  })
+    .format(new Date(seconds * 1000))
+    .replace('Sept', 'Sep');
+
+/** A year of places. */
+export interface PlacesYear {
+  /** What each place costs a year, in pence. */
+  readonly pence: number;
+  readonly start: number;
+  readonly end: number;
+}
+
+/**
+ * What more places cost part-way through the year (D881): their share of the
+ * year's price for the days left, today included. 5 places from 15 Jun 2027
+ * to 1 Jan 2028, at £18.00 a year each, are 200 of 365 days: £49.32. Under
+ * 30p, which a card can't pay, there's nothing to pay.
+ */
+export function morePlaces(
+  add: number,
+  year: PlacesYear,
+  now: number,
+): { readonly pence: number; readonly days: number; readonly of: number } {
+  const of = Math.max(1, ukDay(year.end) - ukDay(year.start));
+  const days = Math.min(of, Math.max(0, ukDay(year.end) - ukDay(now)));
+  const pence = share(add * year.pence, days, of);
+  return { pence: pence < LEAST_PAYMENT ? 0 : pence, days, of };
+}
+
+const placesPage = (input: {
+  readonly customer: string;
+  readonly site: string;
+  readonly now: number;
+}): Record<string, string> => ({
+  customer: input.customer,
+  success_url: `${input.site}/organisations/places/?back=paid`,
+  cancel_url: `${input.site}/organisations/places/?back=not-paid`,
+  locale: 'en-GB',
+  // A card only, as for a person's own subscription (D815).
+  'allowed_payment_method_types[0]': 'card',
+  'wallet_options[link][display]': 'never',
+  expires_at: String(input.now + CHECKOUT_OPEN_FOR),
+});
+
+/** Stripe's fields for the page an organisation pays for its first year on. */
+export function placesFields(input: {
+  readonly customer: string;
+  readonly price: string;
+  readonly places: number;
+  readonly site: string;
+  readonly now: number;
+}): Record<string, string> {
+  return {
+    mode: 'subscription',
+    ...placesPage(input),
+    'line_items[0][price]': input.price,
+    'line_items[0][quantity]': String(input.places),
+  };
+}
+
+/**
+ * Stripe's fields for the page more places are paid for on: one payment, at
+ * exactly the price the dashboard showed, saying what it's for. Stripe
+ * emails a receipt for it, as it does an invoice for each year.
+ */
+export function morePlacesFields(input: {
+  readonly customer: string;
+  readonly add: number;
+  readonly pence: number;
+  readonly end: number;
+  readonly email: string | null;
+  readonly site: string;
+  readonly now: number;
+}): Record<string, string> {
+  const what = `PrePenny: ${input.add} more ${input.add === 1 ? 'place' : 'places'}, until ${ukDate(input.end)}`;
+  return {
+    mode: 'payment',
+    ...placesPage(input),
+    'line_items[0][price_data][currency]': 'gbp',
+    'line_items[0][price_data][product_data][name]': what,
+    'line_items[0][price_data][unit_amount]': String(input.pence),
+    'line_items[0][quantity]': '1',
+    'payment_intent_data[description]': what,
+    ...(input.email === null ? {} : { 'payment_intent_data[receipt_email]': input.email }),
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Talking to Stripe.
 
 /** Fields in Stripe's form encoding. */
@@ -430,4 +547,22 @@ export function eventOf(body: string): Record<string, unknown> | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Which of Stripe's customers to use, once PrePenny has been asked to keep
+ * the one just made, and whether to forget that one (D885). With no answer
+ * it's asked once more: it may be kept all the same, so it's never forgotten
+ * without knowing another was. Trying again gets the same one from Stripe,
+ * or finds it kept.
+ */
+export async function customerKept(
+  made: string,
+  keep: () => Promise<unknown>,
+): Promise<{ readonly use: string | null; readonly forget: boolean }> {
+  const ask = () => keep().catch(() => null) as Promise<{ customer?: unknown } | null>;
+  const kept = ((await ask()) ?? (await ask()))?.customer;
+  return typeof kept === 'string'
+    ? { use: kept, forget: kept !== made }
+    : { use: null, forget: false };
 }

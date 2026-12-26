@@ -1,0 +1,88 @@
+/* For organisations (step 5d): the public page, an organisation's own page
+   and the page its link opens. The same column, cards and buttons as the
+   sign-in page and the screens under More (DESIGN.md). */
+
+/* Short points in a card, such as what an organisation never sees. */
+.points,
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+  font-size: var(--size-body);
+}
+
+.points {
+  list-style: disc;
+}
+
+.steps {
+  list-style: decimal;
+}
+
+.points li,
+.steps li {
+  display: list-item;
+}
+
+.points li::marker,
+.steps li::marker {
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+/* A number of places: short, with number keys on a phone. */
+.places {
+  max-width: 10rem;
+}
+
+/* What the number typed comes to, read out as it changes. */
+.total {
+  font-size: var(--size-name);
+  font-weight: 600;
+}
+
+.total:empty {
+  display: none;
+}
+
+/* "7 of 10 places in use": the page's one key figure. */
+.inUse {
+  font-size: var(--size-key-figure);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.busy:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* What an organisation never sees, set apart so it's read before joining. */
+.never {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-inner);
+  background: var(--sunk);
+}
+
+.neverHeading {
+  font-size: var(--size-body);
+  font-weight: 700;
+}
+
+/* A payment that didn't go through. Not in red: that's for Short, and for
+ * mistakes in what was typed (DESIGN.md, "Never"). */
+.failed {
+  padding: var(--space-3);
+  border-radius: var(--radius-inner);
+  background: var(--sunk);
+  font-size: var(--size-body);
+  font-weight: 600;
+}

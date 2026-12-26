@@ -220,6 +220,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const noRateBox = await noRate.boundingBox();
       expect((rateBox?.y ?? 1) < (noRateBox?.y ?? 0)).toBe(true);
       await noAxeProblems(page);
+      // Not a rate: said with the loan's own example, as in its hint (D889).
+      await rate.fill('nine');
+      await sheet.getByRole('button', { name: 'Add this debt' }).click();
+      await expect(
+        sheet.getByText('Type the rate as a percentage, for example 9.9.', { exact: true }),
+      ).toBeVisible();
+      await noAxeProblems(page);
       // 9.9% a year (D868): the line goes, and the interest is counted.
       await rate.fill('9.9');
       await expect(noRate).toHaveCount(0);

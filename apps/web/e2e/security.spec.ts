@@ -350,13 +350,29 @@ function argsFor(
                     ? 'Tom'
                     : name === 'email'
                       ? jessAddress
-                      : name === 'confirm'
-                        ? target.id
+                      : // An organisation's own page gives back the name it was given.
+                        name === 'name'
+                        ? 'Made up'
                         : target.id;
     }
   }
   return args;
 }
+
+/**
+ * Someone with no plan can name an organisation (step 5d, D877). It's taken
+ * away again, or every step after it would be refused for being an
+ * organisation's, and so would prove nothing. Says whether there was one.
+ */
+const takeOrganisationAway = (who: Who): boolean => {
+  const middle = (who.token ?? '').split('.')[1] ?? '';
+  const person = JSON.parse(Buffer.from(middle, 'base64url').toString()) as { sub: string };
+  const there = sql(
+    `select count(*) from app.organisations where id = ${quoted(person.sub)} and name = 'Made up'`,
+  );
+  sql(`delete from app.organisations where id = ${quoted(person.sub)}`);
+  return there === '1';
+};
 
 /** Joins a live-update channel and says how it went: "SUBSCRIBED", "CHANNEL_ERROR" or "TIMED_OUT". */
 function join(channel: RealtimeChannel): Promise<string> {
@@ -692,6 +708,12 @@ for (const person of PEOPLE) {
               `${who.name}: ${step.name} with ${target.table} ${withPlan ? 'and the plan' : ''}`,
             );
           }
+        }
+        if (step.name === 'name_organisation' && who.token !== null) {
+          expect(
+            takeOrganisationAway(who),
+            `${who.name} ${member ? "has a plan, so can't name" : 'can name'} an organisation`,
+          ).toBe(!member);
         }
       }
       // Seen to work: Tom's own view of the plan has shared Rent, and nothing of hers.

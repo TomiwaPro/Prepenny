@@ -246,9 +246,23 @@ describe('A loan or something else can have an interest rate (step 5b-5, D868)',
     expect(added('')).not.toHaveProperty('interestRate');
   });
 
-  it('A rate that is not a percentage is a mistake, as for a card', () => {
-    expect(added('nine')).toEqual({ ok: false, errors: { interest: 'interestError' } });
-    expect(added('101')).toEqual({ ok: false, errors: { interest: 'interestError' } });
+  it("A rate that is not a percentage is a mistake, as for a card, said with the loan's own example (D889)", () => {
+    expect(added('nine')).toEqual({ ok: false, errors: { interest: 'loanInterestError' } });
+    expect(added('101')).toEqual({ ok: false, errors: { interest: 'loanInterestError' } });
+    const card = buildDebt(
+      { ...loanForm('nine'), kind: 'credit-card', name: 'Credit card', statementDay: '10' },
+      today,
+      holidays,
+      ids,
+      '2026-12-21T09:00:00Z',
+    );
+    expect(card).toMatchObject({ ok: false, errors: { interest: 'interestError' } });
+    const t = strings.setup.debts;
+    expect(t.loanInterestError).toBe('Type the rate as a percentage, for example 9.9.');
+    expect(t.interestError).toBe('Type the rate as a percentage, for example 24.9.');
+    // Each matches the hint under its own box.
+    expect(t.loanInterestHint).toBe('As a percentage, for example 9.9.');
+    expect(t.interestHint).toBe('As a percentage, for example 24.9.');
   });
 
   it('Changed from a card to a loan, it keeps its rate and its statement day goes', () => {

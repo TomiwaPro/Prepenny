@@ -11,6 +11,7 @@ import {
   CHECKOUT_TRIAL_AT_LEAST,
   checkoutFields,
   checkSignature,
+  customerKept,
   dayChange,
   dayOfMonth,
   daysPence,
@@ -24,10 +25,14 @@ import {
   isTestKey,
   isWebhookSecret,
   monthLater,
+  morePlaces,
+  morePlacesFields,
+  placesFields,
   share,
   sharedCard,
   signatureFor,
   stripeTime,
+  ukDay,
   weeklyPence,
 } from '../supabase/functions/billing/rules.ts';
 import { refusal } from './stripe-reference.ts';
@@ -562,4 +567,118 @@ test('refer a friend: the same card on both sides gives neither a month (D823)',
   assert.equal(sharedCard(['fpA'], ['fpC']), false);
   assert.equal(sharedCard([], ['fpC']), false);
   assert.equal(sharedCard(['fpA'], []), false);
+});
+
+// Places for organisations (step 5d, D879 to D881).
+
+/** Riverside Homes' year: 10 places at £18.00, from 1 Jan 2027 to 1 Jan 2028. */
+const RIVERSIDE = {
+  pence: 1800,
+  start: Date.UTC(2027, 0, 1, 14, 30) / 1000,
+  end: Date.UTC(2028, 0, 1, 14, 30) / 1000,
+};
+
+test('more places part-way cost their share of the year for the days left, today included (D881)', () => {
+  const at = (month: number, day: number, hour = 12) => Date.UTC(2027, month, day, hour) / 1000;
+  // The example in DECISIONS.md: 5 more on 15 Jun 2027 are 200 of 365 days.
+  // 5 x £18.00 = £90.00; £90.00 x 200 / 365 = £49.315, so £49.32.
+  assert.deepEqual(morePlaces(5, RIVERSIDE, at(5, 15)), { pence: 4932, days: 200, of: 365 });
+  // On the first day, the whole year: £90.00. On the last, one day: 25p, so nothing.
+  assert.deepEqual(morePlaces(5, RIVERSIDE, at(0, 1, 15)), { pence: 9000, days: 365, of: 365 });
+  assert.deepEqual(morePlaces(5, RIVERSIDE, at(11, 31)), { pence: 0, days: 1, of: 365 });
+  // Under 30p a card can't pay: 1 place for 6 days is 29.6p, which rounds to 30p; for 5 days, 25p.
+  assert.equal(morePlaces(1, RIVERSIDE, at(11, 26)).pence, 30);
+  assert.equal(morePlaces(1, RIVERSIDE, at(11, 27)).pence, 0);
+  // The renewal's own day, before its time: nothing left to pay for.
+  assert.deepEqual(morePlaces(5, RIVERSIDE, RIVERSIDE.end - 7200), {
+    pence: 0,
+    days: 0,
+    of: 365,
+  });
+  // UK dates, so half past midnight on 15 June in the UK is the 15th, though it's the 14th in UTC.
+  assert.equal(morePlaces(5, RIVERSIDE, at(5, 14, 23) + 1800).days, 200);
+  assert.equal(ukDay(at(5, 14, 23) + 1800), ukDay(at(5, 15)));
+  // A year with 29 Feb 2028 in it has 366 days.
+  const leap = { ...RIVERSIDE, start: RIVERSIDE.end, end: Date.UTC(2029, 0, 1, 14, 30) / 1000 };
+  assert.equal(morePlaces(1, leap, Date.UTC(2028, 6, 1) / 1000).of, 366);
+  // Added one at a time or together, within a penny a place.
+  const together = morePlaces(5, RIVERSIDE, at(5, 15)).pence;
+  const apart = 5 * morePlaces(1, RIVERSIDE, at(5, 15)).pence;
+  assert.ok(Math.abs(together - apart) <= 5, `${together} and ${apart}`);
+});
+
+test("an organisation's page for a year: its number of places, by card only, yearly (D879)", () => {
+  const now = Math.floor(Date.now() / 1000);
+  const fields = placesFields({
+    customer: 'cus_riverside',
+    price: 'price_place',
+    places: 10,
+    site: 'https://prepenny.co.uk',
+    now,
+  });
+  assert.equal(refusal('POST', '/v1/checkout/sessions', Object.entries(fields)), null);
+  assert.deepEqual(fields, {
+    mode: 'subscription',
+    customer: 'cus_riverside',
+    'line_items[0][price]': 'price_place',
+    'line_items[0][quantity]': '10',
+    success_url: 'https://prepenny.co.uk/organisations/places/?back=paid',
+    cancel_url: 'https://prepenny.co.uk/organisations/places/?back=not-paid',
+    locale: 'en-GB',
+    'allowed_payment_method_types[0]': 'card',
+    'wallet_options[link][display]': 'never',
+    expires_at: String(now + 31 * 60),
+  });
+});
+
+test("the page for more places: one payment, exactly the price shown, saying what it's for (D881)", () => {
+  const now = Math.floor(Date.now() / 1000);
+  const input = {
+    customer: 'cus_riverside',
+    add: 5,
+    pence: 4932,
+    end: RIVERSIDE.end,
+    email: 'office@example.com',
+    site: 'https://prepenny.co.uk',
+    now,
+  };
+  const fields = morePlacesFields(input);
+  assert.equal(refusal('POST', '/v1/checkout/sessions', Object.entries(fields)), null);
+  assert.equal(fields.mode, 'payment');
+  assert.equal(fields['line_items[0][price_data][unit_amount]'], '4932');
+  assert.equal(fields['line_items[0][quantity]'], '1');
+  assert.equal(
+    fields['line_items[0][price_data][product_data][name]'],
+    'PrePenny: 5 more places, until 1 Jan 2028',
+  );
+  assert.equal(fields['payment_intent_data[receipt_email]'], 'office@example.com');
+  assert.equal(fields['allowed_payment_method_types[0]'], 'card');
+  assert.equal(
+    morePlacesFields({ ...input, add: 1 })['payment_intent_data[description]'],
+    'PrePenny: 1 more place, until 1 Jan 2028',
+  );
+  // Stripe refuses a payment's own fields on a subscription's page, as its reference says.
+  assert.match(
+    String(
+      refusal('POST', '/v1/checkout/sessions', [
+        ...Object.entries({ ...fields, mode: 'subscription' }),
+      ]),
+    ),
+    /payment_intent_data in payment mode/,
+  );
+});
+
+test("an organisation's customer is never forgotten in Stripe when PrePenny may have kept it (D885)", async () => {
+  const answers = (kept: (string | null)[]) => async () => {
+    const customer = kept.shift() ?? null;
+    if (customer === null) throw new Error('no answer');
+    return { customer };
+  };
+  const use = (kept: (string | null)[]) => customerKept('cus_new', answers(kept));
+  assert.deepEqual(await use(['cus_new']), { use: 'cus_new', forget: false });
+  // Kept, but the answer was lost: asked once more, and never forgotten.
+  assert.deepEqual(await use([null, 'cus_new']), { use: 'cus_new', forget: false });
+  assert.deepEqual(await use([null, null]), { use: null, forget: false });
+  // Another was kept at the same moment: that one is used, and this one goes.
+  assert.deepEqual(await use(['cus_other']), { use: 'cus_other', forget: true });
 });
