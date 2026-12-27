@@ -217,7 +217,8 @@ describe("the organisation's own page (D876)", () => {
       'utf8',
     );
     expect(article).toContain(`they see only that it's fewer than ${from}.`);
-    expect(article).toContain(strings.place.workOut(from ?? '')[1]);
+    // What can still be worked out is said in the same words on the link's page.
+    for (const line of strings.place.workOut(from ?? '')) expect(article).toContain(`- ${line}\n`);
   });
 
   it("says a sign-in without an organisation, someone's own, and an answer that isn't one", () => {

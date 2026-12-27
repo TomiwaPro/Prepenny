@@ -27,8 +27,9 @@ There's nowhere in PrePenny for them to ask, and we don't tell them.
 
 A number can sometimes point to someone, even without a name:
 
-- Once 5 or more places are in use, they see the number change from one day to the next. If they gave the link only to you, or know who the others are, that could tell them you joined.
-- If there's one place for each of you and all are in use, they'd know everyone has joined.
+- Once 5 or more are in use, they see the number change from day to day. If they gave the link only to you, or know who the others are, that could tell them you joined.
+- The link says when every place is in use. If there's one for each of you, they'd know everyone has joined.
+- If they take places too, with addresses of their own, they could count how many other people have one, but never see who.
 
 ## When your place ends
 

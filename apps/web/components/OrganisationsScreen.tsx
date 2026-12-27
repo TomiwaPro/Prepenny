@@ -154,12 +154,10 @@ export function OrganisationsScreen() {
           {t.seeHeading}
         </h2>
         <p className={screenStyles.line}>{t.see}</p>
-        {found?.kind === 'found' ? (
-          <>
-            <p className={screenStyles.line}>{t.seeFewer(countWords(found.price.shownFrom))}</p>
-            <p className={screenStyles.line}>{t.shareWithAll}</p>
-          </>
-        ) : null}
+        <p className={screenStyles.line}>
+          {found?.kind === 'found' ? t.seeFewer(countWords(found.price.shownFrom)) : t.seeFew}
+        </p>
+        <p className={screenStyles.line}>{t.shareWithAll}</p>
         <p className={screenStyles.line}>{t.never}</p>
       </section>
 

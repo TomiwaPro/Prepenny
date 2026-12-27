@@ -2741,9 +2741,12 @@ export const strings = {
     ],
     seeHeading: 'What you see, and what you never see',
     see: 'You see how many places are in use, such as 7\u00a0of\u00a010, counted once a day.',
-    /** The number is PrePenny's setting (D891), so this shows once the price has come. */
+    /** The number is PrePenny's setting (D891), so it comes with the price. */
     seeFewer: (from: string) =>
-      `While fewer than ${from} are in use, you see only that it's fewer than ${from}. That protects the first people who join.`,
+      `While fewer than ${from} are in use, you see only that it's fewer than ${from}. That helps protect the first people who join.`,
+    /** Until the price has come, or when it can't. */
+    seeFew:
+      'While only a few are in use, you see that, and not the number. That helps protect the first people who join.',
     shareWithAll:
       'Once you see the number, it could still point to someone who was the only one given the link. So share it with everyone at once.',
     never:
@@ -2752,7 +2755,7 @@ export const strings = {
     how: [
       'Choose how many places, and pay for a year by card.',
       'Share one link with everyone. Anyone who wants a place opens it and joins by themselves.',
-      'Open your places at any time to see how many are in use, or to add or remove some.',
+      'Open your places at any time to find your link again, or to add or remove places.',
     ],
     yearHeading: 'Each year',
     year: [
@@ -3003,8 +3006,9 @@ export const strings = {
     /** The ways a count can still point to someone, said plainly (D876, D891). */
     workOutHeading: 'What they could still work out',
     workOut: (from: string) => [
-      `Once ${from} or more are in use, they see the number change from one day to the next. If they gave the link only to you, or know who the others are, that could tell them you joined.`,
-      "If there's one place for each of you and all are in use, they'd know everyone has joined.",
+      `Once ${from} or more are in use, they see the number change from day to day. If they gave the link only to you, or know who the others are, that could tell them you joined.`,
+      "The link says when every place is in use. If there's one for each of you, they'd know everyone has joined.",
+      'If they take places too, with addresses of their own, they could count how many other people have one, but never see who.',
     ],
     neverHeading: 'What they never see',
     never: [
