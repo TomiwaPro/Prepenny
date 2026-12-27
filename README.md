@@ -1113,7 +1113,7 @@ Then `docs/TRY-PHASE-5.md`, step 5c.
 
 ### AE. Step 5d: places for organisations
 
-What changed (D875 to D890): a page for organisations, https://prepenny.co.uk/organisations/, where an employer or housing association pays for at least 10 places at £1.50 a person a month, once a year, by card on Stripe's own page; the organisation's own page, with its link and how many places are in use, never who; the page its link opens; a place's lines on **Subscription**; three emails; and a new database change, `20261226100000_organisations.sql`. Still test mode only.
+What changed (D875 to D902): a page for organisations, https://prepenny.co.uk/organisations/, where an employer or housing association pays for at least 10 places at £1.50 a person a month, once a year, by card on Stripe's own page; the organisation's own page, with its link and how many places are in use, never who, and only "Fewer than 5" until 5 are; the page its link opens; a place's lines on **Subscription**; three emails; and a new database change, `20261226100000_organisations.sql`. Still test mode only.
 
 **What you need to set up: one setting to check at Stripe** (about 2 minutes, before or after merging). It says what Stripe does when a payment never goes through. Stripe's guide says it tries a card again up to 8 times over 2 weeks, but not which of the choices after that an account starts with. PrePenny needs the first one: with **leave past due**, an organisation that never pays would keep its places for good, and so would anyone's own subscription.
 
@@ -1127,6 +1127,14 @@ This is written from Stripe's guide, read on 26 Dec 2026, as the building comput
 Then `docs/TRY-PHASE-5.md`, step 5d.
 
 **Changing the price of a place, or the fewest an organisation can buy:** in `supabase/prices.json`, `"places": {"month": "1.50", "fewest": 10}`, as any price (part AC). Organisations that have places already keep the price they started with (D879).
+
+**Changing how many places must be in use before an organisation sees the number** (5, D891): it's a setting in the database, beside the fewest places. On supabase.com, **prepenny**, **SQL Editor**, run this with the number you want. Every page says the new number straight away, except the help article, `content/help/14-a-place-through-work-or-your-landlord.md`, which says 5 in words.
+
+```sql
+update app.place_settings set shown_from = 5;
+```
+
+It can't be more than the fewest places an organisation can buy, 10: a link says when every place is in use, so a smaller organisation's number would be given away. If you ever want the fewest places to be less than 5, lower this first, or the Database workflow stops with a message about the price of organisations' places.
 
 ## Bank holidays
 

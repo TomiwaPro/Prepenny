@@ -10986,14 +10986,14 @@ Why: the owner's instruction and the brief.
 
 ### D876. The organisation sees one number, counted once a day, and never who
 
-The owner's rule: "counts only, never names, email addresses or when someone last used PrePenny". How it's kept was decided in step 5d.
+The owner's rule: "counts only, never names, email addresses or when someone last used PrePenny". How it's kept was decided in step 5d. **Changed by D891 (27 Dec 2026): while fewer than 5 places are in use, the organisation is told only that, never the number.**
 
 - **The database gives an organisation one answer about its places**: how many it has, how many are in use, its link, its dates and what it pays. Nothing in the answer is about a person, and there's nothing else to ask. Who joined is in a table no phone, no organisation and no support dashboard can read.
 - **The number is counted once a day, at 6am**, and doesn't change in between (question 74). A number that changed at once would tell a manager who has just sent the link to one person whether that person joined.
 - **Support never learns which organisation someone is with.** The support dashboard says a place covers them and until when, and, in Usage, how many organisations, places and places in use there are in all (D887).
 - **The join page says it plainly**, before anyone signs in: "What Riverside Homes can see: Only how many places are in use, such as 7 of 10." and "What they never see": your name, or who has a place; your email address; anything about your money or your plan; when you use PrePenny. The help article says the same.
 - **What a count can still show, said honestly.** Counting once a day hides when someone joined, but no count can hide everything (found by the review of this step, and put to the owner in question 74):
-  - An organisation that gives the link to one person only can see the next morning's number go up by one. So the join page says so, before anyone signs in: "If they gave the link only to you, that number could tell them you joined." The help article says the same, and no page promises that an organisation could never work it out.
+  - An organisation that gives the link to one person only can see the next morning's number go up by one, once 5 or more are in use (D891). So the join page says so, before anyone signs in, under "What they could still work out". The help article says the same, and no page promises that an organisation could never work it out.
   - If every place is in use, and an organisation bought exactly as many places as it has people, it knows they all joined.
   - The link says so at once when every place is taken, as nobody should sign up for a place that isn't there. Someone who filled all but one place with addresses of their own, then gave the link to one person, could watch for that. It can't be hidden, as the last place really has gone.
   - The dashboard suggests sharing the link with everyone at once, so nobody has to ask a manager for it.
@@ -11042,7 +11042,7 @@ The owner's rule: "Prices are settings, not code, and carry no VAT words". The d
 - **`supabase/prices.json` has the price and the fewest places**: `"places": {"month": "1.50", "fewest": 10}`. The Database workflow puts it in Stripe and in the database, and every page and email reads it from there. No page or email says VAT (D753).
 - **Stripe takes 12 months at once**, so a place is £18.00 a year and 10 are £180.00.
 - **If the price changes, an organisation that already has places keeps its own**, for renewals and for more places, for as long as it goes on without a break (question 83), as people do (D763).
-- **At most 1,000 places** on one sign-in, so a slip of the finger can't buy 10,000. It's a setting in the database.
+- **At most 1,000 places** on one sign-in, so a slip of the finger can't buy 10,000. It's a setting in the database, as is the number an organisation is told from, 5 (D891).
 
 Test: `scripts/stripe-prices.test.ts`, `scripts/billing-function.test.ts`, `apps/web/test/unit/organisations.test.ts` and database test 59.
 
@@ -11209,3 +11209,150 @@ Decided in step 5d. Adds to D827.
 Test: `scripts/stripe-prices.test.ts`, `scripts/workflows.test.ts`.
 
 Why: the owner shouldn't have to click through Stripe for something the workflow can check and do.
+
+## Step 5d: the owner's answers to questions 74 to 85
+
+D891 to D902 are the owner's answers to step 5d's questions 74 to 85, on 27 Dec 2026, made on the same pull request. Question 74's changes what was built: the number is hidden below 5 (D891). The other 11 are kept as built. Points in D891 marked "decided in step 5d" weren't in the owner's words.
+
+### D891. Question 74: while fewer than 5 places are in use, the organisation is told only that
+
+The owner's answer to question 74, 27 Dec 2026. Changes D876. The rule behind it, in the owner's words: "nobody is ever exposed by their employer."
+
+- **The answer: hide the number below 5.** While fewer than 5 places are in use, the organisation sees "Fewer than 5 of 10 places in use". From 5 on it sees the real number, still counted once a day at 6am.
+- **None counts as fewer than 5 too.** If the page said 0, the change to "Fewer than 5" would announce the first person to join.
+- **The database's answer never holds the number while it's under 5.** The answer is the same, letter for letter, for 0, 1, 2, 3 and 4 in use, whatever the organisation asks, so there's nothing to read in the page's code. The billing function, Stripe and the organisation's emails were never given the number, and still aren't.
+- **5 is a setting in the database**, `shown_from`, beside the fewest places an organisation can buy. It can't be more than that fewest (decided in step 5d): a link says when every place is in use, so an organisation with 3 places would learn that 3 are. The database refuses either change that would allow it. README.md, part AE, says how to change it.
+- **Choosing fewer places can't give it away.** The line about who keeps a place shows only when more are in use than there'll be, and there are never fewer than 10.
+- **What an organisation can still work out, said plainly** on the link's page before anyone signs in, and in the help article:
+  - Once 5 or more are in use, the number changes from one day to the next. If the link was given to one person only, or the organisation knows who the others are, that could tell it who joined. Knowing the others includes having joined 5 times itself, with addresses of its own: PrePenny can't tell those from anyone else's.
+  - If there's one place for each person and all are in use, everyone has joined.
+  - A number that goes from 5 to "Fewer than 5" says that someone gave a place back. It never says who.
+- **For organisations tells the organisation why**, and asks it to share the link with everyone at once.
+- **PrePenny's own Usage total stays a real number** (decided in step 5d): places in use for all organisations together, on the support dashboard, which no organisation can open and which names none (D887). While only one organisation has places, that total is its number, so support never passes it on.
+
+**The example**, from the owner: a small firm shares its link and only Priya joins. "1 of 10 places in use" the next morning could point to her. It says "Fewer than 5 of 10 places in use", as it did the day before.
+
+Test: database test 59, part 3: with 0 to 10 people in 10 places, everything the organisation can ask for holds no number from 1 to 4 anywhere, is the same for 0 to 4, and has the number from 5. `organisations.spec.ts` test 10: 0, 4 and 5 in use at 320px and 360px, light and dark, with axe, reading every answer the page is sent. `apps/web/test/unit/organisations.test.ts`.
+
+Why: the owner's answer.
+
+### D892. Question 75: someone who already pays for Solo, or has the founders' price, as built
+
+The owner's answer to question 75, 27 Dec 2026. Confirms D880.
+
+- **The answer: as built.** They're told they don't need both, and nothing is cancelled for them. A founder is told that cancelling loses the founders' price for good.
+- **The example**, from the question: Priya pays £2.99 for Solo on the 20th and takes a place on Mon 4 Jan 2027. She cancels Solo herself, keeps it until Wed 20 Jan, and pays nothing more.
+
+Test: database test 59, part 6; `apps/web/e2e/organisations.spec.ts` test 4.
+
+Why: the owner's answer.
+
+### D893. Question 76: someone who pays for Couple, or whose partner's Couple covers them, as built
+
+The owner's answer to question 76, 27 Dec 2026. Confirms D880.
+
+- **The answer: as built.** Whoever pays is told that cancelling Couple stops it for their partner too. Someone who's covered is told they don't need the place, and that their partner isn't told if they take it.
+- **The example**, from the question: Jess pays £4.49 for Couple, covering Tom, and her employer gives her a place. If she cancels, Tom has nothing, so she keeps Couple, or cancels and Tom subscribes to Solo for £2.99.
+
+Test: database test 59, part 6; `apps/web/e2e/organisations.spec.ts` test 4.
+
+Why: the owner's answer.
+
+### D894. Question 77: a place covers one person, not their partner, as built
+
+The owner's answer to question 77, 27 Dec 2026. Confirms D880.
+
+- **The answer: as built.** A place gives what Solo gives, to one person, as the price is per person.
+- **The example**, from the question: Sam has a place and shares a plan with Alex. Once Alex's free trial ends, Alex can see the plan and tick payments, and needs a subscription to change it; or Sam can pay for Couple at £4.49, which covers both.
+
+Test: database test 59, part 6 ("a place is for one person").
+
+Why: the owner's answer.
+
+### D895. Question 78: one place at a time, as built
+
+The owner's answer to question 78, 27 Dec 2026. Confirms D880.
+
+- **The answer: as built.** Someone with a place from another organisation chooses which to keep, and the other goes back for someone else.
+- **The example**, from the question: Sam has a place through work, and Harbour Housing's link arrives. The page offers "Use this place, and give back Riverside Homes's".
+
+Test: database test 59, part 6; `apps/web/e2e/organisations.spec.ts` test 4.
+
+Why: the owner's answer.
+
+### D896. Question 79: leaving the job or the home doesn't end a place, as built
+
+The owner's answer to question 79, 27 Dec 2026. Confirms D880.
+
+- **The answer: as built.** A place lasts until the organisation's end date. The organisation can have fewer places from its renewal, and can't choose whose.
+- **The example**, from the question: Sam leaves Riverside Homes in March 2027 and keeps the place until Sat 1 Jan 2028, longer if Riverside Homes renews.
+
+Test: database test 59, parts 3 and 7: there's nothing an organisation can ask about, or do to, one person.
+
+Why: the owner's answer.
+
+### D897. Question 80: more places part-way through a year, as built
+
+The owner's answer to question 80, 27 Dec 2026. Confirms D881.
+
+- **The answer: as built.** Paid by card the same day, for the days left of the organisation's year, counting today, to the nearest penny. The new number is also next year's.
+- **The example**, from the question: Riverside Homes has 10 places until Sat 1 Jan 2028 and adds 5 on Tue 15 Jun 2027. 200 of 365 days are left: 5 × £18.00 × 200 ÷ 365 = £49.32. From 1 Jan 2028, 15 places are £270.00 a year.
+
+Test: `scripts/billing-function.test.ts`; `apps/web/e2e/organisations.spec.ts` test 2.
+
+Why: the owner's answer.
+
+### D898. Question 81: fewer places, and whose end, as built
+
+The owner's answer to question 81, 27 Dec 2026. Confirms D882.
+
+- **The answer: as built.** Fewer start at the next renewal, never under 10, with nothing paid back for this year. Those who joined first keep theirs, and the others are told and emailed 3 days before.
+- **The example**, from the question: Harbour Housing has 15 places, 12 in use, and chooses 10 from Sat 1 Jan 2028. It pays £180.00 instead of £270.00, and the last 2 to join are emailed on Wed 29 Dec 2027.
+
+Test: database test 59, parts 7 and 8; `apps/web/e2e/organisations.spec.ts` tests 2 and 8.
+
+Why: the owner's answer.
+
+### D899. Question 82: a yearly payment that doesn't go through, as built
+
+The owner's answer to question 82, 27 Dec 2026. Confirms D884.
+
+- **The answer: as built.** Everyone keeps their place while Stripe tries again, and only the organisation is told. If it never goes through, every place ends that day, with no email first; people are told in PrePenny and asked to subscribe.
+- **The example**, from the question: Riverside Homes's card has expired on Sat 1 Jan 2028. It's emailed the same day and updates the card on Tue 4 Jan; nobody who joined notices anything.
+
+Test: database test 59, parts 7 and 8; `apps/web/e2e/organisations.spec.ts` test 3.
+
+Why: the owner's answer.
+
+### D900. Question 83: an organisation keeps the price it started with, as built
+
+The owner's answer to question 83, 27 Dec 2026. Confirms D879.
+
+- **The answer: as built.** For renewals and for more places, for as long as it goes on without a break, the same as for people (D763).
+- **The example**, from the question: the price goes up to £2.00 in June. Riverside Homes still renews at £18.00 a place, and new organisations pay £24.00.
+
+Test: database test 59, part 6 ("An organisation keeps the price it started with", £18.00 and £24.00, added with this answer); `scripts/billing-function.test.ts`.
+
+Why: the owner's answer.
+
+### D901. Question 84: renewing and the end date, as built
+
+The owner's answer to question 84, 27 Dec 2026. Confirms D884.
+
+- **The answer: as built.** Places renew each year by themselves until the organisation stops, with an email about a month before. Stopping keeps the places to the end of the year paid for, with nothing paid back.
+- **The example**, from the question: Riverside Homes paid on Fri 1 Jan 2027. It's emailed on Thu 2 Dec 2027 that £180.00 is taken on Sat 1 Jan 2028. It stops on Mon 13 Dec: nothing is taken, and everyone's place ends on 1 Jan.
+
+Test: database test 59, parts 7 and 8; `apps/web/e2e/organisations.spec.ts` tests 1 and 2.
+
+Why: the owner's answer.
+
+### D902. Question 85: subscribing before a place ends, as built
+
+The owner's answer to question 85, 27 Dec 2026. Confirms D880.
+
+- **The answer: as built.** When a place is known to be ending, Solo and the founders' price take nothing until it has ended, as in the free trial. Couple is paid from the usual day, as it covers the partner straight away.
+- **The example**, from the question: Sam's place ends on Sat 1 Jan 2028. Sam subscribes on Thu 30 Dec, choosing the 1st: the first £2.99 is on 1 Jan, not that day.
+
+Test: `apps/web/test/unit/organisations.test.ts`; `apps/web/e2e/organisations.spec.ts` test 4.
+
+Why: the owner's answer.

@@ -437,7 +437,7 @@ The emails before a first payment and before a yearly renewal follow the same pa
 
 If a deletion can't be done, README.md part H has a query that removes test accounts by their addresses, and only those.
 
-## Step 5d: places for organisations (45 minutes)
+## Step 5d: places for organisations (50 minutes)
 
 Before you start: step 5d merged, and its **Database** run has a green tick (5d-1). Stripe is still in test mode, so no real money moves.
 
@@ -446,7 +446,7 @@ You'll use:
 - `yourname+places5d@gmail.com` on device A, in a private or incognito tab: an organisation, Riverside Homes.
 - `yourname+sam5d@gmail.com` on device B, in a private window: someone who joins.
 - Stripe's test card **4242 4242 4242 4242**, with any date in the future, any 3 numbers and any postcode.
-- supabase.com, **prepenny**, **SQL Editor**, for three short queries that save you waiting until tomorrow morning, or a year.
+- supabase.com, **prepenny**, **SQL Editor**, for a few short queries that save you waiting until tomorrow morning or a year, or signing up five people.
 
 ### 5d-1. The Database workflow and Stripe (5 minutes)
 
@@ -459,30 +459,49 @@ You'll use:
 On device A.
 
 1. Open https://prepenny.co.uk/. Under **Already have an account? Sign in** is **For organisations**. Tap it.
-2. "£1.50 a person a month, paid once a year: £18.00 for each place." Under **How many places?**, type 9 and tap **Get these places**: "Type a number from 10 to 1,000, for example 25." Type 10: "10 places: £180.00 a year." Read the rest of the page, then tap **Get these places**.
+2. "£1.50 a person a month, paid once a year: £18.00 for each place." Under **How many places?**, type 9 and tap **Get these places**: "Type a number from 10 to 1,000, for example 25." Type 10: "10 places: £180.00 a year." Read the rest of the page. Under **What you see, and what you never see** it says "While fewer than 5 are in use, you see only that it's fewer than 5. That protects the first people who join." Then tap **Get these places**.
 3. **Sign in for your organisation** says "You chose 10 places, £180.00 a year. Sign in first, then pay." Type `yourname+places5d@gmail.com`, tap **Send me a code**, and type the 6-digit code from the email. The email says "Or open this link on the phone or computer you're signing in on:".
 4. **Name your organisation**: type Riverside Homes and tap **Save**.
 5. **Get places** says "10 places: £180.00 today, then once a year on the same date until you stop." Tap **Continue to Stripe**. Stripe's page shows £180.00 a year and a card only, with Apple Pay or Google Pay if this phone has one. Pay with **4242 4242 4242 4242**.
-6. Back on PrePenny: "Paid. You have 10 places. Share your link below.", "0 of 10 places in use", and "Next payment: £180.00 on" today's date next year.
+6. Back on PrePenny: "Paid. You have 10 places. Share your link below.", "Fewer than 5 of 10 places in use", and "Next payment: £180.00 on" today's date next year.
 
 ### 5d-3. Sam joins (8 minutes)
 
 1. On device A, tap **Copy link** and send it to device B (an email to yourself is fine).
-2. On device B, open the link. Before anything asks you to sign in, it says "Riverside Homes has paid for places on PrePenny.", then **What Riverside Homes can see** and **What they never see**. Check you'd trust it if you were Sam.
+2. On device B, open the link. Before anything asks you to sign in, it says "Riverside Homes has paid for places on PrePenny.", then **What Riverside Homes can see**, **What they could still work out** and **What they never see**. Check you'd trust it if you were Sam.
 3. Tap **Sign up or sign in** and sign up with `yourname+sam5d@gmail.com`. You come back to the link's page. Tap **Use my place**: "You have your place through Riverside Homes."
 4. Tap **Open PrePenny** and make a short plan (a balance, then skip the rest). **More**, then **Subscription**: "You have a place through Riverside Homes. Everything works, and you pay nothing.", "It's paid for until" the date from 5d-2, and "Riverside Homes only sees how many places are in use, never who has one." There's no **Subscribe**.
 
-### 5d-4. What the organisation sees (4 minutes)
+### 5d-4. What the organisation sees (8 minutes)
 
-1. On device A, load the page again. It still says "0 of 10 places in use" and "Counted once a day, at 6am." Nothing says anyone has joined.
-2. To see tomorrow's count now, run this in the **SQL Editor**, then wait up to 10 minutes and load the page again:
+1. On device A, load the page again. It still says "Fewer than 5 of 10 places in use" and "Counted once a day, at 6am." Nothing says anyone has joined.
+2. To count now, as if it were tomorrow morning, run this in the **SQL Editor**, then wait up to 10 minutes:
 
    ```sql
    update app.organisations set counted_at = counted_at - interval '1 day'
    where id = (select id from auth.users where email = 'yourname+places5d@gmail.com');
    ```
 
-   "1 of 10 places in use". Look at every part of the page: there's no name, email address or time anywhere, and nothing to tap that shows more.
+3. Check the count was made, in the **SQL Editor**. It answers 1: that's Sam.
+
+   ```sql
+   select counted from app.organisations
+   where id = (select id from auth.users where email = 'yourname+places5d@gmail.com');
+   ```
+
+4. Load the page on device A again. It says exactly the same as before Sam joined: "Fewer than 5 of 10 places in use". Look at every part of the page: there's no name, email address, time or smaller number anywhere, and nothing to tap that shows more.
+5. To see the number as it shows from 5 on, without signing up four more people, lower the setting for a minute:
+
+   ```sql
+   update app.place_settings set shown_from = 1;
+   ```
+
+   Load the page on device A again: "1 of 10 places in use".
+6. **Put it straight back**, then load the page once more: "Fewer than 5 of 10 places in use".
+
+   ```sql
+   update app.place_settings set shown_from = 5;
+   ```
 
 ### 5d-5. More places, fewer places and a new link (8 minutes)
 
@@ -531,6 +550,12 @@ The tests check these. Amounts and dates are examples.
 1. On device B, **More**, **Delete my account and all my data**, with the code sent to `yourname+sam5d@gmail.com`.
 2. On device A, under **Your organisation**, tap **Delete this sign-in**, then **Yes, delete it**: "Deleted. PrePenny keeps nothing about your organisation." It's only there once the places have ended (5d-6). If you stopped before that, cancel the subscription on stripe.com first, as in 5d-6 step 4.
 3. Within 10 minutes, on stripe.com, **Customers**: Riverside Homes has gone.
-4. Close every private window.
+4. In the **SQL Editor**, check the setting from 5d-4 is back. It answers 5:
+
+   ```sql
+   select shown_from from app.place_settings;
+   ```
+
+5. Close every private window.
 
 If a deletion can't be done, README.md part H has a query that removes test accounts by their addresses, and only those. It works for an organisation's address too.
