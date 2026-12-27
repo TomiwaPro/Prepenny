@@ -59,6 +59,8 @@ export type PlaceState = (typeof STATES)[number];
 export interface PlaceLook {
   readonly state: PlaceState;
   readonly organisation: string;
+  /** How many places must be in use before the organisation is told the number (D891). */
+  readonly shownFrom: number;
   readonly until: string | null;
   /** It won't last past that date, even if the organisation renews. */
   readonly ends: boolean;
@@ -92,13 +94,19 @@ export function placeLookOf(raw: unknown): PlaceLook | null {
   const state = STATES.find((one) => one === look.state);
   if (state === undefined) return null;
   const organisation = text(look.organisation);
-  if (organisation === null && state !== 'not-found' && state !== 'organisation-account') {
+  const shownFrom = typeof look.shown_from === 'number' ? look.shown_from : null;
+  if (
+    (organisation === null || shownFrom === null) &&
+    state !== 'not-found' &&
+    state !== 'organisation-account'
+  ) {
     return null;
   }
   const pays = look.pays;
   return {
     state,
     organisation: organisation ?? '',
+    shownFrom: shownFrom ?? 0,
     until: text(look.until),
     ends: look.ends === true,
     another: text(look.another),

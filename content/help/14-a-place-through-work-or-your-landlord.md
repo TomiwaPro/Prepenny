@@ -12,7 +12,7 @@ Some employers and housing associations pay for PrePenny for their people. If yo
 
 ## What they can see
 
-They see one number: how many places are in use, such as 7 of 10. It's counted once a day, so it doesn't change the moment you join. If they gave the link only to you, that number could tell them you joined.
+They see how many places are in use, such as 7 of 10. It's counted once a day, so it doesn't change the moment you join. While fewer than 5 are in use, they see only that it's fewer than 5.
 
 They never see:
 
@@ -22,6 +22,13 @@ They never see:
 - when you use PrePenny.
 
 There's nowhere in PrePenny for them to ask, and we don't tell them.
+
+## What they could still work out
+
+A number can sometimes point to someone, even without a name:
+
+- Once 5 or more places are in use, they see the number change from one day to the next. If they gave the link only to you, or know who the others are, that could tell them you joined.
+- If there's one place for each of you and all are in use, they'd know everyone has joined.
 
 ## When your place ends
 

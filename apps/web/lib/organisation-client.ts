@@ -39,8 +39,12 @@ export interface Organisation {
   readonly code: string;
   readonly state: 'none' | 'going' | 'payment-failed' | 'ended';
   readonly places: number;
-  /** How many places are in use, as counted at 6am. Never who. */
-  readonly inUse: number;
+  /**
+   * How many places are in use, as counted at 6am. Never who. Null while
+   * fewer than `shownFrom` are: the database doesn't say how many (D891).
+   */
+  readonly inUse: number | null;
+  readonly shownFrom: number;
   readonly countedAt: string | null;
   /** How many places renew. */
   readonly nextPlaces: number;
@@ -93,9 +97,12 @@ export function dashboardOf(raw: unknown): Dashboard | null {
   const state = (['none', 'going', 'payment-failed', 'ended'] as const).find(
     (one) => one === d.state,
   );
+  const inUse = whole(d.in_use);
+  const shownFrom = whole(d.shown_from);
   if (d.status !== 'organisation' || name === null || code === null || state === undefined) {
     return null;
   }
+  if (shownFrom < 1) return null;
   const now = Date.parse(text(d.now) ?? '');
   return {
     kind: 'organisation',
@@ -104,7 +111,8 @@ export function dashboardOf(raw: unknown): Dashboard | null {
       code,
       state,
       places: whole(d.places),
-      inUse: whole(d.in_use),
+      inUse: inUse >= shownFrom ? inUse : null,
+      shownFrom,
       countedAt: text(d.counted_at),
       nextPlaces: whole(d.next_places),
       pence: whole(d.pence),

@@ -242,7 +242,7 @@ jobs:
           fi
           status=$(jq '{query: "select app.set_place_price($1::bigint, $2, $3::integer, $4) as places", parameters: [.places.month_pence, .places.price, .places.fewest, .places.portal]}' "$RUNNER_TEMP/prices.json" | query)
           if [ "$status" -lt 200 ] || [ "$status" -ge 300 ] || [ "$(jq -r '.[0].places // empty' "$RUNNER_TEMP/stripe.json")" != "set" ]; then
-            echo "::error title=Stripe::Supabase answered $status when given the price of organisations' places. Run this workflow again."
+            echo "::error title=Stripe::Supabase answered $status when given the price of organisations' places. Run this workflow again. If the fewest places has just been made less than 5, read README.md, part AE, first."
             exit 1
           fi
           echo "Stripe's test keys are in the Vault, and the prices are in Stripe and the database."

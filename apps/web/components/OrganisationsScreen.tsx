@@ -31,20 +31,17 @@ import signInStyles from './SignInScreen.module.css';
 
 const t = strings.organisations;
 
-function Price() {
+function Price({
+  found,
+  onAgain,
+}: {
+  readonly found: FoundPrice | null;
+  readonly onAgain: () => void;
+}) {
   const id = useId();
-  const [found, setFound] = useState<FoundPrice | null>(null);
   const [typed, setTyped] = useState<string | null>(null);
   const [error, setError] = useState<string | undefined>();
   const box = useRef<HTMLInputElement>(null);
-
-  const find = useCallback(async () => {
-    setFound(null);
-    setFound(await findPlacePrice());
-  }, []);
-  useEffect(() => {
-    void find();
-  }, [find]);
 
   if (found === null) return <p className={screenStyles.line}>{t.finding}</p>;
   if (found.kind === 'not-on-sale') return <p className={screenStyles.line}>{t.notSetUp}</p>;
@@ -55,7 +52,7 @@ function Price() {
           {found.offline ? strings.signIn.offline : t.couldNotLoad}
         </p>
         <div className={screenStyles.actions}>
-          <button type="button" className={formStyles.outlined} onClick={() => void find()}>
+          <button type="button" className={formStyles.outlined} onClick={onAgain}>
             {t.tryAgain}
           </button>
         </div>
@@ -109,6 +106,14 @@ export function OrganisationsScreen() {
   const id = useId();
   // Its form only once its code has started (lib/started.ts).
   const started = useStarted();
+  const [found, setFound] = useState<FoundPrice | null>(null);
+  const find = useCallback(async () => {
+    setFound(null);
+    setFound(await findPlacePrice());
+  }, []);
+  useEffect(() => {
+    void find();
+  }, [find]);
   return (
     <OrganisationFrame heading={t.heading} purpose={t.purpose}>
       <section className={screenStyles.card} aria-labelledby={`${id}-what`}>
@@ -122,7 +127,11 @@ export function OrganisationsScreen() {
         <h2 id={`${id}-cost`} className={screenStyles.cardTitle}>
           {t.costHeading}
         </h2>
-        {started ? <Price /> : <p className={screenStyles.line}>{t.finding}</p>}
+        {started ? (
+          <Price found={found} onAgain={() => void find()} />
+        ) : (
+          <p className={screenStyles.line}>{t.finding}</p>
+        )}
       </section>
 
       <section className={screenStyles.card} aria-labelledby={`${id}-get`}>
@@ -145,6 +154,12 @@ export function OrganisationsScreen() {
           {t.seeHeading}
         </h2>
         <p className={screenStyles.line}>{t.see}</p>
+        {found?.kind === 'found' ? (
+          <>
+            <p className={screenStyles.line}>{t.seeFewer(countWords(found.price.shownFrom))}</p>
+            <p className={screenStyles.line}>{t.shareWithAll}</p>
+          </>
+        ) : null}
         <p className={screenStyles.line}>{t.never}</p>
       </section>
 

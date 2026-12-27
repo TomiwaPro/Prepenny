@@ -1,10 +1,11 @@
 // Places for organisations on the phone and on the organisation's own page
-// (step 5d, D875 to D888): what a place costs, the link, what the server's
+// (step 5d, D875 to D891): what a place costs, the link, what the server's
 // answers mean, and what a place means for someone's own subscription. The
 // rules themselves are on the server, and are tested there
 // (supabase/tests/database/59-organisations.test.sql and
 // scripts/billing-function.test.ts).
 
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { placesWrong } from '../../components/PlacesBox.tsx';
 import { moreLine } from '../../components/SubscriptionParts.tsx';
@@ -29,7 +30,7 @@ import { countWords, placePriceOf, placesTyped, yearWords } from '../../lib/plac
 import { strings } from '../../strings/en-GB.ts';
 
 const now = Date.parse('2027-06-15T09:00:00Z');
-const PRICE = { month_pence: 150, year_pence: 1800, fewest: 10, most: 1000 };
+const PRICE = { month_pence: 150, year_pence: 1800, fewest: 10, most: 1000, shown_from: 5 };
 
 /** The server's answer for someone with a place, their trial long over. */
 function billing(changes: Record<string, unknown> = {}): Billing {
@@ -66,6 +67,7 @@ describe('what places cost (D879)', () => {
       yearPence: 1800,
       fewest: 10,
       most: 1000,
+      shownFrom: 5,
     });
     expect(yearWords(10, 1800)).toBe('£180.00');
     expect(yearWords(25, 1800)).toBe('£450.00');
@@ -134,16 +136,27 @@ describe('the link (D878)', () => {
       placeLookOf({
         state: 'open',
         organisation: 'Riverside Homes',
+        shown_from: 5,
         until: '2028-01-01T14:30:00Z',
         another: null,
         pays: 'solo',
         covered: false,
       }),
-    ).toMatchObject({ state: 'open', organisation: 'Riverside Homes', pays: 'solo' });
+    ).toMatchObject({
+      state: 'open',
+      organisation: 'Riverside Homes',
+      shownFrom: 5,
+      pays: 'solo',
+    });
     // Only a plain yes says it won't carry on.
-    const look = { state: 'open', organisation: 'Riverside Homes' };
+    const look = { state: 'open', organisation: 'Riverside Homes', shown_from: 5 };
     expect(placeLookOf({ ...look, ends: true })?.ends).toBe(true);
     expect(placeLookOf(look)?.ends).toBe(false);
+    expect(
+      placeLookOf({ ...look, shown_from: undefined }),
+      'what they see is always said',
+    ).toBeNull();
+    expect(placeLookOf({ state: 'not-found' })?.state).toBe('not-found');
     expect(placeLookOf({ state: 'something-new' })).toBeNull();
     expect(placeLookOf(null)).toBeNull();
   });
@@ -157,6 +170,7 @@ describe("the organisation's own page (D876)", () => {
     state: 'going',
     places: 10,
     in_use: 7,
+    shown_from: 5,
     counted_at: '2027-06-15T05:00:00Z',
     next_places: 10,
     pence: 1800,
@@ -173,6 +187,37 @@ describe("the organisation's own page (D876)", () => {
     const read = dashboardOf({ ...answer, people: ['sam@example.com'], last_joined: 'today' });
     expect(read).toMatchObject({ kind: 'organisation', organisation: { places: 10, inUse: 7 } });
     expect(JSON.stringify(read)).not.toMatch(/sam@example|today|people|joined/);
+  });
+
+  it('says how many are in use only from 5, whatever the answer holds (D891)', () => {
+    const inUse = (in_use: unknown) => {
+      const read = dashboardOf({ ...answer, in_use });
+      return read?.kind === 'organisation' ? read.organisation.inUse : 'unread';
+    };
+    expect(inUse(null)).toBeNull();
+    expect(inUse(undefined)).toBeNull();
+    for (const under of [0, 1, 2, 3, 4]) expect(inUse(under)).toBeNull();
+    expect(inUse(5)).toBe(5);
+    expect(dashboardOf({ ...answer, shown_from: undefined }), 'never shown by mistake').toBeNull();
+    expect(strings.places.use.fewer('5', '10')).toBe('Fewer than 5 of 10 places in use');
+  });
+
+  it("the help article says the database's own setting", () => {
+    const migration = readFileSync(
+      new URL('../../../../supabase/migrations/20261226100000_organisations.sql', import.meta.url),
+      'utf8',
+    );
+    const from = /shown_from integer not null default (\d+)/.exec(migration)?.[1];
+    expect(from).toBe('5');
+    const article = readFileSync(
+      new URL(
+        '../../../../content/help/14-a-place-through-work-or-your-landlord.md',
+        import.meta.url,
+      ),
+      'utf8',
+    );
+    expect(article).toContain(`they see only that it's fewer than ${from}.`);
+    expect(article).toContain(strings.place.workOut(from ?? '')[1]);
   });
 
   it("says a sign-in without an organisation, someone's own, and an answer that isn't one", () => {

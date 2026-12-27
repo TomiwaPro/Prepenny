@@ -3,8 +3,8 @@
 // The page an organisation's link opens (step 5d, D878, D880), at /place/#…
 //
 // What it says first is who has paid, until when, and what they can and
-// can't see: only how many places are in use, never who, before anything is
-// asked. Then "Sign up or sign in", or "Use my place" for someone signed in.
+// can't see: only how many places are in use, and only once a few are, never
+// who, and what that could still tell them, before anything is asked. Then "Sign up or sign in", or "Use my place" for someone signed in.
 // The link's secret comes after a "#", is taken out of the address at once,
 // and waits on this phone while its person signs in.
 //
@@ -27,6 +27,7 @@ import {
   placeCodeFrom,
   takePlace,
 } from '../lib/place-link.ts';
+import { countWords } from '../lib/place-price.ts';
 import { signInConfig } from '../lib/sign-in-config.ts';
 import { strings } from '../strings/en-GB.ts';
 import { Problem } from './Fields.tsx';
@@ -45,8 +46,9 @@ type Seen =
   | { readonly kind: 'looked'; readonly look: PlaceLook };
 
 /** What the organisation can and can't see, before anything is asked. */
-function WhatTheySee({ organisation }: { readonly organisation: string }) {
+function WhatTheySee({ look }: { readonly look: PlaceLook }) {
   const id = useId();
+  const from = countWords(look.shownFrom);
   return (
     <section
       className={screenStyles.card}
@@ -54,10 +56,18 @@ function WhatTheySee({ organisation }: { readonly organisation: string }) {
       data-testid="what-they-see"
     >
       <h2 id={`${id}-sees`} className={screenStyles.cardTitle}>
-        {t.seesHeading(organisation)}
+        {t.seesHeading(look.organisation)}
       </h2>
       <p className={screenStyles.line}>{t.sees}</p>
-      <p className={screenStyles.line}>{t.seesOnlyYou}</p>
+      <p className={screenStyles.line}>{t.seesFewer(from)}</p>
+      <div className={styles.workOut}>
+        <h3 className={styles.neverHeading}>{t.workOutHeading}</h3>
+        <ul className={styles.points}>
+          {t.workOut(from).map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </div>
       <div className={styles.never}>
         <h3 className={styles.neverHeading}>{t.neverHeading}</h3>
         <ul className={styles.points}>
@@ -250,7 +260,7 @@ export function PlaceScreen() {
                 )}
               </div>
             </section>
-            <WhatTheySee organisation={organisation} />
+            <WhatTheySee look={found} />
           </>
         );
       default: {
@@ -272,7 +282,7 @@ export function PlaceScreen() {
               </p>
               <p className={screenStyles.line}>{t.what}</p>
             </section>
-            <WhatTheySee organisation={organisation} />
+            <WhatTheySee look={found} />
             <section className={screenStyles.card} data-testid="place-ask">
               {another === null ? null : (
                 <p className={screenStyles.line} data-testid="place-another">

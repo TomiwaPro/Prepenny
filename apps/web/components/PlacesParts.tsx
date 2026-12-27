@@ -264,9 +264,12 @@ export function GetCard({
   );
 }
 
-/** "7 of 10 places in use", as counted at 6am (D876). */
+/** "7 of 10 places in use", as counted at 6am (D876), or "Fewer than 5 of 10" (D891). */
 export function UseCard({ organisation }: { readonly organisation: Organisation }) {
   const id = useId();
+  const { inUse, shownFrom, countedAt } = organisation;
+  const places = countWords(organisation.places);
+  const from = countWords(shownFrom);
   return (
     <section
       className={screenStyles.card}
@@ -277,12 +280,12 @@ export function UseCard({ organisation }: { readonly organisation: Organisation 
         {t.use.heading}
       </h2>
       <p className={`${styles.inUse} num`}>
-        {t.use.inUse(countWords(organisation.inUse), countWords(organisation.places))}
+        {inUse === null ? t.use.fewer(from, places) : t.use.inUse(countWords(inUse), places)}
       </p>
-      {organisation.countedAt === null ? null : (
-        <p className={screenStyles.second}>{t.use.counted(dayWords(organisation.countedAt))}</p>
+      {countedAt === null ? null : (
+        <p className={screenStyles.second}>{t.use.counted(dayWords(countedAt))}</p>
       )}
-      <p className={screenStyles.second}>{t.use.never}</p>
+      <p className={screenStyles.second}>{t.use.never(from)}</p>
     </section>
   );
 }
@@ -430,7 +433,9 @@ export function ChangeCard({
         t.change.fewer(countWords(places), ends),
         t.change.fewerAfter(ends, countWords(wanted), yearWords(wanted, pence)),
       );
-      if (inUse > wanted) {
+      // Never while it's fewer than PrePenny says: that's always fewer than
+      // the fewest places there can be, so nobody loses theirs (D891).
+      if (inUse !== null && inUse > wanted) {
         lines.push(t.change.fewerPeople(countWords(inUse), countWords(wanted), ends));
       }
     } else if (kind === 'stopped' && endsAt !== null) {

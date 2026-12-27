@@ -15,6 +15,8 @@ export interface PlacePrice {
   readonly yearPence: number;
   readonly fewest: number;
   readonly most: number;
+  /** How many places must be in use before an organisation is told the number (D891). */
+  readonly shownFrom: number;
 }
 
 const whole = (value: unknown): number | null =>
@@ -28,8 +30,10 @@ export function placePriceOf(raw: unknown): PlacePrice | null {
   const yearPence = whole(p.year_pence);
   const fewest = whole(p.fewest);
   const most = whole(p.most);
-  if (monthPence === null || yearPence === null || fewest === null || most === null) return null;
-  return { monthPence, yearPence, fewest, most };
+  const shownFrom = whole(p.shown_from);
+  if (monthPence === null || yearPence === null) return null;
+  if (fewest === null || most === null || shownFrom === null) return null;
+  return { monthPence, yearPence, fewest, most, shownFrom };
 }
 
 export type FoundPrice =

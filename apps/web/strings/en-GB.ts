@@ -2706,7 +2706,7 @@ export const strings = {
   },
 
   /**
-   * For organisations (step 5d, brief 4.17, D875 to D890): the public page
+   * For organisations (step 5d, brief 4.17, D875 to D902): the public page
    * where an employer or housing association chooses how many places to pay
    * for. Prices come from PrePenny's settings, never from here.
    */
@@ -2741,6 +2741,11 @@ export const strings = {
     ],
     seeHeading: 'What you see, and what you never see',
     see: 'You see how many places are in use, such as 7\u00a0of\u00a010, counted once a day.',
+    /** The number is PrePenny's setting (D891), so this shows once the price has come. */
+    seeFewer: (from: string) =>
+      `While fewer than ${from} are in use, you see only that it's fewer than ${from}. That protects the first people who join.`,
+    shareWithAll:
+      'Once you see the number, it could still point to someone who was the only one given the link. So share it with everyone at once.',
     never:
       'You never see who has a place, their email address, when they use PrePenny, or anything about their money. We tell them so before they join.',
     howHeading: 'How it works',
@@ -2822,9 +2827,11 @@ export const strings = {
     use: {
       heading: 'Places in use',
       inUse: (used: string, places: string) => `${used} of ${places} places in use`,
+      /** Until then, the database doesn't say how many (D891). */
+      fewer: (from: string, places: string) => `Fewer than ${from} of ${places} places in use`,
       counted: (date: string) => `Counted once a day, at 6am. Last counted on ${date}.`,
-      never:
-        "PrePenny never tells you who has a place, when they joined or when they use it. That's why the number changes once a day.",
+      never: (from: string) =>
+        `PrePenny never tells you who has a place, when they joined or when they use it. That's why the number changes once a day, and why you see it only once ${from} or more are in use.`,
     },
 
     link: {
@@ -2991,8 +2998,14 @@ export const strings = {
 
     seesHeading: (organisation: string) => `What ${organisation} can see`,
     sees: "Only how many places are in use, such as 7\u00a0of\u00a010. We count once a day, so the number doesn't change the moment you join.",
-    /** The one way a count can point to someone, said plainly (D876). */
-    seesOnlyYou: 'If they gave the link only to you, that number could tell them you joined.',
+    seesFewer: (from: string) =>
+      `While fewer than ${from} are in use, they see only that it's fewer than ${from}.`,
+    /** The ways a count can still point to someone, said plainly (D876, D891). */
+    workOutHeading: 'What they could still work out',
+    workOut: (from: string) => [
+      `Once ${from} or more are in use, they see the number change from one day to the next. If they gave the link only to you, or know who the others are, that could tell them you joined.`,
+      "If there's one place for each of you and all are in use, they'd know everyone has joined.",
+    ],
     neverHeading: 'What they never see',
     never: [
       'Your name, or who has a place',
