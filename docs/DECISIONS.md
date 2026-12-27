@@ -11356,3 +11356,15 @@ The owner's answer to question 85, 27 Dec 2026. Confirms D880.
 Test: `apps/web/test/unit/organisations.test.ts`; `apps/web/e2e/organisations.spec.ts` test 4.
 
 Why: the owner's answer.
+
+### D903. The update test that failed once here: the cause found, and left for its own change
+
+Decided 27 Dec 2026, from this change's full end-to-end run on the building computer. Adds to D874 and D857.
+
+- **What happened.** `e2e/updating.spec.ts` test 2 (a file of the new version never answers) failed once at 360px, with four sets of tests and other checks running on the computer at once. The new version hadn't taken over after 75 seconds. It passed at 320px in the same run, and nothing in this pull request touches how PrePenny updates.
+- **The cause is Chrome's rule from D874, met by the app this time, not by the test.** Chrome lets a new version take over only when the old one is idle. When a download fails, PrePenny looks again 5 seconds later. That look asks the old version which one it holds, then fetches only the file that's missing, so the new version can be ready within a tenth of a second of the question.
+- **How it was checked.** In 230 more runs without that extra question it never happened. With one question sent on purpose around the moment the new version is ready, it stalled in 7 of 40, with the same signs as the failure. The failed run itself kept no record of that moment, so this is the cause that fits, not one that was seen.
+- **On a phone** the update would come about 30 seconds late, as D874 found, with the note showing and nothing lost. It lasts longer only in these tests, as the program that runs them stays attached.
+- **Not changed here.** The fix would be small: the look 5 seconds after a failed download needn't ask the old version anything, as the answer is known. But it changes how every phone updates, so it should have its own change and tests, not ride along with one about places. It's in PLAN.md, item 107. If GitHub's checks ever fail this way, it's the fix to make.
+
+Why: a rare failure should have its cause written down, so nobody runs a check again and calls it luck.
