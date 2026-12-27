@@ -1134,7 +1134,7 @@ Then `docs/TRY-PHASE-5.md`, step 5d.
 update app.place_settings set shown_from = 5;
 ```
 
-It can't be more than the fewest places an organisation can buy, 10: a link says when every place is in use, so a smaller organisation's number would be given away. If you ever want the fewest places to be less than 5, lower this first, or the Database workflow stops with a message about the price of organisations' places.
+It's for every organisation at once, so lowering it shows each of them its real number below 5 straight away. Keep it from 5 to 7, as the pages give "7 of 10" as their example. It can't be more than the fewest places an organisation can buy, 10: a link says when every place is in use, so a smaller organisation's number would be given away. For the same reason, the Database workflow stops, with a message about the price of organisations' places, if the fewest places is ever made less than this.
 
 ## Bank holidays
 

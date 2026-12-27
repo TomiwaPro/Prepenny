@@ -11221,18 +11221,18 @@ The owner's answer to question 74, 27 Dec 2026. Changes D876. The rule behind it
 - **The answer: hide the number below 5.** While fewer than 5 places are in use, the organisation sees "Fewer than 5 of 10 places in use". From 5 on it sees the real number, still counted once a day at 6am.
 - **None counts as fewer than 5 too.** If the page said 0, the change to "Fewer than 5" would announce the first person to join.
 - **The database's answer never holds the number while it's under 5.** The answer is the same, letter for letter, for 0, 1, 2, 3 and 4 in use, whatever the organisation asks, so there's nothing to read in the page's code. The billing function, Stripe and the organisation's emails were never given the number, and still aren't.
-- **5 is a setting in the database**, `shown_from`, beside the fewest places an organisation can buy. It can't be more than that fewest (decided in step 5d): a link says when every place is in use, so an organisation with 3 places would learn that 3 are. The database refuses either change that would allow it. README.md, part AE, says how to change it.
+- **5 is a setting in the database**, `shown_from`, beside the fewest places an organisation can buy. It can't be more than that fewest (decided in step 5d): a link says when every place is in use, so an organisation with 3 places would learn that 3 are. The database refuses to set it higher, or to set the fewest places lower than it. It can't go back over places already bought: if both were ever lowered, an organisation that bought 3 then would keep 3. README.md, part AE, says how to change it.
 - **Choosing fewer places can't give it away.** The line about who keeps a place shows only when more are in use than there'll be, and there are never fewer than 10.
-- **What an organisation can still work out, said plainly** on the link's page before anyone signs in, and in the help article:
-  - Once 5 or more are in use, the number changes from one day to the next. If the link was given to one person only, or the organisation knows who the others are, that could tell it who joined. Knowing the others includes having joined 5 times itself, with addresses of its own: PrePenny can't tell those from anyone else's.
-  - If there's one place for each person and all are in use, everyone has joined.
-  - A number that goes from 5 to "Fewer than 5" says that someone gave a place back. It never says who.
+- **What an organisation can still work out, said plainly** in the same words on the link's page, before anyone signs in, and in the help article:
+  - Once 5 or more are in use, the number changes from day to day, up or down. If the link was given to one person only, or the organisation knows who the others are, that could tell it who joined.
+  - The link says when every place is in use, at any time of day. If there's one for each person, everyone has joined.
+  - **An organisation that joins its own places can count the rest, even under 5** (found by this change's review). With 10 places and only Priya in, a manager who takes places with addresses of their own finds the link full after 9, not 10. No setting can hide that: the last place really has gone, and PrePenny can't tell those addresses from anyone else's. It shows how many, never who. The same goes for a manager who fills 4 places and waits for "5 of 10", or who chooses fewer places for next year and watches which of their own are told they end.
 - **For organisations tells the organisation why**, and asks it to share the link with everyone at once.
 - **PrePenny's own Usage total stays a real number** (decided in step 5d): places in use for all organisations together, on the support dashboard, which no organisation can open and which names none (D887). While only one organisation has places, that total is its number, so support never passes it on.
 
 **The example**, from the owner: a small firm shares its link and only Priya joins. "1 of 10 places in use" the next morning could point to her. It says "Fewer than 5 of 10 places in use", as it did the day before.
 
-Test: database test 59, part 3: with 0 to 10 people in 10 places, everything the organisation can ask for holds no number from 1 to 4 anywhere, is the same for 0 to 4, and has the number from 5. `organisations.spec.ts` test 10: 0, 4 and 5 in use at 320px and 360px, light and dark, with axe, reading every answer the page is sent. `apps/web/test/unit/organisations.test.ts`.
+Test: database test 59, part 3: with 0 to 10 people in 10 places, everything the organisation can ask for, and its link opened signed out or as someone new, holds no number from 1 to 4 anywhere, is the same for 0 to 4, and its page has the number from 5. Those checks fail on the code from before. `organisations.spec.ts` test 10: 0, 4 and 5 in use at 320px and 360px, light and dark, with axe, reading every answer the page is sent. `apps/web/test/unit/organisations.test.ts`.
 
 Why: the owner's answer.
 

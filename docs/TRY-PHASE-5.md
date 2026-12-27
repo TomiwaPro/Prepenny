@@ -459,7 +459,7 @@ You'll use:
 On device A.
 
 1. Open https://prepenny.co.uk/. Under **Already have an account? Sign in** is **For organisations**. Tap it.
-2. "£1.50 a person a month, paid once a year: £18.00 for each place." Under **How many places?**, type 9 and tap **Get these places**: "Type a number from 10 to 1,000, for example 25." Type 10: "10 places: £180.00 a year." Read the rest of the page. Under **What you see, and what you never see** it says "While fewer than 5 are in use, you see only that it's fewer than 5. That protects the first people who join." Then tap **Get these places**.
+2. "£1.50 a person a month, paid once a year: £18.00 for each place." Under **How many places?**, type 9 and tap **Get these places**: "Type a number from 10 to 1,000, for example 25." Type 10: "10 places: £180.00 a year." Read the rest of the page. Under **What you see, and what you never see** it says "While fewer than 5 are in use, you see only that it's fewer than 5. That helps protect the first people who join." Then tap **Get these places**.
 3. **Sign in for your organisation** says "You chose 10 places, £180.00 a year. Sign in first, then pay." Type `yourname+places5d@gmail.com`, tap **Send me a code**, and type the 6-digit code from the email. The email says "Or open this link on the phone or computer you're signing in on:".
 4. **Name your organisation**: type Riverside Homes and tap **Save**.
 5. **Get places** says "10 places: £180.00 today, then once a year on the same date until you stop." Tap **Continue to Stripe**. Stripe's page shows £180.00 a year and a card only, with Apple Pay or Google Pay if this phone has one. Pay with **4242 4242 4242 4242**.
@@ -490,7 +490,7 @@ On device A.
    ```
 
 4. Load the page on device A again. It says exactly the same as before Sam joined: "Fewer than 5 of 10 places in use". Look at every part of the page: there's no name, email address, time or smaller number anywhere, and nothing to tap that shows more.
-5. To see the number as it shows from 5 on, without signing up four more people, lower the setting for a minute:
+5. To see the number as it shows from 5 on, without signing up four more people, lower the setting for a minute. It's for every organisation, so only do this while your test one is the only one:
 
    ```sql
    update app.place_settings set shown_from = 1;
