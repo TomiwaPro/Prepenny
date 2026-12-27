@@ -54,6 +54,7 @@ import { foundersLeft, runBillingJobs } from './founders.ts';
 import { noSidewaysScroll } from './journeys.ts';
 import {
   askBilling,
+  countedOf,
   countNow,
   customerIdOf,
   dashboardAnswer,
@@ -171,6 +172,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
         });
       }
       await atTwiceTheText(page);
+      const youSee = page.getByTestId('what-you-see');
+      for (const line of [o.see, o.seeFewer('5'), o.shareWithAll, o.never]) {
+        await expect(youSee).toContainText(line);
+      }
       await choose.getByLabel(o.placesLabel).fill('9');
       await choose.getByRole('button', { name: o.go }).click();
       await expect(choose).toContainText(o.placesWrong('10', '1,000'));
@@ -249,7 +254,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       });
       await expect(page).toHaveURL(new RegExp(`${PLACES}$`));
       const inUse = page.getByTestId('places-in-use');
-      await expect(inUse).toContainText(t.use.inUse('0', '12'));
+      await expect(inUse).toContainText(t.use.fewer('5', '12'));
       await expect(page.getByTestId('places-next-payment')).toHaveText(
         loose(
           t.pay.renews(
@@ -282,8 +287,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(phone.getByTestId('place-message')).toHaveText(p.paidFor('Riverside Homes'));
       await expect(phone, "the link's secret leaves the address").toHaveURL(/\/place\/$/);
       const sees = phone.getByTestId('what-they-see');
-      await expect(sees).toContainText(p.sees);
-      for (const never of p.never) await expect(sees).toContainText(never);
+      for (const line of [p.sees, p.seesFewer('5'), ...p.workOut('5'), ...p.never]) {
+        await expect(sees).toContainText(line);
+      }
       await looksRight(phone);
       if (shoot) {
         await phone.screenshot({ path: `${SCREENS}/place-link-360-light.png`, fullPage: true });
@@ -328,17 +334,20 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await looksRight(phone);
       if (shoot) await phone.screenshot({ path: `${SCREENS}/subscription-place-360-light.png` });
 
-      // The organisation sees no change until the morning's count, then one more, never who.
+      // Sam is counted in the morning, and the organisation is told only that
+      // it's still fewer than 5 (D891), never who.
       const again = async () => {
         await page.goto('/organisations/');
         await page.getByRole('link', { name: o.open }).click();
         await expect(inUse).toBeVisible();
       };
       await again();
-      await expect(inUse, 'not the moment Sam joins').toContainText(t.use.inUse('0', '12'));
+      await expect(inUse).toContainText(t.use.fewer('5', '12'));
+      expect(countedOf(riverside), 'not the moment Sam joins').toBe('0');
       countNow(riverside);
+      expect(countedOf(riverside)).toBe('1');
       await again();
-      await expect(inUse).toContainText(t.use.inUse('1', '12'));
+      await expect(inUse).toContainText(t.use.fewer('5', '12'));
       const everything = await page.evaluate(() => document.documentElement.outerHTML);
       expect(everything).not.toContain(samsEmail);
       expect(everything).not.toContain(sam);
@@ -767,7 +776,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
       if (shoot) await page.screenshot({ path: `${SCREENS}/give-place-back-360-light.png` });
       await back.getByRole('button', { name: b.place.giveBackYes }).click();
       await expect(page.getByText(b.place.givenBack)).toBeVisible();
-      expect((await rpc(riverside.token, 'organisation')).answer).toMatchObject({ in_use: 0 });
+      expect(
+        sql(
+          `select count(*) from app.organisation_places where organisation_id = ${quoted(riverside.id)} and ended_at is null`,
+        ),
+      ).toBe('0');
 
       // All 10 in use: said to someone new, who can still try PrePenny free.
       await fillPlaces(riverside, 10);
@@ -874,6 +887,102 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(other.getByLabel(t.emailLabel)).toBeVisible();
       await context.close();
     });
+
+    test('10. fewer than 5 places in use: the organisation is told only that, whatever it opens, and the number from 5 on', async ({
+      page,
+      browser,
+    }, info) => {
+      test.setTimeout(180_000);
+      const shoot = shoots(info, colorScheme);
+      const riverside = await organisationWith('Riverside Homes', 15);
+      const inUse = page.getByTestId('places-in-use');
+      const box = page.getByTestId('change-places').getByLabel(t.change.label);
+      const preview = page.getByTestId('change-preview');
+
+      // Everything PrePenny's server says to this page, as it arrives.
+      const said: Promise<unknown>[] = [];
+      page.on('response', (response) => {
+        if (/\/(rest\/v1\/rpc|functions\/v1)\//.test(response.url())) {
+          said.push(response.json().catch(() => null));
+        }
+      });
+      /** The numbers the page was given since the last look, whatever they're called. */
+      const numbersSaid = async () => {
+        const answers = await Promise.all(said.splice(0));
+        expect(answers.length, 'the page asked, and was answered').toBeGreaterThan(0);
+        return [...JSON.stringify(answers).matchAll(/:(-?\d+(?:\.\d+)?)(?=[,}])/g)].map((one) =>
+          Number(one[1]),
+        );
+      };
+      const again = async () => {
+        await page.goto('/organisations/');
+        await page.getByRole('link', { name: o.open }).click();
+        await expect(inUse).toBeVisible();
+      };
+      /** Choosing 10 of its 15 places says who keeps one only if more than 10 are in use. */
+      const nobodyLoses = async () => {
+        await box.fill('10');
+        await expect(preview).toContainText(loose(t.change.fewer('15', '').replace(/ \.$/, '')));
+        await expect(preview).not.toContainText('in use');
+      };
+
+      // 0 in use.
+      countNow(riverside);
+      expect(countedOf(riverside)).toBe('0');
+      await openDashboard(page, riverside);
+      await expect(inUse).toContainText('Fewer than 5 of 15 places in use');
+      await expect(inUse).toContainText(t.use.never('5'));
+      await looksRight(page);
+      await atTwiceTheText(page);
+      await nobodyLoses();
+      const atNone = await inUse.textContent();
+      expect((await numbersSaid()).filter((one) => one >= 0 && one < 5)).toEqual([]);
+
+      // 4 in use: every word and every answer is the same.
+      await fillPlaces(riverside, 4);
+      countNow(riverside);
+      expect(countedOf(riverside)).toBe('4');
+      await again();
+      expect(await inUse.textContent()).toBe(atNone);
+      await looksRight(page);
+      if (shoot) {
+        await page.screenshot({
+          path: `${SCREENS}/places-fewer-than-5-360-light.png`,
+          fullPage: true,
+        });
+      }
+      await atTwiceTheText(page);
+      await nobodyLoses();
+      await looksRight(page);
+      expect((await numbersSaid()).filter((one) => one >= 0 && one < 5)).toEqual([]);
+      const { context, page: phone } = await secondPhone(browser, info, colorScheme);
+      await phone.goto(await linkOf(riverside));
+      await expect(phone.getByTestId('place-message')).toHaveText(p.paidFor('Riverside Homes'));
+      await expect(phone.getByTestId('what-they-see')).toContainText(p.seesFewer('5'));
+      await context.close();
+
+      // The 5th joins: nothing until the morning, then the number.
+      await fillPlaces(riverside, 1);
+      await again();
+      expect(await inUse.textContent()).toBe(atNone);
+      expect((await numbersSaid()).filter((one) => one >= 0 && one < 5)).toEqual([]);
+      countNow(riverside);
+      await again();
+      await expect(inUse).toContainText('5 of 15 places in use');
+      await expect(inUse).not.toContainText('Fewer');
+      await looksRight(page);
+      await atTwiceTheText(page);
+      await nobodyLoses();
+      expect(await numbersSaid()).toContain(5);
+
+      // One gives theirs back: the next morning, only "fewer than 5" again.
+      sql(`delete from app.organisation_places where id = (
+        select id from app.organisation_places where organisation_id = ${quoted(riverside.id)} limit 1)`);
+      countNow(riverside);
+      await again();
+      expect(await inUse.textContent()).toBe(atNone);
+      expect((await numbersSaid()).filter((one) => one >= 0 && one < 5)).toEqual([]);
+    });
   });
 }
 
@@ -901,7 +1010,7 @@ test('6. 25 people opening the link at the same moment, for 10 places: exactly 1
   await Promise.all(Array.from({ length: 5 }, () => rpc(mine, 'take_place', { code })));
   expect(taken()).toBe('10');
   // Everyone taken in at once is still only a number to the organisation, from the next morning.
-  expect((await dashboardAnswer(riverside)).in_use).toBe(0);
+  expect((await dashboardAnswer(riverside)).in_use).toBeNull();
   countNow(riverside);
   expect((await dashboardAnswer(riverside)).in_use).toBe(10);
 });
@@ -1033,6 +1142,7 @@ test("9. nobody but an organisation's own sign-in can see or change its places, 
     'period_start',
     'places',
     'price',
+    'shown_from',
     'state',
     'status',
   ]);

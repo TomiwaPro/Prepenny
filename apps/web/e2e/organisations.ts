@@ -123,6 +123,10 @@ export const countNow = (organisation: TestOrganisation) =>
   sql(`update app.organisations set counted_at = now() - interval '1 day' where id = ${quoted(organisation.id)};
     select app.organisations_upkeep()`);
 
+/** How many the database counted last, which the organisation may not be told (D891). */
+export const countedOf = (organisation: TestOrganisation) =>
+  sql(`select counted from app.organisations where id = ${quoted(organisation.id)}`);
+
 /** This many new people, each in a place of the organisation, without a phone each. */
 export async function fillPlaces(organisation: TestOrganisation, people: number): Promise<void> {
   sql(`
