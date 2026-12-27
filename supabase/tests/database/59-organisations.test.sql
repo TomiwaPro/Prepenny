@@ -22,7 +22,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(173);
+select plan(175);
 
 update app.support_test set scale = 1 where only_one;
 delete from net.http_request_queue;
@@ -281,9 +281,11 @@ select pg_temp.said(pg_temp.event('evt_n1', 'customer.subscription.created',
   pg_temp.sub('sub_north', 'cus_northgate', 10, 'active', now())));
 insert into auth.users (id, email) select tests.id('north-' || n), 'north' || n || '@example.test' from generate_series(1, 10) n;
 insert into public.people (id, nickname) select tests.id('north-' || n), 'North' from generate_series(1, 10) n;
-create temp table told (used integer primary key, page jsonb, named jsonb, facts jsonb, link jsonb, price jsonb);
-grant all on told to authenticated;
--- What it's told once `used` are counted, by every step it can take, as itself.
+create temp table told (used integer primary key, page jsonb, named jsonb, facts jsonb, hello jsonb, support jsonb, price jsonb,
+  link_mine jsonb, link_out jsonb, link_person jsonb);
+grant all on told to authenticated, anon;
+-- What it's told once `used` are counted, by every step it can take as
+-- itself, and by its link: as itself, signed out, and as someone new.
 create function pg_temp.told_with(used integer) returns void language plpgsql as $$
 begin
   perform tests.as_test();
@@ -294,9 +296,14 @@ begin
   perform app.organisations_upkeep();
   perform tests.as_person('northgate');
   -- (The two emails it gets are the same words, checked below.)
+  delete from told t where t.used = told_with.used;
   insert into told values (used, public.organisation(), public.name_organisation('Northgate Homes'),
-    public.organisation_facts(), public.look_at_place(pg_temp.code('northgate')), public.place_price())
-    on conflict on constraint told_pkey do update set page = excluded.page;
+    public.organisation_facts(), public.hello(false) - 'now', public.support_status(), public.place_price(),
+    public.look_at_place(pg_temp.code('northgate')));
+  perform tests.as_nobody();
+  update told t set link_out = public.look_at_place(pg_temp.code('northgate')) where t.used = told_with.used;
+  perform tests.as_person('dev');
+  update told t set link_person = public.look_at_place(pg_temp.code('northgate')) where t.used = told_with.used;
   perform tests.as_test();
 end;
 $$;
@@ -305,13 +312,16 @@ select is((select array_agg(o.counted) from app.organisations o where o.id = tes
   'Northgate''s places are really counted');
 select is((select jsonb_agg(t.page -> 'in_use' order by t.used) from told t),
   '[null, null, null, null, null, 5, 6, 7, 8, 9, 10]'::jsonb, 'The number is there from 5, and never below');
-select is((select count(*) from told t, jsonb_path_query(jsonb_build_array(t.page, t.named, t.facts, t.link, t.price), 'strict $.**') v
+select is((select count(*) from told t, jsonb_path_query(to_jsonb(t) - 'used', 'strict $.**') v
     where t.used < 5 and case when jsonb_typeof(v) = 'number' then v::numeric between 1 and 4 end), 0::bigint,
   'Nothing it can ask for holds a number from 1 to 4, anywhere in the answer');
-select is((select count(distinct jsonb_build_array(t.page, t.named, t.facts, t.link, t.price)) from told t where t.used < 5), 1::bigint,
-  'and every answer is the same, letter for letter, for 0, 1, 2, 3 and 4 in use');
-select ok((select bool_and(not t.facts::text ~ 'in_use|counted' and not t.link::text ~ 'in_use|counted') from told t),
-  'What the billing function and the link''s page are given never holds a count at all');
+select is((select count(distinct to_jsonb(t) - 'used') from told t where t.used < 5), 1::bigint,
+  'and every answer is the same, letter for letter, for 0, 1, 2, 3 and 4 in use (but for the clock in hello)');
+select is((select jsonb_agg(jsonb_build_array(t.link_out -> 'state', t.link_person -> 'state') order by t.used) from told t where t.used in (0, 4, 9, 10)),
+  '[["open", "open"], ["open", "open"], ["open", "open"], ["full", "full"]]'::jsonb,
+  'The link itself says only when every place is in use, signed out or as someone new');
+select ok((select bool_and((to_jsonb(t) - 'page' - 'named')::text !~ 'in_use|counted') from told t),
+  'and nothing but the organisation''s own page ever holds a count');
 create function pg_temp.emailed_with(used integer) returns jsonb language plpgsql as $$
 declare
   was bigint := (select coalesce(max(q.id), 0) from net.http_request_queue q);
@@ -327,6 +337,9 @@ select ok((select bool_and(jsonb_array_length(e.emails) = 2 and e.emails::text !
   'Its two emails never say how many are in use');
 select is((select count(distinct e.emails) from emailed e), 1::bigint, 'and are the same words for 1 as for 4');
 select is((select t.page -> 'in_use' from told t where t.used = 4), 'null'::jsonb, 'Down from 10 to 4, the number goes again');
+select tests.as_person('northgate');
+select is(public.replace_place_link() - 'code', public.organisation() - 'code', 'Replacing the link answers with the same page');
+select tests.as_test();
 -- It has chosen fewer places, a payment has failed, or they've ended: the same.
 update app.organisations set quantity = 10, status = 'past_due' where id = tests.id('northgate');
 select is(pg_temp.dashboard('northgate') -> 'in_use', 'null'::jsonb, 'Nor while a payment is being tried again');

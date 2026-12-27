@@ -903,17 +903,24 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const said: Promise<unknown>[] = [];
       page.on('response', (response) => {
         if (/\/(rest\/v1\/rpc|functions\/v1)\//.test(response.url())) {
-          said.push(response.json().catch(() => null));
+          said.push(response.json());
         }
       });
-      /** The numbers the page was given since the last look, whatever they're called. */
-      const numbersSaid = async () => {
-        const answers = await Promise.all(said.splice(0));
-        expect(answers.length, 'the page asked, and was answered').toBeGreaterThan(0);
-        return [...JSON.stringify(answers).matchAll(/:(-?\d+(?:\.\d+)?)(?=[,}])/g)].map((one) =>
-          Number(one[1]),
-        );
+      /**
+       * What it said since the last look: how many it told the page are in
+       * use, and every number under 5 in any answer, whatever it's called.
+       */
+      const told = async () => {
+        const answers = (await Promise.all(said.splice(0))) as (Record<string, unknown> | null)[];
+        const pages = answers.filter((one) => one?.status === 'organisation');
+        expect(pages.length, "the page asked for the organisation's places").toBeGreaterThan(0);
+        const numbers = [...JSON.stringify(answers).matchAll(/:(-?\d+(?:\.\d+)?)(?=[,}])/g)];
+        return {
+          inUse: [...new Set(pages.map((one) => one?.in_use))],
+          underFive: numbers.map((one) => Number(one[1])).filter((one) => one >= 0 && one < 5),
+        };
       };
+      const nothing = { inUse: [null], underFive: [] };
       const again = async () => {
         await page.goto('/organisations/');
         await page.getByRole('link', { name: o.open }).click();
@@ -936,7 +943,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await atTwiceTheText(page);
       await nobodyLoses();
       const atNone = await inUse.textContent();
-      expect((await numbersSaid()).filter((one) => one >= 0 && one < 5)).toEqual([]);
+      expect(await told()).toEqual(nothing);
 
       // 4 in use: every word and every answer is the same.
       await fillPlaces(riverside, 4);
@@ -954,7 +961,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await atTwiceTheText(page);
       await nobodyLoses();
       await looksRight(page);
-      expect((await numbersSaid()).filter((one) => one >= 0 && one < 5)).toEqual([]);
+      expect(await told()).toEqual(nothing);
       const { context, page: phone } = await secondPhone(browser, info, colorScheme);
       await phone.goto(await linkOf(riverside));
       await expect(phone.getByTestId('place-message')).toHaveText(p.paidFor('Riverside Homes'));
@@ -965,7 +972,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await fillPlaces(riverside, 1);
       await again();
       expect(await inUse.textContent()).toBe(atNone);
-      expect((await numbersSaid()).filter((one) => one >= 0 && one < 5)).toEqual([]);
+      expect(await told()).toEqual(nothing);
       countNow(riverside);
       await again();
       await expect(inUse).toContainText('5 of 15 places in use');
@@ -973,7 +980,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await looksRight(page);
       await atTwiceTheText(page);
       await nobodyLoses();
-      expect(await numbersSaid()).toContain(5);
+      expect(await told()).toEqual({ inUse: [5], underFive: [] });
 
       // One gives theirs back: the next morning, only "fewer than 5" again.
       sql(`delete from app.organisation_places where id = (
@@ -981,7 +988,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       countNow(riverside);
       await again();
       expect(await inUse.textContent()).toBe(atNone);
-      expect((await numbersSaid()).filter((one) => one >= 0 && one < 5)).toEqual([]);
+      expect(await told()).toEqual(nothing);
     });
   });
 }
