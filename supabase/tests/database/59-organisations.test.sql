@@ -1,11 +1,12 @@
--- Step 5d: places for organisations (brief 4.17, brief 8.7 test 9, D875 to D890).
+-- Step 5d: places for organisations (brief 4.17, brief 8.7 test 9, D875 to D891).
 --
 -- Proves:
 -- 1. An organisation's sign-in is its own: never with a plan, and a plan's
 --    never with an organisation. It reads nothing of anyone's plan, and
 --    nobody else sees or changes it.
 -- 2. The organisation learns how many places are in use, counted at 6am, and
---    nothing else: never who, an address, or when.
+--    nothing else: never who, an address, or when. While fewer than 5 are in
+--    use it learns only that, and its answer is the same for 0 as for 4 (D891).
 -- 3. Never more people than places, and one place each; a replaced link
 --    stops at once, and everyone who joined stays. (Many at the same moment:
 --    apps/web/e2e/organisations.spec.ts.)
@@ -21,7 +22,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(156);
+select plan(173);
 
 update app.support_test set scale = 1 where only_one;
 delete from net.http_request_queue;
@@ -113,8 +114,8 @@ $$;
 -- 1. The organisation's own sign-in (D877).
 
 select tests.as_nobody();
-select is(public.place_price(), '{"most": 1000, "fewest": 10, "month_pence": 150, "year_pence": 1800}'::jsonb,
-  'Anyone can see a place''s price: £1.50 a month, £18.00 a year, at least 10');
+select is(public.place_price(), '{"most": 1000, "fewest": 10, "shown_from": 5, "month_pence": 150, "year_pence": 1800}'::jsonb,
+  'Anyone can see a place''s price: £1.50 a month, £18.00 a year, at least 10, and that the number in use shows from 5');
 select throws_ok('select public.organisation()', '42501', null, 'Someone not signed in has no dashboard');
 select throws_ok('select public.take_place(''x'')', '42501', null, 'and can''t take a place');
 select is(public.look_at_place('AAAAAAAAAAAAAAAAAAAAAA'), '{"state": "not-found"}'::jsonb,
@@ -128,7 +129,7 @@ select is(pg_temp.refusal('select public.name_organisation(''  '')'), 'bad-name'
 select is(pg_temp.refusal(format('select public.name_organisation(%L)', repeat('a', 81))), 'bad-name', 'of 80 letters at most');
 select is(public.name_organisation(E'  Riverside \n Homes ') ->> 'name', 'Riverside Homes', 'Riverside Homes starts');
 select is(public.organisation() - 'code' - 'counted_at' - 'now', jsonb_build_object('status', 'organisation',
-    'name', 'Riverside Homes', 'state', 'none', 'places', 0, 'in_use', 0, 'next_places', null, 'pence', null,
+    'name', 'Riverside Homes', 'state', 'none', 'places', 0, 'in_use', null, 'shown_from', 5, 'next_places', null, 'pence', null,
     'period_start', null, 'period_end', null, 'ends_at', null, 'ended_at', null, 'has_customer', false,
     'price', public.place_price()), 'with no places until it pays');
 select matches(public.organisation() ->> 'code', '^[A-Za-z0-9_-]{22}$', 'and a link of 128 random bits');
@@ -204,7 +205,7 @@ select is(pg_temp.said(pg_temp.event('evt_o3', 'invoice.paid',
 -- Anyone with the link sees whose places they are before signing up.
 select tests.as_nobody();
 select is(public.look_at_place(pg_temp.code('riverside')) - 'until', '{"pays": null, "state": "open", "ends": false, "another": null,
-  "covered": false, "organisation": "Riverside Homes"}'::jsonb, 'The link says whose places they are, to anyone who has it');
+  "covered": false, "organisation": "Riverside Homes", "shown_from": 5}'::jsonb, 'The link says whose places they are, to anyone who has it');
 select ok((public.look_at_place(pg_temp.code('riverside')) ->> 'until')::timestamptz
   between now() + interval '1 year' - interval '2 seconds' and now() + interval '1 year' + interval '2 seconds',
   'and until when');
@@ -239,21 +240,22 @@ select is(pg_temp.refusal(format('select public.take_place(%L)', pg_temp.code('r
 -- ---------------------------------------------------------------------------
 -- 3. What the organisation learns (D876).
 
-select is(public.organisation() -> 'in_use', '0'::jsonb, 'Two people have joined, and the number hasn''t moved yet');
+select is(public.organisation() -> 'in_use', 'null'::jsonb, 'Two people have joined, and it''s told nothing yet');
 select tests.as_test();
 select is(app.count_time('2026-12-26T05:59:00Z'), '2026-12-25T06:00:00Z'::timestamptz, 'Places are counted at 6am');
 select is(app.count_time('2027-07-01T05:00:00Z'), '2027-07-01T05:00:00Z'::timestamptz, 'UK time, in summer too');
 update app.organisations set counted_at = app.count_time(now()) - interval '1 minute';
 select app.organisations_upkeep();
-select is(pg_temp.dashboard('riverside') -> 'in_use', '2'::jsonb, 'After 6am it says 2 of 10');
+select is((select o.counted from app.organisations o where o.id = tests.id('riverside')), 2, 'After 6am the database has counted 2');
+select is(pg_temp.dashboard('riverside') -> 'in_use', 'null'::jsonb, 'and the organisation is told only that it''s fewer than 5');
 select tests.as_person('priya');
 select lives_ok(format('select public.take_place(%L)', pg_temp.code('riverside')), 'Priya joins later that day');
 select tests.as_test();
 select app.organisations_upkeep();
-select is(pg_temp.dashboard('riverside') -> 'in_use', '2'::jsonb, 'and it still says 2 until the next morning');
+select is((select o.counted from app.organisations o where o.id = tests.id('riverside')), 2, 'and it''s still 2 until the next morning');
 select tests.as_person('riverside');
 select is((select array_agg(k order by k) from jsonb_object_keys(public.organisation()) k),
-  '{code,counted_at,ended_at,ends_at,has_customer,in_use,name,next_places,now,pence,period_end,period_start,places,price,state,status}'::text[],
+  '{code,counted_at,ended_at,ends_at,has_customer,in_use,name,next_places,now,pence,period_end,period_start,places,price,shown_from,state,status}'::text[],
   'The dashboard''s whole answer: nothing in it is about a person');
 select ok(public.organisation()::text !~ (tests.id('sam')::text || '|' || tests.id('priya')::text || '|sam@|priya@|Sam|Priya|joined'),
   'No id, name, address or time of anyone who joined');
@@ -263,10 +265,85 @@ select is(pg_temp.with_places('riverside'), '{sam,newcomer}'::text[], 'and it''s
 select is(pg_temp.billing('priya') ->> 'access', 'trial', 'She''s back in her own free trial');
 select is(pg_temp.billing('priya') -> 'organisation_place', 'null'::jsonb, 'and nothing is said to have ended');
 select tests.as_test();
-select is(pg_temp.dashboard('riverside') -> 'in_use', '2'::jsonb, 'The organisation sees no change until the morning');
+select is((select o.counted from app.organisations o where o.id = tests.id('riverside')), 2, 'The count doesn''t move until the morning');
 select ok(app.billing_for_support(tests.id('sam'))::text !~ 'Riverside', 'Support isn''t told which organisation');
 select is(app.billing_for_support(tests.id('sam')) -> 'place' ->> 'ended', 'false', 'only that a place covers them');
 select is(app.billing_for_support(tests.id('riverside')) ->> 'access', 'organisation', 'An organisation''s sign-in is said to be one');
+
+-- Fewer than 5 in use is all it's ever told while that's so (D891): with 0 to
+-- 10 people in Northgate's 10 places, everything it can ask for, each morning.
+select pg_temp.sign_in_only('northgate');
+select tests.as_person('northgate');
+select public.name_organisation('Northgate Homes');
+select tests.as_test();
+update app.organisations set customer = 'cus_northgate' where id = tests.id('northgate');
+select pg_temp.said(pg_temp.event('evt_n1', 'customer.subscription.created',
+  pg_temp.sub('sub_north', 'cus_northgate', 10, 'active', now())));
+insert into auth.users (id, email) select tests.id('north-' || n), 'north' || n || '@example.test' from generate_series(1, 10) n;
+insert into public.people (id, nickname) select tests.id('north-' || n), 'North' from generate_series(1, 10) n;
+create temp table told (used integer primary key, page jsonb, named jsonb, facts jsonb, link jsonb, price jsonb);
+grant all on told to authenticated;
+-- What it's told once `used` are counted, by every step it can take, as itself.
+create function pg_temp.told_with(used integer) returns void language plpgsql as $$
+begin
+  perform tests.as_test();
+  delete from app.organisation_places where organisation_id = tests.id('northgate');
+  insert into app.organisation_places (organisation_id, person_id)
+    select tests.id('northgate'), tests.id('north-' || n) from generate_series(1, used) n;
+  update app.organisations set counted_at = now() - interval '1 day' where id = tests.id('northgate');
+  perform app.organisations_upkeep();
+  perform tests.as_person('northgate');
+  -- (The two emails it gets are the same words, checked below.)
+  insert into told values (used, public.organisation(), public.name_organisation('Northgate Homes'),
+    public.organisation_facts(), public.look_at_place(pg_temp.code('northgate')), public.place_price())
+    on conflict on constraint told_pkey do update set page = excluded.page;
+  perform tests.as_test();
+end;
+$$;
+select pg_temp.told_with(n) from generate_series(0, 10) n;
+select is((select array_agg(o.counted) from app.organisations o where o.id = tests.id('northgate')), '{10}'::integer[],
+  'Northgate''s places are really counted');
+select is((select jsonb_agg(t.page -> 'in_use' order by t.used) from told t),
+  '[null, null, null, null, null, 5, 6, 7, 8, 9, 10]'::jsonb, 'The number is there from 5, and never below');
+select is((select count(*) from told t, jsonb_path_query(jsonb_build_array(t.page, t.named, t.facts, t.link, t.price), 'strict $.**') v
+    where t.used < 5 and case when jsonb_typeof(v) = 'number' then v::numeric between 1 and 4 end), 0::bigint,
+  'Nothing it can ask for holds a number from 1 to 4, anywhere in the answer');
+select is((select count(distinct jsonb_build_array(t.page, t.named, t.facts, t.link, t.price)) from told t where t.used < 5), 1::bigint,
+  'and every answer is the same, letter for letter, for 0, 1, 2, 3 and 4 in use');
+select ok((select bool_and(not t.facts::text ~ 'in_use|counted' and not t.link::text ~ 'in_use|counted') from told t),
+  'What the billing function and the link''s page are given never holds a count at all');
+create function pg_temp.emailed_with(used integer) returns jsonb language plpgsql as $$
+declare
+  was bigint := (select coalesce(max(q.id), 0) from net.http_request_queue q);
+begin
+  perform pg_temp.told_with(used);
+  perform app.send_place_email(tests.id('northgate'), 'places-renew', now() + interval '30 days');
+  perform app.send_place_email(tests.id('northgate'), 'places-payment', now());
+  return (select jsonb_agg(convert_from(q.body, 'utf8')::jsonb - 'Headers' order by q.id) from net.http_request_queue q where q.id > was);
+end;
+$$;
+create temp table emailed as select n as used, pg_temp.emailed_with(n) as emails from unnest('{1,4}'::integer[]) n;
+select ok((select bool_and(jsonb_array_length(e.emails) = 2 and e.emails::text !~ '(in use|\m[1-4] of )') from emailed e),
+  'Its two emails never say how many are in use');
+select is((select count(distinct e.emails) from emailed e), 1::bigint, 'and are the same words for 1 as for 4');
+select is((select t.page -> 'in_use' from told t where t.used = 4), 'null'::jsonb, 'Down from 10 to 4, the number goes again');
+-- It has chosen fewer places, a payment has failed, or they've ended: the same.
+update app.organisations set quantity = 10, status = 'past_due' where id = tests.id('northgate');
+select is(pg_temp.dashboard('northgate') -> 'in_use', 'null'::jsonb, 'Nor while a payment is being tried again');
+update app.organisations set status = 'canceled', ended_at = now() where id = tests.id('northgate');
+select is(pg_temp.dashboard('northgate') ->> 'state', 'ended', 'Once they''ve ended');
+select is(pg_temp.dashboard('northgate') -> 'in_use', 'null'::jsonb, 'the last count isn''t told either');
+-- 5 is a setting, and a full link can't give away less than it.
+select is((select s.shown_from from app.place_settings s), 5, 'The number is told from 5: a setting, beside the fewest places');
+select throws_ok('update app.place_settings set shown_from = 11', '23514', null, 'It can''t be more than the fewest places');
+select is(pg_temp.refusal($$ select app.set_place_price(150, 'price_local_place_year', 4, 'bpc_local_places_portal') $$), 'bad-prices',
+  'nor the fewest places less than it');
+update app.place_settings set shown_from = 3;
+select is(pg_temp.dashboard('northgate') -> 'in_use', '4'::jsonb, 'Set to 3, it would be told 4');
+update app.place_settings set shown_from = 5;
+delete from app.organisation_places where organisation_id = tests.id('northgate');
+delete from auth.users where id = tests.id('northgate') or email like 'north%@example.test';
+delete from app.billing_jobs where customer = 'cus_northgate';
 
 -- ---------------------------------------------------------------------------
 -- 4. Never more people than places, and the link replaced (D878).
@@ -374,6 +451,13 @@ select is(pg_temp.refusal(format('select public.take_place(%L)', pg_temp.code('m
 select lives_ok(format('select public.take_place(%L, true)', pg_temp.code('millbrook')), 'He chooses the new one');
 select is(pg_temp.with_places('millbrook'), '{tom}'::text[], 'and has it');
 select ok(not 'tom' = any (pg_temp.with_places('riverside')), 'and the old one is free');
+
+-- The price goes up to £2.00: Riverside Homes keeps £18.00 a place, and anyone new pays £24.00 (D879, D900).
+select tests.as_test();
+select app.set_place_price(200, 'price_new_place_year', 10, 'bpc_local_places_portal');
+select is(jsonb_build_array(pg_temp.dashboard('riverside') -> 'pence', public.place_price() -> 'year_pence'), '[1800, 2400]'::jsonb,
+  'An organisation keeps the price it started with');
+select app.set_place_price(150, 'price_local_place_year', 10, 'bpc_local_places_portal');
 
 -- ---------------------------------------------------------------------------
 -- 7. A new year with fewer places (D882).

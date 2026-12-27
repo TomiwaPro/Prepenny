@@ -1,13 +1,13 @@
 -- Step 5d: places for organisations (brief 4.17, brief 8.7 test 9, D875 to
--- D890). An employer or housing association pays by card for at least 10
+-- D902). An employer or housing association pays by card for at least 10
 -- places, by the year, and shares one link; each person who joins has
 -- everything until the organisation's end date.
 --
 -- What the organisation can know is decided here, not in the app: its own
 -- step (public.organisation) gives how many places are in use, counted once
--- a day, and never who, when or anything about a plan (D876). Who joined is
--- in app.organisation_places, which nobody can read: no phone, no support
--- dashboard and no organisation.
+-- a day and only from 5, and never who, when or anything about a plan (D876,
+-- D891). Who joined is in app.organisation_places, which nobody can read: no
+-- phone, no support dashboard and no organisation.
 --
 -- - The organisation's sign-in is an account of its own that never has a
 --   plan, and a person's account never has an organisation (D877).
@@ -29,7 +29,13 @@ create table app.place_settings (
   stripe_price text check (stripe_price ~ '^price_[A-Za-z0-9_]{1,100}$'),
   fewest integer not null default 10 check (fewest between 1 and 1000),
   most integer not null default 1000 check (most between 1 and 10000),
-  portal text check (portal ~ '^bpc_[A-Za-z0-9_]{1,100}$')
+  -- An organisation is told how many places are in use only from this many
+  -- (D891): under it, only that it's fewer. Never more than the fewest it can
+  -- buy, as a link that says every place is in use would give away a smaller
+  -- number.
+  shown_from integer not null default 5 check (shown_from >= 1),
+  portal text check (portal ~ '^bpc_[A-Za-z0-9_]{1,100}$'),
+  constraint shown_from_no_more_than_fewest check (shown_from <= fewest)
 );
 insert into app.place_settings (one) values (true);
 
@@ -49,7 +55,8 @@ create table app.organisations (
   customer text unique check (customer ~ '^cus_[A-Za-z0-9_]{1,100}$'),
   -- The places paid for now. At each renewal, what was paid for then.
   places integer not null default 0 check (places between 0 and 100000),
-  -- How many are in use, as the organisation sees it: counted at 6am each day (D876).
+  -- How many are in use, counted at 6am each day (D876). The organisation is
+  -- told it only from place_settings.shown_from (D891).
   counted integer not null default 0 check (counted >= 0),
   counted_at timestamptz not null default now(),
   -- The subscription in Stripe: one a year, for `quantity` places from the next renewal.
@@ -491,25 +498,28 @@ $$;
 create function public.place_price() returns jsonb
 language sql stable security definer set search_path = '' as $$
   select case when s.stripe_price is null then null else jsonb_build_object('month_pence', s.month_pence,
-    'year_pence', s.year_pence, 'fewest', s.fewest, 'most', s.most) end
+    'year_pence', s.year_pence, 'fewest', s.fewest, 'most', s.most, 'shown_from', s.shown_from) end
   from app.place_settings s where s.one
 $$;
 
 -- An organisation as its dashboard shows it: its own name, link, places and
 -- dates, and how many places are in use, as counted at 6am (D876). Nothing
--- in here says who, or when anyone joined.
+-- in here says who, or when anyone joined. While fewer than `shown_from` are
+-- in use, `in_use` is null, for none as for one or four: the answer is then
+-- the same whatever the number is (D891).
 create function app.organisation_json(organisation uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('status', 'organisation', 'name', o.name, 'code', o.code,
     'state', case when o.subscription is null then 'none' when not app.going(o.status) then 'ended'
       when o.status = 'past_due' then 'payment-failed' else 'going' end,
-    'places', o.places, 'in_use', least(o.counted, o.places), 'counted_at', app.utc_exact(o.counted_at),
+    'places', o.places, 'in_use', case when least(o.counted, o.places) >= s.shown_from then least(o.counted, o.places) end,
+    'shown_from', s.shown_from, 'counted_at', app.utc_exact(o.counted_at),
     'next_places', app.next_places(o),
     'pence', o.pence, 'period_start', app.utc_exact(o.period_start), 'period_end', app.utc_exact(o.period_end),
     'ends_at', app.utc_exact(o.ends_at), 'ended_at', app.utc_exact(o.ended_at),
     'has_customer', o.customer is not null,
     'price', public.place_price(), 'now', app.utc_exact(now()))
-  from app.organisations o where o.id = organisation
+  from app.organisations o, app.place_settings s where o.id = organisation and s.one
 $$;
 
 -- Who's asking, for every step of an organisation's: signed in, on this
@@ -659,6 +669,8 @@ begin
       when mine.id is not null then 'another'
       else 'open' end,
     'organisation', o.name,
+    -- What the organisation is told about places in use (D891), for the page's words.
+    'shown_from', (select s.shown_from from app.place_settings s where s.one),
     'until', app.utc_exact(case when o.status <> 'past_due' then coalesce(o.ends_at, o.period_end) end),
     'ends', case when mine.organisation_id = o.id then app.place_ends(mine) is not null
       else o.ends_at is not null or app.next_places(o) < o.places end,
