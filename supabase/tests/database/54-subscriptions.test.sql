@@ -63,20 +63,31 @@ returns jsonb language sql as $$
 $$;
 grant execute on function pg_temp.event(text, text, bigint, jsonb, boolean) to service_role;
 
+-- 9am UTC on the 1st of next month: the end of a month that's been paid for
+-- and isn't over yet, whatever day this runs (D905).
+create function pg_temp.next_first() returns timestamptz language sql as $$
+  select (date_trunc('month', now() at time zone 'utc') + interval '1 month 9 hours') at time zone 'utc'
+$$;
+grant execute on function pg_temp.next_first() to service_role;
+
 -- A subscription as Stripe describes it: its price, its state, and its
--- period from 1 Dec 2026 9am UTC to 1 Jan 2027, paid on the 1st.
+-- month, paid on the 1st: from 1 Dec 2026 9am UTC to 1 Jan 2027, unless the
+-- test needs one that isn't over yet and gives its end.
 create function pg_temp.sub(id text, customer text, price text, lookup text, pence bigint, status text,
-  cancel boolean default false) returns jsonb language sql as $$
+  cancel boolean default false, period_end timestamptz default '2027-01-01T09:00:00Z')
+returns jsonb language sql as $$
   select jsonb_build_object('id', id, 'object', 'subscription', 'customer', customer, 'status', status,
     'cancel_at_period_end', cancel, 'cancel_at', null, 'ended_at', null, 'trial_end', null, 'livemode', false,
     'billing_cycle_anchor', 1796115600,
     'default_payment_method', 'pm_card_should_never_be_kept',
     'items', jsonb_build_object('data', jsonb_build_array(jsonb_build_object(
-      'current_period_start', 1796115600, 'current_period_end', 1798794000,
+      'current_period_start',
+        extract(epoch from (period_end at time zone 'utc' - interval '1 month') at time zone 'utc')::bigint,
+      'current_period_end', extract(epoch from period_end)::bigint,
       'price', jsonb_build_object('id', price, 'lookup_key', lookup, 'unit_amount', pence, 'currency', 'gbp',
         'recurring', jsonb_build_object('interval', 'month'))))))
 $$;
-grant execute on function pg_temp.sub(text, text, text, text, bigint, text, boolean) to service_role;
+grant execute on function pg_temp.sub(text, text, text, text, bigint, text, boolean, timestamptz) to service_role;
 
 create function pg_temp.billing(name text) returns jsonb language sql security definer as $$
   select app.billing_json(tests.id(name))
@@ -402,7 +413,8 @@ select pg_temp.trial_ended('tom');
 select is(pg_temp.billing('tom') ->> 'access', 'ended', 'Tom''s trial has ended too, and Jess''s Solo covers only her');
 select tests.as_supabase_admin();
 select public.stripe_event(pg_temp.event('evt_couple', 'customer.subscription.updated', 1798800100,
-  pg_temp.sub('sub_jess_2', 'cus_jess', 'price_couple_month', 'prepenny_couple_month', 449, 'active')));
+  pg_temp.sub('sub_jess_2', 'cus_jess', 'price_couple_month', 'prepenny_couple_month', 449, 'active',
+    period_end => pg_temp.next_first())));
 select is(pg_temp.billing('tom') ->> 'access', 'partner', 'Jess changes to Couple: it covers Tom too');
 select is(pg_temp.billing('tom') ->> 'payer', tests.id('jess')::text, '... and Tom''s phone knows Jess pays');
 select tests.as_person('tom');
@@ -414,7 +426,8 @@ select is(pg_temp.save('tom-couple', pg_temp.now_text(), 'just-this-one', pg_tem
 select tests.as_test();
 update public.plan_members set left_at = now() where plan_id = tests.id('plan') and person_id = tests.id('jess');
 select is(pg_temp.billing('tom') ->> 'access', 'grace', 'Jess leaves: Tom keeps everything for now');
-select is(pg_temp.billing('tom') ->> 'ends_at', '2027-01-01T09:00:00.000000Z',
+select is(pg_temp.billing('tom') ->> 'ends_at',
+  to_char(pg_temp.next_first() at time zone 'utc', 'YYYY-MM-DD"T09:00:00.000000Z"'),
   '... until the end of what Jess has paid for');
 select is(pg_temp.billing('jess') ->> 'access', 'own', 'Jess keeps her subscription');
 
