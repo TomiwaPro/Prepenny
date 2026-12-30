@@ -620,6 +620,7 @@ export type DebtMistake =
   | 'startedError'
   | 'currencyRateError'
   | 'interestError'
+  | 'loanInterestError'
   | 'statementDayError'
   | 'statementDayNeeded'
   | 'zeroUntilError'
@@ -707,7 +708,10 @@ export function hasLoanRate(kind: DebtKind): boolean {
 function interestOf(form: DebtForm, errors: DebtErrors): string | null {
   if (form.interest.trim() === '') return null;
   const rate = positiveDecimal(form.interest.replace(/%$/, ''), PERCENT);
-  if (rate === null || Number(rate) > 100) errors.interest = 'interestError';
+  if (rate === null || Number(rate) > 100) {
+    // The example given is the same as the box's hint: a card's, or a loan's (D889).
+    errors.interest = form.kind === 'credit-card' ? 'interestError' : 'loanInterestError';
+  }
   return rate;
 }
 

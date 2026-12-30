@@ -335,18 +335,24 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
       // The same message from Stripe twice changes nothing the second time.
       // As Stripe does, the subscription's first invoice, £0 for the free
-      // days, is paid too (step 5c's stand-in sends it, D822).
+      // days, is paid too (step 5c's stand-in sends it, D822). The finished
+      // page's own message comes as well since step 5d asks for it, for
+      // organisations' extra places (D881): for a person it gives nothing.
       const messages = await sentTo(customer?.id ?? '');
       expect(messages.map((one) => one.type)).toEqual([
         'customer.subscription.created',
         'invoice.paid',
+        'checkout.session.completed',
       ]);
+      expect(
+        sql(`select result from app.stripe_events where id = ${quoted(messages[2]?.id ?? '')}`),
+      ).toBe('not-needed');
       const saved = sql(
         `select updated_at || ' ' || stripe_at || ' ' || status from app.subscriptions where person_id = ${quoted(person)}`,
       );
-      for (const time of [1, 2]) {
-        const again = await sendAgain(messages[0]?.id ?? '');
-        expect(again.status, `sent again, ${time}`).toBe(200);
+      for (const one of [...messages, ...messages]) {
+        const again = await sendAgain(one.id);
+        expect(again.status, `sent again: ${one.type}`).toBe(200);
         expect(again.answer.result).toBe('already');
       }
       expect(

@@ -152,6 +152,12 @@ export function Welcome({ inSetup }: { readonly inSetup: boolean }) {
       ) : null}
       {/* Who's signed in, with "Sign out", since the welcome can't reach More (D353). */}
       <SignedInLine />
+      {/* On the website's first page only: for an employer or housing association (step 5d, D875). */}
+      {inSetup ? null : (
+        <a className={`${formStyles.quiet} ${styles.signInLink}`} href="/organisations/">
+          {strings.organisations.link}
+        </a>
+      )}
       <SupportFooter helpHref={HELP_ROUTES.site.index} screen="welcome" />
       <InstallBeforeSetup
         open={before}

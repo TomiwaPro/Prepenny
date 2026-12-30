@@ -226,6 +226,8 @@ export interface AccountDetail {
     /** Friends who came with their code. */
     readonly friends: number;
     readonly fromAFriend: 'waiting' | 'given' | 'refused' | null;
+    /** A place through an organisation (step 5d, D880), never which one (D876). */
+    readonly place: { readonly until: string | null; readonly ended: boolean } | null;
     /** Their newest free months, newest first (D824). */
     readonly freeMonths: readonly FreeMonthEntry[];
   };
@@ -284,6 +286,10 @@ function billingOf(value: unknown): AccountDetail['billing'] {
     one.subscription !== null && typeof one.subscription === 'object'
       ? (one.subscription as Record<string, unknown>)
       : null;
+  const place =
+    one.place !== null && typeof one.place === 'object'
+      ? (one.place as Record<string, unknown>)
+      : null;
   return {
     access: text(one.access),
     trialEndsAt: text(one.trial_ends_at),
@@ -305,6 +311,7 @@ function billingOf(value: unknown): AccountDetail['billing'] {
     friendUsed: count(one.friend_used),
     friends: count(one.friends),
     fromAFriend: oneOf(one.from_a_friend, ['waiting', 'given', 'refused'] as const),
+    place: place === null ? null : { until: text(place.until), ended: place.ended === true },
     freeMonths: list(one.free_months).map((month) => ({
       why: text(month.why) ?? '',
       state: text(month.state) ?? '',
@@ -444,6 +451,12 @@ export interface Usage {
     readonly waiting: number;
   };
   readonly foundersLeft: number;
+  /** Organisations with places now (step 5d, D876): counts only. */
+  readonly organisations: {
+    readonly count: number;
+    readonly places: number;
+    readonly inUse: number;
+  };
 }
 
 export async function supportUsage(): Promise<Done<Usage>> {
@@ -474,6 +487,13 @@ export async function supportUsage(): Promise<Done<Usage>> {
         };
       })(),
       foundersLeft: count(one.founders_left),
+      organisations: (() => {
+        const all =
+          one.organisations !== null && typeof one.organisations === 'object'
+            ? (one.organisations as Record<string, unknown>)
+            : {};
+        return { count: count(all.count), places: count(all.places), inUse: count(all.in_use) };
+      })(),
     },
   };
 }

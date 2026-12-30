@@ -1,17 +1,17 @@
 // The root of every page: the language, the one font (Figtree, self-hosted,
 // D23), the colours, the home-screen app details, on a pull request's
 // preview the line saying it's a test version (D407), at the live app's
-// old address the move to prepenny.co.uk (D428), and, signed in to support's
-// own account, only the line saying so (D640).
+// old address the move to prepenny.co.uk (D428), and, signed in to an account
+// that never has a plan, only the line saying so (D640, D877).
 
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 import { InstallListener } from '../components/InstallListener.tsx';
+import { NoPlanAccountGate } from '../components/NoPlanAccountScreen.tsx';
 import { OldAddress } from '../components/OldAddress.tsx';
 import { PreviewLine } from '../components/PreviewLine.tsx';
 import { ServiceWorker } from '../components/ServiceWorker.tsx';
-import { SupportAccountGate } from '../components/SupportAccountScreen.tsx';
 import { installEarlyScript } from '../lib/install-early.ts';
 import { startupImages } from '../lib/splash-screens.ts';
 import { coloursScript, PAPER } from '../lib/theme.ts';
@@ -91,7 +91,7 @@ export default function RootLayout({ children }: { readonly children: ReactNode 
       <body>
         <PreviewLine />
         <OldAddress />
-        <SupportAccountGate>{children}</SupportAccountGate>
+        <NoPlanAccountGate>{children}</NoPlanAccountGate>
         <ServiceWorker />
         <InstallListener />
       </body>

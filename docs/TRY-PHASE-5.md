@@ -436,3 +436,126 @@ The emails before a first payment and before a yearly renewal follow the same pa
 4. Close every private window.
 
 If a deletion can't be done, README.md part H has a query that removes test accounts by their addresses, and only those.
+
+## Step 5d: places for organisations (50 minutes)
+
+Before you start: step 5d merged, and its **Database** run has a green tick (5d-1). Stripe is still in test mode, so no real money moves.
+
+You'll use:
+
+- `yourname+places5d@gmail.com` on device A, in a private or incognito tab: an organisation, Riverside Homes.
+- `yourname+sam5d@gmail.com` on device B, in a private window: someone who joins.
+- Stripe's test card **4242 4242 4242 4242**, with any date in the future, any 3 numbers and any postcode.
+- supabase.com, **prepenny**, **SQL Editor**, for a few short queries that save you waiting until tomorrow morning or a year, or signing up five people.
+
+### 5d-1. The Database workflow and Stripe (5 minutes)
+
+1. Open https://github.com/TomiwaPro/Prepenny/actions, tap **Database**, then its newest run from `main`, then **Change the real database**. **Stripe, in test mode** ends "In Stripe: products, 1 made and 3 found again; prices, 1 made and 6 found again; the customer portal's settings brought up to date; the messages PrePenny needs were added to the webhook." If there's a yellow warning **Stripe's messages**, do README.md part AD first.
+2. On stripe.com, in test mode, **Product catalogue**: **PrePenny place for one person**, £18.00 a year. No second copy.
+3. Check the one setting in README.md, part AE: if all retries for a payment fail, **cancel the subscription**.
+
+### 5d-2. Get 10 places (8 minutes)
+
+On device A.
+
+1. Open https://prepenny.co.uk/. Under **Already have an account? Sign in** is **For organisations**. Tap it.
+2. "£1.50 a person a month, paid once a year: £18.00 for each place." Under **How many places?**, type 9 and tap **Get these places**: "Type a number from 10 to 1,000, for example 25." Type 10: "10 places: £180.00 a year." Read the rest of the page. Under **What you see, and what you never see** it says "While fewer than 5 are in use, you see only that it's fewer than 5. That helps protect the first people who join." Then tap **Get these places**.
+3. **Sign in for your organisation** says "You chose 10 places, £180.00 a year. Sign in first, then pay." Type `yourname+places5d@gmail.com`, tap **Send me a code**, and type the 6-digit code from the email. The email says "Or open this link on the phone or computer you're signing in on:".
+4. **Name your organisation**: type Riverside Homes and tap **Save**.
+5. **Get places** says "10 places: £180.00 today, then once a year on the same date until you stop." Tap **Continue to Stripe**. Stripe's page shows £180.00 a year and a card only, with Apple Pay or Google Pay if this phone has one. Pay with **4242 4242 4242 4242**.
+6. Back on PrePenny: "Paid. You have 10 places. Share your link below.", "Fewer than 5 of 10 places in use", and "Next payment: £180.00 on" today's date next year.
+
+### 5d-3. Sam joins (8 minutes)
+
+1. On device A, tap **Copy link** and send it to device B (an email to yourself is fine).
+2. On device B, open the link. Before anything asks you to sign in, it says "Riverside Homes has paid for places on PrePenny.", then **What Riverside Homes can see**, **What they could still work out** and **What they never see**. Check you'd trust it if you were Sam.
+3. Tap **Sign up or sign in** and sign up with `yourname+sam5d@gmail.com`. You come back to the link's page. Tap **Use my place**: "You have your place through Riverside Homes."
+4. Tap **Open PrePenny** and make a short plan (a balance, then skip the rest). **More**, then **Subscription**: "You have a place through Riverside Homes. Everything works, and you pay nothing.", "It's paid for until" the date from 5d-2, and "Riverside Homes only sees how many places are in use, never who has one." There's no **Subscribe**.
+
+### 5d-4. What the organisation sees (8 minutes)
+
+1. On device A, load the page again. It still says "Fewer than 5 of 10 places in use" and "Counted once a day, at 6am." Nothing says anyone has joined.
+2. To count now, as if it were tomorrow morning, run this in the **SQL Editor**, then wait up to 10 minutes:
+
+   ```sql
+   update app.organisations set counted_at = counted_at - interval '1 day'
+   where id = (select id from auth.users where email = 'yourname+places5d@gmail.com');
+   ```
+
+3. Check the count was made, in the **SQL Editor**. It answers 1: that's Sam.
+
+   ```sql
+   select counted from app.organisations
+   where id = (select id from auth.users where email = 'yourname+places5d@gmail.com');
+   ```
+
+4. Load the page on device A again. It says exactly the same as before Sam joined: "Fewer than 5 of 10 places in use". Look at every part of the page: there's no name, email address, time or smaller number anywhere, and nothing to tap that shows more.
+5. To see the number as it shows from 5 on, without signing up four more people, lower the setting for a minute. It's for every organisation, so only do this while your test one is the only one:
+
+   ```sql
+   update app.place_settings set shown_from = 1;
+   ```
+
+   Load the page on device A again: "1 of 10 places in use".
+6. **Put it straight back**, then load the page once more: "Fewer than 5 of 10 places in use".
+
+   ```sql
+   update app.place_settings set shown_from = 5;
+   ```
+
+### 5d-5. More places, fewer places and a new link (8 minutes)
+
+On device A.
+
+1. Under **Add or remove places**, type 15. As you bought the places today, it says "5 more places: £90.00 today, for the 365 days left of your 365-day year." and what a year costs from the renewal: £270.00. (366 days if a 29 February is in the year.) Tap **Continue to Stripe** and pay with the same card: "Paid. You have 15 places. Share your link below."
+2. Type 12: "You keep all 15 places until" the renewal, then "you have 12 places, for £216.00 a year. Nothing is paid back for this year." Tap **Change to 12 places**. **Payments** now says £216.00 for 12 places.
+3. Type 15 again and tap **Keep 15 places**: "Done. You keep your 15 places."
+4. Tap **Replace the link**, then **Yes, replace it**. On device B, open the old link in a new tab: "This link has stopped working. It may have been replaced by a new one, or the places may have ended." On **Subscription**, Sam's place is still there.
+5. Tap **Update your card or see invoices**. Stripe's page shows the card and the invoice, and no way to change or cancel anything else. Go back.
+
+### 5d-6. The end date, without waiting a year (up to an hour's wait)
+
+1. On device A, **Payments**, tap **Stop renewing**, then **Yes, stop renewing**: "Done. Your places end on" the renewal date. On device B, **Subscription** now says "It ends on" that date, and "Nothing in your plan is deleted, and you can subscribe if you want to carry on." **Subscribe** is there.
+2. In the **SQL Editor**, run this. It ends Sam's own free trial, and moves the end of the places to 3 days from now:
+
+   ```sql
+   update app.trials set ends_at = now()
+   where person_id = (select id from auth.users where email = 'yourname+sam5d@gmail.com');
+   update app.organisations set ends_at = now() + interval '3 days'
+   where id = (select id from auth.users where email = 'yourname+places5d@gmail.com');
+   ```
+
+3. Within the hour (emails go at 37 minutes past), Sam gets the email "Your PrePenny place ends on" that day. Its words are below.
+4. On stripe.com, in test mode, **Customers**, open Riverside Homes, open its subscription, and cancel it **Immediately**, with no refund.
+5. After a minute, on device B, load Home again. It says "Your place through Riverside Homes has ended." and "You can still update your balance and tick payments. To change your plan, subscribe." Update the balance: it works. On device A, load the page again: **Your places have ended**.
+
+### 5d-7. The loan's rate box (2 minutes)
+
+On your own phone, in your own plan: **Debts**, **Add a debt**, choose **Loan or something else**, type `abc` under **Interest rate a year, if any** and tap **Add this debt**: under the box, "Type the rate as a percentage, for example 9.9.", the same example as its hint. Choose **Card with a limit** and do the same: "for example 24.9." Close without saving, so nothing in your plan changes.
+
+### The emails' words
+
+The tests check these. Amounts and dates are examples.
+
+**To the organisation, about a month before a renewal.** Subject: "Your PrePenny places renew on Sat 1 Jan". "Your places renew on Sat 1 Jan". "Stripe will take £180.00 on Sat 1 Jan for 10 places for another year, at £18.00 a place." "To have more or fewer places, or to stop, open your places before then. If you stop, nothing is taken." Button: **Open your places**. "We email about a month before a yearly payment, so it's never a surprise."
+
+**To the organisation, when a yearly payment doesn't go through.** Subject: "The payment for your PrePenny places didn't go through". "Your payment didn't go through". "Stripe couldn't take £180.00 for 10 places for this year. It will try again over the next few days." "To keep your places, open them and update your card. Everyone who has joined keeps their place while Stripe is still trying. If the payment never goes through, all the places end." Button: **Open your places**. "We email when a payment for your places doesn't go through."
+
+**To someone whose place is about to end.** Subject: "Your PrePenny place ends on Sat 1 Jan". "Your place ends on Sat 1 Jan". "Riverside Homes has paid for your place until then. When it ends, nothing is deleted. You can still see your plan, update your balance, tick payments and get warnings." "To keep changing your plan, subscribe from £1.99 a month, about 46p a week. Nothing is taken unless you subscribe." Button: **See how to subscribe**. "We send this once, before your place ends."
+
+**The organisation's sign-in email** is the usual one, with one line changed: "Or open this link on the phone or computer you're signing in on:".
+
+### 5d-8. Delete the test accounts (4 minutes)
+
+1. On device B, **More**, **Delete my account and all my data**, with the code sent to `yourname+sam5d@gmail.com`.
+2. On device A, under **Your organisation**, tap **Delete this sign-in**, then **Yes, delete it**: "Deleted. PrePenny keeps nothing about your organisation." It's only there once the places have ended (5d-6). If you stopped before that, cancel the subscription on stripe.com first, as in 5d-6 step 4.
+3. Within 10 minutes, on stripe.com, **Customers**: Riverside Homes has gone.
+4. In the **SQL Editor**, check the setting from 5d-4 is back. It answers 5:
+
+   ```sql
+   select shown_from from app.place_settings;
+   ```
+
+5. Close every private window.
+
+If a deletion can't be done, README.md part H has a query that removes test accounts by their addresses, and only those. It works for an organisation's address too.

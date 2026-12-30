@@ -96,7 +96,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(sent.filter((url) => url.startsWith('https://stats.uptimerobot.com'))).toEqual([]);
     });
 
-    test("3. The website's help pages end with Contact us and PrePenny's status, then the help line", async ({
+    test("3. The website's help pages end with Contact us, For organisations and PrePenny's status, then the help line", async ({
       page,
     }) => {
       for (const path of [HELP_ROUTES.site.index, HELP_ROUTES.site.article('sign-in-problems')]) {
@@ -104,8 +104,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
         const footer = page.getByTestId('site-contact');
         await expect(footer.getByRole('link')).toHaveText([
           strings.support.contact.cantSignIn,
+          strings.organisations.link,
           s.link,
         ]);
+        await expect(
+          footer.getByRole('link', { name: strings.organisations.link }),
+        ).toHaveAttribute('href', '/organisations/');
         await statusLink(footer.getByRole('link', { name: NAME }));
         // Then Help and Something looks wrong, last, as on every screen (step 4o, D711).
         await expect(

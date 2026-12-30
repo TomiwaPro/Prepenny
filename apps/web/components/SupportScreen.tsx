@@ -429,6 +429,9 @@ function UsageCard() {
           [t.billingEmails(usage.billingEmails.aDay), usage.billingEmails.sent],
           [t.billingEmailsWaiting, usage.billingEmails.waiting],
           [t.foundersLeft, usage.foundersLeft],
+          [t.organisations, usage.organisations.count],
+          [t.organisationPlaces, usage.organisations.places],
+          [t.organisationPlacesInUse, usage.organisations.inUse],
         ];
   return (
     <section className={styles.card} aria-labelledby="support-usage" data-testid="support-usage">

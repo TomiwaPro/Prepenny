@@ -51,9 +51,14 @@ export interface SignInEmail {
 
 /**
  * Waits for the email number `count` sent to an address (1 for the first),
- * and reads the code and the link from it.
+ * and reads the code and the link from it. An organisation's own page (step
+ * 5d) is `opens` when the code was asked for there.
  */
-export async function signInEmail(address: string, count = 1): Promise<SignInEmail> {
+export async function signInEmail(
+  address: string,
+  count = 1,
+  opens = '/sign-in/',
+): Promise<SignInEmail> {
   let found: readonly Found[] = [];
   await expect
     .poll(
@@ -70,8 +75,8 @@ export async function signInEmail(address: string, count = 1): Promise<SignInEma
   const response = await fetch(`${INBOX}/api/v1/message/${wanted.ID}`);
   const message = (await response.json()) as { Subject: string; HTML: string };
   const code = />\s*(\d{6})\s*</.exec(message.HTML)?.[1];
-  const link = /href="([^"]*\/sign-in\/#token_hash=[^"]+)"/.exec(message.HTML)?.[1];
-  if (code === undefined || link === undefined) {
+  const link = /href="([^"]*#token_hash=[^"]+)"/.exec(message.HTML)?.[1];
+  if (code === undefined || link === undefined || !link.includes(`${opens}#`)) {
     throw new Error('The sign-in email should have a 6-digit code and a link.');
   }
   return {

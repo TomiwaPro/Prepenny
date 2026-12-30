@@ -1,4 +1,4 @@
-// A stand-in for Stripe, for the end-to-end tests only (steps 5b and 5c,
+// A stand-in for Stripe, for the end-to-end tests only (steps 5b to 5d,
 // D770): no network to Stripe is ever needed. Run by Playwright before the tests
 // (playwright.config.ts), on port 4177 of the building computer, where the
 // local Supabase's billing function reaches it as host.docker.internal
@@ -20,7 +20,8 @@
 //   it was (POST /_test/send-again), or a new one (POST /_test/send); a
 //   payment taken or failed (POST /_test/renew), a Checkout page reaching
 //   its time (POST /_test/expire-page), and a customer's card
-//   (POST /_test/card), to pay two accounts with the same one.
+//   (POST /_test/card), to pay two accounts with the same one; and a
+//   customer's messages kept back (POST /_test/hold), as when they're late.
 //
 // Its messages are signed with the local webhook secret, as Stripe signs
 // them, so the billing function checks them exactly as it checks Stripe's.
@@ -42,6 +43,8 @@ const PRICES: Record<string, { pence: number; interval: 'month' | 'year'; lookup
   price_local_couple_month: { pence: 449, interval: 'month', lookup: 'prepenny_couple_month' },
   price_local_couple_year: { pence: 3499, interval: 'year', lookup: 'prepenny_couple_year' },
   price_local_founders_month: { pence: 199, interval: 'month', lookup: 'prepenny_founders_month' },
+  // An organisation's place, for a year (step 5d).
+  price_local_place_year: { pence: 1800, interval: 'year', lookup: 'prepenny_places_year' },
   price_local_founders_year: { pence: 1499, interval: 'year', lookup: 'prepenny_founders_year' },
 };
 
@@ -51,6 +54,8 @@ interface Subscription {
   id: string;
   customer: string;
   price: string;
+  /** 1 for a person's own; for an organisation, how many places. */
+  quantity: number;
   status: string;
   periodStart: number;
   periodEnd: number;
@@ -62,8 +67,16 @@ interface Subscription {
 
 const customers = new Map<
   string,
-  { email: string | null; forgotten: boolean; card: string | null; paidWith: string[] }
+  {
+    email: string | null;
+    name: string | null;
+    forgotten: boolean;
+    card: string | null;
+    paidWith: string[];
+  }
 >();
+/** Customers whose messages are kept back, as when Stripe's are late. */
+const held = new Set<string>();
 /** Invoice items still to be billed, each with its customer. */
 const items = new Map<string, { customer: string; amount: number }>();
 const sessions = new Map<
@@ -124,6 +137,7 @@ function asStripe(sub: Subscription): Record<string, unknown> {
       data: [
         {
           id: `si_${sub.id.slice(4)}`,
+          quantity: sub.quantity,
           current_period_start: sub.periodStart,
           current_period_end: sub.periodEnd,
           price: {
@@ -192,7 +206,7 @@ async function sendObject(type: string, object: Record<string, unknown>): Promis
   };
   const body = JSON.stringify(event);
   sent.push({ id: event.id, body });
-  await deliver(body);
+  if (!held.has(String(object.customer))) await deliver(body);
   return event.id;
 }
 
@@ -261,7 +275,13 @@ async function api(request: IncomingMessage, response: ServerResponse, url: URL)
   const parts = url.pathname.split('/').filter((one) => one !== '');
   if (request.method === 'POST' && url.pathname === '/v1/customers') {
     const id = next('cus');
-    customers.set(id, { email: fields.email ?? null, forgotten: false, card: null, paidWith: [] });
+    customers.set(id, {
+      email: fields.email ?? null,
+      name: fields.name ?? null,
+      forgotten: false,
+      card: null,
+      paidWith: [],
+    });
     answer({ id, object: 'customer', email: fields.email ?? null });
     return;
   }
@@ -312,6 +332,7 @@ async function api(request: IncomingMessage, response: ServerResponse, url: URL)
       id: parts[3],
       object: 'checkout.session',
       status: found.status,
+      payment_status: found.status === 'complete' ? 'paid' : 'unpaid',
       subscription: found.subscription,
       url: found.status === 'open' ? `${FAKE_STRIPE}/pay/${parts[3]}` : null,
     });
@@ -449,6 +470,13 @@ async function api(request: IncomingMessage, response: ServerResponse, url: URL)
       sub.periodEnd = sub.trialEnd;
       sub.anchor = sub.trialEnd;
     }
+    if (fields['items[0][quantity]'] !== undefined) {
+      if (fields['items[0][id]'] !== `si_${sub.id.slice(4)}`) {
+        json(response, 400, { error: { message: 'No such subscription item' } });
+        return;
+      }
+      sub.quantity = Number(fields['items[0][quantity]']);
+    }
     await send('customer.subscription.updated', sub);
     answer(asStripe(sub));
     return;
@@ -465,7 +493,27 @@ async function pay(id: string): Promise<string | null> {
   // unless a test gave two the same (POST /_test/card).
   const customer = customers.get(found.customer);
   if (customer !== undefined && customer.card === null) customer.card = `fp_${found.customer}`;
+  /** Stripe's message that a page is finished, with whether it was paid. */
+  const completed = () =>
+    sendObject('checkout.session.completed', {
+      id,
+      object: 'checkout.session',
+      customer: found.customer,
+      mode: fields.mode,
+      status: 'complete',
+      payment_status: 'paid',
+      subscription: found.subscription,
+      livemode: false,
+    });
+  // One payment, for an organisation's extra places: no subscription is made.
+  if (fields.mode === 'payment') {
+    found.status = 'complete';
+    if (customer?.card) customer.paidWith.push(customer.card);
+    await completed();
+    return fields.success_url ?? null;
+  }
   const price = fields['line_items[0][price]'] ?? '';
+  const quantity = Number(fields['line_items[0][quantity]'] ?? '1');
   const interval = PRICES[price]?.interval ?? 'month';
   const at = now();
   const trialEnd = fields['subscription_data[trial_end]'];
@@ -474,6 +522,7 @@ async function pay(id: string): Promise<string | null> {
     id: next('sub'),
     customer: found.customer,
     price,
+    quantity,
     status: trialEnd === undefined ? 'active' : 'trialing',
     periodStart: at,
     periodEnd:
@@ -493,7 +542,7 @@ async function pay(id: string): Promise<string | null> {
   await send('customer.subscription.created', sub);
   // The first invoice, as Stripe makes it: £0 for free days, a part for the
   // days to the chosen day, or the whole price today.
-  const whole = PRICES[price]?.pence ?? 0;
+  const whole = (PRICES[price]?.pence ?? 0) * quantity;
   const amount =
     trialEnd !== undefined || fields['subscription_data[proration_behavior]'] === 'none'
       ? 0
@@ -501,6 +550,7 @@ async function pay(id: string): Promise<string | null> {
         ? Math.max(1, Math.round((whole * (Number(anchor) - at)) / (after(at, interval) - at)))
         : whole;
   await bill(sub, amount, true);
+  await completed();
   return fields.success_url ?? null;
 }
 
@@ -620,9 +670,27 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     sub.periodEnd = after(sub.periodEnd, interval);
     sub.trialEnd = null;
     sub.status = fail === true ? 'past_due' : 'active';
-    const invoice = await bill(sub, PRICES[sub.price]?.pence ?? 0, fail !== true);
+    const invoice = await bill(sub, (PRICES[sub.price]?.pence ?? 0) * sub.quantity, fail !== true);
     await send('customer.subscription.updated', sub);
     json(response, 200, { invoice: invoice.id, subscription: asStripe(sub) });
+    return;
+  }
+  if (url.pathname === '/_test/period' && request.method === 'POST') {
+    // The year or month a subscription is in, as if it had started then.
+    const { subscription, start, end } = JSON.parse(await read(request)) as {
+      subscription: string;
+      start: number;
+      end: number;
+    };
+    const sub = subscriptions.get(subscription);
+    if (sub === undefined) {
+      json(response, 404, null);
+      return;
+    }
+    sub.periodStart = start;
+    sub.periodEnd = end;
+    await send('customer.subscription.updated', sub);
+    json(response, 200, { subscription: asStripe(sub) });
     return;
   }
   if (url.pathname === '/_test/expire-page' && request.method === 'POST') {
@@ -630,6 +698,16 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     const found = sessions.get(session);
     if (found?.status === 'open') found.status = 'expired';
     json(response, found === undefined ? 404 : 200, { status: found?.status ?? null });
+    return;
+  }
+  if (url.pathname === '/_test/hold' && request.method === 'POST') {
+    const { customer, hold } = JSON.parse(await read(request)) as {
+      customer: string;
+      hold: boolean;
+    };
+    if (hold) held.add(customer);
+    else held.delete(customer);
+    json(response, 200, { held: hold });
     return;
   }
   if (url.pathname === '/_test/card' && request.method === 'POST') {
@@ -691,7 +769,7 @@ export async function askedOf(): Promise<
 
 export async function customerOf(
   email: string,
-): Promise<{ id: string; email: string; forgotten: boolean } | null> {
+): Promise<{ id: string; email: string; name: string | null; forgotten: boolean } | null> {
   return (
     await fetch(`${FAKE_STRIPE}/_test/customer?email=${encodeURIComponent(email)}`)
   ).json() as never;
@@ -747,11 +825,36 @@ export async function renew(
   ).json() as never;
 }
 
+/** How many places a subscription renews with, as Stripe has it (step 5d). */
+export async function placesAt(subscription: string): Promise<number | undefined> {
+  const found = (await (
+    await fetch(`${FAKE_STRIPE}/_test/subscription/${encodeURIComponent(subscription)}`)
+  ).json()) as { items: { data: { quantity: number }[] } } | null;
+  return found?.items.data[0]?.quantity;
+}
+
+/** Moves the year or month a subscription is in, as if it had started then (seconds, step 5d). */
+export async function movePeriod(subscription: string, start: number, end: number): Promise<void> {
+  const moved = await fetch(`${FAKE_STRIPE}/_test/period`, {
+    method: 'POST',
+    body: JSON.stringify({ subscription, start, end }),
+  });
+  if (!moved.ok) throw new Error('No such subscription at the stand-in for Stripe.');
+}
+
 /** A Checkout page reaching its time, closing unpaid, as Stripe closes it. */
 export async function expirePage(session: string): Promise<void> {
   await fetch(`${FAKE_STRIPE}/_test/expire-page`, {
     method: 'POST',
     body: JSON.stringify({ session }),
+  });
+}
+
+/** Keeps a customer's messages back, as when Stripe's are late, or lets them go again. */
+export async function holdMessages(customer: string, hold: boolean): Promise<void> {
+  await fetch(`${FAKE_STRIPE}/_test/hold`, {
+    method: 'POST',
+    body: JSON.stringify({ customer, hold }),
   });
 }
 

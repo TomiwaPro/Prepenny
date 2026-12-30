@@ -90,7 +90,7 @@ import {
 import { getBackInNoticeChanges, setGetBackInNotice } from './get-back-in-notice.ts';
 import { setJoinRequests } from './join-requests.ts';
 import { setJoining } from './joining.ts';
-import { setSupportAccountHere } from './support-account.ts';
+import { setNoPlanAccountHere } from './no-plan-account.ts';
 import { setTwoStepOffNotice } from './two-step-off-notice.ts';
 
 // ---------------------------------------------------------------------------
@@ -290,6 +290,7 @@ async function lookAtStanding(client: SupabaseClient): Promise<Standing> {
       joining?: unknown;
       two_step_off?: unknown;
       support_account?: unknown;
+      organisation_account?: unknown;
       billing?: unknown;
     }>(client, 'hello', { on_screen: onScreen() }, db),
   );
@@ -297,9 +298,10 @@ async function lookAtStanding(client: SupabaseClient): Promise<Standing> {
   if (!answer.ok) return 'wait';
   // The person's subscription (step 5b), kept on the phone for when there's no signal.
   if (answer.data.sign_in === 'ok') setBilling(answer.data.billing);
-  // Support's own account, which never has a plan: the app shows only a line
-  // saying so (step 4j, D640).
-  if (answer.data.support_account === true) setSupportAccountHere(true);
+  // Support's own account, or an organisation's sign-in, which never have a
+  // plan: the app shows only a line saying so (step 4j, D640; step 5d, D877).
+  if (answer.data.support_account === true) setNoPlanAccountHere('support');
+  else if (answer.data.organisation_account === true) setNoPlanAccountHere('organisation');
   // Someone getting back in with the backup email: every screen says so,
   // with "Stop it" (step 3e hardening).
   setGetBackInNotice(answer.data.sign_in === 'ok' ? (answer.data.get_back_in ?? null) : null);

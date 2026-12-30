@@ -1,5 +1,6 @@
 {
   "solo": { "month": "2.99", "year": "24.99" },
   "founders": { "month": "1.99", "year": "14.99" },
-  "couple": { "month": "4.49", "year": "34.99" }
+  "couple": { "month": "4.49", "year": "34.99" },
+  "places": { "month": "1.50", "fewest": 10 }
 }

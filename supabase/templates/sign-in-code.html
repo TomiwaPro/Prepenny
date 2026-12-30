@@ -9,7 +9,9 @@
   Supabase fills in {{ .Token }}, {{ .TokenHash }} and {{ .SiteURL }}. A
   code asked for on the support dashboard (step 4j, D641) names the
   dashboard as {{ .RedirectTo }}, and its link opens the dashboard instead,
-  so support's account never needs the app.
+  so support's account never needs the app. One asked for on an
+  organisation's own page (step 5d, D877) names that page the same way, as
+  its sign-in is kept apart from anyone's plan.
 -->
 <head>
   <meta charset="utf-8">
@@ -22,8 +24,8 @@
     <p style="margin:0 0 8px;font-size:16px;">Your PrePenny code is</p>
     <p style="margin:0 0 16px;font-size:34px;font-weight:700;letter-spacing:6px;font-variant-numeric:tabular-nums;">{{ .Token }}</p>
     <p style="margin:0 0 16px;font-size:16px;line-height:1.5;">Type it into PrePenny to sign in. It lasts 10 minutes.</p>
-    <p style="margin:0 0 24px;font-size:16px;line-height:1.5;">Or open this link on the phone you're signing in on:<br>
-      <a href="{{ if eq .RedirectTo `https://admin.prepenny.co.uk/` `http://127.0.0.1:4176/` }}{{ .RedirectTo }}{{ else }}{{ .SiteURL }}/sign-in/{{ end }}#token_hash={{ .TokenHash }}&amp;type=email" style="color:#14213D;font-weight:600;">Sign in to PrePenny</a></p>
+    <p style="margin:0 0 24px;font-size:16px;line-height:1.5;">Or open this link on the {{ if eq .RedirectTo (printf `%s/organisations/places/` .SiteURL) }}phone or computer{{ else }}phone{{ end }} you're signing in on:<br>
+      <a href="{{ if eq .RedirectTo `https://admin.prepenny.co.uk/` `http://127.0.0.1:4176/` (printf `%s/organisations/places/` .SiteURL) }}{{ .RedirectTo }}{{ else }}{{ .SiteURL }}/sign-in/{{ end }}#token_hash={{ .TokenHash }}&amp;type=email" style="color:#14213D;font-weight:600;">Sign in to PrePenny</a></p>
     <p style="margin:0;font-size:14px;line-height:1.5;color:#4A5060;">If you didn't ask for this, you can ignore this email. Nobody can sign in without it.</p>
   </div>
   <p style="max-width:480px;margin:16px auto 0;font-size:13px;color:#4A5060;text-align:center;">PrePenny. Plan every penny before payday.</p>

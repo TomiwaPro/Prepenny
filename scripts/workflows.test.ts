@@ -435,6 +435,11 @@ test("database.yml puts the billing function online, then Stripe's test keys and
     keys,
     /select app\.set_prices\(\$1::jsonb, \$2, \$3\) as prices", parameters: \[\(\.prices \| tojson\), \.portal, \.founders_portal\]/,
   );
+  // Step 5d (D879): what an organisation's place costs.
+  assert.match(
+    keys,
+    /select app\.set_place_price\(\$1::bigint, \$2, \$3::integer, \$4\) as places", parameters: \[\.places\.month_pence, \.places\.price, \.places\.fewest, \.places\.portal\]/,
+  );
   // Without invoice.paid, refer a friend can't give its months: said plainly (D822).
   assert.match(keys, /::warning title=Stripe's messages::[^\n]*README\.md, part AD\./);
   assert.ok(keys.indexOf('select app.use_stripe') < keys.indexOf('node scripts/stripe-prices.ts'));
@@ -446,7 +451,7 @@ test("database.yml puts the billing function online, then Stripe's test keys and
   assert.match(keys, /Running it again makes nothing twice\./);
   assert.doesNotMatch(
     keys,
-    /jq -r '\.(portal|prices|founders_portal)'/,
+    /jq -r '\.(portal|prices|founders_portal|places)/,
     "Stripe's ids are never printed",
   );
   for (const at of [online, address, stripe]) {
