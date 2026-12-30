@@ -37,6 +37,7 @@ import {
   openActivity,
   openShare,
   planOf,
+  rentDayNow,
   rentDue,
   shareAccount,
 } from './jess-and-tom.ts';
@@ -120,7 +121,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await openActivity(tom.page);
       await expect(tom.page.getByText(g.purposeShared('Jess'))).toBeVisible();
       const tomsChange = entries(tom.page).filter({
-        hasText: 'You changed Rent on Sun 1 Nov from £550.00 to £560.00.',
+        hasText: `You changed Rent on ${rentDayNow()} from £550.00 to £560.00.`,
       });
       await expect(tomsChange).toHaveCount(1);
       await expect(tomsChange.getByRole('button', { name: g.undo })).toBeVisible();
@@ -145,7 +146,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       // Jess's Activity has her own changes, Dentist included, and Tom's without Undo.
       await openActivity(page);
       await expect(
-        entries(page).filter({ hasText: 'Tom changed Rent on Sun 1 Nov from £550.00 to £560.00.' }),
+        entries(page).filter({
+          hasText: `Tom changed Rent on ${rentDayNow()} from £550.00 to £560.00.`,
+        }),
       ).toHaveCount(1);
       await expect(
         entries(page).filter({ hasText: 'Tom changed Rent' }).getByRole('button', { name: g.undo }),
@@ -163,7 +166,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       });
       await expect(
         entries(tom.page).filter({
-          hasText: 'You changed Rent on Sun 1 Nov from £550.00 to £560.00.',
+          hasText: `You changed Rent on ${rentDayNow()} from £550.00 to £560.00.`,
         }),
       ).toContainText(g.undone);
       await expect(
@@ -607,7 +610,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
         timeout: 20_000,
       });
       await expect(
-        entries(page).filter({ hasText: 'Tom changed Rent on Sun 1 Nov from £550.00 to £560.00.' }),
+        entries(page).filter({
+          hasText: `Tom changed Rent on ${rentDayNow()} from £550.00 to £560.00.`,
+        }),
       ).toHaveCount(1);
       await expect(page.getByText(/Tom current|Phone bill|£30\.00/)).toHaveCount(0);
       await noAxeProblems(page);
@@ -740,7 +745,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await openActivity(page);
       await expect(
         entries(page).filter({
-          hasText: 'Someone who has left changed Rent on Sun 1 Nov from £550.00 to £560.00.',
+          hasText: `Someone who has left changed Rent on ${rentDayNow()} from £550.00 to £560.00.`,
         }),
       ).toHaveCount(1);
       await expect(entries(page).filter({ hasText: g.someoneLeft })).toHaveCount(1);
