@@ -224,7 +224,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await run(jess, uk(2, 7, 59));
         expect(await toJess()).toHaveLength(3);
         await run(jess, uk(2, 8, 0));
-        expect((await toJess()).at(-1)).toBe(`Tom added Taxi, −£15.00 on ${sayDay('2026-11-21', uk(2, 8, 0))}.`);
+        expect((await toJess()).at(-1)).toBe(
+          `Tom added Taxi, −£15.00 on ${sayDay('2026-11-21', uk(2, 8, 0))}.`,
+        );
 
         // Hide amounts in notifications: no amount at all.
         await openReminders(page);
@@ -233,7 +235,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await onTheServer(tomPerson, 'Parking');
         placeChanges(tomPerson, from, uk(2, 9, 0));
         await run(jess, uk(2, 9, 3));
-        expect((await toJess()).at(-1)).toBe(`Tom added Parking on ${sayDay('2026-11-23', uk(2, 9, 3))}.`);
+        expect((await toJess()).at(-1)).toBe(
+          `Tom added Parking on ${sayDay('2026-11-23', uk(2, 9, 3))}.`,
+        );
         for (const words of await toJess()) expect(words).not.toContain('£8');
 
         // Turned off, it stops at once: nothing about Lunch.

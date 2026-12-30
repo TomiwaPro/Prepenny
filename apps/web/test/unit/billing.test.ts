@@ -228,8 +228,7 @@ describe('The words', () => {
   });
 
   it("the year shows only when it isn't this year's, on New Year's Eve and New Year's Day", () => {
-    const words = () =>
-      plain(firstPaymentWords(PRICES[0], 1, '2027-01-31T10:00:00Z', Date.now()));
+    const words = () => plain(firstPaymentWords(PRICES[0], 1, '2027-01-31T10:00:00Z', Date.now()));
     vi.setSystemTime(at('2026-12-31T12:00:00Z'));
     expect(words()).toMatch(/^No payment until Mon 1 Feb 2027\. /);
     vi.setSystemTime(at('2027-01-01T12:00:00Z'));
