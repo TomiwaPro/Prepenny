@@ -9,7 +9,8 @@
 // A change's time is when it reached the account, by the server's clock.
 // So that each test's times are the same on any day it runs, the changes it
 // makes are placed on a day of its own, tomorrow, at UK times (`uk`), and
-// the function is started at moments on that day.
+// the function is started at moments on that day and the next. Each check of
+// a notification's words uses the moment that one is sent (`sayDay`, D904).
 //
 // 1. Shared warnings to both people; "When Tom changes something", off
 //    until each turns it on; one change in Activity's words; changes close
@@ -21,7 +22,7 @@ import { strings } from '../strings/en-GB.ts';
 import { layoutProblems } from './coming-up.ts';
 import { jessAndTom } from './jess-and-tom.ts';
 import { addPayment, noSidewaysScroll } from './journeys.ts';
-import { onTheServer, placeChanges, sayDay, serverNow, uk } from './partner-times.ts';
+import { onTheServer, sayDay, serverNow, testTimes } from './partner-times.ts';
 import {
   givePushAddress,
   type PhoneKeys,
@@ -41,9 +42,6 @@ const SCREENS = '../../docs/screens/4f';
 /** True for the one run that saves the screenshots: 360px, light. */
 const shoots = (info: TestInfo, colorScheme: string) =>
   colorScheme === 'light' && info.project.name === 'sign-in-360';
-
-/** The test's day: tomorrow, from 10am UK time. */
-const at = (minutes: number, seconds = 0) => uk(1, 10, minutes, seconds);
 
 /** Starts the reminders function as the scheduled job does, at a moment, for one person only. */
 async function run(person: string, moment: Date | string) {
@@ -77,9 +75,6 @@ async function choose(page: Page, name: string, on: boolean) {
 const bodies = async (service: StandIn, endpoint: string, phone: PhoneKeys) =>
   (await wordsFor(service, endpoint, phone)).map((one) => one.body.replaceAll(' ', ' '));
 
-/** A date as the notification says it, from the test's day. */
-const day = (date: string) => sayDay(date, at(0).toISOString());
-
 test.beforeAll(signingKeyReady);
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -96,6 +91,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       context,
     }, info) => {
       test.setTimeout(420_000);
+      const { uk, placeChanges } = testTimes();
+      /** The test's day: tomorrow, from 10am UK time. */
+      const at = (minutes: number, seconds = 0) => uk(1, 10, minutes, seconds);
       const service = await standInPushService();
       try {
         const jessPhone = await phoneKeys();
@@ -171,7 +169,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await run(tomPerson, at(2));
         expect(await toJess()).toEqual([
           warning,
-          `Tom added Car MOT, −£54.85 on ${day('2026-11-13')}.`,
+          `Tom added Car MOT, −£54.85 on ${sayDay('2026-11-13', at(2))}.`,
         ]);
         expect(await toTom()).toEqual([warning]);
         const opened = (await wordsFor(service, jessAddress, jessPhone)).at(-1);
@@ -215,7 +213,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         expect(await toJess()).toHaveLength(3);
         expect(await toTom()).toEqual([
           warning,
-          `Jess added Dentist, −£65.00 on ${day('2026-11-20')}.`,
+          `Jess added Dentist, −£65.00 on ${sayDay('2026-11-20', at(43))}.`,
         ]);
 
         // Quiet hours: a change at 9:15pm waits until 8am.
@@ -226,7 +224,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await run(jess, uk(2, 7, 59));
         expect(await toJess()).toHaveLength(3);
         await run(jess, uk(2, 8, 0));
-        expect((await toJess()).at(-1)).toBe(`Tom added Taxi, −£15.00 on ${day('2026-11-21')}.`);
+        expect((await toJess()).at(-1)).toBe(`Tom added Taxi, −£15.00 on ${sayDay('2026-11-21', uk(2, 8, 0))}.`);
 
         // Hide amounts in notifications: no amount at all.
         await openReminders(page);
@@ -235,7 +233,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await onTheServer(tomPerson, 'Parking');
         placeChanges(tomPerson, from, uk(2, 9, 0));
         await run(jess, uk(2, 9, 3));
-        expect((await toJess()).at(-1)).toBe(`Tom added Parking on ${day('2026-11-23')}.`);
+        expect((await toJess()).at(-1)).toBe(`Tom added Parking on ${sayDay('2026-11-23', uk(2, 9, 3))}.`);
         for (const words of await toJess()) expect(words).not.toContain('£8');
 
         // Turned off, it stops at once: nothing about Lunch.
