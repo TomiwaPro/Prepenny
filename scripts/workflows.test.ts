@@ -196,6 +196,20 @@ function triggersOf(text: string): string {
   return text.slice(start, start + 5 + end);
 }
 
+test('check.yml runs the unit, script and database tests again on other dates, once the database is up (D907)', () => {
+  const text = readFileSync(join(folder, 'check.yml'), 'utf8');
+  const start = text.indexOf('supabase start');
+  const others = text.indexOf('run: scripts/tests-on-other-dates.sh');
+  assert.ok(others > 0, 'the tests run on other dates');
+  assert.ok(start > 0 && start < others, 'after the local Supabase starts');
+  const step = text.slice(text.lastIndexOf('- name:', others), text.indexOf('- name:', others));
+  assert.doesNotMatch(step, /\bif:|continue-on-error/, 'on every run, and a failure counts');
+  const script = readFileSync(join(import.meta.dirname, 'tests-on-other-dates.sh'), 'utf8');
+  for (const tests of ['npx vitest run', 'node --test', 'supabase test db']) {
+    assert.ok(script.includes(tests), tests);
+  }
+});
+
 test('check.yml can be started by hand, as the workflows that push start it', () => {
   const text = readFileSync(join(folder, 'check.yml'), 'utf8');
   assert.match(triggersOf(text), /\n {2}workflow_dispatch:\n/);
