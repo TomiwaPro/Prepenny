@@ -251,12 +251,19 @@ export const TRY_AGAIN_AFTER_MS = 5_000;
 const QUICK_TRY_EVERY_MS = 60_000;
 let quickTryAt = Number.NEGATIVE_INFINITY;
 
-/** The next look, soon, after the new version's download failed: once a minute at most. */
+/**
+ * The next look, soon, after the new version's download failed: once a
+ * minute at most. It goes straight to fetching, with no question first: a
+ * newer version is live and the phone doesn't hold it, as the look seconds
+ * ago found. A question goes through the old version's helper, and one that
+ * reaches it just as the new one is ready makes Chrome wait for the old one
+ * to go quiet, which held the update up by about 30 seconds (D903, D906).
+ */
 function tryAgainSoon() {
   const now = Date.now();
   if (now - quickTryAt < QUICK_TRY_EVERY_MS) return;
   quickTryAt = now;
-  setTimeout(() => void lookForUpdate(), TRY_AGAIN_AFTER_MS);
+  setTimeout(() => void oneAtATime(fetchOnce), TRY_AGAIN_AFTER_MS);
 }
 
 /**
@@ -372,6 +379,11 @@ async function lookOnce(): Promise<'done' | 'again'> {
     loadWhenSafe(onReload.build);
     return 'done';
   }
+  return fetchOnce();
+}
+
+/** The look after a failed download: only fetches (tryAgainSoon). */
+async function fetchOnce(): Promise<'done' | 'again'> {
   return (await fetchNewVersion()) === 'here' ? 'again' : 'done';
 }
 
@@ -380,6 +392,11 @@ async function lookOnce(): Promise<'done' | 'again'> {
  * more straight after. Signed in or not, on every screen of the app and setup.
  */
 export function lookForUpdate(): Promise<void> {
+  return oneAtATime(lookOnce);
+}
+
+/** One look at a time: the first as asked for, and any straight after it in full. */
+function oneAtATime(first: () => Promise<'done' | 'again'>): Promise<void> {
   if (typeof window === 'undefined') return Promise.resolve();
   if (looking !== null) {
     lookAgain = true;
@@ -393,7 +410,8 @@ export function lookForUpdate(): Promise<void> {
       do {
         lookAgain = false;
         rounds += 1;
-        if ((await lookOnce()) === 'again' && rounds < 2) lookAgain = true;
+        const one = rounds === 1 ? first : lookOnce;
+        if ((await one()) === 'again' && rounds < 2) lookAgain = true;
       } while (lookAgain);
     } catch {
       // The next look tries again.
