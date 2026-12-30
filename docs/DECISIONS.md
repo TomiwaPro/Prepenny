@@ -11368,3 +11368,50 @@ Decided 27 Dec 2026, from this change's full end-to-end run on the building comp
 - **Not changed here.** The fix would be small: the look 5 seconds after a failed download needn't ask the old version anything, as the answer is known. But it changes how every phone updates, so it should have its own change and tests, not ride along with one about places. It's in PLAN.md, item 107. If GitHub's checks ever fail this way, it's the fix to make.
 
 Why: a rare failure should have its cause written down, so nobody runs a check again and calls it luck.
+
+### D904. The notification test: each check uses the day its own notification is sent
+
+Decided 30 Dec 2026, after `main`'s Check failed that day and kept step 5d from going live. Adds to D576. The app's date rule (VOICE.md) is unchanged, and it was right.
+
+- **What happened.** `apps/web/e2e/shared-notifications.spec.ts` test 1 sends one notification 2 days after the test runs and another 43 days after. The app adds the year to a date only when it isn't this year's, going by the day each notification is sent. The test worked out what every notification should say from the first one's day. From 30 December the first is sent in January, so the test expected "Sat 21 Nov 2026" in words sent while it was still 2026.
+- **The fix.** `sayDay()` in `apps/web/e2e/partner-times.ts` now takes the moment a notification is sent, and each check gives its own.
+- **Two more faults in the same file, found while there.** A test's "today" was the date in UTC, an hour behind a UK clock in summer, so just after midnight it was yesterday. And it was read again each time it was used, so a test still running at midnight changed days part-way. It's now the UK date, worked out once, when the test starts.
+
+Test: `apps/web/e2e/shared-notifications.spec.ts`, `journeys-signed-in.spec.ts` and `security.spec.ts`, which share the file. Test 1 failed with the clock set to 30 Dec 2026, with the same words as on GitHub, before the change.
+
+Why: a test has to be as right about dates as the app it checks.
+
+### D905. Three more tests that would have failed on a later date
+
+Decided 30 Dec 2026, from running every test with the clock moved (D907). None is a fault in the app, and no expected figure or word is changed.
+
+- **`apps/web/test/unit/billing.test.ts`, "The words"**: from 1 January 2027. It expected "Tue 1 Dec" and "Fri 1 Jan 2027", which is right only while it's 2026. The phone's date in this test is now 1 Dec 2026, whatever day it runs. A test is added for the same words on New Year's Eve and on New Year's Day.
+- **`supabase/tests/database/54-subscriptions.test.sql`, tests 72 and 73**: from 9am on 1 January 2027. It had a Couple subscription paid up to that moment, and checked the partner is still covered. Once that moment had gone, the database was right to say they weren't. The subscription now ends on the 1st of the month after the day it runs.
+- **`apps/web/test/unit/organisations.test.ts`, "a place"**: from 1 January 2028. The phone's date in this test is now the one its places were made for, 15 Jun 2027.
+
+Test: the three files, on 30 Dec 2026 and on dates after each would have failed.
+
+Why: the first two would have stopped the live app updating from New Year's Day, two days after this was found.
+
+### D906. The look 5 seconds after a failed download asks the old version nothing
+
+Decided 30 Dec 2026, from the owner's instructions. The fix D903 described (PLAN.md, item 107). Adds to D857 and D874.
+
+- **What changes.** When a file of a new version fails to arrive, PrePenny looks again 5 seconds later. That look used to ask first which version is on the phone and which is live. Any question from an open page goes through the old version, and Chrome lets the new one take over only when the old one is idle, so a question at the wrong moment could hold the update up by about 30 seconds. The look now asks neither: it goes straight to fetching what's missing.
+- **What stays.** Every other look, on opening, on coming back to PrePenny, on getting a signal and once a minute, asks both as before. If the new version has been taken back by then, there's nothing to fetch, and the next ordinary look clears the note.
+
+Test: `apps/web/test/unit/update-stuck.test.ts`, "a download that fails..." and "the new version taken back before that look...". Both fail without the change. `apps/web/e2e/updating.spec.ts` test 2 is the same thing in a real browser.
+
+Why: the answer is already known, and asking for it could delay the very update it's about.
+
+### D907. Tests on other dates: a check on every pull request, and a written rule
+
+Decided 30 Dec 2026, from the owner's instructions: a new test mustn't be able to bring this back. Twice in a week (D871, D904) a test that was right when it was written stopped the live app updating.
+
+- **The check.** GitHub's Check workflow now runs the app's unit tests, the script tests and the database tests again with its machine's clock moved (`scripts/tests-on-other-dates.sh`), on every push to a pull request and on `main`. Three dates: New Year's Eve, 10 seconds before midnight, so the year changes part-way; the next 29 February, far enough ahead to catch a fixed date that will one day be in the past; and half past midnight on a Monday in June in the UK, which is still Sunday by the clock databases keep. It adds about a minute. It runs only on GitHub's machines, as it changes the whole computer's clock, and puts the clock right at the end.
+- **It leaves out** the engine's tests, as the engine has no clock and is told what "today" is; and the one script test that asks npm for its list, as npm's security certificate isn't valid on another date.
+- **The rule, for the end-to-end tests**, which are too slow to run on every date each time. It's in `docs/ARCHITECTURE.md`, section 6, "Dates in tests".
+
+Test: the check itself, on GitHub, and `scripts/workflows.test.ts`, which fails if the check is taken out.
+
+Why: a check finds what a person reading would miss, on the day the test is written and not on New Year's Eve.
