@@ -11381,17 +11381,18 @@ Test: `apps/web/e2e/shared-notifications.spec.ts`, `journeys-signed-in.spec.ts` 
 
 Why: a test has to be as right about dates as the app it checks.
 
-### D905. Three more tests that would have failed on a later date
+### D905. Four more test files that would have failed on a later date
 
 Decided 30 Dec 2026, from running every test with the clock moved (D907). None is a fault in the app, and no expected figure or word is changed.
 
 - **`apps/web/test/unit/billing.test.ts`, "The words"**: from 1 January 2027. It expected "Tue 1 Dec" and "Fri 1 Jan 2027", which is right only while it's 2026. The phone's date in this test is now 1 Dec 2026, whatever day it runs. A test is added for the same words on New Year's Eve and on New Year's Day.
 - **`supabase/tests/database/54-subscriptions.test.sql`, tests 72 and 73**: from 9am on 1 January 2027. It had a Couple subscription paid up to that moment, and checked the partner is still covered. Once that moment had gone, the database was right to say they weren't. The subscription now ends on the 1st of the month after the day it runs.
+- **`apps/web/e2e/something-wrong.spec.ts`, tests 3 and 6**: from 1 January 2027. They answer a message with a made-up day, Mon 26 Oct 2026, and expect the words without the year. The phone's date in these tests is now the day before, Sun 25 Oct 2026.
 - **`apps/web/test/unit/organisations.test.ts`, "a place"**: from 1 January 2028. The phone's date in this test is now the one its places were made for, 15 Jun 2027.
 
-Test: the three files, on 30 Dec 2026 and on dates after each would have failed.
+Test: the four files, on 30 Dec 2026 and on dates after each would have failed.
 
-Why: the first two would have stopped the live app updating from New Year's Day, two days after this was found.
+Why: the first three would have stopped the live app updating from New Year's Day, two days after this was found.
 
 ### D906. The look 5 seconds after a failed download asks the old version nothing
 
