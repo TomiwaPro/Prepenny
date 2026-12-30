@@ -95,6 +95,11 @@ jobs:
       - name: Database tests (pgTAP)
         run: supabase test db
 
+      - name: Unit, script and database tests again, on other dates
+        # This machine's clock is moved to New Year's Eve, leap day and just
+        # after midnight in summer, then put right (D907).
+        run: scripts/tests-on-other-dates.sh
+
       - name: Check the database's own functions for mistakes
         run: supabase db lint --level warning --fail-on warning
 
