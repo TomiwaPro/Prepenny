@@ -29,12 +29,15 @@ async function openSomethingWrong(page: Page) {
 
 /**
  * Answers the phone's two steps here, as the database would, and keeps what
- * each request sent: the code, then the message.
+ * each request sent: the code, then the message. The phone's date is the day
+ * before the answer, Sun 25 Oct 2026: it says the year only when it isn't
+ * this year's, so on the real date these words would change in 2027 (D905).
  */
 async function answerAsTheServer(
   page: Page,
   answer: { readonly answerBy?: string | null; readonly replied?: boolean } = {},
 ): Promise<{ readonly codes: Request[]; readonly messages: Request[] }> {
+  await page.clock.setFixedTime(new Date('2026-10-25T10:00:00Z'));
   const codes: Request[] = [];
   const messages: Request[] = [];
   await page.route('**/rest/v1/rpc/support_code', (route) => {

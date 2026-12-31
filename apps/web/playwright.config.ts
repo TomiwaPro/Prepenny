@@ -85,9 +85,13 @@ export default defineConfig({
   // The preview is online already; everything else uses this computer's own copy.
   ...(PREVIEW_URL === undefined
     ? {
+        // Wrangler's debugger, which no test uses, gets its port from the
+        // system as it opens it (--inspector-port 0). Left to choose, Wrangler
+        // lets go of the port for a moment first, and on GitHub something else
+        // took it (D908).
         webServer: [
           {
-            command: `wrangler dev --port ${port} --ip 127.0.0.1 --log-level warn`,
+            command: `wrangler dev --port ${port} --ip 127.0.0.1 --inspector-port 0 --log-level warn`,
             url: `http://127.0.0.1:${port}/app/`,
             reuseExistingServer: process.env.CI === undefined,
             env: { WRANGLER_SEND_METRICS: 'false' },
@@ -98,7 +102,7 @@ export default defineConfig({
           // as Cloudflare serves it, with Wrangler's own test certificate:
           // Chrome only ever opens a .dev address over https.
           {
-            command: `wrangler dev --config e2e/old-address.wrangler.jsonc --port ${OLD_ADDRESS_PORT} --ip 127.0.0.1 --local-protocol https --log-level warn`,
+            command: `wrangler dev --config e2e/old-address.wrangler.jsonc --port ${OLD_ADDRESS_PORT} --ip 127.0.0.1 --inspector-port 0 --local-protocol https --log-level warn`,
             url: `https://127.0.0.1:${OLD_ADDRESS_PORT}/app/`,
             ignoreHTTPSErrors: true,
             reuseExistingServer: process.env.CI === undefined,
@@ -108,7 +112,7 @@ export default defineConfig({
           // The support dashboard, its own site (step 4j, D641): only its
           // page, with its own headers (e2e/admin.wrangler.jsonc).
           {
-            command: `wrangler dev --config e2e/admin.wrangler.jsonc --port ${DASHBOARD_PORT} --ip 127.0.0.1 --log-level warn`,
+            command: `wrangler dev --config e2e/admin.wrangler.jsonc --port ${DASHBOARD_PORT} --ip 127.0.0.1 --inspector-port 0 --log-level warn`,
             url: `http://127.0.0.1:${DASHBOARD_PORT}/`,
             reuseExistingServer: process.env.CI === undefined,
             env: { WRANGLER_SEND_METRICS: 'false' },
@@ -126,7 +130,7 @@ export default defineConfig({
           // The same app with its rules in the live site's order, the front
           // page's own before the general one (e2e/live-order.spec.ts, D559).
           {
-            command: `node e2e/live-order.ts && wrangler dev --config e2e/live-order.wrangler.jsonc --port ${LIVE_ORDER_PORT} --ip 127.0.0.1 --log-level warn`,
+            command: `node e2e/live-order.ts && wrangler dev --config e2e/live-order.wrangler.jsonc --port ${LIVE_ORDER_PORT} --ip 127.0.0.1 --inspector-port 0 --log-level warn`,
             url: `http://127.0.0.1:${LIVE_ORDER_PORT}/app/`,
             reuseExistingServer: process.env.CI === undefined,
             env: { WRANGLER_SEND_METRICS: 'false' },

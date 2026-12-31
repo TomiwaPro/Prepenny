@@ -11,7 +11,9 @@
 // - The new version's download can fail part-way, as when one file gets no
 //   answer in 30 seconds (service-worker/sw.ts). The next look was up to a
 //   minute away. Now it's 5 seconds, once a minute at most, keeping every
-//   file already fetched.
+//   file already fetched. That look goes straight to fetching: a question
+//   through the old version's helper, just as the new one is ready, made
+//   Chrome hold the update up by about 30 seconds (D903, D906).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lookForUpdate, TRY_AGAIN_AFTER_MS } from '../../lib/update.ts';
@@ -34,7 +36,7 @@ class Helper {
 }
 
 /** A pretend browser, with a site that has a new version live. */
-function browser(update: () => Promise<void>) {
+function browser(update: () => Promise<void>, live: () => typeof NEW = () => NEW) {
   const registration = {
     installing: null as Helper | null,
     waiting: null as Helper | null,
@@ -53,7 +55,7 @@ function browser(update: () => Promise<void>) {
   });
   vi.stubGlobal('fetch', async (input: string) => {
     looks.push(input);
-    return new Response(JSON.stringify(input === '/version.json' ? NEW : OLD), { status: 200 });
+    return new Response(JSON.stringify(input === '/version.json' ? live() : OLD), { status: 200 });
   });
   return { registration, looks };
 }
@@ -106,15 +108,51 @@ describe('An update that gets stuck never stops PrePenny updating (D857)', () =>
     await vi.advanceTimersByTimeAsync(TRY_AGAIN_AFTER_MS - 1);
     expect(looks).toHaveLength(2);
     await vi.advanceTimersByTimeAsync(1);
-    // It asks again: the live version, the phone's, and a new helper.
-    expect(looks).toHaveLength(4);
+    // It asks for a new helper, and the old one nothing: the answer is known (D906).
     expect(helpers).toHaveLength(2);
+    expect(looks).toHaveLength(2);
 
     // Failing again straight away waits for the look every minute instead.
     registration.installing = null;
     helpers[1]?.becomes('redundant');
     await vi.advanceTimersByTimeAsync(TRY_AGAIN_AFTER_MS * 2);
-    expect(looks).toHaveLength(4);
+    expect(helpers).toHaveLength(2);
+    expect(looks).toHaveLength(2);
     expect(TRY_AGAIN_AFTER_MS).toBe(5_000);
+
+    // The look every minute still asks both, as ever.
+    await lookForUpdate();
+    expect(looks).toEqual([
+      '/version.json',
+      '/offline-version.json',
+      '/version.json',
+      '/offline-version.json',
+    ]);
+    expect(helpers).toHaveLength(3);
+  });
+
+  it('the new version taken back before that look: nothing newer to fetch, so it looks again in full, and only once', async () => {
+    // Well past the last test's quick try, as there's one a minute at most.
+    vi.setSystemTime(Date.now() + 10 * 60_000);
+    let live = NEW;
+    let made = 0;
+    const helper = new Helper();
+    const { registration, looks } = browser(
+      async () => {
+        made += 1;
+        if (made === 1) registration.installing = helper;
+      },
+      () => live,
+    );
+    await lookForUpdate();
+    registration.installing = null;
+    helper.becomes('redundant');
+    live = OLD;
+    await vi.advanceTimersByTimeAsync(TRY_AGAIN_AFTER_MS);
+    expect(made).toBe(2);
+    expect(looks).toHaveLength(4);
+    await vi.advanceTimersByTimeAsync(TRY_AGAIN_AFTER_MS);
+    expect(made).toBe(2);
+    expect(looks).toHaveLength(4);
   });
 });

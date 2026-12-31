@@ -57,7 +57,7 @@ import {
   withShifts,
 } from './journeys.ts';
 import { helperInCharge } from './offline-helper.ts';
-import { onTheServer, placeChanges, sayDay, serverNow, uk } from './partner-times.ts';
+import { onTheServer, sayDay, serverNow, testTimes } from './partner-times.ts';
 import {
   ALI_TODAY,
   COUPLE_TODAY,
@@ -345,6 +345,7 @@ for (const person of PEOPLE) {
     const shared = person.name === 'Jess and Tom';
     if (shared) await turnOn(page, strings.reminders.partner('Tom'));
     const before = serverNow();
+    const { uk, placeChanges, daysToSunday } = testTimes();
 
     // A payment added on the other phone reaches the first.
     const secondDate = after(person.today, 6);
@@ -376,14 +377,14 @@ for (const person of PEOPLE) {
       await runReminders(me, told);
       const toJess = (await wordsFor(service, endpoint, keys)).map((one) => one.body);
       expect(toJess.map((one) => one.replaceAll('\u00a0', ' '))).toContain(
-        `Tom added Window cleaner, ${formatMoney(-1200)} on ${sayDay(secondDate, told.toISOString().slice(0, 10))}.`,
+        `Tom added Window cleaner, ${formatMoney(-1200)} on ${sayDay(secondDate, told)}.`,
       );
     }
 
     // The weekly summary, on the next Sunday at 6pm, from the real reminders
     // function, which reads the plan as this phone does (D564): its words are
     // exactly those the plan on this phone gives.
-    const sunday = uk((7 - new Date().getUTCDay()) % 7 || 7, 18);
+    const sunday = uk(daysToSunday, 18);
     await runReminders(me, sunday);
     const expectedSummary = workOutReminders({
       records: await ownRecords(page),

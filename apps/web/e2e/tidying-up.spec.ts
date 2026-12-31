@@ -34,6 +34,7 @@ import {
   jessAndTom,
   openActivity,
   planOf,
+  rentDayNow,
   rentDue,
 } from './jess-and-tom.ts';
 import {
@@ -173,7 +174,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(tom.page.getByRole('dialog', { name: c.title })).toHaveCount(0);
 
       // Jess brings it back from Activity; it's back on Tom's phone, as it was.
-      await bringBackRent(page, 'You removed Rent on Sun 1 Nov.');
+      await bringBackRent(page, `You removed Rent on ${rentDayNow()}.`);
       await openHome(tom.page);
       await expect(rentDue(tom.page)).toContainText('−£550.00', { timeout: 20_000 });
       expect(
@@ -226,7 +227,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(sheet).toBeHidden();
 
       // Brought back from Activity, on this phone: it's back on both.
-      await bringBackRent(page, 'You removed Rent on Sun 1 Nov.');
+      await bringBackRent(page, `You removed Rent on ${rentDayNow()}.`);
       await openHome(page);
       await expect(rentDue(page)).toContainText('−£550.00', { timeout: 20_000 });
       await openHome(other.page);
@@ -450,7 +451,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
       await openActivity(page);
       const change = entries(page).filter({
-        hasText: 'You changed Rent on Sun 1 Nov from £550.00 to £560.00.',
+        hasText: `You changed Rent on ${rentDayNow()} from £550.00 to £560.00.`,
       });
       await expect(change).toContainText(g.undone, { timeout: 20_000 });
       await expect(change.getByRole('button', { name: g.undo })).toHaveCount(0);
@@ -464,7 +465,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await openActivity(tom.page);
       await expect(
         entries(tom.page).filter({
-          hasText: 'Jess changed Rent on Sun 1 Nov from £550.00 to £560.00.',
+          hasText: `Jess changed Rent on ${rentDayNow()} from £550.00 to £560.00.`,
         }),
       ).toContainText(g.undone, { timeout: 20_000 });
       await tom.context.close();

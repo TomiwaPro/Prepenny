@@ -11368,3 +11368,66 @@ Decided 27 Dec 2026, from this change's full end-to-end run on the building comp
 - **Not changed here.** The fix would be small: the look 5 seconds after a failed download needn't ask the old version anything, as the answer is known. But it changes how every phone updates, so it should have its own change and tests, not ride along with one about places. It's in PLAN.md, item 107. If GitHub's checks ever fail this way, it's the fix to make.
 
 Why: a rare failure should have its cause written down, so nobody runs a check again and calls it luck.
+
+### D904. The notification test: each check uses the day its own notification is sent
+
+Decided 30 Dec 2026, after `main`'s Check failed that day and kept step 5d from going live. Adds to D576. The app's date rule (VOICE.md) is unchanged, and it was right.
+
+- **What happened.** `apps/web/e2e/shared-notifications.spec.ts` test 1 sends one notification 2 days after the test runs and another 43 days after. The app adds the year to a date only when it isn't this year's, going by the day each notification is sent. The test worked out what every notification should say from the first one's day. From 30 December the first is sent in January, so the test expected "Sat 21 Nov 2026" in words sent while it was still 2026.
+- **The fix.** `sayDay()` in `apps/web/e2e/partner-times.ts` now takes the moment a notification is sent, and each check gives its own.
+- **Two more faults in the same file, found while there.** A test's "today" was the date in UTC, an hour behind a UK clock in summer, so just after midnight it was yesterday. And it was read again each time it was used, so a test still running at midnight changed days part-way. It's now the UK date, worked out once, when the test starts.
+
+Test: `apps/web/e2e/shared-notifications.spec.ts`, `journeys-signed-in.spec.ts` and `security.spec.ts`, which share the file. Test 1 failed with the clock set to 30 Dec 2026, with the same words as on GitHub, before the change.
+
+Why: a test has to be as right about dates as the app it checks.
+
+### D905. Nine more test files that would have failed on a later date
+
+Decided 30 Dec 2026, from running every test with the clock moved (D907). None is a fault in the app, and no expected figure or word is changed.
+
+- **`apps/web/test/unit/billing.test.ts`, "The words"**: from 1 January 2027. It expected "Tue 1 Dec" and "Fri 1 Jan 2027", which is right only while it's 2026. The phone's date in this test is now 1 Dec 2026, whatever day it runs. A test is added for the same words on New Year's Eve and on New Year's Day.
+- **`apps/web/e2e/together.spec.ts`, tests 1, 5 and 6, and `tidying-up.spec.ts`, tests 1, 2 and 5**: from 1 January 2027. They read a shared plan's Activity, whose times are the server's, so it goes by the phone's real date, not the day the test's plan is set to. It rightly says "Sun 1 Nov 2026" once it's 2027. The tests now expect the day as it's said on the day they run (`rentDayNow()` in `apps/web/e2e/jess-and-tom.ts`).
+- **`supabase/tests/database/54-subscriptions.test.sql`, tests 72 and 73**: from 9am on 1 January 2027. It had a Couple subscription paid up to that moment, and checked the partner is still covered. Once that moment had gone, the database was right to say they weren't. The subscription now ends on the 1st of the month after the day it runs.
+- **`apps/web/e2e/something-wrong.spec.ts`, tests 3 and 6**: from 1 January 2027. They answer a message with a made-up day, Mon 26 Oct 2026, and expect the words without the year. The phone's date in these tests is now the day before, Sun 25 Oct 2026.
+- **`apps/web/e2e/pay-calculator.spec.ts`, `offline.spec.ts` and `checks.spec.ts`, one test each**: from 6 April 2027. They left the public pay calculator's payday as today's, and PrePenny has tax figures up to 5 April 2027. It rightly says so and asks for a payday in that time. The tests now give one, Fri 30 Oct 2026. Next year's figures are still needed, and the tax year check still asks for them from 1 March (D45).
+- **`apps/web/test/unit/organisations.test.ts`, "a place"**: from 1 January 2028. The phone's date in this test is now the one its places were made for, 15 Jun 2027.
+
+Test: the nine files, on 30 Dec 2026 and on dates after each would have failed.
+
+Why: five of them would have stopped the live app updating from New Year's Day, two days after this was found, and three more from 6 April.
+
+### D906. The look 5 seconds after a failed download asks the old version nothing
+
+Decided 30 Dec 2026, from the owner's instructions. The fix D903 described (PLAN.md, item 107). Adds to D857 and D874.
+
+- **What changes.** When a file of a new version fails to arrive, PrePenny looks again 5 seconds later. That look used to ask first which version is on the phone and which is live. Any question from an open page goes through the old version, and Chrome lets the new one take over only when the old one is idle, so a question at the wrong moment could hold the update up by about 30 seconds. The look now asks neither: it goes straight to fetching what's missing.
+- **What stays.** Every other look, on opening, on coming back to PrePenny, on getting a signal and once a minute, asks both as before. If the new version has been taken back by then, there's nothing to fetch, and the next ordinary look clears the note.
+
+Test: `apps/web/test/unit/update-stuck.test.ts`, "a download that fails..." and "the new version taken back before that look...". Both fail without the change. `apps/web/e2e/updating.spec.ts` test 2 is the same thing in a real browser.
+
+Why: the answer is already known, and asking for it could delay the very update it's about.
+
+### D907. Tests on other dates: a check on every pull request, and a written rule
+
+Decided 30 Dec 2026, from the owner's instructions: a new test mustn't be able to bring this back. Twice in a week (D871, D904) a test that was right when it was written stopped the live app updating.
+
+- **The check.** GitHub's Check workflow now runs the app's unit tests, the script tests and the database tests again with its machine's clock moved (`scripts/tests-on-other-dates.sh`), on every push to a pull request and on `main`. Three dates: New Year's Eve, 10 seconds before midnight, so the year changes part-way; the next 29 February, far enough ahead to catch a fixed date that will one day be in the past; and half past midnight on a Monday in June in the UK, which is still Sunday by the clock databases keep. It adds about a minute. It runs only on GitHub's machines, as it changes the whole computer's clock, and puts the clock right at the end.
+- **It leaves out** the engine's tests, as the engine has no clock and is told what "today" is; and the one script test that asks npm for its list, as npm's security certificate isn't valid on another date.
+- **The rule, for the end-to-end tests**, which are too slow to run on every date each time. It's in `docs/ARCHITECTURE.md`, section 6, "Dates in tests".
+
+Test: the check itself, on GitHub, and `scripts/workflows.test.ts`, which fails if the check is taken out.
+
+Why: a check finds what a person reading would miss, on the day the test is written and not on New Year's Eve.
+
+### D908. The end-to-end tests' sites get the debugger's port from the system
+
+Decided 31 Dec 2026, from this fix's pull request, once it was marked ready. The same kind of fault as D729.
+
+- **What failed.** Part 4 of 4: one of its four groups of signed-in tests never started, as one of the small sites the tests use found an address "already in use". Every test that did run passed.
+- **Why.** Wrangler, which runs those sites, also opens a port for its debugger, which no test uses. On GitHub's machines it tries its usual one, and if that's taken it takes any free port, lets go of it, then opens it a moment later. Anything else on the machine can take it in between.
+- **Played on the building computer** by taking the port in that gap: the same words as on GitHub, and no site.
+- **Now** all four sites ask for port 0, so the system hands a port out as it's opened, with no gap. With the same port taken, they start and their tests pass. Nothing is tried a second time, and nothing on a phone or the live site changes. The updating tests already gave their copies fixed ports below any Linux hands out.
+
+Test: `scripts/workflows.test.ts`, "the end-to-end tests' sites let the system hand out the debugger's port". It fails on the settings as they were.
+
+Why: a check that fails because of what else the machine happens to be doing can stop the live app updating after a merge (D297).

@@ -92,6 +92,8 @@ test('with no signal, a change is saved on the phone and is still there next tim
   await page.goto('/pay-calculator/');
   await page.getByLabel('Hours', { exact: true }).fill('34.5');
   await page.getByLabel('Pay an hour', { exact: true }).fill('12.71');
+  // A payday of its own, not today's, as PrePenny has one tax year's figures (D905).
+  await page.getByLabel('Payday').fill('2026-10-30');
   await page.getByRole('button', { name: 'Work out take-home pay' }).click();
   await expect(page.getByTestId('pay-result')).toBeVisible();
 });

@@ -75,6 +75,21 @@ for (const name of workflows) {
   });
 }
 
+// The small sites the end-to-end tests start are never stopped by a port they
+// don't use (D908). Wrangler also opens one for its debugger. Left to itself on
+// GitHub's machines, it takes any free port, lets go of it, then opens it a
+// moment later, and anything else on the machine can take it in between. Asked
+// for port 0, the system hands one out as it's opened, with no gap.
+test("the end-to-end tests' sites let the system hand out the debugger's port", () => {
+  const config = readFileSync(
+    join(import.meta.dirname, '..', 'apps', 'web', 'playwright.config.ts'),
+    'utf8',
+  );
+  const starts = config.split('\n').filter((line) => /command:.*wrangler dev /.test(line));
+  assert.equal(starts.length, 4, 'the app, the old address, the dashboard and the live order');
+  for (const start of starts) assert.match(start, / --inspector-port 0 /);
+});
+
 // Every workflow that starts the local Supabase with its function runner
 // builds the reminders function's file first (step 4p, D731):
 // supabase/functions/reminders imports _built/run.js, and the function runner
@@ -195,6 +210,20 @@ function triggersOf(text: string): string {
   const end = text.slice(start + 5).search(/\n[a-z]/);
   return text.slice(start, start + 5 + end);
 }
+
+test('check.yml runs the unit, script and database tests again on other dates, once the database is up (D907)', () => {
+  const text = readFileSync(join(folder, 'check.yml'), 'utf8');
+  const start = text.indexOf('supabase start');
+  const others = text.indexOf('run: scripts/tests-on-other-dates.sh');
+  assert.ok(others > 0, 'the tests run on other dates');
+  assert.ok(start > 0 && start < others, 'after the local Supabase starts');
+  const step = text.slice(text.lastIndexOf('- name:', others), text.indexOf('- name:', others));
+  assert.doesNotMatch(step, /\bif:|continue-on-error/, 'on every run, and a failure counts');
+  const script = readFileSync(join(import.meta.dirname, 'tests-on-other-dates.sh'), 'utf8');
+  for (const tests of ['npx vitest run', 'node --test', 'supabase test db']) {
+    assert.ok(script.includes(tests), tests);
+  }
+});
 
 test('check.yml can be started by hand, as the workflows that push start it', () => {
   const text = readFileSync(join(folder, 'check.yml'), 'utf8');

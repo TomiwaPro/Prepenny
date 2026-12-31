@@ -7,6 +7,7 @@ import { type Browser, expect, type Page, type TestInfo } from '@playwright/test
 import { strings } from '../strings/en-GB.ts';
 import { named } from './coming-up.ts';
 import { addPayment, undoBar } from './journeys.ts';
+import { sayDay } from './partner-times.ts';
 import { box, fillAccount, radio } from './setup.ts';
 import { askForCode, makeAPlan, newEmail, signInEmail } from './sign-in-helpers.ts';
 import { openMore, personOn, quoted, secondPhone, signUpFromMore, sql } from './two-phones.ts';
@@ -30,6 +31,13 @@ export async function openActivity(page: Page) {
 
 /** Every change in Activity, in words. */
 export const entries = (page: Page) => page.getByTestId('activity-entry');
+
+/**
+ * Rent's first day as Activity says it now: "Sun 1 Nov", or "Sun 1 Nov 2026"
+ * once it isn't 2026. A change's time is the server's, so Activity goes by
+ * the phone's real date, never the day the plan is set to (D905).
+ */
+export const rentDayNow = () => sayDay('2026-11-01', new Date());
 
 /** Waits until nothing on this phone is waiting to be sent. */
 export async function allSentOn(page: Page) {

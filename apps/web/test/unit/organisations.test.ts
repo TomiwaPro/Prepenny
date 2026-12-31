@@ -6,7 +6,7 @@
 // scripts/billing-function.test.ts).
 
 import { readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { placesWrong } from '../../components/PlacesBox.tsx';
 import { moreLine } from '../../components/SubscriptionParts.tsx';
 import {
@@ -237,6 +237,15 @@ describe("the organisation's own page (D876)", () => {
 });
 
 describe('a place, for the person who has it (D880)', () => {
+  // The phone's clock is set, as a date's words have the year only when it
+  // isn't this year's: the same on any day this runs (D905).
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('covers them with no end while the organisation carries on, and More says so', () => {
     const covered = billing();
     expect(covered.place).toEqual({

@@ -2,7 +2,7 @@
 // when a change asks to subscribe, and the words, prices in weeks included.
 
 import type { RecordWrite } from '@prepenny/engine';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   type Billing,
   billingOf,
@@ -171,6 +171,15 @@ describe('When a change asks to subscribe (D762)', () => {
 });
 
 describe('The words', () => {
+  // A date's words depend on the year the phone is in (formatDay), so the
+  // phone's clock is set, and they're the same on any day this runs (D905).
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: at('2026-12-01T12:00:00Z') });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('prices say what they are in weeks too, with no VAT words (brief 4.17, D753)', () => {
     expect(priceWords(PRICES[0])).toBe('£2.99 a month, about 69p a week');
     expect(priceWords(PRICES[1])).toBe('£24.99 a year, about 48p a week');
@@ -216,5 +225,13 @@ describe('The words', () => {
     expect(plain(firstPaymentWords(PRICES[0], 5, null, at('2027-01-05T12:00:00Z')))).toBe(
       '£2.99 today, then on the 5th of each month.',
     );
+  });
+
+  it("the year shows only when it isn't this year's, on New Year's Eve and New Year's Day", () => {
+    const words = () => plain(firstPaymentWords(PRICES[0], 1, '2027-01-31T10:00:00Z', Date.now()));
+    vi.setSystemTime(at('2026-12-31T12:00:00Z'));
+    expect(words()).toMatch(/^No payment until Mon 1 Feb 2027\. /);
+    vi.setSystemTime(at('2027-01-01T12:00:00Z'));
+    expect(words()).toMatch(/^No payment until Mon 1 Feb\. /);
   });
 });

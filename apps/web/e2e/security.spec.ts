@@ -67,7 +67,7 @@ import {
   shareAccount,
 } from './jess-and-tom.ts';
 import { addPayment, openRow, updateBalance } from './journeys.ts';
-import { onTheServer, placeChanges, serverNow, uk } from './partner-times.ts';
+import { onTheServer, serverNow, testTimes } from './partner-times.ts';
 import {
   fillBudget,
   inviteLink,
@@ -1233,6 +1233,7 @@ test("step 4f: a partner's notifications never name anything private to the othe
   const r = strings.reminders;
   const g = strings.together;
   // The test's day: tomorrow, from 10am UK time (e2e/partner-times.ts).
+  const { uk, placeChanges } = testTimes();
   const at = (minutes: number) => uk(1, 10, minutes);
   const run = async (person: string, moment: Date) => {
     const started = await startReminders(person, moment.toISOString());
