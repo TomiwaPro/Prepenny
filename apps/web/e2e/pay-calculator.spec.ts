@@ -255,7 +255,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
 test('stays readable with text at 200%, and every tap target is big enough', async ({ page }) => {
   await openCalculator(page);
-  await fillIn(page, week26);
+  await fillIn(page, { ...week26, payday: '2026-10-30' });
   await workOut(page);
   await page.getByRole('button', { name: 'Check my payslip' }).click();
   await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });

@@ -1918,7 +1918,7 @@ The brief 8.3 tests use the D15 names, and the brief's view to the end of Februa
 A test must give the same answer on any day and at any time it runs (D907). Twice at Christmas 2026 one that didn't stopped the live app updating (D871, D904). When writing one:
 
 1. **Choose the date, don't take the real one.** End to end, the test setting's `today` (`useSetting()`, `openHome()`) sets the app's day. In a unit test, pass `now` or `today` in; where the code reads the clock itself, set it with `vi.useFakeTimers({ toFake: ['Date'], now })`.
-2. **Where the real date can't be avoided** (the server's and the database's clock are real in the end-to-end tests), count from it. Never write a date that will one day be in the past, or expect one that's only right this year.
+2. **Where the real date can't be avoided** (the server's and the database's clock are real in the end-to-end tests), count from it. Never write a date that will one day be in the past, or expect one that's only right this year. The same goes for a box that starts on today's date, such as the pay calculator's payday, which only works in a tax year PrePenny has figures for: type a date in it.
 3. **The year in a date's words goes by the day those words are written or sent**, not the day the test starts. Give each check its own moment, as `sayDay(date, moment)` does in `e2e/partner-times.ts`.
 4. **Work out "today" once**, at the start of the test, so it's the same day after midnight.
 5. **"Today" is the UK's date.** In summer, from midnight to 1am, UTC is still on the day before.

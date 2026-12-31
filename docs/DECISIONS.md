@@ -11381,7 +11381,7 @@ Test: `apps/web/e2e/shared-notifications.spec.ts`, `journeys-signed-in.spec.ts` 
 
 Why: a test has to be as right about dates as the app it checks.
 
-### D905. Six more test files that would have failed on a later date
+### D905. Nine more test files that would have failed on a later date
 
 Decided 30 Dec 2026, from running every test with the clock moved (D907). None is a fault in the app, and no expected figure or word is changed.
 
@@ -11389,11 +11389,12 @@ Decided 30 Dec 2026, from running every test with the clock moved (D907). None i
 - **`apps/web/e2e/together.spec.ts`, tests 1, 5 and 6, and `tidying-up.spec.ts`, tests 1, 2 and 5**: from 1 January 2027. They read a shared plan's Activity, whose times are the server's, so it goes by the phone's real date, not the day the test's plan is set to. It rightly says "Sun 1 Nov 2026" once it's 2027. The tests now expect the day as it's said on the day they run (`rentDayNow()` in `apps/web/e2e/jess-and-tom.ts`).
 - **`supabase/tests/database/54-subscriptions.test.sql`, tests 72 and 73**: from 9am on 1 January 2027. It had a Couple subscription paid up to that moment, and checked the partner is still covered. Once that moment had gone, the database was right to say they weren't. The subscription now ends on the 1st of the month after the day it runs.
 - **`apps/web/e2e/something-wrong.spec.ts`, tests 3 and 6**: from 1 January 2027. They answer a message with a made-up day, Mon 26 Oct 2026, and expect the words without the year. The phone's date in these tests is now the day before, Sun 25 Oct 2026.
+- **`apps/web/e2e/pay-calculator.spec.ts`, `offline.spec.ts` and `checks.spec.ts`, one test each**: from 6 April 2027. They left the public pay calculator's payday as today's, and PrePenny has tax figures up to 5 April 2027. It rightly says so and asks for a payday in that time. The tests now give one, Fri 30 Oct 2026. Next year's figures are still needed, and the tax year check still asks for them from 1 March (D45).
 - **`apps/web/test/unit/organisations.test.ts`, "a place"**: from 1 January 2028. The phone's date in this test is now the one its places were made for, 15 Jun 2027.
 
-Test: the six files, on 30 Dec 2026 and on dates after each would have failed.
+Test: the nine files, on 30 Dec 2026 and on dates after each would have failed.
 
-Why: all but the last would have stopped the live app updating from New Year's Day, two days after this was found.
+Why: five of them would have stopped the live app updating from New Year's Day, two days after this was found, and three more from 6 April.
 
 ### D906. The look 5 seconds after a failed download asks the old version nothing
 
