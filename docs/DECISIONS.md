@@ -11418,3 +11418,16 @@ Decided 30 Dec 2026, from the owner's instructions: a new test mustn't be able t
 Test: the check itself, on GitHub, and `scripts/workflows.test.ts`, which fails if the check is taken out.
 
 Why: a check finds what a person reading would miss, on the day the test is written and not on New Year's Eve.
+
+### D908. The end-to-end tests' sites get the debugger's port from the system
+
+Decided 31 Dec 2026, from this fix's pull request, once it was marked ready. The same kind of fault as D729.
+
+- **What failed.** Part 4 of 4: one of its four groups of signed-in tests never started, as one of the small sites the tests use found an address "already in use". Every test that did run passed.
+- **Why.** Wrangler, which runs those sites, also opens a port for its debugger, which no test uses. On GitHub's machines it tries its usual one, and if that's taken it takes any free port, lets go of it, then opens it a moment later. Anything else on the machine can take it in between.
+- **Played on the building computer** by taking the port in that gap: the same words as on GitHub, and no site.
+- **Now** all four sites ask for port 0, so the system hands a port out as it's opened, with no gap. With the same port taken, they start and their tests pass. Nothing is tried a second time, and nothing on a phone or the live site changes. The updating tests already gave their copies fixed ports below any Linux hands out.
+
+Test: `scripts/workflows.test.ts`, "the end-to-end tests' sites let the system hand out the debugger's port". It fails on the settings as they were.
+
+Why: a check that fails because of what else the machine happens to be doing can stop the live app updating after a merge (D297).
